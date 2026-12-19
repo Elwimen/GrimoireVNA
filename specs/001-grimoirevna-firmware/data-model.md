@@ -1,0 +1,155 @@
+# Data Model: GrimoireVNA Firmware v1
+
+**Date**: 2026-12-19 · **Spec**: [spec.md](spec.md) · Storage layouts:
+[contracts/storage-format.md](contracts/storage-format.md)
+
+## Settings
+
+Stored once in flash, in the settings record.
+
+| Field | Values | Rule |
+|---|---|---|
+| clock_chip | Si5351, MS5351, SWC5351 | Default MS5351, which most current units have. Changing it marks every calibration made with another chip as "chip changed" (FR-002, R4). |
+| orientation | normal, flipped | Portrait only. Landscape is a chart view, not a setting (FR-021). |
+| brightness | 10–100 % | Applied at once. |
+| jog_reverse | yes / no | |
+| touch_cal | 4 calibration values | Set by the touch calibration screen. When invalid, the screen points to the jog (edge case). |
+| itu_region | 1, 2, 3 | Sets the band edges and the MODE segments. |
+| z_ref | 50 ohm, 75 ohm | Used by every SWR and impedance reading. |
+| units | metres, feet | |
+| last_band | band id, or none | The screen it powers up on. |
+| custom_range | low and high frequency, or none | Valid when the unit's lower limit ≤ low < high ≤ its upper limit (the range in FR-001). |
+| coax_type | an index, or custom with a velocity factor of 0.30–0.99 | Used by Cable Check. |
+
+## Calibration
+
+7 slots in flash.
+
+| Field | Rule |
+|---|---|
+| range_lo, range_hi | Low below high, within the unit's limit. |
+| points | 21–201 (FR-008). |
+| steps_done | A subset of OPEN, SHORT, LOAD, THRU. OPEN, SHORT and LOAD are required for the record to be valid. THRU is required for PORT 2 screens. |
+| kind | HF, VHF/UHF, LoRa/33cm, Wide (rough), or Band-only. |
+| origin | made here, or restored from a GrimoireVNA backup (FR-007). |
+| clock_chip | The chip setting when it was made (R4). |
+| made_at | Date and time, or unknown. |
+| error_terms | Per point, as in NanoVNA-D's correction (imported code). |
+
+**Choosing a calibration** (FR-004): among the valid slots that cover the requested range, use the
+narrowest. The Wide kind is used only where no other covers the range.
+
+**States of a slot**:
+
+```
+empty ──(wizard completes, record written and verified)──▶ valid
+valid ──(new wizard for the same kind completes)──▶ valid (replaced)
+valid ──(user CLEAR, pressed twice)──▶ empty
+valid ──(clock_chip setting changed)──▶ valid, flagged "chip changed"
+       (still usable; readings marked rough until the slot is redone)
+(power lost while writing) ──▶ the previous record stays valid; the half-written one is ignored
+```
+
+**Calibration state of a reading**: calibrated, rough (from the Wide kind, or a chip mismatch), or
+uncalibrated (no slot covers the range). An uncalibrated reading gets no verdict (FR-007).
+
+## Calibration wizard
+
+A screen flow, not stored data.
+
+```
+choose range ─▶ OPEN ─▶ SHORT ─▶ LOAD ─▶ [THRU, optional] ─▶ saving ─▶ done
+                 │        │        │
+                 └── part reads wrong for the step ──▶ "That reads like a SHORT" (stays on step)
+BACK at any step ─▶ choose range (the old calibration stays in use)
+```
+
+## Band
+
+From constant tables in flash, plus the one custom range.
+
+| Field | Rule |
+|---|---|
+| name | For example "20m", "LoRa 868", or "Custom". |
+| lo, hi per ITU region | The custom range uses the low and high typed in. |
+| mode_segments | CW, digital, SSB, AM, FM, with their target frequencies, per region (FR-012). |
+| group | HF, VHF/UHF, LoRa/ISM, other services. Used by Multi-band Scan. |
+
+## Sweep
+
+Kept in RAM only.
+
+| Field | Rule |
+|---|---|
+| lo, hi, points | 2–201 points. |
+| s11[points], s21[points] | Complex values, corrected with the chosen calibration. |
+| calibration | The slot used, or none. |
+| harmonic_from | The first point above the chip's fundamental range (FR-001), for marking those points lower-accuracy. |
+
+## Analysis result
+
+Derived from one sweep per screen, held in RAM:
+- **Antenna**: SWR at the target, best SWR and its frequency, a flag for a dip past the edge, the
+  2:1 bandwidth, SWR at both edges, R and X at the target, a hint (lengthen or shorten), a rating
+  of 0–5, and flags for open or flat.
+- **Cable**: length, far end (open, shorted, loaded), distance to a short, loss for the band in
+  use, and the loss table.
+- **Coax**: Z0, and the velocity factor when a length is given.
+- **Filter**: type (low-pass, high-pass, band-pass, notch, flat, no signal), passband, loss, and
+  attenuation at the 2nd and 3rd harmonics.
+- **Choke**: per HF band, the blocking in dB and in ohms, with a rating.
+
+Every result carries the calibration state of the sweep it came from.
+
+## Saved result
+
+In flash: the newest 10 at least, the oldest overwritten first (FR-015).
+
+| Field | Rule |
+|---|---|
+| sequence | Increasing. |
+| band | The band id. For a custom range, its low and high. |
+| saved_at | Date and time, or unknown. |
+| curve | Up to 64 SWR values (×100), as DipStick stores them. |
+| summary | Best SWR and its frequency. |
+
+## Module
+
+On the SD card as `GRIMOIRE/MODULES/*.GVM`; contract in
+[contracts/module-api.md](contracts/module-api.md).
+
+| Field | Rule |
+|---|---|
+| name | Up to 19 characters. Shown in the list. |
+| description | Up to 39 characters. Shown under the list. |
+| api_version | Must equal the firmware's. Otherwise refused with "Made for another GrimoireVNA version". |
+| load_size, mem_size | load_size is the file size. mem_size covers the file plus zeroed data and must fit the 6 KB module RAM. |
+| crc32 | Over the file, with the CRC field set to 0. Must match. |
+
+**States**:
+
+```
+on card ──(list read)──▶ listed ──(OPEN, all checks pass)──▶ running ──(BACK)──▶ listed
+                                 └──(a check fails)──▶ refused (reason shown on its row)
+power-on: nothing is loaded (FR-052)
+```
+
+## USB drive session
+
+```
+serial port ──(user opens USB drive, card answers)──▶ drive: waiting for PC
+drive: waiting ──(PC configures the device)──▶ drive: connected
+drive: connected ──(PC ejects)──▶ drive: ejected
+any drive state ──(DONE: jog push or tap)──▶ serial port, card read again, module list read again
+serial port ──(no card)──▶ stays the serial port, "No SD card" shown
+```
+
+While in a drive state, the firmware does not touch the card, the shell is quiet, and sweeps stop.
+
+## Log entry and snapshot
+
+Files on the SD card.
+
+- **Log entry** (Antenna logger): one CSV row per sweep, holding the date and time (or "unknown"),
+  the band, the best SWR and its frequency, and the SWR at the target.
+- **Snapshot**: a Touchstone `.s1p` or `.s2p` file of one sweep, named with its date and time.

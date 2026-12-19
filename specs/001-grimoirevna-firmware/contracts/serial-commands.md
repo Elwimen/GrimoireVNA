@@ -1,0 +1,59 @@
+# Contract: USB Serial Commands (NanoVNA-D compatibility)
+
+**Requirements**: FR-070, FR-071 · **Constitution**: VII · **Research**: R10
+
+## Transport
+
+USB serial, the device `0483:5740` (as NanoVNA-D):
+- commands are text lines ending in CR;
+- the prompt is `ch> `;
+- replies are as NanoVNA-D gives them.
+
+When USB drive mode is open, the serial port does not exist. The shell stays quiet until DONE.
+
+## Command set
+
+GrimoireVNA keeps the user-facing commands of the NanoVNA-D shell inherited from DipStick DT-2.0
+test 7, with the same syntax and output.
+
+**Unverified:** which commands each PC application actually sends has not been checked yet. Until
+M4 records transcripts and narrows the list, the whole user-facing set below stays enabled.
+
+| Group | Commands | Must be tested by transcript |
+|---|---|---|
+| Identity | `version`, `info`, `help` | yes |
+| Sweep data | `frequencies`, `sweep`, `scan`, `scan_bin`, `data`, `pause`, `resume` | yes |
+| Screen | `capture`, `refresh`, `touch`, `release` | yes (screenshot and remote screen) |
+| Device | `reset` (including `reset dfu`), `vbat`, `vbat_offset`, `time`, `touchcal`, `touchtest` | `reset dfu` (browser installer), `vbat` |
+| Calibration | `cal`, `save`, `recall` | yes, mapped onto `GVC1` slots |
+| Measurement settings | `power`, `bandwidth`, `edelay`, `s21offset`, `port`, `offset`, `smooth`, `threshold`, `tcxo` | as recorded |
+| SD card | `sd_list`, `sd_read`, `sd_delete` | as recorded (WebVNA file browser) |
+| Display state kept for PC apps | `trace`, `marker`, `transform`, `color` | as recorded. GrimoireVNA has no classic trace screen, so these answer as DT-2.0 does. |
+| Configuration | `config`, `saveconfig`, `clearconfig`, `usart_cfg`, `usart`, `dac`, `msg` | as recorded |
+| Developer only (debug builds) | `dump`, `stat`, `gain`, `sample`, `test`, `threads`, `i2c`, `si`, `lcd`, `t`, `i`, `b`, `dtlog`, `dtcal`, `dtstack` | no; may be left out of release builds |
+
+GrimoireVNA's own commands get the `gv_` prefix, so they can never clash with a future NanoVNA-D
+command. v1 defines none that are required.
+
+## Behaviour rules
+
+1. **Same output.** Given the same unit, load and calibration, `frequencies`, `data 0`, `data 1`
+   and `scan` print values within SC-002 of NanoVNA-D's.
+2. **The screen recovers** (FR-071). After any command that sweeps or changes the sweep, the
+   screen the user is reading makes its next sweep with its own range and calibration, without
+   any user action. This fixes the problem behind DipStick issue 174.
+3. **`reset dfu`** restarts into the ROM DFU bootloader. It is used by the nanovna-dipstick.com
+   installer and by WebVNA.
+4. **`cal` and `save`** work on GrimoireVNA's calibration slots. `save n` writes a `GVC1` record
+   (see [storage-format.md](storage-format.md)).
+
+## Test method (host)
+
+1. In M4, record on a real unit running NanoVNA-D every line sent and received by each of:
+   NanoVNA-Saver, NanoVNA-App, WebVNA and the nanovna-dipstick.com installer. Store them in
+   `tools/transcripts/<app>-<version>.txt`.
+2. A host test replays the commands against the firmware's shell, built for the PC with a
+   simulated sweep. It checks the shape of every reply (lines, field counts, number formats) and
+   the values against the simulated device.
+3. An on-unit check (`docs/hardware-tests/M4.md`) connects each application and completes a sweep,
+   a Touchstone export and a screenshot (SC-008).

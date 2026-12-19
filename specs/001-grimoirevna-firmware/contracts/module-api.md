@@ -1,0 +1,110 @@
+# Contract: Module File Format and Module API v1
+
+**Requirements**: FR-050 to FR-054, FR-060, FR-061 · **Constitution**: VI · **Research**: R8, R13
+
+Grown from the prototype proven on a 4.3_MS unit on 2026-12-19 (`dt_mod_api.h` in DipStick
+`overlay-poc`). The names change from `dt_` to `gv_` and the magic number from `DSM1` to `GVM1`.
+
+## Location on the card
+
+The files are `GRIMOIRE/MODULES/<NAME>.GVM`. NAME is up to 8 characters; long file names are
+accepted up to 22 characters. The list shows each file's header name, not its file name.
+
+## Where a module runs
+
+A module is linked to run at **0x20006800** and uses up to **0x1800 bytes (6 KB)**: its code, its
+constants and data, and the data that starts at zero. That RAM is main SRAM, so DMA can read and
+write it. Nothing else uses it while a module runs. While none runs, it holds the module list.
+
+## File header (88 bytes, little-endian)
+
+| Offset | Size | Field | Rule |
+|---|---|---|---|
+| 0 | 4 | magic | `GVM1` (0x314D5647) |
+| 4 | 2 | api | Must equal the firmware's `GV_MOD_API` (1 for v1) |
+| 6 | 2 | hdr_size | 88 |
+| 8 | 4 | base | 0x20006800 |
+| 12 | 4 | load_size | The file size in bytes |
+| 16 | 4 | mem_size | load_size plus the data that starts at zero. At most 0x1800. |
+| 20 | 4 | crc32 | CRC-32 (as zlib) of the whole file, with this field set to 0 |
+| 24 | 4 | init | The entry point's address, inside the file and past the header (Thumb bit set) |
+| 28 | 20 | name | Null-terminated, shown in the list |
+| 48 | 40 | info | Null-terminated, shown under the list |
+
+**The loader's checks, in order.** The first failure decides the message shown on the module's row:
+
+| Check | Message |
+|---|---|
+| The magic number and header size | "Not a GrimoireVNA module." |
+| The API version | "Made for another GrimoireVNA version." |
+| base, the sizes and init | "The module file is damaged." |
+| The CRC | "The module file is damaged (CRC)." |
+| The file fits | "The module is too big for this firmware." |
+| init returns a module with a `build` function | "The module did not start." |
+
+## The module's side
+
+```c
+const gv_mod_t *init(const gv_api_t *api);    // called once after loading
+
+typedef struct {
+  void (*build)(gv_view_t *v);   // fill the view; called before every draw; v starts zeroed
+  void (*action)(void);          // the action key
+  void (*select)(int row);       // jog push or a tap on a row (list views)
+  void (*tick)(void);            // periodic call if requested with api->set_tick (may be NULL)
+  void (*leave)(void);           // BACK: about to be dropped (may be NULL)
+} gv_mod_t;
+```
+
+## Views (the firmware draws them)
+
+A module never draws pixels. `build()` fills one of these views:
+
+| Kind | Content |
+|---|---|
+| `GV_VIEW_LIST` | Title, up to 8 rows (label, value, good or warn colour, 0–5 rating), a note, an action key. As in the prototype. |
+| `GV_VIEW_BIG` | Title, one big value with its unit and rating, up to 4 detail rows, a note, an action key. Laid out like Antenna Check. |
+| `GV_VIEW_CHART` | Title, up to 101 points of one or two traces (y values per x step), the axis labels, one marker row, a note, an action key. Drawn like the SWR chart, including the landscape option. |
+
+Every text a module gives is copied or used before `build()` returns, or must stay valid until the
+next `build()`.
+
+## The firmware's side: `gv_api_t`, version 1
+
+The table starts with `uint16_t version, size`. Entries are only ever added at the end. A module
+checks `size` before using an entry added after the version it was built for.
+
+| Function | Purpose |
+|---|---|
+| `int sweep(uint32_t lo, uint32_t hi, uint16_t points)` | Sweeps both ports with the calibration that covers the range. Returns the points swept, or 0 when none covers it. |
+| `void s11(int i, float *re, float *im)` / `void s21(...)` | Calibrated values at point i. |
+| `uint32_t freq(int i)` | The frequency of point i. |
+| `int cal_state(void)` | Calibrated, rough or none, for the last sweep. |
+| `int band(uint32_t *lo, uint32_t *hi, const char **name)` | The band in use: 1, or 0 when there is none. |
+| `float z_ref(void)` | 50 or 75 ohm, from Settings. |
+| `char *fmt_uint(char *p, uint32_t v)` / `char *fmt_fixed(char *p, float v, int dec)` | Number to text. Returns the end of the text. |
+| `void redraw(void)` | Draws the view now, for example "Measuring..." before a sweep. |
+| `int keypad(const char *prompt, float *value, const char *unit)` | Opens the number keypad. Returns 1 when the user entered a value, 0 on BACK. |
+| `int file_open(const char *name, int append)` / `int file_write(const void *p, uint32_t n)` / `void file_close(void)` | One file at a time, inside `GRIMOIRE/` only. Returns < 0 with no card. The screen is not drawn while a file is open. |
+| `int now(gv_time_t *t)` | Date and time. Returns 0 when the clock has not been set. |
+| `void set_tick(uint32_t ms)` | Calls `tick()` every ms (minimum 1000; 0 to stop), for the logger. |
+| `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. |
+
+## The module kit (`modules/`)
+
+- `grimoire_module.h`: this contract in C, and the `GV_MODULE_HEADER()` macro.
+- `mod.ld`, `crt.c`, `Makefile`: link at 0x20006800, provide memset and memcpy, use libgcc.
+- `gvm_pack.py`: checks the header and writes the CRC.
+- Example and v1 modules: `dips.c`, `lcmatch.c`, `crystal.c`, `linez0.c`, `tdr.c`, `logger.c`,
+  `component.c`.
+
+Every module also builds for the PC (`-DGV_MOD_HOST`) and runs in the simulator through the same
+loader code from the CRC check onwards.
+
+## Safety
+
+- Nothing loads at power-on (FR-052). A module runs only after OPEN.
+- Modules run with full access to the hardware. The CRC catches damage, not malice: only load
+  modules you trust (stated in the user manual).
+- Stopping a module that has crashed is out of scope for v1. A restart brings the unit back,
+  because nothing loads at start.
