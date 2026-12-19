@@ -69,8 +69,8 @@ showed that the simulator must model the hardware's quirks, not ideal behaviour.
   agree with NanoVNA-D. The tolerances are stated in the specification and checked on hardware.
 - Calibrations, settings and saved results MUST survive firmware updates. Stored data carries a
   format version, and a newer firmware migrates older data or keeps it untouched.
-- No reading is shown without its calibration state: calibrated, approximate (a starter or
-  imported calibration), or none.
+- No reading is shown without its calibration state: calibrated, rough (a wide-range
+  calibration), or none. Readings in a range with no calibration get no verdict.
 - Every analysis (SWR dip, bandwidth, impedance, cable length and loss, Z0, matching, crystal,
   filter, choke) is documented with its formula and source, and has host unit tests with known
   answers.
@@ -202,4 +202,4 @@ Rationale: a working, tested firmware at every step beats a large one that never
   principles. A justified exception is written into the plan's Complexity Tracking with its
   reason and its expiry.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
+**Version**: 1.0.1 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
