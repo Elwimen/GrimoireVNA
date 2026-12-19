@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -53,12 +53,12 @@ $(OUT)/fontpack: test_fontpack.c $(OUT)/fontgen/fonts.c $(FW)/ui/fontfile.c $(FW
 	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm
 
 # Tests written before their code (tasks.md US1: "write first, must fail"): not in check, so CI
-# stays green; `make pending` builds and runs them, and fails until the code exists. T041
-# (storage/gvc1.c) and T044 (measure/calsel.c) move them into TESTS.
-PENDING = storage calsel
-$(OUT)/storage: test_storage.c $(HEADERS) | $(OUT)
+# stays green; `make pending` builds and runs them, and fails until the code exists. T044
+# (measure/calsel.c) moves calsel into TESTS (T041 moved storage).
+PENDING = calsel
+$(OUT)/storage: test_storage.c $(wildcard $(FW)/storage/gvc1.c) $(FW)/lib/crc32.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
-$(OUT)/calsel: test_calsel.c $(HEADERS) | $(OUT)
+$(OUT)/calsel: test_calsel.c $(wildcard $(FW)/measure/calsel.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 pending:

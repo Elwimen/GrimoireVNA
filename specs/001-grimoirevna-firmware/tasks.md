@@ -140,7 +140,7 @@ recoverable through DFU.
 
 ### Implementation for User Story 1
 
-- [ ] T041 [US1] Write `firmware/storage/gvc1.c` and `firmware/storage/gvc1.h`: records with write, verify, then mark valid, and retiring (contracts/storage-format.md)
+- [x] T041 [US1] Write `firmware/storage/gvc1.c` and `firmware/storage/gvc1.h`: records with write, verify, then mark valid, and retiring (contracts/storage-format.md). Done: T037's tests pass and are in `make check`; the battery guard is T049.
 - [ ] T042 [US1] Write `firmware/storage/settings.c`: the settings record and its defaults for data-model.md `Settings.clock_chip`, `Settings.orientation`, `Settings.brightness`, `Settings.jog_reverse`, `Settings.touch_cal`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units`, `Settings.last_band`, `Settings.custom_range` and `Settings.coax_type`
 - [ ] T043 [US1] Write `firmware/storage/calfiles.c`: calibrations as files on the SD card (research R15): save (`.TMP`, read back, rename), list, load, delete, the unit-ID check, `.TMP` clean-up at start; error terms read point by point for a sweep. Free the 72 KB of DT-2.0 calibration slots and saved results in `platform/memmap.h` and `h4.ld`: it becomes part C and the font area (research R16, R18). With data-model.md `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.points`, `Calibration.steps_done`, `Calibration.kind`, `Calibration.origin`, `Calibration.clock_chip`, `Calibration.made_at` and `Calibration.error_terms`
 - [ ] T044 [US1] Write `firmware/measure/calsel.c`: calibration selection and the calibration state of a reading (FR-004). A chip mismatch makes it rough (data-model.md `Calibration.clock_chip`).
