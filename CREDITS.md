@@ -60,8 +60,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/flash.c` | DS `NANOVNA_STM32_F303/flash.c` | Moved from `platform/`, compiled on its own instead of `#include`d into `hardware.c` (T021); one-line GrimoireVNA note at the top |
 | `firmware/drivers/rtc.c` | DS `NANOVNA_STM32_F303/rtc_v2.c` | Moved from `platform/rtc_v2.c`, compiled on its own instead of `#include`d into `hardware.c` (T021); one-line GrimoireVNA note at the top |
 | `firmware/drivers/battery.c` | DS `NANOVNA_STM32_F303/adc_v3.c` (its battery part) | Moved, split from `adc_v3.c` (T021): `adc_vbat_read`, with the three ADC sequence macros it uses copied; one-line GrimoireVNA note at the top |
-| `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; one-line GrimoireVNA note at the top |
-| `firmware/drivers/usb/usbcfg.h` | DS `usbcfg.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; the non-H4 product string removed (T022); one-line GrimoireVNA note at the top |
+| `firmware/drivers/usb/usbcfg.h` | DS `usbcfg.h` | Moved; `serusbcfg` declared `const`, as defined (T022); one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/dt_usbdrive.c` | DS `vna_modules/dt_usbdrive.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/dt_usbdrive.h` | DS `vna_modules/dt_usbdrive.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/dt_msc.c` | DS `vna_modules/dt_msc.c` | Moved; one-line GrimoireVNA note at the top |

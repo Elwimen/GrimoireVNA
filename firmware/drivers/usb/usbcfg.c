@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick usbcfg.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick usbcfg.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened; the non-H4 product string removed (T022). See CREDITS.md. */
 /*
     ChibiOS - Copyright (C) 2006..2015 Giovanni Di Sirio
 
@@ -155,7 +155,8 @@ static const uint8_t vcom_string0[] = {
 };
 
 /*
- * Vendor string.
+ * Vendor string. It and the product string below are what a PC shows for the serial port; they
+ * stay as in NanoVNA-D, so that PC software that looks for a NanoVNA-H4 finds this one (FR-070).
  */
 static const uint8_t vcom_string1[] = {
   USB_DESC_BYTE(24),                    /* bLength.                         */
@@ -167,15 +168,9 @@ static const uint8_t vcom_string1[] = {
  * Device Description string.
  */
 static const uint8_t vcom_string2[] = {
-#if defined(NANOVNA_F303)
   USB_DESC_BYTE(22),                    /* bLength.                         */
   USB_DESC_BYTE(USB_DESCRIPTOR_STRING), /* bDescriptorType.                 */
   'N', 0, 'a', 0, 'n', 0, 'o', 0, 'V', 0, 'N', 0, 'A', 0, '-', 0, 'H', 0, '4', 0
-#else
-  USB_DESC_BYTE(20),                    /* bLength.                         */
-  USB_DESC_BYTE(USB_DESCRIPTOR_STRING), /* bDescriptorType.                 */
-  'N', 0, 'a', 0, 'n', 0, 'o', 0, 'V', 0, 'N', 0, 'A', 0, '-', 0, 'H', 0,
-#endif
 };
 
 /*

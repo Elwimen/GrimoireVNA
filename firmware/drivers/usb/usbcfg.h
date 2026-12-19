@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick usbcfg.h (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick usbcfg.h (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened; serusbcfg declared const, as it is defined (T022). See CREDITS.md. */
 /*
     ChibiOS - Copyright (C) 2006..2015 Giovanni Di Sirio
 
@@ -19,7 +19,7 @@
 #define _USBCFG_H_
 
 extern const USBConfig usbcfg;
-extern SerialUSBConfig serusbcfg;
+extern const SerialUSBConfig serusbcfg;
 extern SerialUSBDriver SDU1;
 
 #endif  /* _USBCFG_H_ */
