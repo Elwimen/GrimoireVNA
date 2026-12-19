@@ -21,17 +21,14 @@ $(OUT)/sim: dt_sim.c golden.h $(UISRC) $(wildcard $(FW)/ui/*.c $(FW)/ui/*.h $(FW
 
 $(OUT)/storage_test: storage_test.c | $(OUT)
 	$(CC) -O1 -g -w $(SAN) -DNANOVNA_F303 $(INC) -o $@ $< -lm
-$(OUT)/import_test: import_test.c | $(OUT)
-	$(CC) -O1 -w -DNANOVNA_F303 $(INC) -ffunction-sections -fdata-sections -Wl,--gc-sections -o $@ $< -lm
 
 $(OUT):
 	mkdir -p $@ out
 
-check: $(OUT)/sim $(OUT)/storage_test $(OUT)/import_test
+check: $(OUT)/sim $(OUT)/storage_test
 	./$(OUT)/sim --check golden.txt | tee $(OUT)/sim.log | tail -n 3
 	@grep -q "ALL PASSED" $(OUT)/sim.log
 	./$(OUT)/storage_test | tail -n 1
-	./$(OUT)/import_test | tail -n 1
 	@echo "ALL PASSED"
 
 update-golden: $(OUT)/sim

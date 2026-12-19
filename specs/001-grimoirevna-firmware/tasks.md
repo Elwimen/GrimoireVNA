@@ -108,7 +108,7 @@ every story needs.
   - the shared SPI bus (no drawing while a file is open);
   - an assertion that no DMA buffer is in CCM;
   - per-chip band tables.
-- [ ] T036 [P] Write `tools/host_tests/Makefile` and its runner, with `-Werror`, sanitizers and an `ALL PASSED` summary
+- [x] T036 [P] Write `tools/host_tests/Makefile` and its runner, with `-Werror`, sanitizers and an `ALL PASSED` summary
 
 **Checkpoint**: the foundation builds for the H4 and the PC. User story work can begin.
 

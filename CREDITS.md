@@ -99,7 +99,6 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/dt_sim.c` | DS `tools/sim/dt_sim.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `tools/sim/golden.h` | DS `tools/sim/golden.h` | Moved; one-line GrimoireVNA note at the top |
 | `tools/sim/storage_test.c` | DS `tools/sim/storage_test.c` | Include paths flattened; one-line GrimoireVNA note at the top |
-| `tools/sim/import_test.c` | DS `tools/sim/import_test.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `tools/sim/stub/ch.h` | DS `tools/sim/stub/ch.h` | Moved; one-line GrimoireVNA note at the top |
 | `tools/sim/stub/hal.h` | DS `tools/sim/stub/hal.h` | Moved; one-line GrimoireVNA note at the top |
 | `tools/sim/dt_golden_reference.txt` | DS `tools/sim/h4_golden.txt` | Kept for reference: DipStick goldens (no modules), not used by make check |
