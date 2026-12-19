@@ -138,7 +138,7 @@ recoverable through DFU.
 
 - [ ] T041 [US1] Write `firmware/storage/gvc1.c` and `firmware/storage/gvc1.h`: records with write, verify, then mark valid, and retiring (contracts/storage-format.md)
 - [ ] T042 [US1] Write `firmware/storage/settings.c`: the settings record and its defaults for data-model.md `Settings.clock_chip`, `Settings.orientation`, `Settings.brightness`, `Settings.jog_reverse`, `Settings.touch_cal`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units`, `Settings.last_band`, `Settings.custom_range` and `Settings.coax_type`
-- [ ] T043 [US1] Write `firmware/storage/calfiles.c`: calibrations as files on the SD card (research R15): save (`.TMP`, read back, rename), list, load, delete, the unit-ID check, `.TMP` clean-up at start; error terms read point by point for a sweep. Free the 72 KB of DT-2.0 calibration slots and saved results in `platform/memmap.h` and `h4.ld`, and decide what uses it (R15). With data-model.md `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.points`, `Calibration.steps_done`, `Calibration.kind`, `Calibration.origin`, `Calibration.clock_chip`, `Calibration.made_at` and `Calibration.error_terms`
+- [ ] T043 [US1] Write `firmware/storage/calfiles.c`: calibrations as files on the SD card (research R15): save (`.TMP`, read back, rename), list, load, delete, the unit-ID check, `.TMP` clean-up at start; error terms read point by point for a sweep. Free the 72 KB of DT-2.0 calibration slots and saved results in `platform/memmap.h` and `h4.ld`: it becomes part C (research R16). With data-model.md `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.points`, `Calibration.steps_done`, `Calibration.kind`, `Calibration.origin`, `Calibration.clock_chip`, `Calibration.made_at` and `Calibration.error_terms`
 - [ ] T044 [US1] Write `firmware/measure/calsel.c`: calibration selection and the calibration state of a reading (FR-004). A chip mismatch makes it rough (data-model.md `Calibration.clock_chip`).
 - [ ] T045 [US1] Write `firmware/measure/calwizard.c`: the ranges of FR-003, and the part check from DS's calibration code
 - [ ] T046 [US1] Write `firmware/ui/screens/calibrate.c`: the range list (with CLEAR pressed twice), the steps, and done
@@ -276,17 +276,17 @@ and check the refusal cases (contracts/usb-drive.md, contracts/module-api.md).
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T091 [P] [US6] Host tests `tools/host_tests/test_loader.c`: the loader's checks in contract order, with each message (data-model.md `Module.name`, `Module.description`, `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
+- [ ] T091 [P] [US6] Host tests `tools/host_tests/test_loader.c`: the loader's checks in contract order, with each message; built-in and card modules with the same id (newer card runs, same version keeps the built-in, a refused card module leaves the built-in usable) (data-model.md `Module.name`, `Module.description`, `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
 - [ ] T092 [P] [US6] Host tests `tools/host_tests/test_msc.c`: port DS `tools/test_msc.c` (28 checks), and add the Bulk-Only Mass Storage Reset case (research R9)
 - [ ] T093 [P] [US6] Simulator `tools/sim/scenarios/modules.c`:
   - the module list, opening, refusals, and nothing loaded at power-on;
   - USB drive states, DONE by jog and by touch with the quirk models;
-  - no card.
+  - no card (built-in modules still listed and run).
 
 ### Implementation for User Story 6
 
 - [ ] T094 [US6] Write `modules/grimoire_module.h` and `firmware/modules/api.c`: the API v1 table (sweep, points, calibration state, band, Z reference, formatting, redraw, keypad, files, time, tick, copy_sweep) and the three view kinds (contracts/module-api.md)
-- [ ] T095 [US6] Write `firmware/modules/loader.c`, from DS's prototype `dt_mods.c`: the `GVM1` header, `GRIMOIRE/MODULES`, the checks in contract order, and the module RAM at 0x20006800 (data-model.md `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
+- [ ] T095 [US6] Write `firmware/modules/loader.c`, from DS's prototype `dt_mods.c`: the `GVM1` header (with id, version and flags), built-in modules from part C, `GRIMOIRE/MODULES`, one row per id with the newer version chosen, the checks in contract order, and the module RAM at 0x20006800 (data-model.md `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
 - [ ] T096 [US6] Write `firmware/ui/screens/module_view.c`: drawing the list, big-number and chart views, including landscape for charts
 - [ ] T097 [US6] Write `firmware/ui/screens/modules.c`: the module list, with the USB drive row and per-row messages (data-model.md `Module.name`, `Module.description`)
 - [ ] T098 [US6] Write `firmware/drivers/usb/msc.c` (from DS's prototype `dt_msc.c`) and `firmware/drivers/usb/usbdrive.c` (from its `dt_usbdrive.c`): the BOT-reset fix, and the flag that keeps the shell quiet (contracts/usb-drive.md)
@@ -294,7 +294,9 @@ and check the refusal cases (contracts/usb-drive.md, contracts/module-api.md).
 - [ ] T100 [P] [US6] Write the module kit: `modules/mod.ld`, `modules/crt.c`, `modules/Makefile`, `modules/gvm_pack.py` (from the DS prototype), with the `GV_MOD_HOST` PC build
 - [ ] T101 [US6] Port Dip Finder to `modules/dips.c`, from DS's prototype `modules/dips.c`, using the list view
 - [ ] T102 [P] [US6] Write `docs/user/modules.md`: installing modules through USB drive mode, and the warning to trust their source
-- [ ] T103 [US6] Write and run `docs/hardware-tests/M3.md`: copy, eject and DONE on Linux, Windows and macOS; DONE by jog and by tap; open a copied module; the corrupted and API-2 refusals; SC-007 timing. Release M3 (`docs/releases/M3.md`).
+- [ ] T136 [US6] Add part C to `firmware/platform/h4.ld`, `memmap.h` and the `.dfu`/`.hex` packing: built-in modules linked with code in flash and data at 0x20006800, a build mark at each end checked by part A, and the header fields for a built-in module's data (contracts/module-api.md "Built-in modules", research R16)
+- [ ] T137 [US6] Build switch in `modules/Makefile` and the firmware Makefile: the same module source built as a card file (`.GVM`) or into part C; the choice per module is recorded in `modules/README.md` with its sizes (FR-055)
+- [ ] T103 [US6] Write and run `docs/hardware-tests/M3.md`: copy, eject and DONE on Linux, Windows and macOS; a built-in module without a card; a newer card module replacing it; DONE by jog and by tap; open a copied module; the corrupted and API-2 refusals; SC-007 timing. Release M3 (`docs/releases/M3.md`).
 
 **Checkpoint**: M3. New measurements are installed without reflashing.
 

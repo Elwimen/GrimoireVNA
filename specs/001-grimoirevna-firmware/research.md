@@ -389,7 +389,8 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   | Part A | 0x08000000 | ≤ 142 KB | start-up, code, most constants |
   | Stock factory calibration | 0x08023800 | 18 KB | **never written** (FR-006) |
   | Part B | 0x08028000 | ≤ 22 KB | fonts and large tables, with a build mark at each end |
-  | Storage | 0x0803F800 | 2 KB | settings (as DT-2.0). DT-2.0's 7 calibration slots and saved results (0x0802D800–0x0803F7FF, 72 KB) are free: both are on the SD card (R15) |
+  | Part C | 0x0802D800 | ≤ 72 KB | built-in modules, with a build mark at each end (R16): DT-2.0's calibration slots and saved results, freed by R15 |
+  | Storage | 0x0803F800 | 2 KB | settings (as DT-2.0) |
   | Fixed RAM | 0x20000000 | ≤ 26 KB (to 0x20006800) | data, bss, stacks |
   | Module RAM | 0x20006800 | 6 KB | the module running; the module list while none runs |
   | CCM | 0x10000000 | 8 KB | display list (CPU only, no DMA) |
@@ -506,6 +507,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
 - **Rationale**:
   - Proven on hardware.
   - Modules need only ~1.6 KB each, against 6 KB of module RAM.
+  - Built-in modules (R16) use the same header and API.
   - Constitution VI.
 - **v1 additions to the prototype's API** (needed by Story 7):
   - a chart view model;
@@ -645,4 +647,24 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   example about 24 points across 20m from an HF calibration).
 - **To check**: reading error terms from the card between batches keeps the sweep's timing
   (T135); the card's endurance is not a concern at a few writes per calibration [Inference].
+
+## R16. Built-in modules in flash, card modules that can replace them
+
+- **Decision** (owner, 2026-12-19; constitution 1.1.0):
+  - The 72 KB freed by R15 (0x0802D800–0x0803F7FF) becomes **part C** of the image: built-in
+    modules, with a build mark at each end that part A checks before listing them, as for part B.
+  - A built-in module is built from the same source, against the same API and with the same header
+    as a card module. Its code runs from flash; only its data goes into the 6 KB module RAM.
+  - Which modules are built in is not decided yet: none of them is built, so their sizes are
+    unknown. Each is decided when it exists, from its size and how many users want it.
+  - The header gains an id (four characters) and a version. A card module with a built-in one's id
+    and a newer version runs instead of it, so fixes reach users without reflashing.
+- **Rationale**: built-in modules work without a card and load instantly; card modules keep the
+  feature set open to everyone. One API keeps a single code path and one set of tests.
+- **Effect on R13**: the 6 KB limit applies to a built-in module's RAM, not its code, so TDR's
+  code size stops being a concern if it is built in. [Inference: its FFT buffers (about 2 KB) are
+  RAM and still count.]
+- **Alternatives considered**: keeping all modules on the card (the constitution before 1.1.0;
+  every module would need a card); making the freed space part of the core (it would grow the
+  core rather than keep it small, against principle VI).
 

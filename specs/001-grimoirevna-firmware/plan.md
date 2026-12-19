@@ -87,7 +87,7 @@ An Si5351, MS5351 or SWC5351 clock generator. A TLV320AIC3204 codec.
 | III. Simulator First | `tools/sim` from DipStick, with the hardware quirks modelled (two already in the prototype). Golden hashes and sanitizers in CI. On-unit procedures per milestone. | PASS |
 | IV. Measurements You Can Trust | Measurement core imported unchanged. SC-002 comparison against NanoVNA-D in each milestone's on-unit procedure. New versioned storage with verified writes (R5). Calibration state on every reading. Analysis host tests with known answers. | PASS |
 | V. Clear to Read | DipStick's interaction model and screens. Tokens and fonts (R7). Jog-only and touch-only coverage tested in the simulator (SC-006). Contrast checked: the lowest-contrast token is 5.6:1. | PASS |
-| VI. A Small Core, Plus Modules | Core and module split as in the spec. API v1 contract. Header with CRC. Nothing loads at power-on. Kit and examples in `modules/`. | PASS |
+| VI. A Small Core, Plus Modules | Core and module split as in the spec. API v1 contract. Header with id, version and CRC. Built-in modules in part C and card modules from one source (1.1.0, research R16). Nothing loads at power-on. Kit and examples in `modules/`. | PASS |
 | VII. Compatible | NanoVNA-D shell kept. Required subset and transcript replay ([contracts/serial-commands.md](contracts/serial-commands.md)). DFU never disabled. Option bytes never written. | PASS |
 | VIII. Milestones You Can Flash | M0 to M4 as in the spec, each with a `.dfu`, tests, an on-unit record and release notes. | PASS |
 
@@ -149,7 +149,7 @@ firmware/
 │   ├── input.c              # jog and touch dispatch, long press, BACK
 │   └── screens/             # one file per screen family (check, tune, charts, cable, port2,
 │                            #  calibrate, settings, modules, usb drive, help, about, the tile menu)
-├── modules/                 # module loader and API v1 implementation (firmware side)
+├── modules/                 # module loader (built-in and card) and API v1 implementation (firmware side)
 └── shell/                   # NanoVNA-D compatible commands (+ GrimoireVNA's own)
 modules/                     # module kit: grimoire_module.h, mod.ld, crt.c, Makefile, gvm_pack.py
 ├── dips.c  lcmatch.c  crystal.c  linez0.c  tdr.c  logger.c  component.c

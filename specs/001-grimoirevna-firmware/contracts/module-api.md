@@ -1,6 +1,6 @@
 # Contract: Module File Format and Module API v1
 
-**Requirements**: FR-050 to FR-054, FR-060, FR-061 · **Constitution**: VI · **Research**: R8, R13
+**Requirements**: FR-050 to FR-055, FR-060, FR-061 · **Constitution**: VI (1.1.0) · **Research**: R8, R13, R16
 
 Grown from the prototype proven on a 4.3_MS unit on 2026-12-19 (`dt_mod_api.h` in DipStick
 `overlay-poc`). The names change from `dt_` to `gv_` and the magic number from `DSM1` to `GVM1`.
@@ -10,19 +10,36 @@ Grown from the prototype proven on a 4.3_MS unit on 2026-12-19 (`dt_mod_api.h` i
 The files are `GRIMOIRE/MODULES/<NAME>.GVM`. NAME is up to 8 characters; long file names are
 accepted up to 22 characters. The list shows each file's header name, not its file name.
 
+## Built-in modules
+
+A module can also be built into the firmware image (FR-055): from the same source, against the same
+API, with the same header. Built-in modules sit in **part C** of the image (research R16), between
+the end of part B and the settings page, and part C starts and ends with a build mark that part A
+checks, as part B does. A built-in module's code and constants run from flash; only its data
+and the data that starts at zero go into the module RAM, so the 6 KB limit applies to its RAM,
+not its code. The exact header fields for that split (where in the image its initial data is) are
+fixed with T136.
+
+## Which one runs
+
+The list holds one row per module ID. When a built-in module and a card module have the same ID,
+the one with the newer version runs, and the row says which ("from card"). With the same version,
+the built-in one runs. A card module that fails a check is refused on its row and the built-in one
+stays usable.
+
 ## Where a module runs
 
-A module is linked to run at **0x20006800** and uses up to **0x1800 bytes (6 KB)**: its code, its
-constants and data, and the data that starts at zero. That RAM is main SRAM, so DMA can read and
+A card module is linked to run at **0x20006800** and uses up to **0x1800 bytes (6 KB)**: its code,
+its constants and data, and the data that starts at zero. That RAM is main SRAM, so DMA can read and
 write it. Nothing else uses it while a module runs. While none runs, it holds the module list.
 
-## File header (88 bytes, little-endian)
+## Header (96 bytes, little-endian; built-in and card modules)
 
 | Offset | Size | Field | Rule |
 |---|---|---|---|
 | 0 | 4 | magic | `GVM1` (0x314D5647) |
 | 4 | 2 | api | Must equal the firmware's `GV_MOD_API` (1 for v1) |
-| 6 | 2 | hdr_size | 88 |
+| 6 | 2 | hdr_size | 96 |
 | 8 | 4 | base | 0x20006800 |
 | 12 | 4 | load_size | The file size in bytes |
 | 16 | 4 | mem_size | load_size plus the data that starts at zero. At most 0x1800. |
@@ -30,6 +47,9 @@ write it. Nothing else uses it while a module runs. While none runs, it holds th
 | 24 | 4 | init | The entry point's address, inside the file and past the header (Thumb bit set) |
 | 28 | 20 | name | Null-terminated, shown in the list |
 | 48 | 40 | info | Null-terminated, shown under the list |
+| 88 | 4 | id | Four ASCII characters naming the module, for example `DIPS`. The same in every version. |
+| 92 | 2 | version | Increases with each release of the module. Decides between a built-in and a card module with the same id. |
+| 94 | 2 | flags | Bit 0: built in. Other bits 0 in v1. |
 
 **The loader's checks, in order.** The first failure decides the message shown on the module's row:
 

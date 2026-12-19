@@ -34,6 +34,10 @@ borrowed file keeping its attribution."
 - Q: And settings and saved results? → A: Saved results go to the SD card too. Settings stay in
   flash: they are small (about 120 bytes, one 2 KB page) and are needed before the card is read
   or without one (touch calibration, clock chip, orientation) (owner, 2026-12-19; R15).
+- Q: Where do modules live, now that flash is free? → A: Built in (in the image's flash, part C)
+  or on the SD card, from the same source and API. Which ones are built in is decided per module
+  once it exists and its size is known. A card module with the same ID and a newer version runs
+  instead of the built-in one (owner, 2026-12-19; constitution 1.1.0, research R16).
 - Q: Languages in v1? → A: English only, with every on-screen text kept in one table so
   translations can be added later.
 - Q: Main menu as a list with an Advanced sub-list, or as one screen of tiles (as in the EU1KY
@@ -229,8 +233,8 @@ it, presses DONE, and finds the new measurements under Modules. Opening one runs
 module, or one built for another version, is refused with the reason. A developer builds new
 modules with the module kit in the repository, without changing the firmware.
 
-**Why this priority**: the flash is nearly full with the core. Modules let the feature set grow,
-and Story 7 depends on them (M3).
+**Why this priority**: modules let the feature set grow without reflashing, and Story 7 depends on
+them (M3). Some modules are built in (FR-055); the ones on the card add to them or update them.
 
 **Independent Test**: on M3, copy the example modules from a Linux, a Windows and a macOS PC.
 Open each one. Try a corrupted file and a file built for another module version. Check in the
@@ -248,6 +252,9 @@ simulator that the module screens pass their golden checks.
    refused and the reason is shown under the list.
 5. **Given** any module, **When** the unit is switched on, **Then** nothing is loaded until the
    user opens it.
+6. **Given** a built-in module, **When** a module with the same ID and a newer version is on the
+   card, **Then** the list shows it once, marked as from the card, and opening it runs the card's
+   version. Without the card, the built-in one runs.
 
 ---
 
@@ -443,21 +450,27 @@ test. Then run each application against the unit.
 
 **Modules and USB drive (Story 6)**
 
-- **FR-050**: The firmware MUST list the modules in one folder of the SD card, and open one on
-  request. A module runs until BACK.
-- **FR-051**: The firmware MUST refuse a module whose integrity check fails, or that was made for
-  another module interface version, and show the reason.
+- **FR-050**: The firmware MUST list its built-in modules and the modules in one folder of the SD
+  card, and open one on request. A module runs until BACK.
+- **FR-051**: The firmware MUST refuse a module, built in or on the card, whose integrity check
+  fails, or that was made for another module interface version, and show the reason.
 - **FR-052**: The firmware MUST NOT load any module at power-on.
 - **FR-053**: USB drive mode MUST present the SD card to a PC as a standard USB drive until
   DONE. During that time the firmware itself does not use the card. On DONE, USB returns to the
   serial port.
 - **FR-054**: A module kit (documentation, a header, build files, the integrity tool, example
   modules) MUST let a developer build a module without changing the firmware.
+- **FR-055**: A module MAY be built in: in the firmware image's flash, from the same source and
+  against the same API as a card module, and updated with the firmware. A built-in module works
+  without a card. Every module has an ID and a version; when the card holds a module with a
+  built-in module's ID and a newer version, the card's MUST run instead. Which modules are built
+  in is decided per module, from its size and use, once it is built.
 
 **Extra measurements (Story 7)**
 
-- **FR-060**: The following MUST be available as modules: Dip Finder, All LC matches, Crystal
-  parameters, Line Z0, Fault distance (TDR), Antenna logger, Component check.
+- **FR-060**: The following MUST be available as modules, built in or on the card (FR-055): Dip
+  Finder, All LC matches, Crystal parameters, Line Z0, Fault distance (TDR), Antenna logger,
+  Component check.
 - **FR-061**: Results that can be saved MUST be written to the card with date and time, in a
   format a PC can read (Touchstone for sweeps, CSV for logs).
 
@@ -487,8 +500,8 @@ test. Then run each application against the unit.
 - **Saved result**: a band, a time and a compact SWR curve, kept on the SD card for comparison.
 - **Settings**: brightness, orientation, jog direction, touch calibration, clock chip, ITU
   region, reference impedance, units, and the last band used.
-- **Module**: a file on the card, with its name, a one-line description, its interface version,
-  its size and its integrity check.
+- **Module**: built in or a file on the card, with its ID, version, name, a one-line description,
+  its interface version, its size and its integrity check.
 - **Log entry / snapshot**: a time-stamped measurement written to the card.
 
 ## Success Criteria *(mandatory)*

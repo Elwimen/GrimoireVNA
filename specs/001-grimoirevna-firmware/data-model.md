@@ -158,21 +158,25 @@ record each, as many as the card holds (FR-015, research R15). Without a card no
 
 ## Module
 
-On the SD card as `GRIMOIRE/MODULES/*.GVM`; contract in
+Built in (part C of the image) or on the SD card as `GRIMOIRE/MODULES/*.GVM` (FR-055); contract in
 [contracts/module-api.md](contracts/module-api.md).
 
 | Field | Rule |
 |---|---|
+| id | Four ASCII characters, the same in every version. One list row per id. |
+| version | Increases with each release. Between a built-in and a card module with the same id, the newer runs; with the same version, the built-in one. |
+| built_in | Yes for a module in the image. |
 | name | Up to 19 characters. Shown in the list. |
 | description | Up to 39 characters. Shown under the list. |
 | api_version | Must equal the firmware's. Otherwise refused with "Made for another GrimoireVNA version". |
-| load_size, mem_size | load_size is the file size. mem_size covers the file plus zeroed data and must fit the 6 KB module RAM. |
-| crc32 | Over the file, with the CRC field set to 0. Must match. |
+| load_size, mem_size | For a card module, load_size is the file size and mem_size covers the file plus zeroed data, within the 6 KB module RAM. For a built-in one, mem_size is its RAM only. |
+| crc32 | Over the file or the built-in image, with the CRC field set to 0. Must match. |
 
 **States**:
 
 ```
-on card ──(list read)──▶ listed ──(OPEN, all checks pass)──▶ running ──(BACK)──▶ listed
+built in, or on card ──(list read; newer version per id chosen)──▶ listed
+listed ──(OPEN, all checks pass)──▶ running ──(BACK)──▶ listed
                                  └──(a check fails)──▶ refused (reason shown on its row)
 power-on: nothing is loaded (FR-052)
 ```
