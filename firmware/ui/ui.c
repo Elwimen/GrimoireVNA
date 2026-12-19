@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick ui.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened; cut to what the firmware needs once the DipStick screens are retired: the message box, touch calibration and test, update mode, the part B check, the VNA mode flags, input and its interrupts. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick ui.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened; cut to what the firmware needs once the DipStick screens are retired: the message box, touch calibration and test, update mode, the part B check, the VNA mode flags; input and its interrupts since moved to ui/input_hw.c. See CREDITS.md. */
 /*
  * Copyright (c) 2019-2023, Dmitry (DiSlord) dislordlive@gmail.com
  * Based on TAKAHASHI Tomohiro (TTRFTECH) edy555@gmail.com
@@ -28,17 +28,13 @@
 #include "buttons.h"
 #include "touch.h"
 #include "placeholder.h"
-#include "input.h"
 #include "uiflags.h"
+#include "input_hw.h"
 
 // Use size optimization (UI not need fast speed, better have smallest size)
 #pragma GCC optimize ("Os")
 
-// Buttons and touch: drivers/buttons.c, drivers/touch.c
-uint8_t operation_requested = OP_NONE;
-
 // The touch calibration mark (icons_menu.c, the 480 x 320 panel's)
-#define CALIBRATION_OFFSET 16
 #define TOUCH_MARK_W        9
 #define TOUCH_MARK_H        9
 #define TOUCH_MARK_X        4
@@ -154,29 +150,6 @@ void ui_touch_cal_exec(void) {
   getTouchPoint(x1, y1, "UPPER LEFT", &config._touch_cal[p1]);
   getTouchPoint(x2, y2, "LOWER RIGHT", &config._touch_cal[p2]);
   UI_LANDSCAPE(false);
-}
-
-static void touch_position(int *x, int *y) {
-#ifdef __REMOTE_DESKTOP__
-  if (touch_remote != REMOTE_NONE) {
-    *x = last_touch_x;
-    *y = last_touch_y;
-    return;
-  }
-#endif
-  int tx, ty;
-  tx = (LCD_WIDTH - 1 - 2 * CALIBRATION_OFFSET)*(last_touch_x - config._touch_cal[0]) / (config._touch_cal[2] - config._touch_cal[0]) + CALIBRATION_OFFSET;
-  if (tx<0) tx = 0; else if (tx>=LCD_WIDTH ) tx = LCD_WIDTH -1;
-  ty = (LCD_HEIGHT- 1 - 2 * CALIBRATION_OFFSET)*(last_touch_y - config._touch_cal[1]) / (config._touch_cal[3] - config._touch_cal[1]) + CALIBRATION_OFFSET;
-  if (ty<0) ty = 0; else if (ty>=LCD_HEIGHT) ty = LCD_HEIGHT-1;
-#ifdef __FLIP_DISPLAY__
-  if (VNA_MODE(VNA_MODE_FLIP_DISPLAY)) {
-    tx = LCD_WIDTH - 1 - tx;
-    ty = LCD_HEIGHT - 1 - ty;
-  }
-#endif
-  *x = tx;
-  *y = ty;
 }
 
 void ui_touch_draw_test(void) {
@@ -328,41 +301,6 @@ static void lcd_setBrightness(uint16_t b) {
 }
 #endif
 
-// Input (ui/input.c) on the unit's own hardware
-_Static_assert(INPUT_OP_LEVER == OP_LEVER && INPUT_OP_TOUCH == OP_TOUCH, "input.h: request bits");
-static uint32_t hw_now_ms(void)            { return ST2MS(chVTGetSystemTimeX()); }
-static void     hw_sleep_ms(uint32_t ms)    { chThdSleepMilliseconds(ms); }
-static bool     hw_turn_held(void)          { return (get_buttons() & (BUTTON_UP | BUTTON_DOWN)) != 0; }
-static void     hw_buttons_settle(void)     { last_button = get_buttons(); last_button_down_ticks = chVTGetSystemTimeX(); }
-static int      hw_touch_check(void)        { return touch_check(); }
-static bool     hw_console_waiting(void)    { return dt_console_waiting(); }
-static uint8_t  hw_flags(void)              { return UI_FLAGS; }
-static const input_hw_t input_hw = {
-  hw_now_ms, hw_sleep_ms, btn_check, btn_wait_release, hw_turn_held, hw_buttons_settle,
-  hw_touch_check, touch_position, hw_console_waiting, hw_flags,
-};
-
-// The events go to the current screen (ui/screens/registry.c)
-void ui_process(void) {
-  input_poll(&input_hw, operation_requested, screen_event);
-  touch_start_watchdog();                          // touch_check() disarmed it
-  operation_requested = OP_NONE;
-}
-
-void handle_button_interrupt(uint16_t channel) {
-  (void)channel;
-  operation_requested|= OP_LEVER;
-  //cur_button = READ_PORT() & BUTTON_MASK;
-}
-
-//static systime_t t_time = 0;
-// Triggered touch interrupt call
-void handle_touch_interrupt(void) {
-  operation_requested|= OP_TOUCH;
-//  systime_t n_time = chVTGetSystemTimeX();
-//  shell_printf("%d\r\n", n_time - t_time);
-//  t_time = n_time;
-}
 
 void ui_init() {
   adc_init();

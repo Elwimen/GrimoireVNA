@@ -28,7 +28,7 @@ typedef struct {
   int16_t x, y;            // INPUT_TAP: portrait pixels, 0..319, 0..479
 } input_event_t;
 
-// What input needs from the unit (the firmware's are in ui.c; the tests bring their own)
+// What input needs from the unit (the firmware's are in input_hw.c; the tests bring their own)
 typedef struct {
   uint32_t (*now_ms)(void);
   void     (*sleep_ms)(uint32_t ms);
@@ -37,14 +37,14 @@ typedef struct {
   bool     (*turn_held)(void);          // buttons.c get_buttons(): the jog held up or down now
   void     (*buttons_settle)(void);     // buttons.c: last_button = now, after a hold
   int      (*touch_check)(void);        // touch.c: EVT_TOUCH_*
-  void     (*touch_point)(int *lx, int *ly);   // ui.c touch_position(): landscape panel pixels
+  void     (*touch_point)(int *lx, int *ly);   // input_hw.c touch_position(): landscape panel pixels
   bool     (*console_waiting)(void);    // a USB command waits for the sweep thread
   uint8_t  (*flags)(void);              // UI_FLAG_* (uiflags.h)
 } input_hw_t;
 
 typedef void (*input_handler_t)(const input_event_t *ev);
 
-// What the interrupts asked for: the same bits as nanovna.h's OP_LEVER and OP_TOUCH (ui.c checks)
+// What the interrupts asked for: the same bits as nanovna.h's OP_LEVER and OP_TOUCH (input_hw.c checks)
 #define INPUT_OP_LEVER  0x01
 #define INPUT_OP_TOUCH  0x02
 

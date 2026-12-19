@@ -26,7 +26,7 @@
 #define EVT_TOUCH_PRESSED           2
 #define EVT_TOUCH_RELEASED          3
 
-// Raw ADC position of the last touch (touch_position() in ui.c turns it into pixels)
+// Raw ADC position of the last touch (touch_position() in ui/input_hw.c turns it into pixels)
 extern int16_t last_touch_x;
 extern int16_t last_touch_y;
 #ifdef __REMOTE_DESKTOP__
