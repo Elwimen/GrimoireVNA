@@ -187,7 +187,46 @@ namespace Antmicro.Renode.Peripherals.Video
 
         private void EndCommand()
         {
+            if(Tracing && (command == 0x2C || command == 0x3C))
+            {
+                trace.Add($"RAMWR c{colStart}..{colEnd} r{rowStart}..{rowEnd} px{pixelsInCommand} bytes{paramIndex}");
+                if(TraceDirectory != null)
+                {
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(TraceDirectory, $"w_{rowStart:D3}.bin"), streamBytes.ToArray());
+                }
+            }
+            streamBytes.Clear();
             command = -1;
+            pixelsInCommand = 0;
+        }
+
+        // Debugging aid: records every memory write (window and pixel count) while on.
+        // Debugging aid: the window's pixels as the controller would read them back (RAMRD order),
+        // MSB first, as they were sent.
+        public void DumpWindow(string path, int c0, int c1, int r0, int r1)
+        {
+            var saveC = curCol; var saveR = curRow;
+            var cs = colStart; var ce = colEnd; var rs = rowStart; var re = rowEnd;
+            colStart = c0; colEnd = c1; rowStart = r0; rowEnd = r1; curCol = c0; curRow = r0;
+            var bytes = new System.Collections.Generic.List<byte>();
+            for(var n = 0; n < (c1 - c0 + 1) * (r1 - r0 + 1); n++) { var p = ReadPixel(); bytes.Add((byte)(p >> 8)); bytes.Add((byte)p); }
+            colStart = cs; colEnd = ce; rowStart = rs; rowEnd = re; curCol = saveC; curRow = saveR;
+            System.IO.File.WriteAllBytes(path, bytes.ToArray());
+        }
+
+        public void DumpPicture(string path)
+        {
+            Repaint();
+            System.IO.File.WriteAllBytes(path, buffer);
+        }
+
+        public bool Tracing { get; set; }
+        public string TraceDirectory { get; set; }
+        public string TakeTrace()
+        {
+            var r = string.Join("\n", trace);
+            trace.Clear();
+            return r;
         }
 
         private byte Data(byte b)
@@ -215,6 +254,7 @@ namespace Antmicro.Renode.Peripherals.Video
                 return 0xFF;
             case 0x2C:
             case 0x3C:
+                if(Tracing) { streamBytes.Add(b); }
                 if((i & 1) == 0) { pixelHigh = b; } else { WritePixel((ushort)((pixelHigh << 8) | b)); }
                 return 0xFF;
             case 0x2E:
@@ -266,6 +306,7 @@ namespace Antmicro.Renode.Peripherals.Video
             var idx = GramIndex();
             if(idx >= 0) { gram[idx] = p; }
             pixelsWritten++;
+            pixelsInCommand++;
             Advance();
         }
 
@@ -288,6 +329,9 @@ namespace Antmicro.Renode.Peripherals.Video
         private ushort readPixel;
         private int command, paramIndex, colStart, colEnd, rowStart, rowEnd, curCol, curRow;
         private ulong pixelsWritten;
+        private int pixelsInCommand;
+        private readonly System.Collections.Generic.List<byte> streamBytes = new System.Collections.Generic.List<byte>();
+        private readonly System.Collections.Generic.List<string> trace = new System.Collections.Generic.List<string>();
         private int viewRotation;
 
         private const int PanelColumns = 320;

@@ -61,6 +61,8 @@ In the Renode monitor:
 | `i2c1.codec Port1 "thru"` | what is on CH1: `thru`, `none`, `atten dB` |
 | `i2c1.codec Status` | codec frame rate and the mixing products it delivers |
 | `i2c1.si5351 Frequencies` | the PLLs and outputs as set in the clock chip's registers |
+| `spi1.lcd Tracing true`, `spi1.lcd TakeTrace` | record every LCD memory write (window, pixels); `TraceDirectory @dir` also saves each write's bytes |
+| `spi1.lcd DumpWindow @f.bin c0 c1 r0 r1`, `spi1.lcd DumpPicture @f.raw` | the LCD memory as the controller would read it back; the picture as raw RGB565 |
 
 ## Models
 
