@@ -9,6 +9,7 @@ build*/
 *.lst
 # Simulator output
 tools/sim/out*/
+tools/renode/out/
 # Editors and OS
 .vscode/
 *.swp

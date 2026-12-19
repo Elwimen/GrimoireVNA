@@ -14,6 +14,7 @@ original copyright and license notice, and gains one line saying it was modified
 | [NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick) | HamRadioDude and contributors | GPLv3+ | DT-2.0 test 7, `edf0da0` | The interface, screens, analyzer, storage, simulator and tests |
 | DipStick `overlay-poc` (local branch, not published) | made for this project, on DipStick DT-2.0 test 7 | GPLv3+ | `ae8c9b8` | Module loader, USB drive mode, Dip Finder, their tests |
 | [EU1KY Antenna Analyzer v3](https://github.com/EU1KY/eu1ky_aa_v3) (DH1AKF branch) | Yury Kuchura (EU1KY), DH1AKF | WTFPL (EU1KY's own files) | — | Feature ideas only (LC matches, crystal data, line Z0, logging); no code |
+| [Renode](https://github.com/renode/renode) | Antmicro | MIT | 1.16.1, fork [Elwimen/renode](https://github.com/Elwimen/renode) `nanovna-h4` | Emulator for `tools/renode`, as the submodule `third_party/renode`; not part of the firmware |
 | [ChibiOS](https://www.chibios.org) | Giovanni Di Sirio | RT: GPLv3; HAL: Apache-2.0 | as vendored in DipStick DT-2.0 (`a222717`) | RTOS and hardware drivers, in `third_party/ChibiOS` |
 | [FatFs](http://elm-chan.org/fsw/ff/) | ChaN | FatFs license (BSD-style) | as vendored in DipStick DT-2.0 | SD card file system, in `third_party/FatFs` |
 | [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) | Mathieu Triay | SIL OFL 1.1 | google/fonts `f2b2c93db528` | Title font |
