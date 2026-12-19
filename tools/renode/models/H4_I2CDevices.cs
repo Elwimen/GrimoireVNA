@@ -109,6 +109,9 @@ namespace Antmicro.Renode.Peripherals.I2C
             return pll / div / rdiv;
         }
 
+        // rounded to 1 Hz, for checks that must not depend on floating-point formatting
+        public long ClockHz(int output) => (long)Math.Round(ClockFrequency(output));
+
         public string Frequencies => $"PLLA={PllFrequency(0):F0} PLLB={PllFrequency(1):F0} CLK0={ClockFrequency(0):F1} CLK1={ClockFrequency(1):F1} CLK2={ClockFrequency(2):F1}";
 
         // a + b/c = (P1 + 512 + P2/P3) / 128, register layout as AN619 section 3
@@ -220,6 +223,8 @@ namespace Antmicro.Renode.Peripherals.I2C
                 return CodecClockIn / (ndac * mdac * dosr);
             }
         }
+
+        public long FrameRateHz => (long)Math.Round(FrameRate);
 
         public string Status => $"fs={FrameRate:F1} clkin={CodecClockIn:F0} [{Products}] port={(RightIsTransmission ? 1 : 0)} frames={FramesSent}";
 

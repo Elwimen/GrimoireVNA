@@ -37,6 +37,18 @@ EXTRA='spi1.lcd SaveScreenshot @/tmp/h4.png;' tools/renode/run1.sh 4
 third_party/renode/renode tools/renode/scripts/h4.resc   # interactive, with the display window
 ```
 
+Regression check, for every change to the firmware (like `tools/sim --check`):
+
+```
+tools/renode/check.sh            # ALL PASSED, or what differs from tools/renode/golden.txt
+tools/renode/check.sh --update   # only when a change is meant to alter the results
+```
+
+It boots the firmware and drives a fixed script (jog push, long press, lever, a tap), recording the
+screen hash (FNV-1a over the picture) after each step, the codec frame rate and the codec clock.
+Renode runs in virtual time, so the same firmware gives the same results on every run; a picture
+of each step is saved in `tools/renode/out/`.
+
 In the Renode monitor:
 
 | Command | Does |

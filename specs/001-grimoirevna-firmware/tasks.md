@@ -109,6 +109,7 @@ every story needs.
   - an assertion that no DMA buffer is in CCM;
   - per-chip band tables.
 - [x] T036 [P] Write `tools/host_tests/Makefile` and its runner, with `-Werror`, sanitizers and an `ALL PASSED` summary
+- [x] T126 Run the unmodified firmware in Renode (`tools/renode`, Renode as the submodule `third_party/renode`) with models of the H4's MCU peripherals, LCD, touch panel, clock chip and codec, and a regression check `tools/renode/check.sh` with `golden.txt` (screen hashes after scripted jog and touch input, codec frame rate, codec clock). Every refactor in this phase passes it without updating the golden file.
 
 **Checkpoint**: the foundation builds for the H4 and the PC. User story work can begin.
 

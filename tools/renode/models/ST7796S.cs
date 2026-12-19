@@ -92,6 +92,19 @@ namespace Antmicro.Renode.Peripherals.Video
 
         public ulong PixelsWritten => pixelsWritten;
 
+        // FNV-1a (32 bit) over the visible picture, RGB565 little endian, as tools/sim hashes its
+        // screens: a golden value for regression checks.
+        public string ScreenHash
+        {
+            get
+            {
+                Repaint();
+                uint h = 2166136261;
+                foreach(var b in buffer) { h ^= b; h *= 16777619; }
+                return h.ToString("x8");
+            }
+        }
+
         // How a person holds the unit, in degrees clockwise from the H4's normal landscape
         // position: 0 = landscape (the stock NanoVNA-D UI), 90 = turned clockwise for a portrait UI.
         // Only the picture shown and saved turns; the controller and the firmware see no change.

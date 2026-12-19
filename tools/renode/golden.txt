@@ -1,0 +1,8 @@
+boot.screen d9137ac1
+boot.codec_fs 0x000000000002EE00
+boot.mclk 0x00000000007A1200
+jog_push.screen 8de179b8
+jog_long_back.screen 8de179b8
+jog_down.screen b7b3cee8
+touch_tap.screen b7b3cee8
+end.pixels 0x0000000000096000
