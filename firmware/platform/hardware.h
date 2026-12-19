@@ -25,7 +25,7 @@
 /*
  * adc.c
  * Used for:
- *  - battery voltage (adc_vbat_read)
+ *  - battery voltage (adc_vbat_read, in drivers/battery.c)
  *  - software touch handler and measure touch position
  */
 #if defined(NANOVNA_F303)
@@ -36,14 +36,12 @@
 #define ADC_TOUCH_Y  ADC_CHSELR_CHSEL7
 #endif
 
-// Measure vbat every 5 second
-#define VBAT_MEASURE_INTERVAL   S2ST(5)
-
 void adc_init(void);
 uint16_t adc_single_read(uint32_t chsel);  // Read ADC channel (ADC_TOUCH_X for X, and ADC_TOUCH_X for Y)
 void adc_start_analog_watchdog(void);      // Start touch interrupt handler
 void adc_stop_analog_watchdog(void);       // Stop touch interrupt handler
-int16_t adc_vbat_read(void);               // Read battery voltage
+int16_t adc_vbat_read(void);               // Read battery voltage (drivers/battery.c)
+void adcStartMeasure(ADC_TypeDef *adc, uint32_t sqr0, uint16_t *samples); // Convert the sequence in sqr0, average 16 times
 
 /*
  * I2C bus settings
@@ -88,7 +86,7 @@ bool i2c_transfer(uint8_t addr, const uint8_t *w, size_t wn);
 bool i2c_receive(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn);
 
 /*
- * rtc.c
+ * rtc.c (drivers/rtc.c)
  */
 #ifdef __USE_RTC__
 #define RTC_START_YEAR          2000
@@ -166,7 +164,7 @@ void dac_setvalue_ch2(uint16_t v);
 void initI2S(void *buffer, uint16_t count);
 
 /*
- * flash.c
+ * flash.c (drivers/flash.c)
  * Used for store config and calibration data on CPU flash
  */
 #if defined(NANOVNA_F303)

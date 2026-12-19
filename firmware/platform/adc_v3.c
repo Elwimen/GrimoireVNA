@@ -101,7 +101,6 @@
 #define ADC_TOUCH_SMP_TIME       ADC_SMPR_SMP_601P5
 #define ADC_VBAT_SMP_TIME        ADC_SMPR_SMP_601P5
 
-#define BAT_ADC                  ADC1
 #define TOUCH_ADC                ADC2
 
 static void initADCDriver(ADC_TypeDef *adc) {
@@ -135,7 +134,7 @@ void adc_init(void)
 }
 
 #define ADC_AVERAGE_N 4
-static void adcStartMeasure(ADC_TypeDef *adc, uint32_t sqr0, uint16_t *samples) {
+void adcStartMeasure(ADC_TypeDef *adc, uint32_t sqr0, uint16_t *samples) {
   // ADC setup
   adc->ISR   = adc->ISR;            // reset interrupts
   adc->IER   = 0;                   // disable interrupts
@@ -166,51 +165,7 @@ uint16_t adc_single_read(uint32_t chsel)
   return samples[0];
 }
 
-int16_t adc_vbat_read(void)
-{
-  static int16_t   vbat_raw = 0;
-#ifdef VBAT_MEASURE_INTERVAL
-  static systime_t vbat_time = -VBAT_MEASURE_INTERVAL-1;
-  systime_t _time = chVTGetSystemTimeX();
-  if (_time - vbat_time < VBAT_MEASURE_INTERVAL)
-    goto return_cached;
-  vbat_time = _time;
-#endif
-  const uint16_t VREFINT = 3300;
-  const uint16_t VREFINT_CAL = (*((uint16_t*)0x1FFFF7BA));
-//  const uint16_t V25 = 1750;// when V25=1.41V at ref 3.3V
-//  const uint16_t Avg_Slope = 5; //when avg_slope=4.3mV/C at ref 3.3V
-//  uint16_t temperature_cal1 = *((uint16_t*) ((uint32_t)0x1FFFF7B8U));
-//                            /* Internal temperature sensor, address of parameter TS_CAL1: On STM32F3,
-//                               temperature sensor ADC raw data acquired at temperature  25 DegC (tolerance: +-5 DegC),
-//                               Vref+ = 3.3 V (tolerance: +-10 mV). */
-//  uint16_t temperature_cal2 = *((uint16_t*) ((uint32_t)0x1FFFF7C2U));
-//                            /* Internal temperature sensor, address of parameter TS_CAL2: On STM32F3,
-//                               temperature sensor ADC raw data acquired at temperature 110 DegC (tolerance: +-5 DegC),
-//                               Vref+ = 3.3 V (tolerance: +-10 mV). */
-//  float avg_slope = ((float)(temperature_cal1 - temperature_cal2))/(110-25);
-//  float ts;
-  #define N_CH_VBAT    2  // 17 and 18 channels
-  uint16_t samplesVBAT[N_CH_VBAT];
-  adcStartMeasure(BAT_ADC, ADC_SQR1_NUM_CH(N_CH_VBAT) | ADC_SQR1_SQ1_N(17) | ADC_SQR1_SQ2_N(18)/*| ADC_SQR1_SQ3_N(16)*/, samplesVBAT);
-  uint32_t vbat    = samplesVBAT[0];
-  uint32_t vrefint = samplesVBAT[1];
-//  ts = samplesVBAT[2];
-//  uint16_t vts = (VREFINT * VREFINT_CAL * ts / (vrefint * ((1<<12)-1)));
-//  uint16_t TemperatureC2 = (uint16_t)((V25-ts)/Avg_Slope+25);
-//  uint16_t TemperatureC = (uint16_t)((V25-ts)/avg_slope+25);
-
-  // vbat_raw = (3300 * 2 * vbat / 4095) * (VREFINT_CAL / vrefint)
-  // uint16_t vbat_raw = (VREFINT * VREFINT_CAL * (float)vbat * 2 / (vrefint * ((1<<12)-1)));
-  // For speed divide not on 4095, divide on 4096, get little error, but no matter
-  vbat_raw = ((VREFINT * 2 * vbat)>>12) * VREFINT_CAL / vrefint;
-return_cached:
-  if (vbat_raw < 100) {
-    // maybe D2 is not installed
-    return -1;
-  }
-  return vbat_raw + config._vbat_offset;
-}
+// Battery voltage (adc_vbat_read): drivers/battery.c
 
 void adc_start_analog_watchdog(void)
 {

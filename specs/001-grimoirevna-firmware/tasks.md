@@ -73,7 +73,7 @@ every story needs.
 - [x] T018 [P] Import the ST7796S driver and the shared SPI bus arbitration into `firmware/drivers/lcd_st7796s.c`, with address-mode (MADCTL) rotation for portrait, flipped and landscape (research R6)
 - [x] T019 [P] Import SD sector access into `firmware/drivers/sd_spi.c`, including `sd_card_sectors()` (reads the card size from its CSD) from the DS prototype's `lcd.c`
 - [x] T020 [P] Import touch (the ADC watchdog) and the buttons (press-edge interrupts, debounce, the `btn_wait_release` behaviour) into `firmware/drivers/touch.c` and `firmware/drivers/buttons.c`. Document both quirks at the top of each file (constitution III).
-- [ ] T021 [P] Import the flash program and erase code, the battery (VBAT ADC) and the RTC into `firmware/drivers/flash.c`, `firmware/drivers/battery.c` and `firmware/drivers/rtc.c`
+- [x] T021 [P] Import the flash program and erase code, the battery (VBAT ADC) and the RTC into `firmware/drivers/flash.c`, `firmware/drivers/battery.c` and `firmware/drivers/rtc.c`
 - [ ] T022 [P] Import the USB serial (CDC) configuration into `firmware/drivers/usb/usbcfg.c`
 
 ### Measurement core and shell

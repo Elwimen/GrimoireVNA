@@ -39,18 +39,16 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/platform/board.h` | DS `NANOVNA_STM32_F303/board.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/board.mk` | DS `NANOVNA_STM32_F303/board.mk` | Moved |
 | `firmware/platform/mcuconf.h` | DS `NANOVNA_STM32_F303/mcuconf.h` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/platform/adc_v3.c` | DS `NANOVNA_STM32_F303/adc_v3.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/adc_v3.c` | DS `NANOVNA_STM32_F303/adc_v3.c` | Moved; `adc_vbat_read` moved to `drivers/battery.c` and `adcStartMeasure` made public for it (T021); one-line GrimoireVNA note at the top |
 | `firmware/platform/dac_v1.c` | DS `NANOVNA_STM32_F303/dac_v1.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/dma_v1.c` | DS `NANOVNA_STM32_F303/dma_v1.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/exti_v1.c` | DS `NANOVNA_STM32_F303/exti_v1.c` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/platform/flash.c` | DS `NANOVNA_STM32_F303/flash.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/gpio_v2.c` | DS `NANOVNA_STM32_F303/gpio_v2.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/i2c_v2.c` | DS `NANOVNA_STM32_F303/i2c_v2.c` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/platform/rtc_v2.c` | DS `NANOVNA_STM32_F303/rtc_v2.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/chconf.h` | DS `chconf.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/halconf.h` | DS `halconf.h` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/platform/hardware.c` | DS `hardware.c` | Include paths flattened; one-line GrimoireVNA note at the top |
-| `firmware/platform/hardware.h` | DS `hardware.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/hardware.c` | DS `hardware.c` | Include paths flattened; no longer includes the flash and RTC code (T021); one-line GrimoireVNA note at the top |
+| `firmware/platform/hardware.h` | DS `hardware.h` | Moved; `VBAT_MEASURE_INTERVAL` moved to `drivers/battery.c`, `adcStartMeasure` declared (T021); one-line GrimoireVNA note at the top |
 | `firmware/drivers/si5351.c` | DS `si5351.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/si5351.h` | DS `si5351.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/tlv320aic3204.c` | DS `tlv320aic3204.c` and `NANOVNA_STM32_F303/i2s.c` | Moved and joined (the I2S receive code appended, with its notice); one-line GrimoireVNA note at the top |
@@ -59,6 +57,9 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/spi.h` | DS `spi.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/buttons.c`, `buttons.h` | DS `ui.c` (its button part) | Moved, split from `ui.c` (T020): button events, debounce, `btn_check`, `btn_wait_release`, the press-edge interrupt set-up; the unused ChibiOS EXT branch removed; quirk notes and one-line GrimoireVNA note at the top |
 | `firmware/drivers/touch.c`, `touch.h` | DS `ui.c` (its touch part) | Moved, split from `ui.c` (T020): panel reading, the ADC watchdog arm/disarm, `touch_check`, remote touch; the unused ChibiOS GPT branch removed; quirk notes and one-line GrimoireVNA note at the top |
+| `firmware/drivers/flash.c` | DS `NANOVNA_STM32_F303/flash.c` | Moved from `platform/`, compiled on its own instead of `#include`d into `hardware.c` (T021); one-line GrimoireVNA note at the top |
+| `firmware/drivers/rtc.c` | DS `NANOVNA_STM32_F303/rtc_v2.c` | Moved from `platform/rtc_v2.c`, compiled on its own instead of `#include`d into `hardware.c` (T021); one-line GrimoireVNA note at the top |
+| `firmware/drivers/battery.c` | DS `NANOVNA_STM32_F303/adc_v3.c` (its battery part) | Moved, split from `adc_v3.c` (T021): `adc_vbat_read`, with the three ADC sequence macros it uses copied; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.h` | DS `usbcfg.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/dt_usbdrive.c` | DS `vna_modules/dt_usbdrive.c` | Include paths flattened; one-line GrimoireVNA note at the top |

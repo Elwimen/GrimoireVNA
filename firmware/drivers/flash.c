@@ -1,4 +1,10 @@
-/* Modified for GrimoireVNA: moved from DipStick NANOVNA_STM32_F303/flash.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick NANOVNA_STM32_F303/flash.c (DT-2.0 test 7 + overlay-poc ae8c9b8), compiled on its own instead of #included into hardware.c (T021). See CREDITS.md. */
+// Program and erase the STM32F303 internal flash (2 KB pages, half-word writes). Used by
+// storage/data_storage.c and the saved results; the areas are in platform/memmap.h.
+#include "ch.h"
+#include "hal.h"
+#include "nanovna.h"
+
 static inline void flash_wait_for_last_operation(void)
 {
   while (FLASH->SR == FLASH_SR_BSY) {

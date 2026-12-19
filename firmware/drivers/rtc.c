@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick NANOVNA_STM32_F303/rtc_v2.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick NANOVNA_STM32_F303/rtc_v2.c (DT-2.0 test 7 + overlay-poc ae8c9b8), compiled on its own instead of #included into hardware.c (T021). See CREDITS.md. */
 /*
  * Copyright (c) 2019-2020, Dmitry (DiSlord) dislordlive@gmail.com
  * All rights reserved.
@@ -18,6 +18,16 @@
  * the Free Software Foundation, Inc., 51 Franklin Street,
  * Boston, MA 02110-1301, USA.
  */
+
+#include "ch.h"
+#include "hal.h"
+#include "nanovna.h"
+
+#ifdef __USE_RTC__
+// Compact STM32 RTC time library
+#if HAL_USE_RTC == TRUE
+#error "Error VNA use self RTC lib, define HAL_USE_RTC = FALSE in halconf.h"
+#endif
 
 // Get RTC time as binary structure in 0x00HHMMSS
 uint32_t rtc_get_tr_bin(void){
@@ -177,3 +187,4 @@ float rtc_get_cal(void) {
     cal += 512;
   return cal * (1000000.0f / (1<<20));
 }
+#endif // __USE_RTC__

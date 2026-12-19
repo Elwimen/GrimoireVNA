@@ -43,17 +43,7 @@
 #include "NANOVNA_STM32_F072/i2c_v2.c"
 #endif
 
-#ifdef __USE_RTC__
-// Compact STM32 RTC time library
-#if HAL_USE_RTC == TRUE
-#error "Error VNA use self RTC lib, define HAL_USE_RTC = FALSE in halconf.h"
-#endif
-#ifdef NANOVNA_F303
-#include "rtc_v2.c"
-#else
-#include "NANOVNA_STM32_F072/rtc_v2.c"
-#endif
-#endif
+// RTC: drivers/rtc.c
 
 // Compact STM32 DAC library
 #if HAL_USE_DAC == TRUE
@@ -70,12 +60,7 @@
 #error "Need disable HAL_USE_I2S in halconf.h: VNA uses its own I2S code"
 #endif
 
-// Compact STM32 flash library
-#ifdef NANOVNA_F303
-#include "flash.c"
-#else
-#include "NANOVNA_STM32_F072/flash.c"
-#endif
+// Flash program and erase: drivers/flash.c
 
 // Compact STM32 GPIO library
 #if HAL_USE_PAL == FALSE
