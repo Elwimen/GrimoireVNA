@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -53,9 +53,9 @@ $(OUT)/fontpack: test_fontpack.c $(OUT)/fontgen/fonts.c $(FW)/ui/fontfile.c $(FW
 	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm
 
 # Tests written before their code (tasks.md US1: "write first, must fail"): not in check, so CI
-# stays green; `make pending` builds and runs them, and fails until the code exists. T044
-# (measure/calsel.c) moves calsel into TESTS (T041 moved storage).
-PENDING = calsel
+# stays green; `make pending` builds and runs them, and fails until the code exists. When the
+# code is written they move into TESTS (storage with T041, calsel with T044).
+PENDING =
 $(OUT)/storage: test_storage.c $(wildcard $(FW)/storage/gvc1.c) $(FW)/lib/crc32.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 $(OUT)/calsel: test_calsel.c $(wildcard $(FW)/measure/calsel.c) $(HEADERS) | $(OUT)
@@ -74,7 +74,7 @@ check: $(addprefix $(OUT)/,$(TESTS))
 	@python3 ../textgen/textgen.py --check
 	@fails=0; for t in $(TESTS); do echo "== $$t"; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t | tail -n 2 || fails=1; done; \
 	 if [ $$fails = 0 ]; then echo "ALL PASSED"; else echo "FAILED"; exit 1; fi
-	@echo "(pending, written before their code: $(PENDING); see make pending)"
+	@$(if $(strip $(PENDING)),echo "(pending, written before their code: $(PENDING); see make pending)",true)
 
 clean:
 	rm -rf $(OUT)
