@@ -1,0 +1,98 @@
+# Credits
+
+GrimoireVNA is built from the work of the projects below. Every file taken from them keeps its
+original copyright and license notice, and gains one line saying it was modified for GrimoireVNA
+(constitution I). This file records where each imported file came from.
+
+## Source projects
+
+| Project | Authors | License | Version used | What GrimoireVNA takes |
+|---|---|---|---|---|
+| [NanoVNA](https://github.com/ttrftech/NanoVNA) | edy555 (TT@ttrftech) | GPLv3 | — | The original design and firmware that everything below descends from |
+| [NanoVNA-D](https://github.com/DiSlord/NanoVNA-D) | DiSlord, with zeenko.tech | GPLv3+ | `794c04b` | Measurement core, DSP, calibration, drivers, serial shell (through DipStick) |
+| [NanoVNA-H / H4](https://github.com/hugen79/NanoVNA-H) | hugen79 (zeenko.tech) | GPLv3+ | 1.2.52, `c4f7453` | Clock generator band tables and thresholds; H4 schematics REV 4.3 and 4.4 |
+| [NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick) | HamRadioDude and contributors | GPLv3+ | DT-2.0 test 7, `edf0da0` | The interface, screens, analyzer, storage, simulator and tests |
+| DipStick `overlay-poc` (local branch, not published) | made for this project, on DipStick DT-2.0 test 7 | GPLv3+ | `ae8c9b8` | Module loader, USB drive mode, Dip Finder, their tests |
+| [EU1KY Antenna Analyzer v3](https://github.com/EU1KY/eu1ky_aa_v3) (DH1AKF branch) | Yury Kuchura (EU1KY), DH1AKF | WTFPL (EU1KY's own files) | — | Feature ideas only (LC matches, crystal data, line Z0, logging); no code |
+| [ChibiOS](https://www.chibios.org) | Giovanni Di Sirio | RT: GPLv3; HAL: Apache-2.0 | as vendored in DipStick DT-2.0 (`a222717`) | RTOS and hardware drivers, in `third_party/ChibiOS` |
+| [FatFs](http://elm-chan.org/fsw/ff/) | ChaN | FatFs license (BSD-style) | as vendored in DipStick DT-2.0 | SD card file system, in `third_party/FatFs` |
+| [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) | Mathieu Triay | SIL OFL 1.1 | google/fonts `f2b2c93db528` | Title font |
+| [Inter](https://github.com/rsms/inter) | Rasmus Andersson | SIL OFL 1.1 | google/fonts `dbfdcd6cf817` | Text font |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | JetBrains | SIL OFL 1.1 | google/fonts `5b2a790a0441` | Numbers and labels |
+
+The colour palette is that of [albamaga.org](https://albamaga.org); only the colour values are used.
+
+## Imported files
+
+Each import adds its rows here in the same commit (tasks T003, T004, T012 to T027, T034, T092, T095,
+T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototype (`ae8c9b8`).
+
+| GrimoireVNA file | Taken from | Changes |
+|---|---|---|
+| `third_party/ChibiOS/` | DS `ChibiOS/` | Only `os/{common,hal,rt,various}` kept; HAL ports limited to STM32 LLD and STM32F3xx; CMSIS headers limited to the STM32F303xC |
+| `third_party/FatFs/` | DS `FatFs/` | Source files and the H4 configuration only |
+| `third_party/fonts/*.ttf` | google/fonts | None |
+| `firmware/nanovna.h` | DS `nanovna.h` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/main.c` | DS `main.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/platform/board.c` | DS `NANOVNA_STM32_F303/board.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/board.h` | DS `NANOVNA_STM32_F303/board.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/board.mk` | DS `NANOVNA_STM32_F303/board.mk` | Moved |
+| `firmware/platform/mcuconf.h` | DS `NANOVNA_STM32_F303/mcuconf.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/adc_v3.c` | DS `NANOVNA_STM32_F303/adc_v3.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/dac_v1.c` | DS `NANOVNA_STM32_F303/dac_v1.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/dma_v1.c` | DS `NANOVNA_STM32_F303/dma_v1.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/exti_v1.c` | DS `NANOVNA_STM32_F303/exti_v1.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/flash.c` | DS `NANOVNA_STM32_F303/flash.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/gpio_v2.c` | DS `NANOVNA_STM32_F303/gpio_v2.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/i2c_v2.c` | DS `NANOVNA_STM32_F303/i2c_v2.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/i2s.c` | DS `NANOVNA_STM32_F303/i2s.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/rtc_v2.c` | DS `NANOVNA_STM32_F303/rtc_v2.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/chconf.h` | DS `chconf.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/halconf.h` | DS `halconf.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/platform/hardware.c` | DS `hardware.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/platform/hardware.h` | DS `hardware.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/si5351.c` | DS `si5351.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/si5351.h` | DS `si5351.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/tlv320aic3204.c` | DS `tlv320aic3204.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/lcd.c` | DS `lcd.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/spi.h` | DS `spi.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/drivers/usb/usbcfg.h` | DS `usbcfg.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/usb/dt_usbdrive.c` | DS `vna_modules/dt_usbdrive.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/drivers/usb/dt_usbdrive.h` | DS `vna_modules/dt_usbdrive.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/usb/dt_msc.c` | DS `vna_modules/dt_msc.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/measure/dsp.c` | DS `dsp.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/measure/dsp.h` | DS `dsp.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/measure/vna_math.c` | DS `vna_math.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/measure/vna_math.h` | DS `vna_math.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/measure/measure.c` | DS `measure.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/storage/data_storage.c` | DS `data_storage.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/analysis/dt_analyzer.c` | DS `vna_modules/dt_analyzer.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/ui.c` | DS `ui.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/ui/plot.c` | DS `plot.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/ui/icons_marker.c` | DS `icons_marker.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/icons_menu.c` | DS `icons_menu.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/vna_browser.c` | DS `vna_modules/vna_browser.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_plot.c` | DS `vna_modules/dt_plot.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_ui.c` | DS `vna_modules/dt_ui.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_screens.c` | DS `vna_modules/dt_screens.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_screens.h` | DS `vna_modules/dt_screens.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_gfx.c` | DS `vna_modules/dt_gfx.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_gfx.h` | DS `vna_modules/dt_gfx.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_starter.c` | DS `vna_modules/dt_starter.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_qr.c` | DS `vna_modules/dt_qr.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_qr.h` | DS `vna_modules/dt_qr.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_fonts.c` | DS `vna_modules/dt_fonts.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/dt_fonts.h` | DS `vna_modules/dt_fonts.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/FONTS-LICENSE.md` | DS `vna_modules/FONTS-LICENSE.md` | Moved |
+| `firmware/ui/fonts/Font5x7.c` | DS `fonts/Font5x7.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/fonts/Font6x10.c` | DS `fonts/Font6x10.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/fonts/Font7x11b.c` | DS `fonts/Font7x11b.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/fonts/Font11x14.c` | DS `fonts/Font11x14.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/ui/fonts/numfont16x22.c` | DS `fonts/numfont16x22.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/modules/dt_mods.c` | DS `vna_modules/dt_mods.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/modules/dt_mod_api.h` | DS `vna_modules/dt_mod_api.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/lib/common.c` | DS `common.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/lib/chprintf_vna.c` | DS `chprintf.c` | Renamed (ChibiOS has a file of the same name); one-line GrimoireVNA note at the top |
+| `firmware/platform/h4.ld` | DS `NANOVNA_STM32_F303/STM32F303xC.ld` | Renamed |
+| `tools/dfuse_pack.py` | DS `tools/dfuse_pack.py` | Moved |

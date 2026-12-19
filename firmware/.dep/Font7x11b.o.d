@@ -1,0 +1,145 @@
+build_cmp/obj/Font7x11b.o: ui/fonts/Font7x11b.c \
+ /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdint.h \
+ /usr/arm-none-eabi/include/stdint.h \
+ /usr/arm-none-eabi/include/machine/_default_types.h \
+ /usr/arm-none-eabi/include/sys/features.h \
+ /usr/arm-none-eabi/include/_newlib_version.h \
+ /usr/arm-none-eabi/include/sys/_intsup.h \
+ /usr/arm-none-eabi/include/sys/_stdint.h platform/../nanovna.h \
+ ../third_party/ChibiOS/os/rt/include/ch.h \
+ ../third_party/ChibiOS/os/common/ports/ARMCMx/compilers/GCC/chtypes.h \
+ /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \
+ /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdbool.h chconf.h \
+ ../third_party/ChibiOS/os/license/chlicense.h \
+ ../third_party/ChibiOS/os/license/chcustomer.h \
+ ../third_party/ChibiOS/os/rt/include/chchecks.h \
+ ../third_party/ChibiOS/os/rt/include/chsystypes.h \
+ ../third_party/ChibiOS/os/rt/include/chalign.h \
+ ../third_party/ChibiOS/os/common/ports/ARMCMx/chcore.h \
+ ../third_party/ChibiOS/os/common/startup/ARMCMx/devices/STM32F3xx/cmparams.h \
+ platform/board.h \
+ ../third_party/ChibiOS/os/common/ext/CMSIS/ST/STM32F3xx/stm32f3xx.h \
+ ../third_party/ChibiOS/os/common/ext/CMSIS/ST/STM32F3xx/stm32f303xc.h \
+ ../third_party/ChibiOS/os/common/ext/CMSIS/include/core_cm4.h \
+ ../third_party/ChibiOS/os/common/ext/CMSIS/include/core_cmInstr.h \
+ ../third_party/ChibiOS/os/common/ext/CMSIS/include/core_cmFunc.h \
+ ../third_party/ChibiOS/os/common/ext/CMSIS/include/core_cmSimd.h \
+ ../third_party/ChibiOS/os/common/ext/CMSIS/ST/STM32F3xx/system_stm32f3xx.h \
+ ../third_party/ChibiOS/os/common/ports/ARMCMx/mpu.h \
+ ../third_party/ChibiOS/os/common/ports/ARMCMx/chcore_v7m.h \
+ ../third_party/ChibiOS/os/common/ports/ARMCMx/chcore_timer.h \
+ ../third_party/ChibiOS/os/hal/include/hal_st.h \
+ ../third_party/ChibiOS/os/hal/ports/STM32/LLD/TIMv1/hal_st_lld.h \
+ platform/mcuconf.h \
+ ../third_party/ChibiOS/os/hal/ports/STM32/STM32F3xx/stm32_registry.h \
+ ../third_party/ChibiOS/os/hal/ports/STM32/LLD/TIMv1/stm32_tim.h \
+ ../third_party/ChibiOS/os/rt/include/chdebug.h \
+ ../third_party/ChibiOS/os/rt/include/chtrace.h \
+ ../third_party/ChibiOS/os/rt/include/chtm.h \
+ ../third_party/ChibiOS/os/rt/include/chstats.h \
+ ../third_party/ChibiOS/os/rt/include/chschd.h \
+ ../third_party/ChibiOS/os/rt/include/chsys.h \
+ ../third_party/ChibiOS/os/rt/include/chvt.h \
+ ../third_party/ChibiOS/os/rt/include/chthreads.h \
+ ../third_party/ChibiOS/os/rt/include/chregistry.h \
+ ../third_party/ChibiOS/os/rt/include/chsem.h \
+ ../third_party/ChibiOS/os/common/oslib/include/chbsem.h \
+ ../third_party/ChibiOS/os/rt/include/chmtx.h \
+ ../third_party/ChibiOS/os/rt/include/chcond.h \
+ ../third_party/ChibiOS/os/rt/include/chevents.h \
+ ../third_party/ChibiOS/os/rt/include/chmsg.h \
+ ../third_party/ChibiOS/os/common/oslib/include/chmboxes.h \
+ ../third_party/ChibiOS/os/common/oslib/include/chmemcore.h \
+ ../third_party/ChibiOS/os/common/oslib/include/chheap.h \
+ ../third_party/ChibiOS/os/common/oslib/include/chmempools.h \
+ ../third_party/ChibiOS/os/rt/include/chdynamic.h platform/hardware.h \
+ halconf.h measure/vna_math.h /usr/arm-none-eabi/include/math.h \
+ /usr/arm-none-eabi/include/sys/reent.h \
+ /usr/arm-none-eabi/include/_ansi.h \
+ /usr/arm-none-eabi/include/newlib-nano/newlib.h \
+ /usr/arm-none-eabi/include/sys/config.h \
+ /usr/arm-none-eabi/include/machine/ieeefp.h \
+ /usr/arm-none-eabi/include/sys/cdefs.h \
+ /usr/arm-none-eabi/include/sys/_types.h \
+ /usr/arm-none-eabi/include/machine/_types.h \
+ /usr/arm-none-eabi/include/sys/lock.h \
+ /usr/arm-none-eabi/include/assert.h /usr/arm-none-eabi/include/_ansi.h \
+ /usr/arm-none-eabi/include/machine/fastmath.h drivers/usb/dt_usbdrive.h \
+ ../third_party/FatFs/ff.h ../third_party/FatFs/ffconf_303.h \
+ ../third_party/FatFs/diskio.h
+/usr/lib/gcc/arm-none-eabi/16.2.0/include/stdint.h:
+/usr/arm-none-eabi/include/stdint.h:
+/usr/arm-none-eabi/include/machine/_default_types.h:
+/usr/arm-none-eabi/include/sys/features.h:
+/usr/arm-none-eabi/include/_newlib_version.h:
+/usr/arm-none-eabi/include/sys/_intsup.h:
+/usr/arm-none-eabi/include/sys/_stdint.h:
+platform/../nanovna.h:
+../third_party/ChibiOS/os/rt/include/ch.h:
+../third_party/ChibiOS/os/common/ports/ARMCMx/compilers/GCC/chtypes.h:
+/usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h:
+/usr/lib/gcc/arm-none-eabi/16.2.0/include/stdbool.h:
+chconf.h:
+../third_party/ChibiOS/os/license/chlicense.h:
+../third_party/ChibiOS/os/license/chcustomer.h:
+../third_party/ChibiOS/os/rt/include/chchecks.h:
+../third_party/ChibiOS/os/rt/include/chsystypes.h:
+../third_party/ChibiOS/os/rt/include/chalign.h:
+../third_party/ChibiOS/os/common/ports/ARMCMx/chcore.h:
+../third_party/ChibiOS/os/common/startup/ARMCMx/devices/STM32F3xx/cmparams.h:
+platform/board.h:
+../third_party/ChibiOS/os/common/ext/CMSIS/ST/STM32F3xx/stm32f3xx.h:
+../third_party/ChibiOS/os/common/ext/CMSIS/ST/STM32F3xx/stm32f303xc.h:
+../third_party/ChibiOS/os/common/ext/CMSIS/include/core_cm4.h:
+../third_party/ChibiOS/os/common/ext/CMSIS/include/core_cmInstr.h:
+../third_party/ChibiOS/os/common/ext/CMSIS/include/core_cmFunc.h:
+../third_party/ChibiOS/os/common/ext/CMSIS/include/core_cmSimd.h:
+../third_party/ChibiOS/os/common/ext/CMSIS/ST/STM32F3xx/system_stm32f3xx.h:
+../third_party/ChibiOS/os/common/ports/ARMCMx/mpu.h:
+../third_party/ChibiOS/os/common/ports/ARMCMx/chcore_v7m.h:
+../third_party/ChibiOS/os/common/ports/ARMCMx/chcore_timer.h:
+../third_party/ChibiOS/os/hal/include/hal_st.h:
+../third_party/ChibiOS/os/hal/ports/STM32/LLD/TIMv1/hal_st_lld.h:
+platform/mcuconf.h:
+../third_party/ChibiOS/os/hal/ports/STM32/STM32F3xx/stm32_registry.h:
+../third_party/ChibiOS/os/hal/ports/STM32/LLD/TIMv1/stm32_tim.h:
+../third_party/ChibiOS/os/rt/include/chdebug.h:
+../third_party/ChibiOS/os/rt/include/chtrace.h:
+../third_party/ChibiOS/os/rt/include/chtm.h:
+../third_party/ChibiOS/os/rt/include/chstats.h:
+../third_party/ChibiOS/os/rt/include/chschd.h:
+../third_party/ChibiOS/os/rt/include/chsys.h:
+../third_party/ChibiOS/os/rt/include/chvt.h:
+../third_party/ChibiOS/os/rt/include/chthreads.h:
+../third_party/ChibiOS/os/rt/include/chregistry.h:
+../third_party/ChibiOS/os/rt/include/chsem.h:
+../third_party/ChibiOS/os/common/oslib/include/chbsem.h:
+../third_party/ChibiOS/os/rt/include/chmtx.h:
+../third_party/ChibiOS/os/rt/include/chcond.h:
+../third_party/ChibiOS/os/rt/include/chevents.h:
+../third_party/ChibiOS/os/rt/include/chmsg.h:
+../third_party/ChibiOS/os/common/oslib/include/chmboxes.h:
+../third_party/ChibiOS/os/common/oslib/include/chmemcore.h:
+../third_party/ChibiOS/os/common/oslib/include/chheap.h:
+../third_party/ChibiOS/os/common/oslib/include/chmempools.h:
+../third_party/ChibiOS/os/rt/include/chdynamic.h:
+platform/hardware.h:
+halconf.h:
+measure/vna_math.h:
+/usr/arm-none-eabi/include/math.h:
+/usr/arm-none-eabi/include/sys/reent.h:
+/usr/arm-none-eabi/include/_ansi.h:
+/usr/arm-none-eabi/include/newlib-nano/newlib.h:
+/usr/arm-none-eabi/include/sys/config.h:
+/usr/arm-none-eabi/include/machine/ieeefp.h:
+/usr/arm-none-eabi/include/sys/cdefs.h:
+/usr/arm-none-eabi/include/sys/_types.h:
+/usr/arm-none-eabi/include/machine/_types.h:
+/usr/arm-none-eabi/include/sys/lock.h:
+/usr/arm-none-eabi/include/assert.h:
+/usr/arm-none-eabi/include/_ansi.h:
+/usr/arm-none-eabi/include/machine/fastmath.h:
+drivers/usb/dt_usbdrive.h:
+../third_party/FatFs/ff.h:
+../third_party/FatFs/ffconf_303.h:
+../third_party/FatFs/diskio.h:

@@ -1,0 +1,134 @@
+# GrimoireVNA firmware for the NanoVNA-H4 (STM32F303CC).
+# Based on the NanoVNA-D / DipStick Makefile (GPLv3, see CREDITS.md).
+#
+#   make              firmware/build/grimoire.dfu, .hex, .elf (part A .bin alone)
+#   make size-check   fail if part A, part B or fixed RAM is over budget (constitution II)
+#   make flash        write the .dfu with dfu-util (unit in DFU mode)
+#
+# Build times in the firmware are always UTC; SOURCE_DATE_EPOCH makes builds reproducible.
+export TZ := UTC
+
+USE_OPT = -Os -ggdb -fomit-frame-pointer --specs=nano.specs -fstack-usage -std=c11
+USE_OPT+= -ffast-math -fsingle-precision-constant -fno-reorder-blocks
+USE_COPT =
+USE_CPPOPT = -fno-rtti
+USE_LINK_GC = yes
+USE_LDOPT = --defsym=__dt_mods=1
+USE_LTO = no
+USE_THUMB = yes
+USE_VERBOSE_COMPILE ?= no
+USE_SMART_BUILD = yes
+USE_FPU = hard
+USE_PROCESS_STACKSIZE = 0x200
+USE_EXCEPTIONS_STACKSIZE = 0x100
+
+ifeq ($(VERSION),)
+  VERSION = "GrimoireVNA $(shell git describe --tags --always --dirty 2>/dev/null)"
+endif
+
+PROJECT = grimoire
+CHIBIOS = ../third_party/ChibiOS
+FATFS   = ../third_party/FatFs
+PROJ    = .
+
+include $(CHIBIOS)/os/common/startup/ARMCMx/compilers/GCC/mk/startup_stm32f3xx.mk
+include $(CHIBIOS)/os/hal/hal.mk
+include $(CHIBIOS)/os/hal/ports/STM32/STM32F3xx/platform.mk
+include platform/board.mk
+include $(CHIBIOS)/os/hal/osal/rt/osal.mk
+include $(CHIBIOS)/os/rt/rt.mk
+include $(CHIBIOS)/os/common/ports/ARMCMx/compilers/GCC/mk/port_v7m.mk
+include $(CHIBIOS)/os/hal/lib/streams/streams.mk
+
+LDSCRIPT = platform/h4.ld
+
+# Firmware layers (plan.md). Several files still #include others from the DipStick layout;
+# those are split into separately compiled files story by story.
+FWDIRS = . platform drivers drivers/usb measure analysis storage ui ui/fonts modules lib shell
+
+# NanoVNA-D's own chprintf (lib/chprintf_vna.c) replaces ChibiOS's. DipStick got it by the order of
+# its source folders; here a unique file name makes it explicit.
+CSRC = $(STARTUPSRC) $(KERNSRC) $(PORTSRC) $(OSALSRC) $(HALSRC) $(PLATFORMSRC) $(BOARDSRC) \
+       $(filter-out %/streams/chprintf.c,$(STREAMSSRC)) lib/chprintf_vna.c \
+       $(FATFS)/ff.c $(FATFS)/ffunicode.c \
+       ui/fonts/numfont16x22.c ui/fonts/Font5x7.c ui/fonts/Font6x10.c ui/fonts/Font7x11b.c \
+       ui/fonts/Font11x14.c \
+       drivers/usb/usbcfg.c \
+       main.c lib/common.c drivers/si5351.c drivers/tlv320aic3204.c measure/dsp.c ui/plot.c ui/ui.c \
+       drivers/lcd.c storage/data_storage.c platform/hardware.c measure/vna_math.c \
+       ui/dt_gfx.c ui/dt_fonts.c ui/dt_screens.c
+
+CPPSRC =
+ASMSRC = $(STARTUPASM) $(PORTASM) $(OSALASM)
+INCDIR = $(STARTUPINC) $(KERNINC) $(PORTINC) $(OSALINC) $(HALINC) $(PLATFORMINC) $(BOARDINC) \
+         $(STREAMSINC) $(FATFS) $(FWDIRS)
+
+MCU  = cortex-m4
+TRGT = arm-none-eabi-
+CC   = $(TRGT)gcc
+CPPC = $(TRGT)g++
+LD   = $(TRGT)gcc
+CP   = $(TRGT)objcopy
+AS   = $(TRGT)gcc -x assembler-with-cpp
+AR   = $(TRGT)ar
+OD   = $(TRGT)objdump
+SZ   = $(TRGT)size
+HEX  = $(CP) -O ihex
+BIN  = $(CP) -O binary -R .dt_partb
+ELF  = $(CP) -O elf
+AOPT =
+TOPT = -mthumb -DTHUMB
+CWARN = -Wall -Wextra -Wundef -Wstrict-prototypes
+CPPWARN = -Wall -Wextra -Wundef
+
+BUILD_EPOCH := $(shell echo $${SOURCE_DATE_EPOCH:-$$(date +%s)})
+BUILD_ID    := 0x$(shell printf '%08x' $(BUILD_EPOCH))
+BUILD_DAY   := $(shell date -u -d @$(BUILD_EPOCH) +%Y-%m-%d)
+BUILD_HM    := $(shell date -u -d @$(BUILD_EPOCH) +%H:%M)
+export SOURCE_DATE_EPOCH := $(BUILD_EPOCH)
+
+# Modules and USB drive mode are core features of GrimoireVNA (spec Story 6)
+UDEFS = -DARM_MATH_CM4 -DVERSION=\"$(VERSION)\" -DNANOVNA_F303 \
+        -D__DT_PART_B__ -DDT_BUILD_ID=$(BUILD_ID)u -DDT_BUILD_DAY=\"$(BUILD_DAY)\" -DDT_BUILD_HM=\"$(BUILD_HM)\" \
+        -DDT_MODS -DDT_USB_DRIVE -DVNA_AUTO_SELECT_RTC_SOURCE
+ifeq ($(DEBUG),1)
+  UDEFS += -DDT_DEBUG
+endif
+UADEFS =
+UINCDIR =
+ULIBDIR =
+ULIBS = -lm
+
+RULESPATH = $(CHIBIOS)/os/common/startup/ARMCMx/compilers/GCC
+include $(RULESPATH)/rules.mk
+
+# What runs per sweep point or per pixel is built for speed
+HOT_SRC = dsp vna_math
+$(addprefix $(OBJDIR)/,$(addsuffix .o,$(HOT_SRC))): OPT := $(subst -Os,-O2,$(OPT))
+
+DFU = $(BUILDDIR)/$(PROJECT).dfu
+all: $(DFU)
+$(DFU): $(BUILDDIR)/$(PROJECT).elf $(BUILDDIR)/$(PROJECT).bin ../tools/dfuse_pack.py
+	@echo Creating $@
+	@$(CP) -O binary -j .dt_partb $< $(BUILDDIR)/$(PROJECT)-partB.bin
+	@python3 ../tools/dfuse_pack.py $@ \
+	   0x08000000:$(BUILDDIR)/$(PROJECT).bin \
+	   0x$$($(TRGT)nm $< | awk '$$3 == "__dt_partb_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partB.bin
+
+# Budgets (constitution II; research R3). The linker script also asserts the hard limits.
+PART_A_MAX  = 145408
+PART_B_MAX  = 22528
+RAM_END_MAX = 0x20006800
+size-check: $(DFU)
+	@a=$$(stat -c %s $(BUILDDIR)/$(PROJECT).bin); b=$$(stat -c %s $(BUILDDIR)/$(PROJECT)-partB.bin); \
+	 h=$$(grep -oP '0x[0-9a-f]+(?=\s+__heap_base__ = )' $(BUILDDIR)/$(PROJECT).map | head -1); \
+	 printf "part A %6d / %d bytes\npart B %6d / %d bytes\nfixed RAM ends %s (module RAM starts %s)\n" \
+	   $$a $(PART_A_MAX) $$b $(PART_B_MAX) $$h $(RAM_END_MAX); \
+	 [ $$a -le $(PART_A_MAX) ] && [ $$b -le $(PART_B_MAX) ] && [ $$(( h )) -le $$(( $(RAM_END_MAX) )) ] \
+	   || { echo "OVER BUDGET"; exit 1; }
+
+flash: $(DFU)
+	dfu-util -d 0483:df11 -a 0 -D $(DFU)
+	-dfu-util -d 0483:df11 -a 0 -s 0x08000000:4:leave -U $(BUILDDIR)/leave.tmp
+
+.PHONY: size-check flash

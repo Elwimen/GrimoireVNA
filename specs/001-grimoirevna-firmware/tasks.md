@@ -32,14 +32,14 @@ M0 = US1 · M1 = US2 + US3 · M2 = US4 + US5 · M3 = US6 · M4 = US7 + US8.
 
 **Purpose**: the repository layout, imports with credits, the build and CI skeleton.
 
-- [ ] T001 Create the directory layout from plan.md: `firmware/{platform,drivers/usb,measure,analysis,storage,ui/fonts,ui/screens,modules,shell}`, `modules/`, `third_party/{ChibiOS,FatFs,fonts}`, `tools/{sim,host_tests,fontgen,transcripts}`, `docs/{hardware,hardware-tests,user}`
-- [ ] T002 Commit the `overlay-poc` prototype on its local branch in DS (no push), so `CREDITS.md` can cite a commit for the module loader, USB drive and Dip Finder sources
-- [ ] T003 [P] Vendor the ChibiOS tree used by DS into `third_party/ChibiOS/`, with its licence files; record the source commit in `CREDITS.md` (research R2)
-- [ ] T004 [P] Vendor FatFs from DS (`ff.c`, `ff.h`, `ffsystem.c`, `ffunicode.c`, `diskio.h`, `ffconf_303.h`) into `third_party/FatFs/`
-- [ ] T005 [P] Add the Bricolage Grotesque, Inter and JetBrains Mono TTFs with their OFL texts in `third_party/fonts/`; record the versions and SHA-256 in `third_party/fonts/README.md`
-- [ ] T006 Write `CREDITS.md`: every source project with its licence and commit (DS `edf0da0` plus the T002 commit, NanoVNA-D `794c04b`, HG `c4f7453`, EU1KY/DH1AKF as feature ideas), a table of imported files, and the per-file notice rule (constitution I)
-- [ ] T007 Write `LICENSE-ADDITIONAL-TERMS.md`: the GPLv3 section 7 (b) attribution, (c) marking modified versions and (e) name and logo terms (constitution I). The owner reviews the wording before the first release.
-- [ ] T008 Create `firmware/Makefile`:
+- [x] T001 Create the directory layout from plan.md: `firmware/{platform,drivers/usb,measure,analysis,storage,ui/fonts,ui/screens,modules,shell}`, `modules/`, `third_party/{ChibiOS,FatFs,fonts}`, `tools/{sim,host_tests,fontgen,transcripts}`, `docs/{hardware,hardware-tests,user}`
+- [x] T002 Commit the `overlay-poc` prototype on its local branch in DS (no push), so `CREDITS.md` can cite a commit for the module loader, USB drive and Dip Finder sources
+- [x] T003 [P] Vendor the ChibiOS tree used by DS into `third_party/ChibiOS/`, with its licence files; record the source commit in `CREDITS.md` (research R2)
+- [x] T004 [P] Vendor FatFs from DS (`ff.c`, `ff.h`, `ffsystem.c`, `ffunicode.c`, `diskio.h`, `ffconf_303.h`) into `third_party/FatFs/`
+- [x] T005 [P] Add the Bricolage Grotesque, Inter and JetBrains Mono TTFs with their OFL texts in `third_party/fonts/`; record the versions and SHA-256 in `third_party/fonts/README.md`
+- [x] T006 Write `CREDITS.md`: every source project with its licence and commit (DS `edf0da0` plus the T002 commit, NanoVNA-D `794c04b`, HG `c4f7453`, EU1KY/DH1AKF as feature ideas), a table of imported files, and the per-file notice rule (constitution I)
+- [x] T007 Write `LICENSE-ADDITIONAL-TERMS.md`: the GPLv3 section 7 (b) attribution, (c) marking modified versions and (e) name and logo terms (constitution I). The owner reviews the wording before the first release.
+- [x] T008 Create `firmware/Makefile`:
   - the H4 target only, with DS's compiler flags (`-Os` with hot paths at `-O2`);
   - `.elf`, `.dfu` and `.hex` outputs, with `SOURCE_DATE_EPOCH` support (research R2).
 - [ ] T009 [P] Create `.github/workflows/ci.yml` on ubuntu-24.04 with `gcc-arm-none-eabi` 13.2 and the distribution's host `gcc` 13, which builds the simulator and so decides the golden hashes. Jobs: firmware build with budget report, simulator, host tests, modules, transcripts (constitution: workflow).
@@ -57,14 +57,14 @@ every story needs.
 
 ### Platform and build
 
-- [ ] T012 Import DS `NANOVNA_STM32_F303/` (board, `mcuconf.h`, `halconf.h`, `chconf.h`) into `firmware/platform/`, keeping their notices
+- [x] T012 Import DS `NANOVNA_STM32_F303/` (board, `mcuconf.h`, `halconf.h`, `chconf.h`) into `firmware/platform/`, keeping their notices
 - [ ] T013 Write `firmware/platform/memmap.h` and `firmware/platform/h4.ld`:
   - part A and part B, the storage regions, the 6 KB of module RAM at 0x20006800, and the CCM;
   - linker assertions that fail on any overrun, and that keep the header and the linker script in step (contracts/storage-format.md; research R3).
-- [ ] T014 Add two-part image packing to `firmware/Makefile`, from DS DT-2.0:
+- [x] T014 Add two-part image packing to `firmware/Makefile`, from DS DT-2.0:
   - part B with a build mark at each end;
   - DfuSe `.dfu` and `.hex` outputs that never span 0x08023800 to 0x08027FFF (constitution II).
-- [ ] T015 Add a `size-check` target to `firmware/Makefile` that reports part A, part B and fixed RAM, and fails on any budget overrun; CI runs it (constitution II)
+- [x] T015 Add a `size-check` target to `firmware/Makefile` that reports part A, part B and fixed RAM, and fails on any budget overrun; CI runs it (constitution II)
 
 ### Drivers (import from DS)
 
