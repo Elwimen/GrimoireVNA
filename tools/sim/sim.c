@@ -17,6 +17,9 @@
 #include "touch.h"
 #include "measure.h"
 #include "screens/registry.h"
+#include "input_hw.h"
+#include "buttons.h"
+#include "hw_quirks.h"
 #include "sim.h"
 #include "golden.h"
 
@@ -28,6 +31,7 @@ config_t config;
 properties_t current_props;
 pixel_t spi_buffer[SPI_BUFFER_SIZE];
 int sim_cal, sim_vbat, sim_rotation = -1;
+bool dt_console_waiting(void) { return false; }
 int16_t adc_vbat_read(void) { return sim_vbat; }
 void lcd_set_rotation(uint8_t r) { sim_rotation = r; }
 void lcd_set_flip(bool flip) { sim_rotation = flip ? 2 : 0; }
@@ -44,6 +48,10 @@ void sim_world_reset(void) {
   memset(&current_props, 0, sizeof current_props);
   frequency0 = 50000; frequency1 = 900000000; sweep_points = 201;   // a unit as it starts
   sim_cal = 0; sim_vbat = 4120;
+  // A touch panel calibrated as a unit's typically is: raw 380..3700 across, 560..3450 down
+  config._touch_cal[0] = 380; config._touch_cal[1] = 560; config._touch_cal[2] = 3700; config._touch_cal[3] = 3450;
+  hwq_set_chip(1);                         // the MS5351 of the H4 4.3_MS
+  hwq_reset();
 }
 
 //------------------------------------------------------------------------------
@@ -56,6 +64,8 @@ int sim_frame_h(void) { return frame_h; }
 
 void lcd_bulk(int x, int y, int w, int h) {
   (void)x;
+  hwq_lcd_transfer();                       // SPI1, shared with the SD card
+  hwq_dma(spi_buffer, (size_t)w * h * sizeof(pixel_t), "lcd_bulk");
   frame_w = w;
   frame_h = gfx_height();
   for (int i = 0; i < w * h; i++) {
@@ -64,7 +74,7 @@ void lcd_bulk(int x, int y, int w, int h) {
   }
 }
 
-static void flush(int y, int h, const uint16_t *buf) { (void)buf; lcd_bulk(0, y, gfx_width(), h); }
+static void flush(int y, int h, const uint16_t *buf) { hwq_dma(buf, (size_t)gfx_width() * h * 2, "gfx_render's band"); lcd_bulk(0, y, gfx_width(), h); }
 void sim_render(void) { gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, flush); }
 
 uint32_t sim_frame_hash(void) { return golden_hash(sim_frame, (size_t)frame_w * frame_h * 2); }
@@ -89,56 +99,40 @@ void sim_shot(const char *name) {
 }
 
 //------------------------------------------------------------------------------
-// The clock, the jog and the touch panel, as input.c reaches them (input_hw_t). The hardware's
-// quirks are modelled in T035 (hw_quirks.c); here they behave.
+// The clock, the jog and the touch panel: physical input on the hardware models (hw_quirks.c),
+// read by the real drivers and the unit's input glue (ui/input_hw.c), as in main.c's loop
 //------------------------------------------------------------------------------
-static uint32_t now_ms = 1000;
-uint32_t sim_now(void) { return now_ms; }
-void sim_advance(uint32_t ms) { now_ms += ms; }
-
-static uint16_t q_btn, q_release;          // what btn_check() and btn_wait_release() give next
-static uint32_t hold_until;                // the jog is held until then
-static int q_touch_phase, q_touch_down, q_lx, q_ly;
-
-static uint32_t f_now(void) { return now_ms; }
-static void f_sleep(uint32_t ms) { now_ms += ms; }
-static uint16_t f_btn_check(void) { uint16_t v = q_btn; q_btn = 0; return v; }
-static uint16_t f_btn_release(void) { return q_release; }
-static bool f_turn_held(void) { return now_ms < hold_until; }
-static void f_settle(void) {}
-// A tap as the panel gives it: PRESSED once, DOWN while the finger rests, RELEASED, then NONE
-static int f_touch_check(void) {
-  if (q_touch_phase == 1) { q_touch_phase = 2; q_touch_down = 3; return EVT_TOUCH_PRESSED; }
-  if (q_touch_phase == 2) { if (q_touch_down-- > 0) return EVT_TOUCH_DOWN; q_touch_phase = 0; return EVT_TOUCH_RELEASED; }
-  return EVT_TOUCH_NONE;
-}
-static void f_touch_point(int *lx, int *ly) { *lx = q_lx; *ly = q_ly; }
-static bool f_console(void) { return false; }
-static uint8_t f_flags(void) { return UI_FLAGS; }
-static const input_hw_t sim_hw = {
-  f_now, f_sleep, f_btn_check, f_btn_release, f_turn_held, f_settle, f_touch_check, f_touch_point, f_console, f_flags,
-};
+uint32_t sim_now(void) { return hwq_now(); }
+void sim_advance(uint32_t ms) { hwq_advance(ms); }
 
 bool sim_draw_each = true;
-void sim_loop(uint16_t redraw) { screen_draw(redraw); now_ms += 300; }
 
-static void lever(uint16_t status, uint16_t release) {
-  q_btn = status; q_release = release;
-  input_poll(&sim_hw, INPUT_OP_LEVER, screen_event);
-  if (sim_draw_each) sim_loop(0);
+// One pass of main.c's loop: a sweep (up to 20 ms here) that stops when an interrupt asks for
+// input, then ui_process() if one did, then drawing
+static void pass(bool draw, uint16_t redraw) {
+  for (int i = 0; i < 20 && !(operation_requested & (OP_LEVER | OP_TOUCH)); i++) hwq_advance(1);
+  if (operation_requested & (OP_LEVER | OP_TOUCH)) ui_process();
+  if (draw) screen_draw(redraw);
 }
-void sim_turn(int dir) { lever(dir > 0 ? EVT_UP : EVT_DOWN, 0); }
-void sim_hold(int dir, int ms) { hold_until = now_ms + ms; sim_turn(dir); hold_until = 0; }
-void sim_push(void) { lever(EVT_BUTTON_SINGLE_CLICK, EVT_BUTTON_SINGLE_CLICK); }
-void sim_back(void) { lever(EVT_BUTTON_SINGLE_CLICK, EVT_BUTTON_DOWN_LONG); }
+void sim_loop(uint16_t redraw) { pass(true, redraw); }
+// Run passes until the hand is off the unit and every request is handled
+static void settle(void) {
+  for (int n = 0; n < 1000 && (hwq_busy() || (operation_requested & (OP_LEVER | OP_TOUCH))); n++) pass(sim_draw_each, 0);
+  pass(sim_draw_each, 0);
+}
+
+void sim_turn(int dir) { hwq_button(dir > 0 ? BUTTON_UP : BUTTON_DOWN, 1, 50); settle(); }
+void sim_hold(int dir, int ms) { hwq_button(dir > 0 ? BUTTON_UP : BUTTON_DOWN, 1, (uint32_t)ms); settle(); }
+void sim_push(void) { hwq_button(BUTTON_PUSH, 1, 100); settle(); }
+void sim_back(void) { hwq_button(BUTTON_PUSH, 1, 800); settle(); }
 
 void sim_tap(int x, int y) {
   // Portrait to the landscape panel's pixels: input_to_portrait() the other way
-  if (UI_FLAGS & UI_FLAG_ROT_ALT) { q_lx = 480 - 1 - y; q_ly = x; }
-  else                            { q_lx = y;           q_ly = 320 - 1 - x; }
-  q_touch_phase = 1;
-  input_poll(&sim_hw, INPUT_OP_TOUCH, screen_event);
-  if (sim_draw_each) sim_loop(0);
+  int lx, ly;
+  if (UI_FLAGS & UI_FLAG_ROT_ALT) { lx = 480 - 1 - y; ly = x; }
+  else                            { lx = y;           ly = 320 - 1 - x; }
+  hwq_finger(lx, ly, 1, 120);
+  settle();
 }
 
 //------------------------------------------------------------------------------
@@ -150,6 +144,10 @@ int main(int argc, char **argv) {
   scenario_layouts();
   scenario_input();
   scenario_coverage();
+  scenario_hw_quirks();
+  SIM_CHECK(!hwq_faults.adc_while_armed && !hwq_faults.bus_clash && !hwq_faults.dma_ccm,
+            "hardware faults outside the quirk tests: ADC read while the touch watchdog ran %d, drawing while a file was open %d, a CCM buffer to DMA %d",
+            hwq_faults.adc_while_armed, hwq_faults.bus_clash, hwq_faults.dma_ccm);
   sim_fails += golden_finish(argc, argv);
   printf("%s: %d failure(s)\n", sim_fails ? "FAILED" : "ALL PASSED", sim_fails);
   return sim_fails != 0;

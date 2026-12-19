@@ -104,12 +104,14 @@ every story needs.
 ### Test harnesses
 
 - [x] T034 Port DS's simulator to `tools/sim/`: harness, LCD capture, `golden.h`, scripted jog and touch, `make check` and `make update-golden`. It builds `firmware/ui`, `firmware/analysis`, `firmware/storage` and `firmware/modules` for the PC. Add `tools/sim/scenarios/coverage.c`, which walks **every registered screen** with the jog only and with touch only. Each story registers its screens there (constitution V, SC-006). Done as: screens registered in `firmware/ui/screens/registry.c` (enter, draw, event; a BACK stack) and their functions marked with `UI_DID()`; the walk is breadth-first over jog inputs and over taps on a 10 px grid, states told apart by a display-list hash (`tools/sim/sim_gfx.c`), and fails for a function not reached or not listed (owner's choice, 2026-12-19). `firmware/analysis` and `firmware/modules` join the simulator with the screens that use them (today: the retired analyzer and one header).
-- [ ] T035 Write `tools/sim/hw_quirks.c`, modelling the quirks constitution III lists:
+- [x] T035 Write `tools/sim/hw_quirks.c`, modelling the quirks constitution III lists:
   - press-only button interrupts and the stale `last_button`;
   - touch-watchdog disarm and arm;
   - the shared SPI bus (no drawing while a file is open);
   - an assertion that no DMA buffer is in CCM;
   - per-chip band tables.
+
+  Done as: the real `drivers/buttons.c`, `drivers/touch.c`, `drivers/si5351.c` and `ui/input_hw.c` run on modelled pins, EXTI, ADC and watchdog; scripted input is physical (a press, a finger, for a time). Strict model: no contact bounce, so a release is never seen by an interrupt; it found that a push after a push was lost (fixed in `ui/input.c`, f045f13). The SPI-bus check waits for the card's file stand-ins (T043), which call `hwq_file_open/close`. Faults outside the quirk tests fail the run.
 - [x] T036 [P] Write `tools/host_tests/Makefile` and its runner, with `-Werror`, sanitizers and an `ALL PASSED` summary
 - [x] T126 Run the unmodified firmware in Renode (`tools/renode`, Renode as the submodule `third_party/renode`) with models of the H4's MCU peripherals, LCD, touch panel, clock chip and codec, and a regression check `tools/renode/check.sh` with `golden.txt` (screen hashes after scripted jog and touch input, codec frame rate, codec clock). Every refactor in this phase passes it without updating the golden file.
 

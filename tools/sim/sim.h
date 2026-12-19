@@ -34,15 +34,16 @@ void sim_world_reset(void);
 uint32_t sim_now(void);
 void sim_advance(uint32_t ms);
 
-// Input, as the user gives it: each runs the firmware's input_poll() into the registry, then
-// draws (one pass of the main loop) unless sim_draw_each is false (the coverage walk)
+// Input, as the user gives it with a hand on the unit (hw_quirks.c): the real drivers and the
+// unit's input glue (ui/input_hw.c) take it into the registry over passes of the main loop, each
+// drawing unless sim_draw_each is false (the coverage walk)
 extern bool sim_draw_each;
 void sim_turn(int dir);                    // +1: the jog's UP, "next" with the ports on top
 void sim_hold(int dir, int ms);            // turn and hold for ms (repeats)
 void sim_push(void);
 void sim_back(void);                       // a long push
 void sim_tap(int x, int y);                // portrait pixels, as the user sees the screen
-void sim_loop(uint16_t redraw);            // one pass of the main loop: draw_all()
+void sim_loop(uint16_t redraw);            // one pass of the main loop: input asked for, then draw_all()
 
 // Checks
 extern int sim_fails;
@@ -53,5 +54,6 @@ void scenario_placeholder(void);
 void scenario_layouts(void);
 void scenario_input(void);
 void scenario_coverage(void);
+void scenario_hw_quirks(void);
 
 #endif

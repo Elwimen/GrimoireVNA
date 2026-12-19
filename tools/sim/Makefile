@@ -1,7 +1,8 @@
 # PC simulator (constitution III, T034): the firmware's screen code run on the PC.
 # sim.c is the harness (stand-ins, LCD capture, scripted jog and touch, golden.h); scenarios/*.c
 # drive the screens and take screenshots; scenarios/coverage.c walks every registered screen with
-# the jog alone and with touch alone (SC-006). storage_test.c tests the flash storage code.
+# the jog alone and with touch alone (SC-006); hw_quirks.c models the hardware behaviours that
+# cause bugs (constitution III), under the real input drivers. storage_test.c tests the flash storage code.
 #
 #   make check          build with sanitizers, run every scenario, compare every screen with
 #                       golden.txt, run the storage test
@@ -12,17 +13,18 @@ INC     = -I. -Istub -I$(FW) -I$(FW)/ui -I$(FW)/analysis -I$(FW)/modules -I$(FW)
           -I$(FW)/storage -I$(FW)/platform -I$(FW)/measure -I$(FW)/drivers -I$(FW)/lib \
           -I../../third_party/FatFs
 SAN     = -fsanitize=address,undefined -fno-sanitize=object-size -fno-sanitize-recover=undefined
-CFLAGS  = -O1 -g -w $(SAN) -DNANOVNA_F303 -DUI_COVERAGE -DVERSION='"GrimoireVNA sim"' -DDT_BUILD_DAY='"2026-01-01"'
+CFLAGS  = -O1 -g -w $(SAN) -DNANOVNA_F303 -DUI_COVERAGE -DSIM_HW -D'GFX_CCM=__attribute__((section("sim_ccm")))' -DVERSION='"GrimoireVNA sim"' -DDT_BUILD_DAY='"2026-01-01"'
 OUT     = build
 export ASAN_OPTIONS = detect_leaks=0
 
-# The firmware's screen code, each file built as it is for the unit (gfx.c through sim_gfx.c),
-# and the simulator's own
+# The firmware's screen code and input drivers, each file built as it is for the unit (gfx.c
+# through sim_gfx.c, si5351.c through sim_si5351.c), on the hardware models of hw_quirks.c, and
+# the simulator's own
 FWSRC   = $(addprefix $(FW)/ui/, placeholder.c theme.c text.c text_table.c fonts/fallback.c fontset.c \
-            input.c screens/layouts.c screens/registry.c)
-SIMSRC  = sim.c sim_gfx.c fonts.c $(wildcard scenarios/*.c)
+            input.c input_hw.c screens/layouts.c screens/registry.c) $(FW)/drivers/buttons.c $(FW)/drivers/touch.c
+SIMSRC  = sim.c sim_gfx.c sim_si5351.c hw_quirks.c fonts.c $(wildcard scenarios/*.c)
 
-$(OUT)/sim: $(SIMSRC) $(FWSRC) $(FW)/ui/gfx.c $(HEADERS) golden.h sim.h | $(OUT)
+$(OUT)/sim: $(SIMSRC) $(FWSRC) $(FW)/ui/gfx.c $(FW)/drivers/si5351.c $(HEADERS) golden.h sim.h hw_quirks.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $(SIMSRC) $(FWSRC) -lm
 
 HEADERS = $(wildcard $(FW)/*.h $(FW)/*/*.h $(FW)/*/*/*.h stub/*.h)

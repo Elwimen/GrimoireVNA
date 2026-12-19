@@ -113,8 +113,11 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/sim_gfx.c` | GrimoireVNA (T034) | New: `ui/gfx.c` built with a display-list hash for the coverage walk |
 | `tools/sim/scenarios/placeholder.c`, `layouts.c` | GrimoireVNA | Split from the former `tools/sim/screens.c` (T034) |
 | `tools/sim/scenarios/input.c`, `coverage.c` | GrimoireVNA (T034) | New: scripted input through the registry; the jog-only and touch-only coverage walk of every registered screen |
+| `tools/sim/hw_quirks.c`, `hw_quirks.h` | GrimoireVNA (T035) | New: models of the H4 behaviours that cause bugs (press-only button interrupts, the touch watchdog, the shared SPI bus, CCM without DMA, the clock chips' band tables) under the real drivers |
+| `tools/sim/sim_si5351.c` | GrimoireVNA (T035) | New: `drivers/si5351.c` built with nothing on the I2C bus, and a copy of `measure/sweep.c`'s `getFrequency()` and `measure_harmonic_from()` |
+| `tools/sim/scenarios/hw_quirks.c` | GrimoireVNA (T035) | New: each quirk reproduced through the real drivers, then handled by the firmware's input path |
 | `tools/sim/stub/ch.h` | DS `tools/sim/stub/ch.h` | Moved; `ADC_TypeDef` declared for `hardware.h`; one-line GrimoireVNA note at the top |
-| `tools/sim/stub/hal.h` | DS `tools/sim/stub/hal.h` | Moved; one-line GrimoireVNA note at the top |
+| `tools/sim/stub/hal.h` | DS `tools/sim/stub/hal.h` | Moved; with `SIM_HW`, the ports, touch timer and clock the drivers reach, answered by `hw_quirks.c` (T035); one-line GrimoireVNA note at the top |
 | `modules/dips.c` | DS `modules/dips.c` | Moved; one-line GrimoireVNA note at the top |
 | `modules/dt_mod.h` | DS `modules/dt_mod.h` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `modules/mod.ld` | DS `modules/mod.ld` | Moved |

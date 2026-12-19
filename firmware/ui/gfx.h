@@ -39,8 +39,8 @@ enum { GFX_PORTRAIT = 0, GFX_LANDSCAPE = 1 };
 #define GFX_MEMORY      8020
 #if defined(__arm__)
 #define GFX_CCM __attribute__((section(".ram4_clear")))
-#else
-#define GFX_CCM
+#elif !defined(GFX_CCM)
+#define GFX_CCM                               // the simulator gives its own, to check no DMA reaches it
 #endif
 void gfx_set_memory(void *mem, uint32_t size);
 

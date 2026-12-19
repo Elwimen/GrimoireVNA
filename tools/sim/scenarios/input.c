@@ -62,7 +62,7 @@ void scenario_input(void) {
   sim_push();
   SIM_CHECK(n_got == 1, "events go to the top screen");
   sim_loop(0);
-  SIM_CHECK(drawn[1] == 2 && drawn_fresh[1] == 1 && drawn[0] == 0, "only the top screen draws, fresh once");
+  SIM_CHECK(drawn[1] >= 2 && drawn_fresh[1] == 1 && drawn[0] == 0, "only the top screen draws, fresh once");
   screen_back();
   SIM_CHECK(screen_current() == &rec[0] && entered[0] == 1, "back returns to the screen below and enters it again");
   screen_back();
