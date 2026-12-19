@@ -103,7 +103,7 @@ every story needs.
 
 ### Test harnesses
 
-- [ ] T034 Port DS's simulator to `tools/sim/`: harness, LCD capture, `golden.h`, scripted jog and touch, `make check` and `make update-golden`. It builds `firmware/ui`, `firmware/analysis`, `firmware/storage` and `firmware/modules` for the PC. Add `tools/sim/scenarios/coverage.c`, which walks **every registered screen** with the jog only and with touch only. Each story registers its screens there (constitution V, SC-006).
+- [x] T034 Port DS's simulator to `tools/sim/`: harness, LCD capture, `golden.h`, scripted jog and touch, `make check` and `make update-golden`. It builds `firmware/ui`, `firmware/analysis`, `firmware/storage` and `firmware/modules` for the PC. Add `tools/sim/scenarios/coverage.c`, which walks **every registered screen** with the jog only and with touch only. Each story registers its screens there (constitution V, SC-006). Done as: screens registered in `firmware/ui/screens/registry.c` (enter, draw, event; a BACK stack) and their functions marked with `UI_DID()`; the walk is breadth-first over jog inputs and over taps on a 10 px grid, states told apart by a display-list hash (`tools/sim/sim_gfx.c`), and fails for a function not reached or not listed (owner's choice, 2026-12-19). `firmware/analysis` and `firmware/modules` join the simulator with the screens that use them (today: the retired analyzer and one header).
 - [ ] T035 Write `tools/sim/hw_quirks.c`, modelling the quirks constitution III lists:
   - press-only button interrupts and the stale `last_button`;
   - touch-watchdog disarm and arm;

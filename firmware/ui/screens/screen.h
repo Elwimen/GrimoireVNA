@@ -49,6 +49,7 @@ typedef struct { scr_key_t key[SCR_KEYS_MAX]; uint8_t n; } scr_keys_t;
 
 void scr_keys(const scr_keys_t *k);
 int  scr_key_at(const scr_keys_t *k, int x, int y);   // the key under a tap, or -1 (KEY_OFF too)
+void scr_key_box(const scr_keys_t *k, int i, int *x, int *w);   // key i's left edge and width
 
 //------------------------------------------------------------------------------
 // List: rows of one line (Settings: name and value) or two (Calibrate: name and a detail, a

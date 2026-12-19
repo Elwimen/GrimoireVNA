@@ -1,0 +1,57 @@
+/* GrimoireVNA: the PC simulator's harness (T034), from DipStick's tools/sim/dt_sim.c. GPL v3 or later. See CREDITS.md. */
+// The firmware's screen code (firmware/ui and its screens) runs on the PC against these
+// stand-ins: an LCD that is a frame in memory, a clock that moves only when the firmware sleeps
+// or a scenario says so, and a jog and touch panel that scenarios drive. Input goes through the
+// firmware's own ui/input.c into the screen registry, as ui_process() does on the unit.
+//
+// Scenarios (scenarios/*.c) each have one entry point, called in order by main.c. They take
+// screenshots (sim_shot: out/<name>.ppm and a golden hash) and make checks (SIM_CHECK).
+#ifndef SIM_H
+#define SIM_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+
+// The LCD: what lcd_bulk() sent, portrait or landscape as gfx was set
+#define SIM_FRAME_MAX (480 * 480)
+extern uint16_t sim_frame[SIM_FRAME_MAX];
+int  sim_frame_w(void);
+int  sim_frame_h(void);
+uint32_t sim_frame_hash(void);
+void sim_render(void);                     // gfx_render() the display list into the frame
+void sim_shot(const char *name);           // out/<name>.ppm and the golden hash
+// The coverage walk's fast drawing (sim_gfx.c): with sim_list_only, gfx_render() only hashes the
+// display list into sim_list_hash (never 0 once drawn)
+extern bool sim_list_only;
+extern uint32_t sim_list_hash;
+
+// The unit around the screens; sim_world_reset() puts it back as it starts
+extern int sim_cal, sim_vbat, sim_rotation;
+void sim_world_reset(void);
+
+// The clock, in ms
+uint32_t sim_now(void);
+void sim_advance(uint32_t ms);
+
+// Input, as the user gives it: each runs the firmware's input_poll() into the registry, then
+// draws (one pass of the main loop) unless sim_draw_each is false (the coverage walk)
+extern bool sim_draw_each;
+void sim_turn(int dir);                    // +1: the jog's UP, "next" with the ports on top
+void sim_hold(int dir, int ms);            // turn and hold for ms (repeats)
+void sim_push(void);
+void sim_back(void);                       // a long push
+void sim_tap(int x, int y);                // portrait pixels, as the user sees the screen
+void sim_loop(uint16_t redraw);            // one pass of the main loop: draw_all()
+
+// Checks
+extern int sim_fails;
+#define SIM_CHECK(cond, ...) do { if (!(cond)) { printf("  FAIL "); printf(__VA_ARGS__); printf("\n"); sim_fails++; } } while (0)
+
+// The scenarios, in the order main.c runs them
+void scenario_placeholder(void);
+void scenario_layouts(void);
+void scenario_input(void);
+void scenario_coverage(void);
+
+#endif

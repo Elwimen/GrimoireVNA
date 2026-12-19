@@ -70,8 +70,7 @@ bool scr_title_at(int x, int y) { return y >= 0 && y < SCR_STATUS_H && x < SCR_W
 #define KEY_TOP   (SCR_KEYS_Y + 3)              // under the hairline and 2 px
 #define KEY_H     (SCR_KEYS_H - 1 - 2 - 3)
 
-// Left edge and width of key i
-static void key_box(const scr_keys_t *k, int i, int *x, int *w) {
+void scr_key_box(const scr_keys_t *k, int i, int *x, int *w) {
   int fixed = 0, weights = 0;
   for (int j = 0; j < k->n; j++) { if (k->key[j].weight) weights += k->key[j].weight; else fixed += k->key[j].width; }
   int free = SCR_W - 2 * KEY_PAD_L - KEY_GAP * (k->n - 1) - fixed, pos = KEY_PAD_L, used = 0, wsum = 0;
@@ -92,7 +91,7 @@ void scr_keys(const scr_keys_t *k) {
   for (int i = 0; i < k->n; i++) {
     const scr_key_t *key = &k->key[i];
     int x, w;
-    key_box(k, i, &x, &w);
+    scr_key_box(k, i, &x, &w);
     bool main = key->kind == KEY_MAIN;
     gfx_rect(x, KEY_TOP, w, KEY_H, main ? theme->accent : theme->surface);
     gfx_frame(x, KEY_TOP, w, KEY_H, 1, main ? theme->accent : theme->line_2);
@@ -113,7 +112,7 @@ int scr_key_at(const scr_keys_t *k, int x, int y) {
   if (y < SCR_KEYS_Y || y >= SCR_H) return -1;
   for (int i = 0; i < k->n; i++) {
     int kx, kw;
-    key_box(k, i, &kx, &kw);
+    scr_key_box(k, i, &kx, &kw);
     // the gaps belong to the key on their left, so no tap on the bar is lost
     if (x >= kx && x < kx + kw + KEY_GAP) return k->key[i].kind == KEY_OFF ? -1 : i;
   }

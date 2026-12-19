@@ -1,0 +1,218 @@
+/* GrimoireVNA: simulator scenario, every function of every screen with the jog alone and with touch alone (T034, constitution V, SC-006). GPL v3 or later. */
+// Each story registers its screens in `registered` below, with the functions each one offers:
+// the names its code marks with UI_DID() (ui/screens/registry.h). For every registered screen
+// the walk explores breadth-first what the user can do, once with the jog alone (turn either
+// way, push, long push) and once with touch alone (a tap on every point of a 10 px grid):
+//   - a state is what the screen shows (the hash of its fresh drawing's display list, sim_gfx.c),
+//     reached from the screen's first state by a path of inputs; the path is replayed from a fresh
+//     unit for every try;
+//   - an input that takes the user to another screen is the end of that path (that screen is
+//     walked on its own);
+//   - a function marked on the way is reached.
+// It fails for a listed function that is not reached either way, for a function marked but not
+// listed (the list is kept honest), and for a walk that grew past its bounds.
+#include <string.h>
+#include "ch.h"
+#include "nanovna.h"
+#include "gfx.h"
+#include "theme.h"
+#include "screens/screen.h"
+#include "screens/registry.h"
+#include "placeholder.h"
+#include "../sim.h"
+
+typedef struct {
+  const screen_t *screen;
+  const char *const *fns;          // NULL-terminated: the functions it offers
+  void (*setup)(void);             // the unit's state before the screen opens (NULL: as it starts)
+} cov_screen_t;
+
+//------------------------------------------------------------------------------
+// The walk
+//------------------------------------------------------------------------------
+#define COV_FNS        32
+#define COV_DEPTH      40
+#define COV_STATES     160
+#define COV_GRID       10
+
+enum { STEP_TURN_NEXT, STEP_TURN_BACK, STEP_PUSH, STEP_BACK, STEP_TAP };
+typedef struct { uint8_t kind; int16_t x, y; } step_t;
+
+static step_t paths[COV_STATES][COV_DEPTH];
+static uint8_t path_len[COV_STATES];
+static uint32_t state_key[COV_STATES];
+static int n_states;
+
+static bool recording;
+static const char *marked[COV_FNS];
+static int n_marked;
+void ui_did(const char *fn) {
+  if (!recording) return;
+  for (int i = 0; i < n_marked; i++) if (!strcmp(marked[i], fn)) return;
+  if (n_marked < COV_FNS) marked[n_marked++] = fn;
+}
+
+static void apply(const step_t *s) {
+  switch (s->kind) {
+    case STEP_TURN_NEXT: sim_turn(+1); break;
+    case STEP_TURN_BACK: sim_turn(-1); break;
+    case STEP_PUSH:      sim_push(); break;
+    case STEP_BACK:      sim_back(); break;
+    default:             sim_tap(s->x, s->y); break;
+  }
+}
+
+// From a fresh unit, the screen's first state, then the path. False when it left the screen.
+static bool replay(const cov_screen_t *c, const step_t *p, int n) {
+  sim_world_reset();
+  if (c->setup) c->setup();
+  screen_reset(c->screen);
+  recording = true;
+  for (int i = 0; i < n; i++) apply(&p[i]);
+  recording = false;
+  if (screen_current() != c->screen || screen_depth() != 1) return false;
+  sim_list_hash = 0;
+  screen_draw(0);                            // not drawn since the reset: a fresh, whole drawing
+  if (!sim_list_hash) { printf("  FAIL %s drew nothing when it was fresh\n", c->screen->name); sim_fails++; sim_list_hash = 1; }
+  return true;
+}
+
+static bool known(uint32_t key) {
+  for (int i = 0; i < n_states; i++) if (state_key[i] == key) return true;
+  return false;
+}
+
+// Walk one screen with one hand; returns false when the walk outgrew its bounds
+static bool walk(const cov_screen_t *c, bool touch) {
+  n_marked = 0;
+  n_states = 0;
+  bool complete = true;
+  sim_draw_each = false;
+  sim_list_only = true;
+  replay(c, NULL, 0);
+  state_key[0] = sim_list_hash;
+  path_len[0] = 0;
+  n_states = 1;
+  int n_steps = touch ? (320 / COV_GRID) * (480 / COV_GRID) : 4;
+  for (int s = 0; s < n_states; s++) {
+    if (path_len[s] == COV_DEPTH) { complete = false; continue; }
+    for (int k = 0; k < n_steps; k++) {
+      step_t st = { STEP_TAP, 0, 0 };
+      if (touch) { st.x = (int16_t)(k % (320 / COV_GRID) * COV_GRID + COV_GRID / 2); st.y = (int16_t)(k / (320 / COV_GRID) * COV_GRID + COV_GRID / 2); }
+      else st.kind = (uint8_t)k;
+      int n = path_len[s];
+      paths[s][n] = st;                      // the spare slot after the path
+      if (!replay(c, paths[s], n + 1)) continue;
+      uint32_t key = sim_list_hash;
+      if (known(key)) continue;
+      if (n_states == COV_STATES) { complete = false; continue; }
+      memcpy(paths[n_states], paths[s], sizeof(step_t) * (n + 1));
+      path_len[n_states] = (uint8_t)(n + 1);
+      state_key[n_states++] = key;
+    }
+  }
+  sim_draw_each = true;
+  sim_list_only = false;
+  return complete;
+}
+
+static bool was_marked(const char *fn) {
+  for (int i = 0; i < n_marked; i++) if (!strcmp(marked[i], fn)) return true;
+  return false;
+}
+
+// Walk a screen both ways; returns the failures, printing each unless quiet. missing[0] and
+// missing[1] get the functions missed with the jog and with touch (a bit per listed function).
+static int cover(const cov_screen_t *c, bool quiet, uint32_t missing[2]) {
+  int fails = 0;
+  for (int touch = 0; touch < 2; touch++) {
+    const char *hand = touch ? "touch" : "the jog";
+    missing[touch] = 0;
+    if (!walk(c, touch)) { fails++; if (!quiet) printf("  FAIL %s with %s: the walk outgrew %d states or %d steps\n", c->screen->name, hand, COV_STATES, COV_DEPTH); }
+    for (int i = 0; c->fns[i]; i++)
+      if (!was_marked(c->fns[i])) {
+        missing[touch] |= 1u << i; fails++;
+        if (!quiet) printf("  FAIL %s: \"%s\" is not reached with %s alone\n", c->screen->name, c->fns[i], hand);
+      }
+    for (int i = 0; i < n_marked; i++) {
+      bool listed = false;
+      for (int j = 0; c->fns[j]; j++) if (!strcmp(c->fns[j], marked[i])) listed = true;
+      if (!listed) { fails++; if (!quiet) printf("  FAIL %s: \"%s\" is marked but not in its list\n", c->screen->name, marked[i]); }
+    }
+    if (!quiet) printf("  %s with %s: %d states\n", c->screen->name, hand, n_states);
+  }
+  return fails;
+}
+
+//------------------------------------------------------------------------------
+// The walk's own test: a small screen with a list and two keys. Its help (a tap on the title)
+// has no jog way in, so the walk must find that missing with the jog, and nothing with touch.
+//------------------------------------------------------------------------------
+static const scr_row_t t_rows[] = { { "One", "1", 0, 0, 0, 0 }, { "Two", "2", 0, 0, 0, 0 },
+                                    { "Three", "3", 0, 0, 0, 0 }, { "Four", "4", 0, 0, 0, 0 } };
+static const scr_keys_t t_keys = { { { "MENU", NULL, 10, 0, KEY_NORMAL }, { "OPEN", NULL, 14, 0, KEY_MAIN } }, 2 };
+static int t_sel;
+#define T_Y0 (SCR_STATUS_H + 5)
+
+static void t_other_draw(bool fresh, uint16_t redraw) { (void)fresh; (void)redraw; gfx_begin(theme->surface); sim_render(); }
+static const screen_t t_other = { "cov_other", NULL, t_other_draw, NULL };
+
+static void t_enter(void) { t_sel = 0; }
+static void t_draw(bool fresh, uint16_t redraw) {
+  (void)fresh; (void)redraw;
+  gfx_begin(theme->bg);
+  scr_status_t st = { "Test", true, NULL, -1, NULL, 0 };
+  scr_status(&st);
+  scr_list_t l = { t_rows, 4, (uint8_t)t_sel, 0, 30, false };
+  scr_list(T_Y0, SCR_KEYS_Y, &l);
+  scr_keys(&t_keys);
+  sim_render();
+}
+static void t_open(void) { UI_DID(t_sel == 3 ? "open.last" : "open"); }
+static void t_menu(void) { UI_DID("menu"); screen_open(&t_other); }
+static void t_event(const input_event_t *ev) {
+  switch (ev->kind) {
+    case INPUT_TURN: t_sel = (t_sel + ev->dir + 4) % 4; UI_DID("move"); break;
+    case INPUT_PUSH: t_open(); break;
+    case INPUT_BACK: t_menu(); break;
+    case INPUT_TAP: {
+      scr_list_t l = { t_rows, 4, (uint8_t)t_sel, 0, 30, false };
+      int r = scr_row_at(&l, T_Y0, SCR_KEYS_Y, ev->x, ev->y), k = scr_key_at(&t_keys, ev->x, ev->y);
+      if (scr_title_at(ev->x, ev->y)) UI_DID("help");
+      else if (k == 0) t_menu();
+      else if (k == 1) t_open();
+      else if (r >= 0 && r == t_sel) t_open();
+      else if (r >= 0) { t_sel = r; UI_DID("move"); }
+      break;
+    }
+  }
+}
+static const screen_t t_screen = { "cov_test", t_enter, t_draw, t_event };
+static const char *const t_fns[] = { "move", "open", "open.last", "menu", "help", NULL };
+
+static void walk_self_test(void) {
+  cov_screen_t c = { &t_screen, t_fns, NULL };
+  uint32_t missing[2];
+  int fails = cover(&c, true, missing);
+  SIM_CHECK(missing[0] == 1u << 4 && missing[1] == 0 && fails == 1,
+            "the walk's test screen: help missed with the jog alone and nothing else (jog %x, touch %x, %d failures)",
+            missing[0], missing[1], fails);
+}
+
+//------------------------------------------------------------------------------
+// The registered screens: each story adds its screens and their functions here
+//------------------------------------------------------------------------------
+static const char *const no_fns[] = { NULL };
+static const cov_screen_t registered[] = {
+  { &screen_placeholder, no_fns, NULL },     // until T047: nothing to do on it
+};
+
+void scenario_coverage(void) {
+  printf("coverage\n");
+  walk_self_test();
+  placeholder_init();
+  for (unsigned i = 0; i < sizeof registered / sizeof registered[0]; i++) {
+    uint32_t missing[2];
+    sim_fails += cover(&registered[i], false, missing);
+  }
+}

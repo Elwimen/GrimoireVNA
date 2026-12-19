@@ -107,7 +107,11 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/platform/h4.ld` | DS `NANOVNA_STM32_F303/STM32F303xC.ld` | Renamed |
 | `tools/dfuse_pack.py` | DS `tools/dfuse_pack.py` | Moved |
 | `tools/sim/storage_test.c` | DS `tools/sim/storage_test.c` | Include paths flattened; one-line GrimoireVNA note at the top |
-| `tools/sim/screens.c` | GrimoireVNA | New: the simulator's screens, starting with the placeholder (the seed of T034) |
+| `tools/sim/sim.c`, `sim.h` | DS `tools/sim/dt_sim.c` (harness parts) | Ported (T034): the stand-ins, LCD capture and scripted jog and touch, now through the firmware's `ui/input.c` and screen registry; the DipStick screen code and its world model not carried; one-line GrimoireVNA note at the top |
+| `tools/sim/golden.h` | DS `tools/sim/golden.h` | Back from retirement (T034): the 32-bit FNV-1a of `golden.txt` kept instead of DS's 64-bit, so the hashes stay valid; one-line GrimoireVNA note at the top |
+| `tools/sim/sim_gfx.c` | GrimoireVNA (T034) | New: `ui/gfx.c` built with a display-list hash for the coverage walk |
+| `tools/sim/scenarios/placeholder.c`, `layouts.c` | GrimoireVNA | Split from the former `tools/sim/screens.c` (T034) |
+| `tools/sim/scenarios/input.c`, `coverage.c` | GrimoireVNA (T034) | New: scripted input through the registry; the jog-only and touch-only coverage walk of every registered screen |
 | `tools/sim/stub/ch.h` | DS `tools/sim/stub/ch.h` | Moved; `ADC_TypeDef` declared for `hardware.h`; one-line GrimoireVNA note at the top |
 | `tools/sim/stub/hal.h` | DS `tools/sim/stub/hal.h` | Moved; one-line GrimoireVNA note at the top |
 | `modules/dips.c` | DS `modules/dips.c` | Moved; one-line GrimoireVNA note at the top |
@@ -126,7 +130,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 The DipStick screens were retired (owner's decision): `ui/dt_ui.c`, `dt_screens.*`, `dt_gfx.*`,
 `dt_fonts.*`, `dt_plot.c`, `dt_qr.*`, `dt_starter.c`, the classic `vna_browser.c`, `icons_menu.c`,
 `icons_marker.c` and `measure/measure.c`, the module loader prototype `modules/dt_mods.c`, and the
-simulator built on them (`tools/sim/dt_sim.c`, `golden.h`, `dt_golden_reference.txt`). Their
+simulator built on them (`tools/sim/dt_sim.c`, `golden.h` (back in T034), `dt_golden_reference.txt`). Their
 sources remain in DipStick (DT-2.0 test 7 and `overlay-poc` ae8c9b8), which the tasks that port
 them cite.
 
