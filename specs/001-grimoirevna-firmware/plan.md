@@ -162,6 +162,7 @@ tools/
 docs/
 ├── hardware/                # H4 REV 4.3/4.4 schematics and notes
 ├── hardware-tests/          # on-unit procedures and results, one per milestone
+├── releases/               # release notes per milestone (tested vs simulator-only), budget record
 └── user/                    # user manual
 .github/workflows/ci.yml
 CREDITS.md  LICENSE  LICENSE-ADDITIONAL-TERMS.md  README.md

@@ -1,0 +1,412 @@
+---
+description: "Task list for GrimoireVNA Firmware v1"
+---
+
+# Tasks: GrimoireVNA Firmware v1
+
+**Input**: Design documents from `/specs/001-grimoirevna-firmware/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Tests**: REQUIRED. Constitution III (Simulator First, non-negotiable) needs simulator and host
+tests for every screen, input path and analysis. They come first in each story phase and must
+fail before the code that makes them pass.
+
+**Organization**: tasks are grouped by user story, in the spec's delivery order. Milestones:
+M0 = US1 · M1 = US2 + US3 · M2 = US4 + US5 · M3 = US6 · M4 = US7 + US8.
+
+**Code sources** (constitution I: every imported file keeps its notice and is listed in
+`CREDITS.md`):
+- `DS` = `~/code/NanoVNA/repos/NanoVNA-DipStick-overlay`: DipStick DT-2.0 test 7 plus the
+  `overlay-poc` prototype;
+- `HG` = `~/code/NanoVNA/repos/NanoVNA-H`: hugen79 1.2.52.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on unfinished tasks).
+- **[Story]**: the user story the task belongs to (US1 to US8).
+
+---
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: the repository layout, imports with credits, the build and CI skeleton.
+
+- [ ] T001 Create the directory layout from plan.md: `firmware/{platform,drivers/usb,measure,analysis,storage,ui/fonts,ui/screens,modules,shell}`, `modules/`, `third_party/{ChibiOS,FatFs,fonts}`, `tools/{sim,host_tests,fontgen,transcripts}`, `docs/{hardware,hardware-tests,user}`
+- [ ] T002 Commit the `overlay-poc` prototype on its local branch in DS (no push), so `CREDITS.md` can cite a commit for the module loader, USB drive and Dip Finder sources
+- [ ] T003 [P] Vendor the ChibiOS tree used by DS into `third_party/ChibiOS/`, with its licence files; record the source commit in `CREDITS.md` (research R2)
+- [ ] T004 [P] Vendor FatFs from DS (`ff.c`, `ff.h`, `ffsystem.c`, `ffunicode.c`, `diskio.h`, `ffconf_303.h`) into `third_party/FatFs/`
+- [ ] T005 [P] Add the Bricolage Grotesque, Inter and JetBrains Mono TTFs with their OFL texts in `third_party/fonts/`; record the versions and SHA-256 in `third_party/fonts/README.md`
+- [ ] T006 Write `CREDITS.md`: every source project with its licence and commit (DS `edf0da0` plus the T002 commit, NanoVNA-D `794c04b`, HG `c4f7453`, EU1KY/DH1AKF as feature ideas), a table of imported files, and the per-file notice rule (constitution I)
+- [ ] T007 Write `LICENSE-ADDITIONAL-TERMS.md`: the GPLv3 section 7 (b) attribution, (c) marking modified versions and (e) name and logo terms (constitution I). The owner reviews the wording before the first release.
+- [ ] T008 Create `firmware/Makefile`:
+  - the H4 target only, with DS's compiler flags (`-Os` with hot paths at `-O2`);
+  - `.elf`, `.dfu` and `.hex` outputs, with `SOURCE_DATE_EPOCH` support (research R2).
+- [ ] T009 [P] Create `.github/workflows/ci.yml` on ubuntu-24.04 with `gcc-arm-none-eabi` 13.2. Jobs: firmware build with budget report, simulator, host tests, modules, transcripts (constitution: workflow).
+- [ ] T010 [P] Write `docs/hardware/README.md`: the H4 REV 4.3 and 4.4 schematics (links to HG `doc/`), and the hardware facts from research and the H4 analysis (clock chip variants, shared SPI, no audio, VBAT-fed RTC, PA4 and UART header)
+- [ ] T011 [P] Create `docs/hardware-tests/TEMPLATE.md`: date, unit label, clock chip, firmware commit, steps, results, and a "not tested" list (constitution VIII)
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: the platform, drivers, measurement core, shell, UI framework and test harnesses that
+every story needs.
+
+**⚠️ CRITICAL**: no user story work can begin until this phase is complete.
+
+### Platform and build
+
+- [ ] T012 Import DS `NANOVNA_STM32_F303/` (board, `mcuconf.h`, `halconf.h`, `chconf.h`) into `firmware/platform/`, keeping their notices
+- [ ] T013 Write `firmware/platform/memmap.h` and `firmware/platform/h4.ld`:
+  - part A and part B, the storage regions, the 6 KB of module RAM at 0x20006800, and the CCM;
+  - linker assertions that fail on any overrun, and that keep the header and the linker script in step (contracts/storage-format.md; research R3).
+- [ ] T014 Add two-part image packing to `firmware/Makefile`, from DS DT-2.0:
+  - part B with a build mark at each end;
+  - DfuSe `.dfu` and `.hex` outputs that never span 0x08023800 to 0x08027FFF (constitution II).
+- [ ] T015 Add a `size-check` target to `firmware/Makefile` that reports part A, part B and fixed RAM, and fails on any budget overrun; CI runs it (constitution II)
+
+### Drivers (import from DS)
+
+- [ ] T016 [P] Import the Si5351 driver into `firmware/drivers/si5351.c`. Replace its band tables with HG's `H4_SI5351`, `36H_MS5351` and `37H_SJWCH5351`, with per-chip harmonic thresholds of 290.00011, 290.00011 and 300.00011 MHz. Keep the runtime band-mode selection (research R4).
+- [ ] T017 [P] Import the codec and I2S DMA into `firmware/drivers/tlv320aic3204.c`
+- [ ] T018 [P] Import the ST7796S driver and the shared SPI bus arbitration into `firmware/drivers/lcd_st7796s.c`, with address-mode (MADCTL) rotation for portrait, flipped and landscape (research R6)
+- [ ] T019 [P] Import SD sector access into `firmware/drivers/sd_spi.c`, including `sd_card_sectors()` (reads the card size from its CSD) from the DS prototype's `lcd.c`
+- [ ] T020 [P] Import touch (the ADC watchdog) and the buttons (press-edge interrupts, debounce, the `btn_wait_release` behaviour) into `firmware/drivers/touch.c` and `firmware/drivers/buttons.c`. Document both quirks at the top of each file (constitution III).
+- [ ] T021 [P] Import the flash program and erase code, the battery (VBAT ADC) and the RTC into `firmware/drivers/flash.c`, `firmware/drivers/battery.c` and `firmware/drivers/rtc.c`
+- [ ] T022 [P] Import the USB serial (CDC) configuration into `firmware/drivers/usb/usbcfg.c`
+
+### Measurement core and shell
+
+- [ ] T023 Import the sweep, IF DSP, calibration error-term correction and `vna_math` from DS into `firmware/measure/sweep.c`, `dsp.c`, `cal_apply.c` and `vna_math.c`, with unchanged behaviour (constitution IV)
+- [ ] T024 Define `firmware/measure/measure.h`:
+  - sweep over a range, point access, and the calibration state;
+  - the point count per data-model.md `Sweep.points`;
+  - the first harmonic point per data-model.md `Sweep.harmonic_from`.
+- [ ] T025 Import the NanoVNA-D shell into `firmware/shell/shell.c` and `firmware/shell/commands.c`. Keep the user-facing command set from contracts/serial-commands.md; debug commands only in debug builds.
+- [ ] T026 Write `firmware/main.c`: start-up, the sweep and UI thread, the shell loop
+
+### UI framework
+
+- [ ] T027 Import DS's strip renderer into `firmware/ui/gfx.c`. Make width, height and orientation runtime values, with the display list in CCM (research R6).
+- [ ] T028 [P] Port DS `tools/dtfont.py` to `tools/fontgen/fontgen.py`: TTF input, a table of sizes, and glyph subsetting from the text table (research R7)
+- [ ] T029 [P] Write `firmware/ui/theme.c` and `firmware/ui/theme.h`: only the constitution's colour tokens, converted to RGB565
+- [ ] T030 [P] Write `firmware/ui/text.c` and `firmware/ui/text.h`: every on-screen string and help page by id (FR-025)
+- [ ] T031 Generate `firmware/ui/fonts/*.c` into part B: Bricolage Grotesque for titles, Inter for text, JetBrains Mono for numbers and labels. Record the sizes against the research R3 budget in `firmware/ui/fonts/README.md` (depends on T028, T030).
+- [ ] T032 Write `firmware/ui/input.c`:
+  - jog turn, push, long press (BACK), hold-to-repeat;
+  - taps on keys, rows, title and chart;
+  - re-arm the touch watchdog after every touch read (constitution III).
+- [ ] T033 Write `firmware/ui/screens/screen.h` and `firmware/ui/screens/layouts.c`: the list, big-number and chart layouts, the status bar and the 4-key bar, shared by core screens and module views (contracts/ui-screens.md)
+
+### Test harnesses
+
+- [ ] T034 Port DS's simulator to `tools/sim/`: harness, LCD capture, `golden.h`, scripted jog and touch, `make check` and `make update-golden`. It builds `firmware/ui`, `firmware/analysis`, `firmware/storage` and `firmware/modules` for the PC.
+- [ ] T035 Write `tools/sim/hw_quirks.c`, modelling the quirks constitution III lists:
+  - press-only button interrupts and the stale `last_button`;
+  - touch-watchdog disarm and arm;
+  - the shared SPI bus (no drawing while a file is open);
+  - an assertion that no DMA buffer is in CCM;
+  - per-chip band tables.
+- [ ] T036 [P] Write `tools/host_tests/Makefile` and its runner, with `-Werror`, sanitizers and an `ALL PASSED` summary
+
+**Checkpoint**: the foundation builds for the H4 and the PC. User story work can begin.
+
+---
+
+## Phase 3: User Story 1 - Calibrate and measure correctly (Priority: P1) 🎯 M0
+
+**Goal**: trustworthy readings with GrimoireVNA's own calibration store, on every clock chip,
+recoverable through DFU.
+
+**Independent Test**: calibrate the three ranges on the unit, then measure the 50 ohm load, the
+100 ohm resistor, an open, a short and an antenna. Compare with NanoVNA-D within SC-002
+(`docs/hardware-tests/M0.md`).
+
+### Tests for User Story 1 ⚠️ (write first, must fail)
+
+- [ ] T037 [P] [US1] Host tests in `tools/host_tests/test_storage.c` (contracts/storage-format.md):
+  - the `GVC1` header and states, and the CRC;
+  - a half-written record is ignored;
+  - DipStick and stock data in the same area count as empty.
+- [ ] T038 [P] [US1] Host tests in `tools/host_tests/test_calsel.c`: narrowest covering calibration; Wide used only where nothing else covers; calibrated, rough or none states; the chip-changed flag (data-model.md `Calibration.kind`, `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.clock_chip`)
+- [ ] T039 [P] [US1] Simulator scenario `tools/sim/scenarios/calibrate.c`: the wizard refuses a wrong part, BACK keeps the old calibration, THRU is optional, done saves
+- [ ] T040 [P] [US1] Simulator scenario `tools/sim/scenarios/first_start.c`: with no calibration, readings are uncalibrated, there's no verdict, and the menu points to Calibrate (FR-007)
+
+### Implementation for User Story 1
+
+- [ ] T041 [US1] Write `firmware/storage/gvc1.c` and `firmware/storage/gvc1.h`: records with write, verify, then mark valid, and retiring (contracts/storage-format.md)
+- [ ] T042 [US1] Write `firmware/storage/settings.c`: the settings record and its defaults for data-model.md `Settings.clock_chip`, `Settings.orientation`, `Settings.brightness`, `Settings.jog_reverse`, `Settings.touch_cal`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units`, `Settings.last_band`, `Settings.custom_range` and `Settings.coax_type`
+- [ ] T043 [US1] Write `firmware/storage/calslots.c`: save, load and clear 7 slots, with data-model.md `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.points`, `Calibration.steps_done`, `Calibration.kind`, `Calibration.origin`, `Calibration.clock_chip`, `Calibration.made_at` and `Calibration.error_terms`
+- [ ] T044 [US1] Write `firmware/measure/calsel.c`: calibration selection and the calibration state of a reading (FR-004). A chip mismatch makes it rough (data-model.md `Calibration.clock_chip`).
+- [ ] T045 [US1] Write `firmware/measure/calwizard.c`: the ranges of FR-003, and the part check from DS's calibration code
+- [ ] T046 [US1] Write `firmware/ui/screens/calibrate.c`: the range list (with CLEAR pressed twice), the steps, and done
+- [ ] T047 [US1] Write `firmware/ui/screens/menu.c` and `firmware/ui/screens/m0_readout.c`: a minimal main menu, and a readout of SWR, R and X at a frequency with its calibration state, for M0 only (replaced in US2)
+- [ ] T048 [US1] Write `firmware/ui/screens/settings.c` (minimal): the clock chip choice, with runtime band mode and harmonic marking of readings (FR-001, FR-002; data-model.md `Settings.clock_chip`)
+- [ ] T049 [US1] Add a low-battery guard to `firmware/storage/gvc1.c` (using `firmware/drivers/battery.c`): no save starts when the battery can't finish it (edge case)
+- [ ] T050 [US1] Write `firmware/platform/dfu.c`: entering update mode from Settings and from `reset dfu`. Option bytes are never written (constitution VII).
+- [ ] T051 [US1] Write `docs/hardware-tests/M0.md`: the SC-002 comparison with NanoVNA-D, 10 power cycles, surviving an update, a chip change, DFU recovery
+- [ ] T052 [US1] Run M0.md on the 4.3_MS unit and record the results. Mark Si5351 and SWC5351 as simulator-only until such units are tested (research R4). Then tag M0 with its `.dfu`, SHA-256 and release notes in `docs/releases/M0.md`.
+
+**Checkpoint**: M0 is a flashable firmware that measures as accurately as NanoVNA-D.
+
+---
+
+## Phase 4: User Story 2 - Check and tune an antenna (Priority: P1) · M1
+
+**Goal**: DipStick's antenna workflow: Antenna Check, bands, MODE, keypad, Tune, Multi-band Scan,
+saved results.
+
+**Independent Test**: on the unit, run Antenna Check on 20m, Tune on one frequency and Multi-band
+Scan on HF, and compare the dip and SWR with the chart data. In the simulator, the golden checks
+pass for every screen.
+
+### Tests for User Story 2 ⚠️
+
+- [ ] T053 [P] [US2] Host tests `tools/host_tests/test_antenna.c`: dip, bandwidth, edge flags, hint and rating against known answers (constitution IV)
+- [ ] T054 [P] [US2] Simulator scenarios `tools/sim/scenarios/antenna.c`, with golden hashes: Antenna Check, band stepping, MODE in each ITU region, a typed frequency outside every band, Tune, Multi-band, saved results and compare
+- [ ] T055 [P] [US2] Simulator coverage `tools/sim/scenarios/coverage_us2.c`: every US2 function reached with the jog alone and with touch alone (SC-006)
+
+### Implementation for User Story 2
+
+- [ ] T056 [P] [US2] Write `firmware/analysis/bands.c`: band tables per ITU region (FR-011, FR-012) for data-model.md `Band.name`, `Band.lo`, `Band.hi`, `Band.mode_segments` and `Band.group`
+- [ ] T057 [P] [US2] Write `firmware/analysis/antenna.c`, from DS's antenna analysis: the antenna analysis result in data-model.md
+- [ ] T058 [US2] Write `firmware/ui/screens/check.c`: Antenna Check (FR-010)
+- [ ] T059 [US2] Write `firmware/ui/screens/bands.c`: groups, bands and the custom range (data-model.md `Settings.custom_range`)
+- [ ] T060 [US2] Write `firmware/ui/screens/keypad.c`: frequency entry. A frequency in no band opens a custom range (Story 2, scenario 3).
+- [ ] T061 [US2] Write `firmware/ui/screens/tune.c`: Tune Mode with at least 4 updates a second (FR-013)
+- [ ] T062 [US2] Write `firmware/ui/screens/multi.c`: Multi-band Scan (FR-014)
+- [ ] T063 [US2] Write `firmware/storage/results.c` and `firmware/ui/screens/saved.c`: saved results and compare (FR-015) for data-model.md `Saved result.sequence`, `Saved result.band`, `Saved result.saved_at`, `Saved result.curve` and `Saved result.summary`
+- [ ] T064 [US2] Replace the M0 readout. `firmware/ui/screens/menu.c` becomes the final main menu, and `firmware/ui/screens/m0_readout.c` is removed.
+- [ ] T065 [US2] Measure sweep time against DS DT-2.0 on the same unit and band (SC-005), and record it in `docs/hardware-tests/M1.md`
+
+**Checkpoint**: Stories 1 and 2 work together.
+
+---
+
+## Phase 5: User Story 3 - The GrimoireVNA look, settings and help (Priority: P1) · M1
+
+**Goal**: the identity (tokens, fonts, contrast), full settings, help, About, SD backup.
+
+**Independent Test**: simulator golden checks for every screen, the contrast and token checks, help
+fitting; on the unit, readability in daylight and in the dark, and backup and restore with a card.
+
+### Tests for User Story 3 ⚠️
+
+- [ ] T066 [P] [US3] Simulator `tools/sim/scenarios/look.c`: the draw hook asserts every colour is a token, and that every text pair has at least 4.5:1 contrast (FR-020)
+- [ ] T067 [P] [US3] Simulator `tools/sim/scenarios/settings.c`: every help page fits; a backup and restore round trip on a simulated card
+
+### Implementation for User Story 3
+
+- [ ] T068 [US3] Write `firmware/ui/screens/statusbar.c` and apply the theme and fonts to every screen: title with a help mark, band, calibration state, battery
+- [ ] T069 [US3] Complete `firmware/ui/screens/settings.c` (FR-023) for data-model.md `Settings.brightness`, `Settings.orientation`, `Settings.jog_reverse`, `Settings.itu_region`, `Settings.z_ref` and `Settings.units`
+- [ ] T070 [P] [US3] Write `firmware/ui/screens/datetime.c`: date and time, setting the RTC, and the "time unknown" state (research R12)
+- [ ] T071 [P] [US3] Write `firmware/ui/screens/touchcal.c`: touch calibration and test (data-model.md `Settings.touch_cal`)
+- [ ] T072 [US3] Write `firmware/storage/backup.c`: back up to and restore from `GRIMOIRE/BACKUP/SLOTn.GVC`. Restoring checks the CRC and sets the origin to "restored" (contracts/storage-format.md; data-model.md `Calibration.origin`).
+- [ ] T073 [P] [US3] Write a help page for every screen in `firmware/ui/text.c`, and the help screen `firmware/ui/screens/help.c` (FR-024)
+- [ ] T074 [P] [US3] Write `firmware/ui/screens/about.c`: version, hardware, clock chip, credits (Story 3, scenario 4)
+- [ ] T075 [US3] Complete `docs/hardware-tests/M1.md`: daylight and dark readability, a first-time flow under 3 minutes (SC-001), jog-only and touch-only use. Run it.
+- [ ] T076 [US3] Release M1: tag, `.dfu`, SHA-256, and release notes in `docs/releases/M1.md` listing what was tested and what is simulator-only
+
+**Checkpoint**: M1, the first GrimoireVNA release useful to hams.
+
+---
+
+## Phase 6: User Story 4 - Full-screen charts (Priority: P2) · M2
+
+**Goal**: SWR, Smith, R+jX and return-loss charts with markers, compare, and the landscape view.
+
+**Independent Test**: the chart markers read the same values as Antenna Check; the landscape view
+and BACK keep the markers; compare draws under the live trace.
+
+### Tests for User Story 4 ⚠️
+
+- [ ] T077 [P] [US4] Simulator `tools/sim/scenarios/charts.c`: every chart type, markers agreeing with Antenna Check, compare, landscape and back, golden hashes in both orientations
+
+### Implementation for User Story 4
+
+- [ ] T078 [US4] Write `firmware/ui/screens/chart.c`: chart data, two markers moved by the jog and by touch (FR-030, FR-031)
+- [ ] T079 [P] [US4] Write `firmware/ui/screens/chart_smith.c`: the Smith chart with the 2:1 circle, and the part inside it distinguished (Story 4, scenario 4)
+- [ ] T080 [US4] Add the landscape chart view to `firmware/ui/screens/chart.c` and `firmware/ui/gfx.c`, using the runtime orientation. BACK returns to portrait with the markers kept (FR-021).
+- [ ] T081 [US4] Add compare to `firmware/ui/screens/chart.c`: the saved trace under the live one, with its label (FR-032)
+- [ ] T082 [US4] Write `firmware/ui/screens/advanced.c`: the Advanced menu
+
+---
+
+## Phase 7: User Story 5 - Cables, filters and chokes (Priority: P2) · M2
+
+**Goal**: Cable Check, Coax Test, Loss/Gain, Filter Check and Choke Check, with the THRU step.
+
+**Independent Test**: RG-58 of known length, a low-pass filter and a choke, compared with a hand
+calculation or NanoVNA-D.
+
+### Tests for User Story 5 ⚠️
+
+- [ ] T083 [P] [US5] Host tests `tools/host_tests/test_cable_port2.c`: length, loss, Z0, velocity factor, filter type and choke ohms against known answers
+- [ ] T084 [P] [US5] Simulator `tools/sim/scenarios/port2.c`: every screen, plus the missing-THRU offer (FR-042)
+
+### Implementation for User Story 5
+
+- [ ] T085 [P] [US5] Write `firmware/analysis/cable.c`: cable and coax analysis (data-model.md `Settings.coax_type`)
+- [ ] T086 [P] [US5] Write `firmware/analysis/port2.c`: filter and choke analysis
+- [ ] T087 [US5] Write `firmware/ui/screens/cable.c`: Cable Check and the loss table (FR-040)
+- [ ] T088 [US5] Write `firmware/ui/screens/coaxtest.c`: Coax Test (FR-041)
+- [ ] T089 [US5] Write `firmware/ui/screens/port2.c`: Loss/Gain, Filter Check, Choke Check, and the THRU step offer (FR-042)
+- [ ] T090 [US5] Write and run `docs/hardware-tests/M2.md` (charts against Antenna Check, RG-58, filter, choke). Release M2 (`docs/releases/M2.md`).
+
+**Checkpoint**: M2. The whole DipStick feature set, in GrimoireVNA's style, plus big charts.
+
+---
+
+## Phase 8: User Story 6 - Add measurements from the SD card (Priority: P2) · M3
+
+**Goal**: the module loader with API v1, USB drive mode, the module kit, Dip Finder.
+
+**Independent Test**: copy modules over USB drive mode from Linux, Windows and macOS, open them,
+and check the refusal cases (contracts/usb-drive.md, contracts/module-api.md).
+
+### Tests for User Story 6 ⚠️
+
+- [ ] T091 [P] [US6] Host tests `tools/host_tests/test_loader.c`: the loader's checks in contract order, with each message (data-model.md `Module.name`, `Module.description`, `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
+- [ ] T092 [P] [US6] Host tests `tools/host_tests/test_msc.c`: port DS `tools/test_msc.c` (28 checks), and add the Bulk-Only Mass Storage Reset case (research R9)
+- [ ] T093 [P] [US6] Simulator `tools/sim/scenarios/modules.c`:
+  - the module list, opening, refusals, and nothing loaded at power-on;
+  - USB drive states, DONE by jog and by touch with the quirk models;
+  - no card.
+
+### Implementation for User Story 6
+
+- [ ] T094 [US6] Write `modules/grimoire_module.h` and `firmware/modules/api.c`: the API v1 table (sweep, points, calibration state, band, Z reference, formatting, redraw, keypad, files, time, tick, copy_sweep) and the three view kinds (contracts/module-api.md)
+- [ ] T095 [US6] Write `firmware/modules/loader.c`, from DS's prototype `dt_mods.c`: the `GVM1` header, `GRIMOIRE/MODULES`, the checks in contract order, and the module RAM at 0x20006800 (data-model.md `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
+- [ ] T096 [US6] Write `firmware/ui/screens/module_view.c`: drawing the list, big-number and chart views, including landscape for charts
+- [ ] T097 [US6] Write `firmware/ui/screens/modules.c`: the module list, with the USB drive row and per-row messages (data-model.md `Module.name`, `Module.description`)
+- [ ] T098 [US6] Write `firmware/drivers/usb/msc.c` (from DS's prototype `dt_msc.c`) and `firmware/drivers/usb/usbdrive.c` (from its `dt_usbdrive.c`): the BOT-reset fix, and the flag that keeps the shell quiet (contracts/usb-drive.md)
+- [ ] T099 [US6] Write `firmware/ui/screens/usbdrive.c`: DONE only, the session states, re-arming touch, and forgetting the opening push (contracts/usb-drive.md, session rule 5)
+- [ ] T100 [P] [US6] Write the module kit: `modules/mod.ld`, `modules/crt.c`, `modules/Makefile`, `modules/gvm_pack.py` (from the DS prototype), with the `GV_MOD_HOST` PC build
+- [ ] T101 [US6] Port Dip Finder to `modules/dips.c`, from DS's prototype `modules/dips.c`, using the list view
+- [ ] T102 [P] [US6] Write `docs/user/modules.md`: installing modules through USB drive mode, and the warning to trust their source
+- [ ] T103 [US6] Write and run `docs/hardware-tests/M3.md`: copy, eject and DONE on Linux, Windows and macOS; DONE by jog and by tap; open a copied module; the corrupted and API-2 refusals; SC-007 timing. Release M3 (`docs/releases/M3.md`).
+
+**Checkpoint**: M3. New measurements are installed without reflashing.
+
+---
+
+## Phase 9: User Story 7 - More measurements, as modules (Priority: P3) · M4
+
+**Goal**: the six further v1 modules (FR-060), and Touchstone snapshots (FR-061).
+
+**Independent Test**: each module against a simulated part with a known answer, then a reference
+part on the unit.
+
+### Tests for User Story 7 ⚠️
+
+- [ ] T104 [P] [US7] Write `tools/sim/parts.c`: simulated parts with known answers (a crystal, a trap, LC loads, an open line, a cable with a fault, a component with self-resonance)
+
+### Implementation for User Story 7
+
+- [ ] T105 [P] [US7] Write `modules/lcmatch.c`: every L-network solution, with standard-value suggestions (Story 7, scenario 2)
+- [ ] T106 [P] [US7] Write `modules/crystal.c`: crystal parameters (fs, fp, Rm, Lm, Cm, C0, Q) (Story 7, scenario 3)
+- [ ] T107 [P] [US7] Write `modules/linez0.c`: line Z0 from an open line
+- [ ] T108 [P] [US7] Write `modules/tdr.c`: fault distance using `copy_sweep` and an FFT. If it can't fit in 6 KB, record that and move it to a core screen (research R13).
+- [ ] T109 [P] [US7] Write `modules/logger.c`: the antenna logger, writing CSV to `GRIMOIRE/LOGS/` on the tick, with "time unknown" (data-model.md, Log entry and snapshot)
+- [ ] T110 [P] [US7] Write `modules/component.c`: L or C, Q and self-resonance across frequency
+- [ ] T111 [US7] Write `firmware/storage/snapshot.c`: Touchstone `.s1p` and `.s2p` files in `GRIMOIRE/SNAP/` with their date and time (FR-061; contracts/storage-format.md)
+- [ ] T112 [US7] Add an on-unit check for each module, against its reference part, to `docs/hardware-tests/M4.md`
+
+---
+
+## Phase 10: User Story 8 - Use PC software (Priority: P3) · M4
+
+**Goal**: NanoVNA-D compatibility proven by recorded transcripts, and the screen recovering after
+PC sweeps.
+
+**Independent Test**: replay the transcripts on the PC; on the unit, run each application's sweep,
+export and screenshot (SC-008).
+
+### Tests for User Story 8 ⚠️
+
+- [ ] T113 [P] [US8] Record transcripts from NanoVNA-Saver, NanoVNA-App, WebVNA and the nanovna-dipstick.com installer against a unit running NanoVNA-D, into `tools/transcripts/<app>-<version>.txt` (contracts/serial-commands.md, test method). This needs the unit flashed with NanoVNA-D for the recording.
+- [ ] T114 [US8] Write `tools/host_tests/test_transcripts.c`: replay every transcript against the shell built for the PC with a simulated sweep, checking each reply's shape and values
+
+### Implementation for User Story 8
+
+- [ ] T115 [US8] After any sweeping or sweep-changing command, the screen in use re-sweeps its own range with its own calibration (FR-071): changes in `firmware/shell/commands.c` and `firmware/ui/screens/screen.h`
+- [ ] T116 [US8] Map `cal`, `save` and `recall` onto `GVC1` slots in `firmware/shell/commands.c` (contracts/serial-commands.md, rule 4)
+- [ ] T117 [US8] Update contracts/serial-commands.md from the transcripts: the required set, and the commands kept in debug builds only
+- [ ] T118 [US8] Run the SC-008 and `reset dfu` checks in `docs/hardware-tests/M4.md`. Release M4, which is v1 (`docs/releases/v1.md`).
+
+**Checkpoint**: v1 is complete.
+
+---
+
+## Phase 11: Polish & Cross-Cutting Concerns
+
+- [ ] T119 [P] Write `docs/user/manual.md`, with a picture of every screen from the simulator's golden screenshots
+- [ ] T120 [P] Update `README.md`: status, installing, recovery, credits
+- [ ] T121 Add a reproducibility job to `.github/workflows/ci.yml`: two clean builds with the same `SOURCE_DATE_EPOCH` must give the same `.dfu` SHA-256 (quickstart, release check)
+- [ ] T122 Review the flash budget against research R3, recording the actual sizes in `docs/releases/budget.md`. If it's tight, apply its levers in order (font subsetting, compressed help, non-core screens to modules).
+- [ ] T123 Run quickstart.md end to end
+- [ ] T124 SC-003: find a Si5351 unit and an SWC5351 unit (DipStick testers, hugen79), run `docs/hardware-tests/M0.md` on each, and record the results
+- [ ] T125 Re-check constitution compliance for the v1 release, and the owner reviews `LICENSE-ADDITIONAL-TERMS.md`
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Setup (Phase 1)**: none. T002 should come before T006.
+- **Foundational (Phase 2)**: after Setup. Blocks every story.
+- **US1 (Phase 3, M0)**: after Foundational.
+- **US2 (Phase 4) and US3 (Phase 5), M1**: after US1, because they need calibration and storage.
+  US2 and US3 can proceed in parallel, except that T068 (applying the theme) touches US2's screens,
+  so do it after T058 to T062.
+- **US4 (Phase 6) and US5 (Phase 7), M2**: after M1. They are independent of each other.
+- **US6 (Phase 8, M3)**: after M1. It needs the screen framework and settings, not the charts; its
+  chart view (T096) reuses T078 if M2 is done, otherwise it draws a simpler chart until then.
+- **US7 (Phase 9, M4)**: after US6, because it needs the loader and API v1.
+- **US8 (Phase 10, M4)**: T113 can run any time a NanoVNA-D unit is free; T114 to T118 come after
+  US1.
+- **Polish (Phase 11)**: after US8. T124 can run whenever such units are available.
+
+### Within each story
+
+The tests are written first and fail. Then storage and analysis, then screens, then the on-unit
+procedure, then the release.
+
+## Parallel Examples
+
+```text
+# Foundational drivers (different files):
+T016 si5351.c  T017 tlv320aic3204.c  T018 lcd_st7796s.c  T019 sd_spi.c  T020 touch.c/buttons.c  T021 flash/battery/rtc  T022 usbcfg.c
+
+# US1 tests together:
+T037 test_storage.c  T038 test_calsel.c  T039 calibrate.c (sim)  T040 first_start.c (sim)
+
+# US7 modules (one file each):
+T105 lcmatch.c  T106 crystal.c  T107 linez0.c  T108 tdr.c  T109 logger.c  T110 component.c
+```
+
+## Implementation Strategy
+
+### MVP first
+
+1. Phases 1 and 2, then **US1 (M0)**: an accurate, recoverable instrument, checked against
+   NanoVNA-D. Stop and validate on the unit.
+2. **US2 and US3 (M1)**: the first release worth handing to hams. This is the real MVP.
+
+### Incremental delivery
+
+- **M2** adds charts and the PORT 2 checks.
+- **M3** adds modules and USB drive mode. From then on, features grow without reflashing.
+- **M4** adds the remaining modules and proven PC compatibility, which is v1.
+- Every milestone ends with a `.dfu`, green CI, a recorded on-unit run and release notes
+  (constitution VIII).
+
+### Notes
+
+- **Import tasks** (T003, T004, T012, T016 to T027, T034, T092, T095, T098, T100, T101) copy proven
+  code. Each adds its entry to `CREDITS.md` in the same commit.
+- **Hardware-only results** are recorded as such. Anything not run on a unit is listed as
+  simulator-only in the release notes.
+- Commit messages carry no AI co-author trailers (constitution: workflow).
