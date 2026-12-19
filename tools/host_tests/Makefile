@@ -8,9 +8,12 @@ INC     = -I$(STUB) -I$(FW) -I$(FW)/platform -I$(FW)/drivers -I$(FW)/drivers/usb
 CFLAGS  = -O2 -Wall -Wextra -Wno-unused-function -Werror -fsanitize=address,undefined \
           -fno-sanitize-recover=undefined
 OUT     = build
+# A test's result must not be hidden by the pipe to tail
+SHELL   = /bin/bash
+.SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc
+TESTS   = chprintf si5351_h4 msc bandtables
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -18,6 +21,9 @@ $(OUT)/si5351_h4: test_si5351.c | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 $(OUT)/msc: test_msc.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+
+$(OUT)/bandtables: test_bandtables.c | $(OUT)
+	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 
 $(OUT):
 	mkdir -p $@

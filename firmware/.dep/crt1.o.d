@@ -1,4 +1,4 @@
-build_cmp/obj/crt1.o: \
+build/obj/crt1.o: \
  ../third_party/ChibiOS/os/common/startup/ARMCMx/compilers/GCC/crt1.c \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdbool.h \
  ../third_party/ChibiOS/os/common/startup/ARMCMx/devices/STM32F3xx/cmparams.h \

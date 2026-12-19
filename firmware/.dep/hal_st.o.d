@@ -1,4 +1,4 @@
-build_cmp/obj/hal_st.o: ../third_party/ChibiOS/os/hal/src/hal_st.c \
+build/obj/hal_st.o: ../third_party/ChibiOS/os/hal/src/hal_st.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \

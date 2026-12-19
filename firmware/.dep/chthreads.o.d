@@ -1,4 +1,4 @@
-build_cmp/obj/chthreads.o: ../third_party/ChibiOS/os/rt/src/chthreads.c \
+build/obj/chthreads.o: ../third_party/ChibiOS/os/rt/src/chthreads.c \
  ../third_party/ChibiOS/os/rt/include/ch.h \
  ../third_party/ChibiOS/os/common/ports/ARMCMx/compilers/GCC/chtypes.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \

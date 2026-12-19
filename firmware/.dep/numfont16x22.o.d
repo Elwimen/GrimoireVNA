@@ -1,4 +1,4 @@
-build_cmp/obj/numfont16x22.o: ui/fonts/numfont16x22.c \
+build/obj/numfont16x22.o: ui/fonts/numfont16x22.c \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdint.h \
  /usr/arm-none-eabi/include/stdint.h \
  /usr/arm-none-eabi/include/machine/_default_types.h \

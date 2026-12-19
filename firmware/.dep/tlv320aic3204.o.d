@@ -1,4 +1,4 @@
-build_cmp/obj/tlv320aic3204.o: drivers/tlv320aic3204.c \
+build/obj/tlv320aic3204.o: drivers/tlv320aic3204.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \

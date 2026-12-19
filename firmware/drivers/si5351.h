@@ -83,6 +83,7 @@ void si5351_set_frequency_offset(int32_t offset);
 int  si5351_set_frequency(uint32_t freq, uint8_t drive_strength);
 void si5351_set_power(uint8_t drive_strength);
 void si5351_set_band_mode(uint16_t t);
+uint32_t si5351_default_threshold(uint16_t mode);   // GrimoireVNA: per-chip harmonic threshold
 
 // Defug use functions
 void si5351_bulk_write(const uint8_t *buf, int len);

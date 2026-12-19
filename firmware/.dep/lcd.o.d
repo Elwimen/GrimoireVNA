@@ -1,5 +1,4 @@
-build_cmp/obj/lcd.o: drivers/lcd.c \
- ../third_party/ChibiOS/os/rt/include/ch.h \
+build/obj/lcd.o: drivers/lcd.c ../third_party/ChibiOS/os/rt/include/ch.h \
  ../third_party/ChibiOS/os/common/ports/ARMCMx/compilers/GCC/chtypes.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdint.h \

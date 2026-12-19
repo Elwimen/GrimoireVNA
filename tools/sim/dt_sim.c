@@ -135,7 +135,9 @@ static struct { uint8_t _reserved; float _cal_data[5][SWEEP_POINTS_MAX][2]; } cu
 static int import_calls;
 static int dt_import_old_cal(void) { import_calls++; return 0; }
 
-static struct { uint8_t _reserved[4]; uint8_t _brightness; uint8_t _band_mode; } config = {{0}, 70, 0};
+// GrimoireVNA: MS5351 by default, as the firmware (main.c), and the harmonic threshold (research R4)
+static struct { uint8_t _reserved[4]; uint8_t _brightness; uint8_t _band_mode; uint32_t _harmonic_freq_threshold; } config = {{0}, 70, 1, 290000110U};
+static uint32_t si5351_default_threshold(uint16_t mode) { return mode == 2 ? 300000110U : 290000110U; }
 static int band_mode_set = -1;
 static void si5351_set_band_mode(uint16_t t) { band_mode_set = t; }
 static properties_t slots[SAVEAREA_MAX]; static bool slot_used[SAVEAREA_MAX];
@@ -1464,9 +1466,11 @@ int main(int argc, char **argv) {
   push(); dt_build_model(); expect("ITU wraps to Region 2", dt_itu == DT_ITU_R2 && dt_band_hi(3) == 7300000);
   { dt_mode = DT_MODE_SSB; dt_select_band(5); expect("R2 20m SSB midpoint", dt_target_freq == 14250000); dt_mode = DT_MODE_BAND; dt_mode_apply(); }
   expect("Region 2 60m keeps the US channels, 5.3305-5.4065", dt_band_lo(2) == 5330500 && dt_band_hi(2) == 5406500);
-  jog(1); expect_view(V_SETTINGS, S_GEN); dt_build_model(); expect("generator chip shown", !strcmp(M.items[S_GEN].value, "Si5351"));
-  push(); dt_build_model(); expect("generator chip MS5351, applied", config._band_mode == 1 && band_mode_set == 1 && !strcmp(M.items[S_GEN].value, "MS5351"));
-  push(); push(); expect("cycles back to Si5351", config._band_mode == 0 && band_mode_set == 0);
+  jog(1); expect_view(V_SETTINGS, S_GEN); dt_build_model(); expect("generator chip shown: MS5351 by default", !strcmp(M.items[S_GEN].value, "MS5351"));
+  push(); dt_build_model(); expect("generator chip SWC5351, applied, threshold 300.00011 MHz", config._band_mode == 2 && band_mode_set == 2 &&
+         !strcmp(M.items[S_GEN].value, "SWC5351") && config._harmonic_freq_threshold == 300000110U);
+  push(); expect("then Si5351, threshold 290.00011 MHz", config._band_mode == 0 && band_mode_set == 0 && config._harmonic_freq_threshold == 290000110U);
+  push(); expect("cycles back to MS5351", config._band_mode == 1 && band_mode_set == 1 && config._harmonic_freq_threshold == 290000110U);
   jog(1); expect_view(V_SETTINGS, S_BACKUP); push();
   dt_build_model(); expect("Back up with no card says so", !strcmp(M.items[S_BACKUP].value, "no card"));
   jog(1); expect("moving on clears the message", U.sel == S_RESTORE && !U.sd_msg);

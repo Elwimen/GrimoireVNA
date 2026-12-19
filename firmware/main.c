@@ -774,7 +774,7 @@ VNA_SHELL_FUNCTION(cmd_threshold)
     return;
   }
   value = my_atoui(argv[0]);
-  config._harmonic_freq_threshold = value;
+  config._harmonic_freq_threshold = clamp_harmonic_threshold(value);   // GrimoireVNA: bounded (research R4)
 }
 
 VNA_SHELL_FUNCTION(cmd_saveconfig)
@@ -942,7 +942,7 @@ config_t config = {
   ._xtal_freq = XTALFREQ,
   ._measure_r = MEASURE_DEFAULT_R,
   ._lever_mode = LM_MARKER,
-  ._band_mode = 0,
+  ._band_mode = 1,                 // GrimoireVNA: MS5351, the chip of most current units (data-model.md Settings.clock_chip)
 };
 
 properties_t current_props;

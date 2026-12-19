@@ -1,4 +1,4 @@
-build_cmp/obj/common.o: lib/common.c \
+build/obj/common.o: lib/common.c \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdint.h \
  /usr/arm-none-eabi/include/stdint.h \
  /usr/arm-none-eabi/include/machine/_default_types.h \

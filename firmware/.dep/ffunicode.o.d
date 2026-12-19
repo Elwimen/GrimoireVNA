@@ -1,4 +1,4 @@
-build_cmp/obj/ffunicode.o: ../third_party/FatFs/ffunicode.c \
+build/obj/ffunicode.o: ../third_party/FatFs/ffunicode.c \
  ../third_party/FatFs/ff.h ../third_party/FatFs/ffconf_303.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdint.h \
  /usr/arm-none-eabi/include/stdint.h \

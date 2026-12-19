@@ -1,4 +1,4 @@
-build_cmp/obj/hal_serial_usb.o: \
+build/obj/hal_serial_usb.o: \
  ../third_party/ChibiOS/os/hal/src/hal_serial_usb.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \

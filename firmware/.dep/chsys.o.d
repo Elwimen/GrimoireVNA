@@ -1,4 +1,4 @@
-build_cmp/obj/chsys.o: ../third_party/ChibiOS/os/rt/src/chsys.c \
+build/obj/chsys.o: ../third_party/ChibiOS/os/rt/src/chsys.c \
  ../third_party/ChibiOS/os/rt/include/ch.h \
  ../third_party/ChibiOS/os/common/ports/ARMCMx/compilers/GCC/chtypes.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \

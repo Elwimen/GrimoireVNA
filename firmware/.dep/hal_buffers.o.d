@@ -1,5 +1,4 @@
-build_cmp/obj/hal_buffers.o: \
- ../third_party/ChibiOS/os/hal/src/hal_buffers.c \
+build/obj/hal_buffers.o: ../third_party/ChibiOS/os/hal/src/hal_buffers.c \
  /usr/arm-none-eabi/include/string.h /usr/arm-none-eabi/include/_ansi.h \
  /usr/arm-none-eabi/include/newlib-nano/newlib.h \
  /usr/arm-none-eabi/include/_newlib_version.h \

@@ -2837,6 +2837,7 @@ static void dt_select(void) {
         break;
       }
       case S_GEN:    if (++config._band_mode >= 3) config._band_mode = 0;
+                     config._harmonic_freq_threshold = si5351_default_threshold(config._band_mode);   // GrimoireVNA (R4)
                      si5351_set_band_mode(config._band_mode); break;
       case S_DFU:
         if (!U.dfu_armed) { U.dfu_armed = 1; U.dirty = true; return; }   // first press asks

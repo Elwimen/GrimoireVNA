@@ -68,7 +68,7 @@ every story needs.
 
 ### Drivers (import from DS)
 
-- [ ] T016 [P] Import the Si5351 driver into `firmware/drivers/si5351.c`. Replace its band tables with HG's `H4_SI5351`, `36H_MS5351` and `37H_SJWCH5351`, with per-chip harmonic thresholds of 290.00011, 290.00011 and 300.00011 MHz. Keep the runtime band-mode selection (research R4).
+- [x] T016 [P] Import the Si5351 driver into `firmware/drivers/si5351.c`. Replace its band tables with HG's `H4_SI5351`, `36H_MS5351` and `37H_SJWCH5351`, with per-chip harmonic thresholds of 290.00011, 290.00011 and 300.00011 MHz. Keep the runtime band-mode selection (research R4).
 - [ ] T017 [P] Import the codec and I2S DMA into `firmware/drivers/tlv320aic3204.c`
 - [ ] T018 [P] Import the ST7796S driver and the shared SPI bus arbitration into `firmware/drivers/lcd_st7796s.c`, with address-mode (MADCTL) rotation for portrait, flipped and landscape (research R6)
 - [ ] T019 [P] Import SD sector access into `firmware/drivers/sd_spi.c`, including `sd_card_sectors()` (reads the card size from its CSD) from the DS prototype's `lcd.c`

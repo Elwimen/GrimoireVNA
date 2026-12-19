@@ -1,4 +1,4 @@
-build_cmp/obj/hal_usb_lld.o: \
+build/obj/hal_usb_lld.o: \
  ../third_party/ChibiOS/os/hal/ports/STM32/LLD/USBv1/hal_usb_lld.c \
  /usr/arm-none-eabi/include/string.h /usr/arm-none-eabi/include/_ansi.h \
  /usr/arm-none-eabi/include/newlib-nano/newlib.h \

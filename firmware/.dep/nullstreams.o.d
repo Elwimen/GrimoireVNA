@@ -1,4 +1,4 @@
-build_cmp/obj/nullstreams.o: \
+build/obj/nullstreams.o: \
  ../third_party/ChibiOS/os/hal/lib/streams/nullstreams.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \

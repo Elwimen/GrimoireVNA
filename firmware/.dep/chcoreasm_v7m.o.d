@@ -1,4 +1,4 @@
-build_cmp/obj/chcoreasm_v7m.o: \
+build/obj/chcoreasm_v7m.o: \
  ../third_party/ChibiOS/os/common/ports/ARMCMx/compilers/GCC/chcoreasm_v7m.s \
  ../third_party/ChibiOS/os/license/chlicense.h \
  ../third_party/ChibiOS/os/license/chcustomer.h chconf.h \

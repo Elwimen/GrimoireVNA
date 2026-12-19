@@ -1,4 +1,4 @@
-build_cmp/obj/nvic.o: \
+build/obj/nvic.o: \
  ../third_party/ChibiOS/os/hal/ports/common/ARMCMx/nvic.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \

@@ -1,4 +1,4 @@
-build_cmp/obj/stm32_dma.o: \
+build/obj/stm32_dma.o: \
  ../third_party/ChibiOS/os/hal/ports/STM32/LLD/DMAv1/stm32_dma.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \

@@ -1,4 +1,4 @@
-build_cmp/obj/chprintf_vna.o: lib/chprintf_vna.c \
+build/obj/chprintf_vna.o: lib/chprintf_vna.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \

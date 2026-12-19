@@ -1,4 +1,4 @@
-build_cmp/obj/usbcfg.o: drivers/usb/usbcfg.c \
+build/obj/usbcfg.o: drivers/usb/usbcfg.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \

@@ -375,6 +375,7 @@ CONST_BAND band_strategy_t band_strategy_33H_SI5351[] = {
   {           11, SI5351_FIXED_MULT,{ 4},11,12, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 95, 95, 11*12*4}  //15
 };
 
+// GrimoireVNA: table from hugen79 NanoVNA-H 1.2.52 (c4f7453), si5351.c, GPLv3 (research R4)
 // Mode for H4 board v3.4 and SI5351 installed
 CONST_BAND band_strategy_t band_strategy_H4_SI5351[] = {
   {           0U,                0, { 0}, 0, 0,                            -1,                            -1, -1, -1,       1}, // 0
@@ -401,10 +402,11 @@ CONST_BAND band_strategy_t band_strategy_H4_SI5351[] = {
   {           11, SI5351_FIXED_MULT,{ 4},11,12, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 95, 95, 11*12*4}  //15
 };
 
+// GrimoireVNA: table from hugen79 NanoVNA-H 1.2.52 (c4f7453), si5351.c, GPLv3 (research R4)
 // Mode for board v3.6 and MS5351 installed
 CONST_BAND band_strategy_t band_strategy_36H_MS5351[] = {
   {           0U,                0, { 0}, 0, 0,                            -1,                            -1, -1, -1,       1}, // 0
-  {       26000U, SI5351_FIXED_PLL, {16}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_2MA, SI5351_CLK_DRIVE_STRENGTH_2MA,  0,  0,       1}, // 1
+  {       24000U, SI5351_FIXED_PLL, {16}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_2MA, SI5351_CLK_DRIVE_STRENGTH_2MA,  0,  0,       1}, // 1
   {   120000000U, SI5351_FIXED_PLL, {32}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_2MA, SI5351_CLK_DRIVE_STRENGTH_2MA,  0,  0,       1}, // 2
   {            1, SI5351_FIXED_MULT,{ 4}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_4MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,       1}, // 3
   {   400000000U, SI5351_FIXED_MULT,{ 8}, 3, 5, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_6MA, 20, 20,       1}, // 4
@@ -413,29 +415,30 @@ CONST_BAND band_strategy_t band_strategy_36H_MS5351[] = {
   {            5, SI5351_FIXED_MULT,{ 4}, 5, 7, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_6MA, 60, 60,       1}, // 7
   {            7, SI5351_FIXED_MULT,{ 4}, 7, 9, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 75, 75,   7*9*4}, // 8
   {            9, SI5351_FIXED_MULT,{ 4}, 9,11, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 80, 90,  9*11*4}, // 9
-  {           11, SI5351_FIXED_MULT,{ 4},11,13, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 95, 95, 11*12*4}  // 10};
+  {           11, SI5351_FIXED_MULT,{ 4},11,13, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 95, 95, 11*12*4}  // 10
 };
 
-// Mode for board H v3.6+ or H4 v4.3+ and SWC5351 installed
-CONST_BAND band_strategy_t band_strategy_SWC5351[] = {
-  {           0U,                0, { 0}, 0, 0,                            -1,                            -1, -1, -1,       1}, // 0
-  {       32000U, SI5351_FIXED_PLL, { 6}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,       1}, // 1
-  {   130000000U, SI5351_FIXED_PLL, {40}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,       1}, // 2
-  {            1, SI5351_FIXED_MULT,{ 4}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,       1}, // 3
-  {   588000000U, SI5351_FIXED_MULT,{ 6}, 3, 5, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,   3*5*4}, // 5
-  {            3, SI5351_FIXED_MULT,{ 4}, 3, 5, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,   3*5*4}, // 4
-  {            5, SI5351_FIXED_MULT,{ 4}, 5, 7, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA,  0,  0,   5*7*4}, // 6
-  {            7, SI5351_FIXED_MULT,{ 4}, 7, 9, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 40, 40,   7*9*4}, // 7
-  {            9, SI5351_FIXED_MULT,{ 4}, 9,11, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 40, 40,  9*11*4}, // 8
-  {           11, SI5351_FIXED_MULT,{ 4},11,13, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 40, 40, 11*12*4}  // 9
-};
+// GrimoireVNA: table from hugen79 NanoVNA-H 1.2.52 (c4f7453), si5351.c, GPLv3 (research R4)
+// Mode for board v3.7, the ZeeTK NE602A was used as the mixer and the SJWCH5351 as the signal generator.
+CONST_BAND band_strategy_t band_strategy_37H_SJWCH5351[] = {
+		  {           0U,                0, { 0}, 0, 0,                            -1,                            -1, -1, -1,       1}, // 0
+		  {       32000U, SI5351_FIXED_PLL, { 6}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_6MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,       1}, // 1
+		  {   130000000U, SI5351_FIXED_PLL, {40}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_6MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,       1}, // 2
+		  {            1, SI5351_FIXED_MULT,{ 4}, 1, 1, SI5351_CLK_DRIVE_STRENGTH_6MA, SI5351_CLK_DRIVE_STRENGTH_4MA,  0,  0,       1}, // 3
+		  {   588000000U, SI5351_FIXED_MULT,{ 6}, 3, 5, SI5351_CLK_DRIVE_STRENGTH_6MA, SI5351_CLK_DRIVE_STRENGTH_6MA, 5, 5,   3*5*4}, // 4
+		  {            3, SI5351_FIXED_MULT,{ 4}, 3, 5, SI5351_CLK_DRIVE_STRENGTH_6MA, SI5351_CLK_DRIVE_STRENGTH_6MA, 5, 5,   3*5*4}, // 5
+		  {            5, SI5351_FIXED_MULT,{ 4}, 5, 7, SI5351_CLK_DRIVE_STRENGTH_6MA, SI5351_CLK_DRIVE_STRENGTH_6MA, 5, 5,   5*7*4}, // 6
+		  {            7, SI5351_FIXED_MULT,{ 4}, 7, 9, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 40, 40,   7*9*4}, // 7
+		  {            9, SI5351_FIXED_MULT,{ 4}, 9,11, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 50, 50,  9*11*4}, // 8
+		  {           11, SI5351_FIXED_MULT,{ 4},11,13, SI5351_CLK_DRIVE_STRENGTH_8MA, SI5351_CLK_DRIVE_STRENGTH_8MA, 55, 55, 11*12*4}  // 9
+		};
 
 void si5351_set_band_mode(uint16_t t) {
   static const band_strategy_t *bs[] = {
 #if defined(NANOVNA_F303)
-    band_strategy_H4_SI5351,  band_strategy_36H_MS5351, band_strategy_SWC5351
+    band_strategy_H4_SI5351,  band_strategy_36H_MS5351, band_strategy_37H_SJWCH5351
 #else
-    band_strategy_33H_SI5351, band_strategy_36H_MS5351, band_strategy_SWC5351
+    band_strategy_33H_SI5351, band_strategy_36H_MS5351, band_strategy_37H_SJWCH5351
 #endif
   };
   band_s = bs[t];
@@ -448,11 +451,18 @@ uint32_t
 si5351_get_harmonic_lvl(uint32_t freq){
   uint16_t i;
   for (i = 0; ; i++){
-    uint32_t f = band_s[i].freq; if (f < 20) f*=config._harmonic_freq_threshold;
+    // GrimoireVNA: 64-bit, as in hugen79 1.2.52 (a row's limit is a harmonic times the threshold)
+    uint64_t f = band_s[i].freq; if (f < 20) f *= config._harmonic_freq_threshold;
     if (freq <= f)
       return i;
   }
   return i;
+}
+
+// GrimoireVNA: each chip's harmonic threshold, as hugen79 1.2.52 ships it (research R4):
+// 290.00011 MHz for the Si5351 and MS5351, 300.00011 MHz for the SWC5351 (ZK).
+uint32_t si5351_default_threshold(uint16_t mode) {
+  return mode == 2 ? 300000110U : 290000110U;
 }
 
 /*

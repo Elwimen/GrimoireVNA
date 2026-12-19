@@ -1,4 +1,4 @@
-build_cmp/obj/si5351.o: drivers/si5351.c \
+build/obj/si5351.o: drivers/si5351.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stddef.h \

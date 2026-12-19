@@ -1,4 +1,4 @@
-build_cmp/obj/vectors.o: \
+build/obj/vectors.o: \
  ../third_party/ChibiOS/os/common/startup/ARMCMx/compilers/GCC/vectors.c \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdbool.h \
  /usr/lib/gcc/arm-none-eabi/16.2.0/include/stdint.h \

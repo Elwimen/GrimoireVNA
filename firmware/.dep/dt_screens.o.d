@@ -1,4 +1,4 @@
-build_cmp/obj/dt_screens.o: ui/dt_screens.c \
+build/obj/dt_screens.o: ui/dt_screens.c \
  /usr/arm-none-eabi/include/string.h /usr/arm-none-eabi/include/_ansi.h \
  /usr/arm-none-eabi/include/newlib-nano/newlib.h \
  /usr/arm-none-eabi/include/_newlib_version.h \

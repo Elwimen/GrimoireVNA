@@ -227,7 +227,21 @@
 // Maximum frequency set
 #define FREQUENCY_MAX            2700000000U
 // Frequency threshold (max frequency for si5351, harmonic mode after)
-#define FREQUENCY_THRESHOLD      300000100U
+// GrimoireVNA: the default is the MS5351's (the default chip); each chip's own threshold is
+// si5351_default_threshold() (research R4, from hugen79 1.2.52)
+#define FREQUENCY_THRESHOLD      290000110U
+// Harmonic threshold bounds. The upper one is hugen79 1.2.52's: it keeps PLLB within the proven
+// default (4 x threshold <= 1.2 GHz). His lower bound, 260 MHz, keeps the 3rd, 5th and 7th
+// harmonic rows reachable, but in the Si5351 table the 9th harmonic row (9 x threshold) must end
+// above the explicit 2400 MHz row before it, which needs more than 266.67 MHz. GrimoireVNA uses
+// 267 MHz (found by tools/host_tests/test_bandtables.c).
+#define HARMONIC_THRESHOLD_MIN   267000000U
+#define HARMONIC_THRESHOLD_MAX   300000110U
+static inline uint32_t clamp_harmonic_threshold(uint32_t value) {
+  if (value < HARMONIC_THRESHOLD_MIN) return HARMONIC_THRESHOLD_MIN;
+  if (value > HARMONIC_THRESHOLD_MAX) return HARMONIC_THRESHOLD_MAX;
+  return value;
+}
 // XTAL frequency on si5351
 #define XTALFREQ                 26000000U
 // Define i2c bus speed, add predefined for 400k, 600k, 900k

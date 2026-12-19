@@ -1,4 +1,4 @@
-build_cmp/obj/hal_serial_lld.o: \
+build/obj/hal_serial_lld.o: \
  ../third_party/ChibiOS/os/hal/ports/STM32/LLD/USARTv2/hal_serial_lld.c \
  ../third_party/ChibiOS/os/hal/include/hal.h \
  ../third_party/ChibiOS/os/hal/osal/rt/osal.h \

@@ -1,4 +1,4 @@
-build_cmp/obj/chcore_v7m.o: \
+build/obj/chcore_v7m.o: \
  ../third_party/ChibiOS/os/common/ports/ARMCMx/chcore_v7m.c \
  ../third_party/ChibiOS/os/rt/include/ch.h \
  ../third_party/ChibiOS/os/common/ports/ARMCMx/compilers/GCC/chtypes.h \

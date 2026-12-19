@@ -1,4 +1,4 @@
-build_cmp/obj/memstreams.o: \
+build/obj/memstreams.o: \
  ../third_party/ChibiOS/os/hal/lib/streams/memstreams.c \
  /usr/arm-none-eabi/include/string.h /usr/arm-none-eabi/include/_ansi.h \
  /usr/arm-none-eabi/include/newlib-nano/newlib.h \
