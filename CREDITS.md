@@ -46,7 +46,6 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/platform/flash.c` | DS `NANOVNA_STM32_F303/flash.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/gpio_v2.c` | DS `NANOVNA_STM32_F303/gpio_v2.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/i2c_v2.c` | DS `NANOVNA_STM32_F303/i2c_v2.c` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/platform/i2s.c` | DS `NANOVNA_STM32_F303/i2s.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/rtc_v2.c` | DS `NANOVNA_STM32_F303/rtc_v2.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/chconf.h` | DS `chconf.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/halconf.h` | DS `halconf.h` | Moved; one-line GrimoireVNA note at the top |
@@ -54,7 +53,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/platform/hardware.h` | DS `hardware.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/si5351.c` | DS `si5351.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/si5351.h` | DS `si5351.h` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/drivers/tlv320aic3204.c` | DS `tlv320aic3204.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/tlv320aic3204.c` | DS `tlv320aic3204.c` and `NANOVNA_STM32_F303/i2s.c` | Moved and joined (the I2S receive code appended, with its notice); one-line GrimoireVNA note at the top |
 | `firmware/drivers/lcd.c` | DS `lcd.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/spi.h` | DS `spi.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; one-line GrimoireVNA note at the top |

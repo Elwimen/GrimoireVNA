@@ -65,14 +65,9 @@
 #include "NANOVNA_STM32_F072/dac_v1.c"
 #endif
 
-// Compact STM32 I2S library
+// I2S receive (the codec's samples): in drivers/tlv320aic3204.c
 #if HAL_USE_I2S == TRUE
-#error "Need disable HAL_USE_DAC in halconf.h for use VNA_DAC"
-#endif
-#ifdef NANOVNA_F303
-#include "i2s.c"
-#else
-#include "NANOVNA_STM32_F072/i2s.c"
+#error "Need disable HAL_USE_I2S in halconf.h: VNA uses its own I2S code"
 #endif
 
 // Compact STM32 flash library
