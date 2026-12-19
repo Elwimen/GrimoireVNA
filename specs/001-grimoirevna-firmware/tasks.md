@@ -127,18 +127,18 @@ recoverable through DFU.
 ### Tests for User Story 1 ⚠️ (write first, must fail)
 
 - [ ] T037 [P] [US1] Host tests in `tools/host_tests/test_storage.c` (contracts/storage-format.md):
-  - the `GVC1` header and states, and the CRC;
+  - the `GVC1` header and states, and the CRC (flash records, and calibration files);
   - a half-written record is ignored;
   - DipStick and stock data in the same area count as empty.
-- [ ] T038 [P] [US1] Host tests in `tools/host_tests/test_calsel.c`: narrowest covering calibration; Wide used only where nothing else covers; calibrated, rough or none states; the chip-changed flag (data-model.md `Calibration.kind`, `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.clock_chip`)
+- [ ] T038 [P] [US1] Host tests in `tools/host_tests/test_calsel.c`: narrowest covering calibration; Wide used only where nothing else covers; calibrated, rough or none states; the chip-changed flag; a calibration from another unit, a bad CRC or a missing card is never chosen; interpolation between dense points never crosses a band-table change (FR-009; data-model.md `Calibration.kind`, `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.clock_chip`)
 - [ ] T039 [P] [US1] Simulator scenario `tools/sim/scenarios/calibrate.c`: the wizard refuses a wrong part, BACK keeps the old calibration, THRU is optional, done saves
-- [ ] T040 [P] [US1] Simulator scenario `tools/sim/scenarios/first_start.c`: with no calibration, readings are uncalibrated, there's no verdict, and the menu points to Calibrate (FR-007)
+- [ ] T040 [P] [US1] Simulator scenario `tools/sim/scenarios/first_start.c`: with no calibration, readings are uncalibrated, there's no verdict, and the menu points to Calibrate (FR-007); with no SD card, Calibrate says a card is needed; a card whose calibration was made on another unit leaves readings uncalibrated (FR-009)
 
 ### Implementation for User Story 1
 
 - [ ] T041 [US1] Write `firmware/storage/gvc1.c` and `firmware/storage/gvc1.h`: records with write, verify, then mark valid, and retiring (contracts/storage-format.md)
 - [ ] T042 [US1] Write `firmware/storage/settings.c`: the settings record and its defaults for data-model.md `Settings.clock_chip`, `Settings.orientation`, `Settings.brightness`, `Settings.jog_reverse`, `Settings.touch_cal`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units`, `Settings.last_band`, `Settings.custom_range` and `Settings.coax_type`
-- [ ] T043 [US1] Write `firmware/storage/calslots.c`: save, load and clear 7 slots, with data-model.md `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.points`, `Calibration.steps_done`, `Calibration.kind`, `Calibration.origin`, `Calibration.clock_chip`, `Calibration.made_at` and `Calibration.error_terms`
+- [ ] T043 [US1] Write `firmware/storage/calfiles.c`: calibrations as files on the SD card (research R15): save (`.TMP`, read back, rename), list, load, delete, the unit-ID check, `.TMP` clean-up at start; error terms read point by point for a sweep. Free the 70 KB of DT-2.0 calibration slots in `platform/memmap.h` and `h4.ld`, and decide what uses it (R15). With data-model.md `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.points`, `Calibration.steps_done`, `Calibration.kind`, `Calibration.origin`, `Calibration.clock_chip`, `Calibration.made_at` and `Calibration.error_terms`
 - [ ] T044 [US1] Write `firmware/measure/calsel.c`: calibration selection and the calibration state of a reading (FR-004). A chip mismatch makes it rough (data-model.md `Calibration.clock_chip`).
 - [ ] T045 [US1] Write `firmware/measure/calwizard.c`: the ranges of FR-003, and the part check from DS's calibration code
 - [ ] T046 [US1] Write `firmware/ui/screens/calibrate.c`: the range list (with CLEAR pressed twice), the steps, and done
@@ -191,15 +191,15 @@ pass for every screen.
 
 ## Phase 5: User Story 3 - The GrimoireVNA look, settings and help (Priority: P1) · M1
 
-**Goal**: the identity (tokens, fonts, contrast), full settings, help, About, SD backup.
+**Goal**: the identity (tokens, fonts, contrast), full settings, help, About.
 
 **Independent Test**: simulator golden checks for every screen, the contrast and token checks, help
-fitting; on the unit, readability in daylight and in the dark, and backup and restore with a card.
+fitting; on the unit, readability in daylight and in the dark.
 
 ### Tests for User Story 3 ⚠️
 
 - [ ] T066 [P] [US3] Simulator `tools/sim/scenarios/look.c`: the draw hook asserts every colour is a token, and that every text pair has at least 4.5:1 contrast (FR-020)
-- [ ] T067 [P] [US3] Simulator `tools/sim/scenarios/settings.c`: every help page fits; a backup and restore round trip on a simulated card
+- [ ] T067 [P] [US3] Simulator `tools/sim/scenarios/settings.c`: every help page fits
 
 ### Implementation for User Story 3
 
@@ -207,7 +207,6 @@ fitting; on the unit, readability in daylight and in the dark, and backup and re
 - [ ] T069 [US3] Complete `firmware/ui/screens/settings.c` (FR-023) for data-model.md `Settings.brightness`, `Settings.orientation`, `Settings.jog_reverse`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units` and `Settings.menu_style`
 - [ ] T070 [P] [US3] Write `firmware/ui/screens/datetime.c`: date and time, setting the RTC, and the "time unknown" state (research R12)
 - [ ] T071 [P] [US3] Write `firmware/ui/screens/touchcal.c`: touch calibration and test (data-model.md `Settings.touch_cal`)
-- [ ] T072 [US3] Write `firmware/storage/backup.c`: back up to and restore from `GRIMOIRE/BACKUP/SLOTn.GVC`. Restoring checks the CRC and sets the origin to "restored" (contracts/storage-format.md; data-model.md `Calibration.origin`).
 - [ ] T073 [P] [US3] Write a help page for every screen in `firmware/ui/text.c`, and the help screen `firmware/ui/screens/help.c` (FR-024)
 - [ ] T074 [P] [US3] Write `firmware/ui/screens/about.c`: version, hardware, clock chip, credits (Story 3, scenario 4)
 - [ ] T075 [US3] Complete `docs/hardware-tests/M1.md`: daylight and dark readability, a first-time flow under 3 minutes (SC-001), jog-only and touch-only use. Run it.
@@ -341,7 +340,7 @@ export and screenshot (SC-008).
 ### Implementation for User Story 8
 
 - [ ] T115 [US8] After any sweeping or sweep-changing command, the screen in use re-sweeps its own range with its own calibration (FR-071): changes in `firmware/shell/commands.c` and `firmware/ui/screens/screen.h`
-- [ ] T116 [US8] Map `cal`, `save` and `recall` onto `GVC1` slots in `firmware/shell/commands.c` (contracts/serial-commands.md, rule 4)
+- [ ] T116 [US8] Map `cal`, `save` and `recall` onto calibration files on the SD card in `firmware/shell/commands.c` (contracts/serial-commands.md, rule 4)
 - [ ] T117 [US8] Update contracts/serial-commands.md from the transcripts: the required set, and the commands kept in debug builds only
 - [ ] T118 [US8] Run the SC-008 and `reset dfu` checks in `docs/hardware-tests/M4.md`. Release M4, which is v1 (`docs/releases/v1.md`).
 

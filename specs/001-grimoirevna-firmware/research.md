@@ -389,7 +389,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   | Part A | 0x08000000 | ≤ 142 KB | start-up, code, most constants |
   | Stock factory calibration | 0x08023800 | 18 KB | **never written** (FR-006) |
   | Part B | 0x08028000 | ≤ 22 KB | fonts and large tables, with a build mark at each end |
-  | Storage | 0x0802D800 | 74 KB | 7 calibration slots of 10 KB, saved results 2 KB, settings 2 KB (as DT-2.0) |
+  | Storage | 0x0803F000 | 4 KB | saved results 2 KB, settings 2 KB (as DT-2.0). DT-2.0's 7 calibration slots at 0x0802D800 (70 KB) are free: calibrations are on the SD card (R15) |
   | Fixed RAM | 0x20000000 | ≤ 26 KB (to 0x20006800) | data, bss, stacks |
   | Module RAM | 0x20006800 | 6 KB | the module running; the module list while none runs |
   | CCM | 0x10000000 | 8 KB | display list (CPU only, no DMA) |
@@ -450,16 +450,17 @@ scripts lived in the session's scratch folder. They were not added to the reposi
 - **Decision**:
   - The storage format is new, with its own magic number (`GVC1`), a format version, and a
     CRC-32 per record.
-  - A slot records its range, points, steps done, origin (made here or restored from a backup),
-    the clock chip setting, and the date and time.
+  - A calibration records its range, points, steps done, the unit it was made on, the clock chip
+    setting, and the date and time. Calibrations are files on the SD card (R15, which replaces
+    the flash slots this decision first had).
   - DipStick or stock records in the same flash area are not read. They count as empty, as the
     Q1 decision requires.
   - A save writes the new record, verifies it, and then marks it valid. A half-written record is
     never used.
 - **Rationale**: FR-005, FR-007, the power-loss edge case, and constitution IV.
 - **Alternatives considered**: reusing DipStick's `properties_t` (rejected, because it would be
-  read as valid DipStick data and would invite an import); writing to the SD card only (rejected,
-  because a card is optional).
+  read as valid DipStick data and would invite an import). Writing calibrations to the SD card
+  only was first rejected because a card was optional; the owner chose it on 2026-12-19 (R15).
 
 ## R6. Display: strip renderer, orientation, landscape charts
 
@@ -588,12 +589,12 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   - **Raw points go to the SD card in batches** (data-model.md "Raw point spool") when a sweep
     must be kept whole, and are read back from there: exports, TDR, a module's `copy_sweep`.
     Writes happen between batches, never while the LCD is drawing (shared SPI bus).
-  - **Calibrations stay at up to 201 points, as float32 error terms, in flash.** They are not
-    packed: the correction divides by them, and at high return loss small errors show directly.
+  - **Calibration error terms stay float32** (on the SD card, up to 1,001 points: R15). They are
+    not packed: the correction divides by them, and at high return loss small errors show directly.
     16-bit fixed point would give steps of about 1.5e-5 and a half-float about 5e-4 relative
     [Unverified: their effect on corrected readings has not been measured]. Precision on a
     range comes from the narrowest covering calibration (FR-004) and interpolation between its
-    points.
+    dense points (R15).
 - **Rationale**: frequency resolution without RAM growth; the module RAM area and the seven
   calibration slots stay as they are. A streamed sweep of 1,001 points takes several seconds at
   the usual bandwidth, so screens use it for detailed views, not for live tuning.
@@ -606,3 +607,40 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   calibration's points agree with a band-only calibration (where they vary smoothly they
   should [Inference]); the time of a 1,001-point sweep; that spooling does not disturb the
   screen or the sweep.
+
+## R15. Calibrations on the SD card only, dense, tied to the unit
+
+- **Decision** (owner, 2026-12-19):
+  - Calibrations are files on the SD card (`GRIMOIRE/CAL/`), never in the unit's flash. A
+    calibration belongs to the setup it was made with: this unit, its cable or extension, its
+    connectors. The user recalibrates whenever that changes, so a copy in flash would only be a
+    stale one.
+  - The H4 has no other memory for them, so calibrating needs a card. Without one, the unit
+    measures uncalibrated.
+  - A calibration has up to 1,001 points (40 bytes a point: about 40 KB), stored point by point.
+  - A sweep's frequencies stay free. Its error terms are interpolated between the two calibration
+    points around each frequency, read from the card batch by batch between sweep batches (the
+    shared SPI bus), never across a Si5351 band-table change.
+  - Each calibration records the MCU's 96-bit unique ID. One made on another unit is listed and
+    never used: a card moved to another H4 must not correct it with this unit's errors.
+  - A missing card, an unreadable file or a wrong CRC makes the readings uncalibrated at once.
+  - Settings and saved results stay in flash: the touch calibration and the clock chip are needed
+    before the card is read, or without one.
+- **Rationale**:
+  - Dense calibrations shrink the step between calibration points (HF 1.5–31 MHz at 1,001 points:
+    29.5 kHz instead of 147.5 kHz), and the zones around Si5351 band-table changes, where the
+    error terms can jump, to one such step. [Inference: how much this improves readings is to be
+    measured, T135.]
+  - Calibrations are no longer limited to 7, so a user can keep one per setup (bare port, each
+    extension cable) side by side.
+  - It frees DT-2.0's 70 KB of calibration slots (0x0802D800–0x0803EFFF), where the flash budget
+    (R3) had about 13 KB of slack. How that space is used (a larger part B, or part A moved past
+    the stock calibration) is decided when the memory map changes (T043).
+  - Copying `GRIMOIRE/CAL/` to a PC is the backup, so no backup feature is needed (T072 goes).
+- **Alternatives considered**: a 201-point copy in flash as a fallback without a card (rejected
+  by the owner: a calibration is per setup and is redone anyway); snapping sweep frequencies to
+  the calibration grid for exact terms (rejected: it ties the sweep step to the grid, for
+  example about 24 points across 20m from an HF calibration).
+- **To check**: reading error terms from the card between batches keeps the sweep's timing
+  (T135); the card's endurance is not a concern at a few writes per calibration [Inference].
+

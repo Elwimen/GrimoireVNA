@@ -24,35 +24,45 @@ Stored once in flash, in the settings record.
 
 ## Calibration
 
-7 slots in flash.
+Files on the SD card, never in flash (FR-009, research R15). As many as the card holds.
 
 | Field | Rule |
 |---|---|
+| file | `GRIMOIRE/CAL/` + a counter, for example `CAL00012.GVC` (or `SLOTn.GVC` from the serial `save n`): one `GVC1` calibration record. |
 | range_lo, range_hi | Low below high, within the unit's limit. |
-| points | 21–201 (FR-008). |
+| points | 21–1,001 (FR-008). |
 | steps_done | A subset of OPEN, SHORT, LOAD, THRU. OPEN, SHORT and LOAD are required for the record to be valid. THRU is required for PORT 2 screens. |
 | kind | HF, VHF/UHF, LoRa/33cm, Wide (rough), or Band-only. |
-| origin | made here, or restored from a GrimoireVNA backup (FR-007). |
+| unit_id | The MCU's 96-bit unique ID. A calibration from another unit is listed as "made on another unit" and never used (FR-009). |
 | clock_chip | The chip setting when it was made (R4). |
 | made_at | Date and time, or unknown. |
-| error_terms | Per point, as in NanoVNA-D's correction (imported code). |
+| error_terms | Per point, float32, as in NanoVNA-D's correction (imported code). |
 
-**Choosing a calibration** (FR-004): among the valid slots that cover the requested range, use the
-narrowest. The Wide kind is used only where no other covers the range.
+**Choosing a calibration** (FR-004): among the valid calibrations of this unit on the card that
+cover the requested range, use the narrowest. The Wide kind is used only where no other covers the
+range.
 
-**States of a slot**:
+**Error terms for a sweep** (FR-009): for each sweep frequency, interpolated between the two
+calibration points around it, read from the card batch by batch; never across a Si5351 band-table
+change (as `cal_interpolate` does for harmonic changes today). A frequency exactly on a calibration
+point uses that point.
+
+**States of a calibration**:
 
 ```
-empty ──(wizard completes, record written and verified)──▶ valid
-valid ──(new wizard for the same kind completes)──▶ valid (replaced)
-valid ──(user CLEAR, pressed twice)──▶ empty
+none ──(wizard completes, file written, read back and verified)──▶ valid
+valid ──(new wizard for the same kind and range completes)──▶ valid (replaced)
+valid ──(user CLEAR, pressed twice)──▶ deleted
 valid ──(clock_chip setting changed)──▶ valid, flagged "chip changed"
-       (still usable; readings marked rough until the slot is redone)
-(power lost while writing) ──▶ the previous record stays valid; the half-written one is ignored
+       (still usable; readings marked rough until it is redone)
+valid ──(card out, file unreadable or CRC wrong)──▶ not used (readings uncalibrated)
+from another unit ──▶ listed, never used
+(power lost while writing) ──▶ the previous file stays valid; the half-written one is ignored
 ```
 
 **Calibration state of a reading**: calibrated, rough (from the Wide kind, or a chip mismatch), or
-uncalibrated (no slot covers the range). An uncalibrated reading gets no verdict (FR-007).
+uncalibrated (no card, or no valid calibration of this unit covers the range). An uncalibrated
+reading gets no verdict (FR-007).
 
 ## Calibration wizard
 
@@ -84,7 +94,7 @@ Kept in RAM only.
 |---|---|
 | lo, hi, points | 21–201 points (NanoVNA-D's limits; fewer than 21 is no use in a sweep). |
 | s11[points], s21[points] | Complex values, corrected with the chosen calibration. |
-| calibration | The slot used, or none. |
+| calibration | The calibration file used, or none. |
 | harmonic_from | The first point above the chip's fundamental range (FR-001), for marking those points lower-accuracy. |
 
 A **streamed sweep** (research R14) has up to 1,001 points and is not kept whole: it is measured in

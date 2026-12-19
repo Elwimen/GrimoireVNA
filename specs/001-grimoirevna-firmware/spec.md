@@ -25,6 +25,12 @@ borrowed file keeping its attribution."
   201 through streaming: charts keep a packed trace (16-bit values per pixel column), and raw
   points are written to and read from the SD card in batches, so the point count is not
   limited by RAM (owner, 2026-12-19; research R14).
+- Q: Where are calibrations kept? → A: Only on the SD card, never in the unit's flash. A
+  calibration belongs to the setup it was made with (this unit, its cable or extension, its
+  connectors), and the user recalibrates whenever that changes. The H4 has no other memory for
+  them, so calibrating needs a card. Calibrations are dense (up to 1,001 points); a sweep's
+  frequencies stay free, and its error terms are interpolated between the calibration's points
+  (owner, 2026-12-19; research R15).
 - Q: Languages in v1? → A: English only, with every on-screen text kept in one table so
   translations can be added later.
 - Q: Main menu as a list with an Advanced sub-list, or as one screen of tiles (as in the EU1KY
@@ -80,6 +86,11 @@ with each of the three clock chips.
    backup.
 6. **Given** no calibration covers the frequency being measured, **When** a reading is shown,
    **Then** it is marked as uncalibrated and no verdict (rating, hint) is given on it.
+7. **Given** no SD card, **When** the user opens Calibrate, **Then** it says a card is needed to
+   calibrate, and every reading is marked uncalibrated.
+8. **Given** a card whose calibrations were made on another unit, **When** a range is measured,
+   **Then** those calibrations are not used, and the calibration list marks them "made on another
+   unit".
 
 ---
 
@@ -128,8 +139,7 @@ Every screen uses the GrimoireVNA identity:
 - readable outdoors.
 
 The user can set brightness, screen orientation, jog direction, touch calibration, the clock chip,
-the ITU region and the 50 or 75 ohm reference. They can back calibrations up to the SD card and
-restore them, and read a help page for every screen. The About screen credits everyone whose work
+the ITU region and the 50 or 75 ohm reference, and read a help page for every screen. The About screen credits everyone whose work
 the firmware uses.
 
 **Why this priority**: it is what makes the firmware GrimoireVNA and not a copy. It ships with
@@ -137,7 +147,7 @@ Story 2 in M1.
 
 **Independent Test**: in the simulator, render every screen in every theme variant and check the
 golden screenshots, text contrast and that no text is clipped. On the unit, read it in daylight
-and in the dark, and run backup and restore with a card.
+and in the dark.
 
 **Acceptance Scenarios**:
 
@@ -145,8 +155,6 @@ and in the dark, and run backup and restore with a card.
    the three fonts, and all text has at least 4.5:1 contrast against its background.
 2. **Given** a title with a help mark, **When** it is tapped, **Then** that screen's help page
    opens, all of it fits, and BACK returns to the same place.
-3. **Given** Settings, **When** the user backs up to the SD card and later restores, **Then**
-   every calibration comes back as it was.
 4. **Given** the About screen, **When** it is opened, **Then** it shows the version, the
    hardware, the clock chip and the credits (edy555, hugen79, DiSlord, DipStick and contributors,
    EU1KY and DH1AKF).
@@ -297,12 +305,15 @@ test. Then run each application against the unit.
 
 ### Edge Cases
 
-- **No SD card, a full card or a write-protected card:** backup, logging, modules and USB drive
-  each say so plainly. Nothing else is affected.
+- **No SD card, a full card or a write-protected card:** calibrating, logging, modules and USB
+  drive each say so plainly. Without a card every reading is uncalibrated (FR-009). Nothing else
+  is affected.
+- **The card is taken out, or a calibration file is damaged:** the readings that used it become
+  uncalibrated at once; they are never corrected with missing or bad data.
 - **USB cable pulled during USB drive mode:** the unit returns to the serial port when DONE is
   pressed. The card is read again before the module list is shown.
 - **Power lost while a calibration is saved:** the previous calibration of that range is still
-  usable after restart. A half-written one is never used.
+  usable after restart. A half-written file is never used.
 - **Nothing connected, a dummy load, or very lossy coax:** Antenna Check says what it sees (open,
   flat) instead of rating it.
 - **Above the clock chip's fundamental range (about 300 MHz):** readings are shown as
@@ -338,17 +349,23 @@ test. Then run each application against the unit.
   measured. It MUST show, with every reading, whether that reading is calibrated, rough (from the
   wide 1.5–1000 MHz range) or uncalibrated.
 - **FR-005**: Calibrations, settings and saved results MUST survive power-off and firmware
-  updates. Stored data carries a version, and newer firmware migrates it.
+  updates. Settings and saved results are kept in flash, calibrations on the SD card (FR-009).
+  Stored data carries a version, and newer firmware migrates it.
 - **FR-006**: The firmware MUST NOT write to the area of flash where the stock firmware keeps the
   factory calibration.
 - **FR-007**: On first start the firmware MUST start with no calibration. It neither imports
   calibrations from other firmware nor provides built-in starters. Until a range is calibrated,
   readings in it are marked uncalibrated and get no verdict, and the main menu points to
-  Calibrate. (Calibrations restored from a GrimoireVNA backup on the SD card count as made on
-  this unit.)
-- **FR-008**: A sweep held in RAM MUST have 21 to 201 points, and so MUST a calibration. A
-  streamed sweep (research R14) MAY have more, up to 1,001 points in v1: its points go to
-  analysis and charts as they are measured, and to the SD card when they must be kept.
+  Calibrate.
+- **FR-008**: A sweep held in RAM MUST have 21 to 201 points. A streamed sweep (research R14) MAY
+  have more, up to 1,001 points in v1: its points go to analysis and charts as they are measured,
+  and to the SD card when they must be kept. A calibration MAY have up to 1,001 points (R15).
+- **FR-009**: Calibrations MUST be kept only on the SD card, never in the unit's flash. Without a
+  card the unit cannot calibrate and every reading is uncalibrated. Each calibration records the
+  unit it was made on (the MCU's unique ID); one made on another unit MUST NOT be used. The
+  number of calibrations is limited only by the card. A sweep's error terms MUST be interpolated
+  from the covering calibration's points at the sweep's own frequencies, never across a clock
+  chip band change.
 
 **Antenna work (Story 2)**
 
@@ -388,7 +405,6 @@ test. Then run each application against the unit.
   - ITU region;
   - 50 or 75 ohm reference;
   - units (feet or metres);
-  - backup and restore of calibrations to and from the SD card;
   - date and time;
   - entering update mode;
   - menu style (icons and labels, or labels only; FR-026);
@@ -457,7 +473,7 @@ test. Then run each application against the unit.
 - **Calibration**: the error terms for one frequency range. Its attributes:
   - the range and the number of points;
   - which steps were done (OPEN, SHORT, LOAD, THRU);
-  - its origin: made on this unit, or restored from a GrimoireVNA backup;
+  - the unit it was made on (the MCU's unique ID);
   - when it was made, and the clock chip it was made with.
 - **Band**: a named frequency range, either a preset or the custom range, with the ITU-region
   band plan segments used by MODE.
@@ -503,10 +519,10 @@ test. Then run each application against the unit.
 - **Hardware:** the target is the NanoVNA-H4, revisions 4.x (4.2, 4.3 and 4.4 are known). The
   2.8" NanoVNA-H (DipStick Lite), the NanoVNA-F family, the V2 family and the H4 PLUS are out of
   scope for v1.
-- **SD card:** fitted and FAT32 for the features that need it (backup, modules, logging, USB
-  drive). Every other feature works without a card.
-- **Sweep points:** 201 maximum, as in DipStick. This is enough for antenna work and fits the
-  unit's memory. NanoVNA-D offers 401; that is a deliberate trade-off, not an oversight.
+- **SD card:** fitted and FAT32 for the features that need it (calibrations, modules, logging,
+  USB drive). Without a card the unit still measures, uncalibrated.
+- **Sweep points:** 21 to 201 held in RAM, as in DipStick; up to 1,001 by streaming (R14), and up
+  to 1,001 in a calibration on the card (R15).
 - **No calibration import:** users switching from the stock firmware or from DipStick calibrate
   again. The stock firmware's factory calibration area is left untouched (FR-006), so going back
   to the stock firmware finds it intact.

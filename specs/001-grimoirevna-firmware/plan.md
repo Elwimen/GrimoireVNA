@@ -38,9 +38,10 @@ package). Python 3 for tools (font generator, module packer, transcript replay).
 - PIL (Pillow), for the font generator only.
 
 **Storage**:
-- On-chip flash: settings, 7 calibration slots and saved results, in a versioned format with
-  `GVC1` records. See [contracts/storage-format.md](contracts/storage-format.md).
-- The SD card (FAT32): the `GRIMOIRE/` folder for modules, backups, logs and snapshots.
+- On-chip flash: settings and saved results, in a versioned format with `GVC1` records. See
+  [contracts/storage-format.md](contracts/storage-format.md).
+- The SD card (FAT32): the `GRIMOIRE/` folder for calibrations (`GVC1` files, research R15),
+  modules, logs and snapshots.
 
 **Testing**:
 - The PC simulator (`tools/sim`): scripted scenarios, golden screenshot hashes, ASan and UBSan.
@@ -115,7 +116,7 @@ specs/001-grimoirevna-firmware/
 │   ├── serial-commands.md   # NanoVNA-D compatibility subset and transcript tests
 │   ├── module-api.md        # .GVM file format and module API v1
 │   ├── usb-drive.md         # USB drive mode behaviour and SCSI subset
-│   ├── storage-format.md    # flash records, SD layout, backup and log files
+│   ├── storage-format.md    # flash records, SD layout, calibration and log files
 │   └── ui-screens.md        # screen inventory: keys, jog, touch, help
 ├── checklists/requirements.md
 └── tasks.md             # Phase 2 (/speckit-tasks)
@@ -138,7 +139,7 @@ firmware/
 │   └── usb/                 # serial-over-USB config, mass storage (msc.c, usbdrive.c)
 ├── measure/                 # sweep, IF DSP, calibration and error correction, vna_math
 ├── analysis/                # dip, bandwidth, cable, coax, filter, choke, matching
-├── storage/                 # GVC1 records: settings, calibrations, saved results (R5)
+├── storage/                 # GVC1 records: settings, saved results (flash); calibrations (SD, R15)
 ├── ui/
 │   ├── gfx.c                # strip renderer with runtime orientation (R6)
 │   ├── theme.c              # the one theme from the constitution's tokens
@@ -182,7 +183,7 @@ tested by CI.
 | Milestone | Stories | Content | Done when |
 |---|---|---|---|
 | **M0** | 1 (+ serial core) | Repository structure, import with credits, `GVC1` storage, the hugen79 band tables with runtime chip selection, calibration wizard, sweep, minimal screens, NanoVNA-D shell | SC-002 checked against NanoVNA-D on the 4.3_MS unit. Storage survives power cycles and an update. DFU recovery tested. |
-| **M1** | 2, 3 | New theme and fonts, Antenna Check, Tune, Multi-band, bands, keypad, settings, help, About, SD backup | Golden screenshots for every screen. Jog-only and touch-only tests. On-unit daylight readability. |
+| **M1** | 2, 3 | New theme and fonts, Antenna Check, Tune, Multi-band, bands, keypad, settings, help, About | Golden screenshots for every screen. Jog-only and touch-only tests. On-unit daylight readability. |
 | **M2** | 4, 5 | Charts with runtime landscape, markers and compare. Cable Check, Coax Test, Loss/Gain, Filter Check, Choke Check. | Charts and markers checked against Antenna Check values. PORT 2 checks against reference parts. |
 | **M3** | 6 | Module loader and API v1, USB drive (from the prototype, with the reset fix), module kit, Dip Finder | Linux, Windows and macOS copy; refused-module cases; SC-007. |
 | **M4** | 7, 8 | The other six modules. Serial transcripts replayed. Date and time. | Each module against known answers. SC-008 with each PC application. |
