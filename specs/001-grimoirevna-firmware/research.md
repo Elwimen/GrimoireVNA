@@ -389,8 +389,8 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   | Part A | 0x08000000 | ≤ 142 KB | start-up, code, most constants |
   | Stock factory calibration | 0x08023800 | 18 KB | **never written** (FR-006) |
   | Part B | 0x08028000 | ≤ 22 KB | the fallback fonts and large tables, with a build mark at each end |
-  | Part C | 0x0802D800 | ≤ 16 KB | built-in modules, with a build mark at each end (R16) |
-  | Font area | 0x08031800 | 56 KB | the installed fonts (R18), written by the firmware, never by DFU |
+  | Part C | 0x0802D800 | ≤ 32 KB | built-in modules, with a build mark at each end (R16) |
+  | Font area | 0x08035800 | 40 KB | the installed fonts (R18), written by the firmware, never by DFU |
   | Storage | 0x0803F800 | 2 KB | settings (as DT-2.0) |
   | Fixed RAM | 0x20000000 | ≤ 26 KB (to 0x20006800) | data, bss, stacks |
   | Module RAM | 0x20006800 | 6 KB | the module running; the module list while none runs |
@@ -413,7 +413,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
 | Main menu icons | ~3 KB | 15 one-colour masks of about 40×40 px, ~200 B each (FR-026) |
   | Modules and USB drive | ~7 KB | the prototype: 2.6 KB + 3.7 KB |
   | Fallback fonts (image) | ~4 KB | one or two small ASCII fonts (R18) |
-  | Installed fonts (font area, not the image) | ≤ 56 KB | about 10 sizes, 48 KB measured for ASCII and symbols, plus a language's letters (R18) |
+  | Installed fonts (font area, not the image) | ≤ 40 KB | 10 sizes, 2-bit: 27.9 KB measured for ASCII and symbols, plus a language's letters (R7, R18) |
   | **Total** | **~151 KB of 164 KB** | |
 
   Levers, in order:
@@ -484,7 +484,8 @@ scripts lived in the session's scratch folder. They were not added to the reposi
 
 - **Decision**:
   - Generate anti-aliased bitmap fonts from the TTFs with a tool based on DipStick's `dtfont.py`
-    (which uses PIL). Bricolage Grotesque is used for titles, Inter for text, and JetBrains Mono
+    (which uses PIL). Each pixel has 2 bits of coverage (4 shades), packed four to a byte or
+    run-length coded, whichever is smaller per font (owner, 2026-12-19). Bricolage Grotesque is used for titles, Inter for text, and JetBrains Mono
     for numbers and labels.
   - Glyphs are subset to the text table plus digits and symbols. A language's letters are added
     to the font file made for that language (R18), not to every build.
@@ -494,8 +495,15 @@ scripts lived in the session's scratch folder. They were not added to the reposi
     could be added later.
 - **Rationale**: constitution V; the font area of R3 and R18.
 - **Measured** (T028, 2026-12-19): the designs' 18 sizes are 127 KB with all accented letters and
-  79 KB without; 10 sizes are 80 KB and 48 KB. The size list is cut to fit the 56 KB font area with
-  a language's letters (T031): fewer sizes first, then fewer weights.
+  79 KB without; 10 sizes are 80 KB and 48 KB, all at 4 bits a pixel. The ten sizes of the approved
+  designs (titles 14 and 20; text 11, 13 and 13 semibold; mono 10, 11 bold, 13, 26 and 72) are
+  45.2 KB at 4 bits, 27.9 KB at 2 bits and 19.5 KB at 1 bit.
+- **Why 2 bits**: at real size it could not be told from 4 bits in a side-by-side render; 1 bit
+  (with or without an edge-smoothing filter such as Scale2x) broke spacing ("Short en") and filled
+  JetBrains Mono's dotted zero, so 14.200 read like 14.288. A filter cannot recover where an
+  outline ran once a glyph is 1 bit; storing 1 bit at twice the size and averaging costs as much as
+  4 bits. zlib-style compression of 2-bit glyphs would save another 7 KB for a decompressor on the
+  unit; not taken.
 
 ## R8. Module system (from the prototype, v1 contract)
 
@@ -655,7 +663,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
 ## R16. Built-in modules in flash, card modules that can replace them
 
 - **Decision** (owner, 2026-12-19; constitution 1.1.0):
-  - Part of the 72 KB freed by R15 becomes **part C** of the image (16 KB at 0x0802D800 since R18,
+  - Part of the 72 KB freed by R15 becomes **part C** of the image (32 KB at 0x0802D800 since R18,
     which gives the rest to the installed fonts): built-in modules, with a build mark at each end
     that part A checks before listing them, as for part B. Room left in part B after the fallback
     fonts and tables also holds built-in modules.
@@ -708,7 +716,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   - The full set (about 10 sizes of Bricolage Grotesque, Inter and JetBrains Mono) is a font file
     made on the PC by tools/fontgen: `GRIMOIRE/FONTS/BASE.GVF` for English, and
     `GRIMOIRE/LANG/<CODE>.GVF` for a language, the same set plus that language's letters.
-  - The unit installs a font file into its font area (R3: 56 KB at 0x08031800) and draws from
+  - The unit installs a font file into its font area (R3: 40 KB at 0x08035800) and draws from
     there at full speed, card or not. It installs at the first start with a card, when the file's
     version changes, and when a language with its own font file is chosen.
   - The install is power-cut safe, as the calibration store: erase, write, verify, then mark
@@ -728,5 +736,5 @@ scripts lived in the session's scratch folder. They were not added to the reposi
     and rasterising each glyph on a 72 MHz Cortex-M4 for every band would be slow [Inference: not
     measured]. A one-time conversion of a TTF on the unit could be a module later.
 - **Open**: the exact split of parts B, C and the font area is fixed when the memory map changes
-  (T043, T136); 56 KB is the proposal.
+  (T043, T136); 40 KB, with 2-bit fonts (R7), is the proposal.
 
