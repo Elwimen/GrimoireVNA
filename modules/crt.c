@@ -1,0 +1,20 @@
+/* Modified for GrimoireVNA: moved from DipStick modules/crt.c (ae8c9b8); include paths flattened. See CREDITS.md. */
+/*
+ * The little a module needs from a C library: the compiler may call these for struct copies and
+ * zeroing. Nothing else of libc is linked; libgcc supplies 64-bit division.
+ * GPL v3 or later, same as NanoVNA-D.
+ */
+#include <stddef.h>
+
+void *memset(void *d, int c, size_t n) {
+  unsigned char *p = d;
+  while (n--) *p++ = (unsigned char)c;
+  return d;
+}
+
+void *memcpy(void *d, const void *s, size_t n) {
+  unsigned char *p = d;
+  const unsigned char *q = s;
+  while (n--) *p++ = *q++;
+  return d;
+}

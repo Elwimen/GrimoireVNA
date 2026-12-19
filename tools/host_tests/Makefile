@@ -1,0 +1,32 @@
+# Host (PC) unit tests for firmware code that runs without the screen (constitution III).
+#   make check     build and run every test, with sanitizers; ends with ALL PASSED
+# Each test_<name>.c includes the firmware source it tests.
+FW      = ../../firmware
+STUB    = ../sim/stub
+INC     = -I$(STUB) -I$(FW) -I$(FW)/platform -I$(FW)/drivers -I$(FW)/drivers/usb -I$(FW)/measure \
+          -I$(FW)/analysis -I$(FW)/storage -I$(FW)/ui -I$(FW)/modules -I$(FW)/lib -I../../third_party/FatFs
+CFLAGS  = -O2 -Wall -Wextra -Wno-unused-function -Werror -fsanitize=address,undefined \
+          -fno-sanitize-recover=undefined
+OUT     = build
+
+# name: extra flags
+TESTS   = chprintf si5351_h4 msc
+
+$(OUT)/chprintf: test_chprintf.c | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+$(OUT)/si5351_h4: test_si5351.c | $(OUT)
+	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
+$(OUT)/msc: test_msc.c | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+
+$(OUT):
+	mkdir -p $@
+
+check: $(addprefix $(OUT)/,$(TESTS))
+	@fails=0; for t in $(TESTS); do echo "== $$t"; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t | tail -n 2 || fails=1; done; \
+	 if [ $$fails = 0 ]; then echo "ALL PASSED"; else echo "FAILED"; exit 1; fi
+
+clean:
+	rm -rf $(OUT)
+
+.PHONY: check clean

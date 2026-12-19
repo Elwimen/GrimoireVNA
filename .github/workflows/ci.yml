@@ -1,8 +1,7 @@
 # Every push and pull request (constitution: Development Workflow and Quality Gates).
 # Ubuntu 24.04 pins both compilers: gcc-arm-none-eabi 13.2 for the firmware and the host gcc 13
 # that builds the simulator, which decides the golden screenshot hashes (research R2).
-# Jobs are added as their tasks land: simulator (T034), host tests (T036), modules (T100),
-# serial transcripts (T114), reproducibility (T121).
+# Jobs still to come as their tasks land: serial transcripts (T114), reproducibility (T121).
 name: Build and test
 
 on:
@@ -45,4 +44,45 @@ jobs:
           path: |
             firmware/build/grimoire.dfu
             firmware/build/grimoire.hex
+          retention-days: 14
+
+  simulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Simulator scenarios, sanitizers, golden screenshots
+        run: make -C tools/sim check
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-screens
+          path: tools/sim/out/
+          retention-days: 14
+
+  host-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Host unit tests
+        run: make -C tools/host_tests check
+
+  modules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the ARM toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
+      - name: Build the modules
+        run: make -C modules
+      - name: Keep the modules
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: modules
+          path: modules/build/*.DSM
           retention-days: 14
