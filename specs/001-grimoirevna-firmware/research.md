@@ -99,6 +99,33 @@ Not yet run: Windows, macOS, and Dip Finder's SCAN on a real antenna.
   guaranteed RAM. The Zephyr build was measured only, never run on a unit. Deeper Zephyr cuts,
   such as replacing its USB stack, would give up what it offers. **ChibiOS stays for v1.** Zephyr
   is worth considering again if GrimoireVNA ever targets several boards (R1).
+- **Measured against FreeRTOS and ThreadX with TinyUSB** (2026-12-19). Neither has a USB stack,
+  so each was paired with TinyUSB (MIT) doing the same USB job. Kernels:
+  - FreeRTOS-Kernel `c47de1b`, statically allocated, no software timers;
+  - Eclipse ThreadX 6.5.2, with error checking, notify callbacks and preemption thresholds off,
+    timers in the tick ISR.
+
+  Each ran the same test program: two static threads plus idle, sleep, a semaphore with timeout
+  given from an ISR, a mutex, the tick count. TinyUSB `1c8e25c` ran CDC plus MSC (one LUN of
+  512-byte sectors) on the STM32F3 USB controller (`stm32_fsdev`). All built with `-Os`, unused
+  code removed, arm-none-eabi-gcc 16.2.
+
+  | Kernel + USB serial + mass storage | Flash | Static RAM (excluding thread stacks) |
+  |---|---|---|
+  | **ChibiOS** (in the firmware): RT kernel 1,512 + USB driver 2,284 + serial-over-USB 688 + GrimoireVNA mass storage 2,166 + descriptors 547 | **7,197 B** | 1,439 B |
+  | ThreadX 3,320 + TinyUSB 9,714 | 13,034 B (+5.8 KB) | 1,780 B |
+  | FreeRTOS 3,688 + TinyUSB 9,714 | 13,402 B (+6.2 KB) | 1,656 B |
+  | Zephyr (above, with FatFs and SD, so not the same subset) | ~43 KB more than ChibiOS for its job | |
+
+  ChibiOS's other HAL parts (pins, system timer, I/O queues, start-up; 2,822 B) would need ST LL
+  or own code with FreeRTOS or ThreadX. That size was not measured. Either alternative also means
+  porting every ChibiOS call in the NanoVNA-D code: threads, virtual timers, the serial-over-USB
+  stream used by the shell and `chprintf`, the OSAL in the USB-drive code.
+
+  **Result:** ChibiOS is the smallest of the four by about 6 KB of flash, which is more than the
+  H4 has free. TinyUSB's one advantage worth remembering is a composite device (serial and drive
+  at the same time, without switching), and that could also be built on ChibiOS if it is ever
+  wanted.
 
 ## R3. Memory map and budgets
 
