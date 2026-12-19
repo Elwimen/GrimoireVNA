@@ -57,6 +57,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/lcd_st7796s.c` | DS `lcd.c` | Moved and renamed; the SD card part split off to `sd_spi.c` (T019), the ILI9341 / ST7789 branches removed (T018); one-line GrimoireVNA note at the top |
 | `firmware/drivers/sd_spi.c` | DS `lcd.c` (its SD card part) | Moved, split from `lcd.c` (T019); the shared SPI1 bus definitions moved to `drivers/spi.h`; one-line GrimoireVNA note at the top |
 | `firmware/drivers/spi.h` | DS `spi.h` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/buttons.c`, `buttons.h` | DS `ui.c` (its button part) | Moved, split from `ui.c` (T020): button events, debounce, `btn_check`, `btn_wait_release`, the press-edge interrupt set-up; the unused ChibiOS EXT branch removed; quirk notes and one-line GrimoireVNA note at the top |
+| `firmware/drivers/touch.c`, `touch.h` | DS `ui.c` (its touch part) | Moved, split from `ui.c` (T020): panel reading, the ADC watchdog arm/disarm, `touch_check`, remote touch; the unused ChibiOS GPT branch removed; quirk notes and one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.h` | DS `usbcfg.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/dt_usbdrive.c` | DS `vna_modules/dt_usbdrive.c` | Include paths flattened; one-line GrimoireVNA note at the top |
@@ -69,7 +71,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/measure/measure.c` | DS `measure.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `firmware/storage/data_storage.c` | DS `data_storage.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/analysis/dt_analyzer.c` | DS `vna_modules/dt_analyzer.c` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/ui/ui.c` | DS `ui.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/ui/ui.c` | DS `ui.c` | Include paths flattened; the button and touch code moved to `drivers/buttons.c` and `drivers/touch.c` (T020); one-line GrimoireVNA note at the top |
 | `firmware/ui/plot.c` | DS `plot.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `firmware/ui/icons_marker.c` | DS `icons_marker.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/ui/icons_menu.c` | DS `icons_menu.c` | Moved; one-line GrimoireVNA note at the top |

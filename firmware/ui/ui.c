@@ -25,45 +25,13 @@
 #include "chprintf.h"
 #include <string.h>
 #include "si5351.h"
+#include "buttons.h"
+#include "touch.h"
 
 // Use size optimization (UI not need fast speed, better have smallest size)
 #pragma GCC optimize ("Os")
 
-// Hardware UI buttons/touch data / functions
-#define NO_EVENT                    0
-#define EVT_BUTTON_SINGLE_CLICK     0x01
-#define EVT_BUTTON_DOUBLE_CLICK     0x02
-#define EVT_BUTTON_DOWN_LONG        0x04
-#define EVT_UP                      0x10
-#define EVT_DOWN                    0x20
-#define EVT_REPEAT                  0x40
-
-#define BUTTON_DOWN_LONG_TICKS      MS2ST(500)   // 500ms
-#define BUTTON_DOUBLE_TICKS         MS2ST(250)   // 250ms
-#define BUTTON_REPEAT_TICKS         MS2ST( 30)   //  30ms
-#define BUTTON_DEBOUNCE_TICKS       MS2ST( 20)   //  20ms
-
-/* lever switch assignment */
-#define BUTTON_DOWN                 (1<<GPIOA_LEVER1)
-#define BUTTON_PUSH                 (1<<GPIOA_PUSH)
-#define BUTTON_UP                   (1<<GPIOA_LEVER2)
-#define READ_BUTTONS()              (palReadPort(GPIOA) & (BUTTON_DOWN | BUTTON_PUSH | BUTTON_UP))
-
-static uint16_t  last_button = 0b0000;
-static systime_t last_button_down_ticks;
-static systime_t last_button_repeat_ticks;
-
-// Touch screen
-#define EVT_TOUCH_NONE              0
-#define EVT_TOUCH_DOWN              1
-#define EVT_TOUCH_PRESSED           2
-#define EVT_TOUCH_RELEASED          3
-
-#define TOUCH_INTERRUPT_ENABLED     1
-static uint8_t touch_status_flag = 0;
-static uint8_t last_touch_status = EVT_TOUCH_NONE;
-static int16_t last_touch_x;
-static int16_t last_touch_y;
+// Buttons and touch: drivers/buttons.c, drivers/touch.c
 uint8_t operation_requested = OP_NONE;
 
 //==============================================
@@ -254,83 +222,6 @@ static void menu_set_submenu(const menuitem_t *submenu);
 // Icons for UI
 #include "icons_menu.c"
 
-static uint16_t get_buttons(void) {
-  uint16_t cur_button = READ_BUTTONS();
-#ifdef __FLIP_DISPLAY__
-  // swap bits in byte (swap leveler left and right bits for rotated display)
-  if (VNA_MODE(VNA_MODE_FLIP_DISPLAY) && (((cur_button>>GPIOA_LEVER1)^(cur_button>>GPIOA_LEVER2))&1)) cur_button^= (1<<GPIOA_LEVER1)|(1<<GPIOA_LEVER2);
-#endif
-  return cur_button;
-}
-
-static uint16_t btn_check(void) {
-  systime_t ticks;
-  // Debounce input
-  while(TRUE) {
-    ticks = chVTGetSystemTimeX();
-    if(ticks - last_button_down_ticks > BUTTON_DEBOUNCE_TICKS)
-      break;
-    chThdSleepMilliseconds(2);
-  }
-  uint16_t status = 0;
-  uint16_t cur_button = get_buttons();
-  // Detect only changed and pressed buttons
-  uint16_t button_set = (last_button ^ cur_button) & cur_button;
-  last_button_down_ticks = ticks;
-  last_button = cur_button;
-
-  if (button_set & BUTTON_PUSH)
-    status |= EVT_BUTTON_SINGLE_CLICK;
-  if (button_set & BUTTON_UP)
-    status |= EVT_UP;
-  if (button_set & BUTTON_DOWN)
-    status |= EVT_DOWN;
-  return status;
-}
-
-static uint16_t btn_wait_release(void) {
-  while (TRUE) {
-    systime_t ticks = chVTGetSystemTimeX();
-    systime_t dt = ticks - last_button_down_ticks;
-    // Debounce input
-//    if (dt < BUTTON_DEBOUNCE_TICKS) {
-//      chThdSleepMilliseconds(10);
-//      continue;
-//    }
-    chThdSleepMilliseconds(10);
-    uint16_t cur_button = get_buttons();
-    uint16_t changed = last_button ^ cur_button;
-    if (dt >= BUTTON_DOWN_LONG_TICKS && (cur_button & BUTTON_PUSH))
-      return EVT_BUTTON_DOWN_LONG;
-    if (changed & BUTTON_PUSH) // release
-      return EVT_BUTTON_SINGLE_CLICK;
-
-    if (changed) {
-      // finished
-      last_button = cur_button;
-      last_button_down_ticks = ticks;
-      return 0;
-    }
-
-    if (dt > BUTTON_DOWN_LONG_TICKS &&
-        ticks > last_button_repeat_ticks) {
-      uint16_t status = 0;
-      if (cur_button & BUTTON_DOWN)
-        status |= EVT_DOWN | EVT_REPEAT;
-      if (cur_button & BUTTON_UP)
-        status |= EVT_UP | EVT_REPEAT;
-      last_button_repeat_ticks = ticks + BUTTON_REPEAT_TICKS;
-      return status;
-    }
-  }
-}
-
-#if 0
-static void btn_wait(void) {
-  while (READ_PORT()) chThdSleepMilliseconds(10);
-}
-#endif
-
 #if 0
 static void bubbleSort(uint16_t *v, int n) {
   bool swapped = true;
@@ -348,158 +239,9 @@ static void bubbleSort(uint16_t *v, int n) {
 }
 #endif
 
-#define SOFTWARE_TOUCH
-//*******************************************************************************
-// Software Touch module
-//*******************************************************************************
-#ifdef SOFTWARE_TOUCH
-static int touch_measure_y(void) {
-  // drive low to high on X line (At this state after touch_prepare_sense)
-//  palSetPadMode(GPIOB, GPIOB_XN, PAL_MODE_OUTPUT_PUSHPULL); //
-//  palSetPadMode(GPIOA, GPIOA_XP, PAL_MODE_OUTPUT_PUSHPULL); //
-  // drive low to high on X line (coordinates from top to bottom)
-  palClearPad(GPIOB, GPIOB_XN);
-//  palSetPad(GPIOA, GPIOA_XP);
-
-  // open Y line (At this state after touch_prepare_sense)
-//  palSetPadMode(GPIOB, GPIOB_YN, PAL_MODE_INPUT);        // Hi-z mode
-  palSetPadMode(GPIOA, GPIOA_YP, PAL_MODE_INPUT_ANALOG);   // <- ADC_TOUCH_Y channel
-
-//  chThdSleepMilliseconds(3);
-  return adc_single_read(ADC_TOUCH_Y);
-}
-
-static int touch_measure_x(void) {
-  // drive high to low on Y line (coordinates from left to right)
-  palSetPad(GPIOB, GPIOB_YN);
-  palClearPad(GPIOA, GPIOA_YP);
-  // Set Y line as output
-  palSetPadMode(GPIOB, GPIOB_YN, PAL_MODE_OUTPUT_PUSHPULL);
-  palSetPadMode(GPIOA, GPIOA_YP, PAL_MODE_OUTPUT_PUSHPULL);
-  // Set X line as input
-  palSetPadMode(GPIOB, GPIOB_XN, PAL_MODE_INPUT);        // Hi-z mode
-  palSetPadMode(GPIOA, GPIOA_XP, PAL_MODE_INPUT_ANALOG); // <- ADC_TOUCH_X channel
-//  chThdSleepMilliseconds(3);
-  return adc_single_read(ADC_TOUCH_X);
-}
-// Manually measure touch event
-static inline int
-touch_status(void)
-{
-  return adc_single_read(ADC_TOUCH_Y) > TOUCH_THRESHOLD;
-}
-
-static void touch_prepare_sense(void) {
-  // Set Y line as input
-  palSetPadMode(GPIOB, GPIOB_YN, PAL_MODE_INPUT);          // Hi-z mode
-  palSetPadMode(GPIOA, GPIOA_YP, PAL_MODE_INPUT_PULLDOWN); // Use pull
-  // drive high on X line (for touch sense on Y)
-  palSetPad(GPIOB, GPIOB_XN);
-  palSetPad(GPIOA, GPIOA_XP);
-  // force high X line
-  palSetPadMode(GPIOB, GPIOB_XN, PAL_MODE_OUTPUT_PUSHPULL);
-  palSetPadMode(GPIOA, GPIOA_XP, PAL_MODE_OUTPUT_PUSHPULL);
-//  chThdSleepMilliseconds(10); // Wait 10ms for denounce touch
-}
-
-#ifdef __REMOTE_DESKTOP__
-static uint8_t touch_remote = REMOTE_NONE;
-void remote_touch_set(uint16_t state, int16_t x, int16_t y) {
-  touch_remote = state;
-  if (x!=-1) last_touch_x = x;
-  if (y!=-1) last_touch_y = y;
-  handle_touch_interrupt();
-}
-#endif
-
-static void touch_start_watchdog(void) {
-  if (touch_status_flag&TOUCH_INTERRUPT_ENABLED) return;
-  touch_status_flag^=TOUCH_INTERRUPT_ENABLED;
-  adc_start_analog_watchdog();
-#ifdef __REMOTE_DESKTOP__
-  touch_remote = REMOTE_NONE;
-#endif
-}
-
-static void touch_stop_watchdog(void) {
-  if (!(touch_status_flag&TOUCH_INTERRUPT_ENABLED)) return;
-  touch_status_flag^=TOUCH_INTERRUPT_ENABLED;
-  adc_stop_analog_watchdog();
-}
-
-// Touch panel timer check (check press frequency 20Hz)
-#if HAL_USE_GPT == TRUE
-static const GPTConfig gpt3cfg = {
-  1000,   // 1kHz timer clock.
-  NULL,   // Timer callback.
-  0x0020, // CR2:MMS=02 to output TRGO
-  0
-};
-
-static void init_Timers(void) {
-  gptStart(&GPTD3, &gpt3cfg);         // Init timer 3
-  gptStartContinuous(&GPTD3, 10);     // Start timer 10ms period (use 1kHz clock)
-}
-#else
-static void init_Timers(void) {
-  initTimers();
-  startTimer(TIM3, 10);               // Start timer 10ms period (use 1kHz clock)
-}
-#endif
-
-//
-// Touch init function init timer 3 trigger adc for check touch interrupt, and run measure
-//
-static void touch_init(void) {
-  // Prepare pin for measure touch event
-  touch_prepare_sense();
-  // Start touch interrupt, used timer_3 ADC check threshold:
-  init_Timers();
-  touch_start_watchdog();             // Start ADC watchdog (measure by timer 3 interval and trigger interrupt if touch pressed)
-}
-
-// Main software touch function, should:
-// set last_touch_x and last_touch_x
-// return touch status
-static int touch_check(void) {
-  touch_stop_watchdog();
-
-  int stat = touch_status();
-  if (stat) {
-    int y = touch_measure_y();
-    int x = touch_measure_x();
-    touch_prepare_sense();
-    if (touch_status())
-    {
-      last_touch_x = x;
-      last_touch_y = y;
-    }
-#ifdef __REMOTE_DESKTOP__
-    touch_remote = REMOTE_NONE;
-  } else {
-    stat = touch_remote == REMOTE_PRESS;
-#endif
-  }
-
-  if (stat != last_touch_status) {
-    last_touch_status = stat;
-    return stat ? EVT_TOUCH_PRESSED : EVT_TOUCH_RELEASED;
-  }
-  return stat ? EVT_TOUCH_DOWN : EVT_TOUCH_NONE;
-}
-//*******************************************************************************
-// End Software Touch module
-//*******************************************************************************
-#endif // end SOFTWARE_TOUCH
-
 //*******************************************************************************
 //                           UI functions
 //*******************************************************************************
-static inline void touch_wait_release(void) {
-  while (touch_check() != EVT_TOUCH_RELEASED)
-    ;
-}
-
 // Draw button function
 static void ui_draw_button(uint16_t x, uint16_t y, uint16_t w, uint16_t h, button_t *b) {
   uint16_t type = b->border;
@@ -3916,57 +3658,10 @@ void handle_touch_interrupt(void) {
 //  t_time = n_time;
 }
 
-#if HAL_USE_EXT == TRUE // Use ChibiOS EXT code (need lot of flash ~1.5k)
-static void handle_button_ext(EXTDriver *extp, expchannel_t channel) {
-  (void)extp;
-  handle_button_interrupt((uint16_t)channel);
-}
-
-static const EXTConfig extcfg = {
-  {
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_RISING_EDGE | EXT_CH_MODE_AUTOSTART | EXT_MODE_GPIOA, handle_button_ext}, // EXT1
-    {EXT_CH_MODE_RISING_EDGE | EXT_CH_MODE_AUTOSTART | EXT_MODE_GPIOA, handle_button_ext}, // EXT2
-    {EXT_CH_MODE_RISING_EDGE | EXT_CH_MODE_AUTOSTART | EXT_MODE_GPIOA, handle_button_ext}, // EXT3
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL},
-    {EXT_CH_MODE_DISABLED, NULL}
-  }
-};
-
-static void init_EXT(void) {
-  extStart(&EXTD1, &extcfg);
-}
-#else // Use custom EXT lib, allow save flash (but need fix for different CPU)
-static void init_EXT(void) {
-  // Activates the EXT driver 1.
-  extStart();
-  ext_channel_enable(1, EXT_CH_MODE_RISING_EDGE | EXT_MODE_GPIOA);
-  ext_channel_enable(2, EXT_CH_MODE_RISING_EDGE | EXT_MODE_GPIOA);
-  ext_channel_enable(3, EXT_CH_MODE_RISING_EDGE | EXT_MODE_GPIOA);
-}
-#endif
-
 void ui_init() {
   adc_init();
-  // Activates the EXT driver 1.
-  init_EXT();
+  // Rising-edge interrupts on the jog buttons
+  buttons_init();
   // Init touch subsystem
   touch_init();
   // Set LCD display brightness
