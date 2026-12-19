@@ -550,6 +550,9 @@ namespace Antmicro.Renode.Peripherals.USB
             return t.Replace("\r", "");
         }
 
+        // drops what the shell has sent so far, printing nothing (for scripted checks)
+        public void HostSerialDiscard() { hostSerialText.Clear(); }
+
         // the same on one line ("|" for each line break), for checks that read one value per line
         public string HostSerialReadLine() => HostSerialRead().TrimEnd('\n').Replace("\n", " | ");
 

@@ -27,6 +27,16 @@ STEPS=(
   "usb.banner|usb HostSerialReadLine"
   "usb.shell_version|usb HostSerialWrite \"version\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "usb.sd_list|usb HostSerialWrite \"sd_list\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  # a calibration through the shell, then a 25-ohm load (true reflection -1/3)
+  "|usb HostSerialWrite \"sweep 1000000 30000000 21\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard; usb HostSerialWrite \"cal reset\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
+  "|i2c1.codec Port0 \"open\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal open\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
+  "|i2c1.codec Port0 \"short\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal short\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
+  "|i2c1.codec Port0 \"load\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal load\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
+  "|i2c1.codec Port1 \"thru\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal thru\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
+  "|i2c1.codec Port1 \"none\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal isoln\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
+  "|usb HostSerialWrite \"cal done\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
+  "meas.z25_calibrated|i2c1.codec Port0 \"z 25 0\"; emulation RunFor \"2\"; emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  "meas.z25_uncalibrated|usb HostSerialWrite \"cal off\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard; emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
 

@@ -84,8 +84,14 @@ In the Renode monitor:
 | DAC1 | `STM32F3_DAC.cs` | Channel 2 sets the backlight. |
 | GPIO, EXTI, SYSCFG, TIM2 / 3, USART1, I2C1, RTC, PWR | Renode | TIM3 also paces the touch ADC (EXT4 trigger). |
 
-Not modelled yet: the RF errors of the real bridge (directivity, source match, tracking), touch at
-screen coordinates, USART1 on a host serial port.
+The reflection bridge and receivers add the classic error terms (directivity, source match,
+tracking; isolation, transmission tracking, load match on CH1), plausible for a NanoVNA-class bridge
+but not measured on a unit (`i2c1.codec BridgeErrors false` turns them off). The check calibrates
+through the shell (OPEN, SHORT, LOAD, THRU, isolation) and reads a 25-ohm load: -0.3333 at every
+point, against -1/3; uncalibrated it reads about -0.30 + 0.01j.
+
+Not modelled yet: touch at screen coordinates, USART1 on a host serial port, USB drive mode checked
+from the host side.
 
 ## USB on the PC
 

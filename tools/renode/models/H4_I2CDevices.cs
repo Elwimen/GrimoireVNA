@@ -144,6 +144,7 @@ namespace Antmicro.Renode.Peripherals.I2C
         // What is on the ports, for the monitor (the H4_Dut sits on no bus): see H4_Dut.
         public string Port0 { get => Dut?.Port0 ?? ""; set { if(Dut != null) { Dut.Port0 = value; } } }
         public string Port1 { get => Dut?.Port1 ?? ""; set { if(Dut != null) { Dut.Port1 = value; } } }
+        public bool BridgeErrors { get => Dut?.BridgeErrors ?? false; set { if(Dut != null) { Dut.BridgeErrors = value; } } }
 
         // reference amplitude at 0 dB PGA gain, in codes of the 16-bit word
         public double ReferenceAmplitude { get; set; } = 4000;
@@ -313,7 +314,7 @@ namespace Antmicro.Renode.Peripherals.I2C
                 phases.TryGetValue(key, out ph[i]);
                 w[i] = 2 * Math.PI * p.IfHz / fs;
                 amp[i] = p.Weight;
-                var sp = Dut == null ? Complex.Zero : (transmission ? Dut.S21(p.RfHz) : Dut.S11(p.RfHz));
+                var sp = Dut == null ? Complex.Zero : (transmission ? Dut.MeasuredS21(p.RfHz) : Dut.MeasuredS11(p.RfHz));
                 sMag[i] = sp.Magnitude;
                 // mixing cos(w_rf t + a) with cos(w_lo t): the low product is cos((w_lo - w_rf) t - a)
                 sArg[i] = p.LoAbove ? -sp.Phase : sp.Phase;
@@ -430,6 +431,46 @@ namespace Antmicro.Renode.Peripherals.I2C
         }
 
         private Complex Gamma(Complex z) => (z - Z0) / (z + Z0);
+
+        // ---- the bridge's errors -----------------------------------------------------------------
+        // What the H4's reflection bridge and receivers add before the firmware sees a reading: the
+        // classic one-port error terms, and for CH1 the transmission terms. The values are plausible
+        // for a NanoVNA-class bridge (directivity about -40 dB at low frequency falling to about
+        // -20 dB at 1 GHz, source match -25 dB to -14 dB, tracking 0.9 to 0.6 with the phase of a
+        // 60 mm internal path), not measured on a unit. A calibration (OPEN, SHORT, LOAD, THRU)
+        // removes them; uncalibrated readings are wrong in the way a real unit's are.
+        public bool BridgeErrors { get; set; } = true;
+
+        public Complex MeasuredS11(double hz)
+        {
+            var g = S11(hz);
+            if(!BridgeErrors) { return g; }
+            Terms(hz, out var e00, out var e11, out var e10e01, out _, out _, out _);
+            return e00 + e10e01 * g / (Complex.One - e11 * g);
+        }
+
+        public Complex MeasuredS21(double hz)
+        {
+            var t = S21(hz);
+            if(!BridgeErrors) { return t; }
+            Terms(hz, out _, out var e11, out _, out var e30, out var e10e32, out var e22);
+            // a DUT on CH1 is matched at both ends here (thru, attenuator): S11 = S22 = 0
+            return e30 + e10e32 * t / (Complex.One - e11 * e22 * t * t);
+        }
+
+        private static void Terms(double hz, out Complex e00, out Complex e11, out Complex e10e01, out Complex e30, out Complex e10e32, out Complex e22)
+        {
+            var f = Math.Max(hz, 1e3) / 1e9;                    // in GHz
+            var w = 2 * Math.PI * hz;
+            const double c = 299792458.0;
+            double Db(double db) => Math.Pow(10, db / 20);
+            e00 = Complex.FromPolarCoordinates(Db(-40 + 20 * Math.Min(f, 1.5)), 2.1 + 3.0 * f);
+            e11 = Complex.FromPolarCoordinates(Db(-25 + 11 * Math.Min(f, 1.5)), -0.7 - 4.0 * f);
+            e10e01 = Complex.FromPolarCoordinates(0.9 - 0.3 * Math.Min(f, 1.0), -2 * w * 0.060 / c);
+            e30 = Complex.FromPolarCoordinates(Db(-90 + 30 * Math.Min(f, 1.5)), 0.4);
+            e10e32 = Complex.FromPolarCoordinates(0.85 - 0.3 * Math.Min(f, 1.0), -w * 0.120 / c);
+            e22 = Complex.FromPolarCoordinates(Db(-22 + 8 * Math.Min(f, 1.5)), 1.3 + 2.0 * f);
+        }
 
         private static double D(string[] a, int i) => i < a.Length ? double.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture) : 0;
 
