@@ -42,7 +42,7 @@ M0 = US1 · M1 = US2 + US3 · M2 = US4 + US5 · M3 = US6 · M4 = US7 + US8.
 - [ ] T008 Create `firmware/Makefile`:
   - the H4 target only, with DS's compiler flags (`-Os` with hot paths at `-O2`);
   - `.elf`, `.dfu` and `.hex` outputs, with `SOURCE_DATE_EPOCH` support (research R2).
-- [ ] T009 [P] Create `.github/workflows/ci.yml` on ubuntu-24.04 with `gcc-arm-none-eabi` 13.2. Jobs: firmware build with budget report, simulator, host tests, modules, transcripts (constitution: workflow).
+- [ ] T009 [P] Create `.github/workflows/ci.yml` on ubuntu-24.04 with `gcc-arm-none-eabi` 13.2 and the distribution's host `gcc` 13, which builds the simulator and so decides the golden hashes. Jobs: firmware build with budget report, simulator, host tests, modules, transcripts (constitution: workflow).
 - [ ] T010 [P] Write `docs/hardware/README.md`: the H4 REV 4.3 and 4.4 schematics (links to HG `doc/`), and the hardware facts from research and the H4 analysis (clock chip variants, shared SPI, no audio, VBAT-fed RTC, PA4 and UART header)
 - [ ] T011 [P] Create `docs/hardware-tests/TEMPLATE.md`: date, unit label, clock chip, firmware commit, steps, results, and a "not tested" list (constitution VIII)
 
@@ -101,7 +101,7 @@ every story needs.
 
 ### Test harnesses
 
-- [ ] T034 Port DS's simulator to `tools/sim/`: harness, LCD capture, `golden.h`, scripted jog and touch, `make check` and `make update-golden`. It builds `firmware/ui`, `firmware/analysis`, `firmware/storage` and `firmware/modules` for the PC.
+- [ ] T034 Port DS's simulator to `tools/sim/`: harness, LCD capture, `golden.h`, scripted jog and touch, `make check` and `make update-golden`. It builds `firmware/ui`, `firmware/analysis`, `firmware/storage` and `firmware/modules` for the PC. Add `tools/sim/scenarios/coverage.c`, which walks **every registered screen** with the jog only and with touch only. Each story registers its screens there (constitution V, SC-006).
 - [ ] T035 Write `tools/sim/hw_quirks.c`, modelling the quirks constitution III lists:
   - press-only button interrupts and the stale `last_button`;
   - touch-watchdog disarm and arm;
@@ -145,8 +145,8 @@ recoverable through DFU.
 - [ ] T048 [US1] Write `firmware/ui/screens/settings.c` (minimal): the clock chip choice, with runtime band mode and harmonic marking of readings (FR-001, FR-002; data-model.md `Settings.clock_chip`)
 - [ ] T049 [US1] Add a low-battery guard to `firmware/storage/gvc1.c` (using `firmware/drivers/battery.c`): no save starts when the battery can't finish it (edge case)
 - [ ] T050 [US1] Write `firmware/platform/dfu.c`: entering update mode from Settings and from `reset dfu`. Option bytes are never written (constitution VII).
-- [ ] T051 [US1] Write `docs/hardware-tests/M0.md`: the SC-002 comparison with NanoVNA-D, 10 power cycles, surviving an update, a chip change, DFU recovery
-- [ ] T052 [US1] Run M0.md on the 4.3_MS unit and record the results. Mark Si5351 and SWC5351 as simulator-only until such units are tested (research R4). Then tag M0 with its `.dfu`, SHA-256 and release notes in `docs/releases/M0.md`.
+- [ ] T051 [US1] Write `docs/hardware-tests/M0.md`: the SC-002 comparison with NanoVNA-D, 100 power cycles (SC-004), surviving an update, a chip change, DFU recovery
+- [ ] T052 [US1] Run M0.md on the 4.3_MS unit and record the results. Mark Si5351 and SWC5351 as simulator-only until such units are tested (research R4). The owner reviews `LICENSE-ADDITIONAL-TERMS.md` (constitution I). Then tag M0 with its `.dfu`, SHA-256 and release notes in `docs/releases/M0.md`.
 
 **Checkpoint**: M0 is a flashable firmware that measures as accurately as NanoVNA-D.
 

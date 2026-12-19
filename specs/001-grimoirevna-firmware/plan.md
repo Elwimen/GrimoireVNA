@@ -70,7 +70,7 @@ An Si5351, MS5351 or SWC5351 clock generator. A TLV320AIC3204 codec.
 - Everything is reachable with the jog alone and with touch alone.
 
 **Scale/Scope**:
-- 8 user stories and about 20 core screens.
+- 8 user stories and about 25 screens (contracts/ui-screens.md).
 - 7 v1 modules.
 - About 15 required serial commands.
 - [Inference] An estimated 20,000 to 30,000 lines including tests, most of them imported.

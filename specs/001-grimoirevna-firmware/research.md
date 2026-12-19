@@ -65,14 +65,16 @@ Not yet run: Windows, macOS, and Dip Finder's SCAN on a real antenna.
   - **C11**.
   - CI pins `arm-none-eabi-gcc` to the Ubuntu 24.04 package (13.2), which is the version DipStick
     is tested with.
+  - CI also pins the **host** `gcc` (Ubuntu 24.04's gcc 13), which builds the simulator. The golden
+    screenshot hashes depend on it, not on the ARM compiler. The goldens of record are made in CI.
   - Builds are reproducible with `SOURCE_DATE_EPOCH`.
 - **Rationale**:
   - The measurement and USB code depend on ChibiOS APIs: the serial-over-USB driver, I2S, threads.
   - Its licences are GPLv3-compatible.
   - Replacing it buys nothing for v1.
-- **Evidence**: on 2026-12-19, building DT-2.0 test 7 with the local gcc 16.2 failed one golden
-  screenshot (`105_loss_gain`) that passes in DipStick's CI. So the compiler version matters for
-  golden checks, which is why CI pins it.
+- **Evidence**: on 2026-12-19, the DT-2.0 test 7 simulator built with the local host gcc 16.2 failed
+  one golden screenshot (`105_loss_gain`) that passes in DipStick's CI, which uses gcc 13. So the
+  host compiler decides the golden hashes, which is why CI pins it.
 - **Alternatives considered**: FreeRTOS with ST LL and TinyUSB. These are only needed for a
   non-GPL path, which was rejected.
 

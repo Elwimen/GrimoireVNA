@@ -7,8 +7,9 @@ must provide (`tasks.md` builds them). The contracts hold the details.
 
 ## Prerequisites
 
-- Linux, with `arm-none-eabi-gcc` 13.2 (CI's version; other versions build, but the golden
-  screenshot checks may differ, see research R2).
+- Linux, with `arm-none-eabi-gcc` 13.2. The golden screenshot hashes come from CI's host `gcc` 13,
+  which builds the simulator. With another host compiler, `make -C tools/sim check` can report
+  differences that are not bugs; compare against CI, or regenerate the goldens in CI (research R2).
 - `make`, `gcc` (for the simulator), Python 3 with Pillow (for the font generator).
 - `dfu-util` 0.11 or newer.
 - A NanoVNA-H4 REV 4.x, the calibration kit that came with it, a USB cable and a FAT32 SD card.
@@ -63,7 +64,7 @@ the date, the unit's hardware label, the clock chip and the firmware commit.
 | Milestone | Scenario | Expected |
 |---|---|---|
 | M0 | Calibrate HF. Measure the load, the 100 ohm resistor, an open and a short. Repeat under NanoVNA-D. | Within SC-002. |
-| M0 | Switch the unit off and on 10 times. Flash a newer build. | The calibrations and settings are still there (FR-005). |
+| M0 | Switch the unit off and on 100 times (SC-004). Flash a newer build. | The calibrations and settings are still there (FR-005). |
 | M0 | Change the clock chip setting. | Readings are marked rough until the range is calibrated again. |
 | M1 | First-time flow: menu, Calibrate, Antenna Check on 20m with an antenna. | Under 3 minutes (SC-001). Rating, hint and bandwidth shown. |
 | M1 | Read every screen outdoors and in the dark. Use the jog only, then touch only. | Readable; every function reachable (SC-006). |

@@ -102,7 +102,7 @@ Story 1's chart data. In the simulator, every screen passes the golden screensho
    entered, **Then** Antenna Check goes to a custom range around it, using a calibration that
    covers it or saying NO CAL.
 4. **Given** Tune Mode on one frequency, **When** the antenna or tuner is adjusted, **Then** the
-   reading updates several times a second, with a best-seen mark.
+   reading updates at least 4 times a second, with a best-seen mark.
 5. **Given** Multi-band Scan on a group, **When** it finishes, **Then** every band shows its best
    SWR, its frequency and a rating.
 6. **Given** any screen, **When** the user only uses the jog (or only uses touch), **Then** every
