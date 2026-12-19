@@ -115,17 +115,23 @@ belongs to the project.
   - Antenna Check, Tune, the charts and the PORT 2 checks;
   - settings, storage, USB;
   - the module loader.
-- Everything else is a module: a file on the SD card, loaded on demand into a fixed RAM area and
-  run through a versioned API. Within one major API version, the API only grows by adding to the
-  end.
-- A module file carries a header with a magic number, its API version, its sizes and a CRC-32. The
-  firmware refuses any module that does not match, and says why on screen.
+- Everything else is a module, run through a versioned API and started on demand, with its data
+  in a fixed RAM area. Within one major API version, the API only grows by adding to the end.
+- A module is either **built in**, in the firmware image's flash and updated with the firmware,
+  or **a file on the SD card**, loaded into the fixed RAM area. Both are built from the same
+  source against the same API. Whether a module is built in is decided per module, from its size
+  and its use, once it exists.
+- Every module carries a header with a magic number, an ID, a version, its API version, its sizes
+  and a CRC-32. The firmware refuses any module that does not match, and says why on screen.
+- A module on the card with the same ID as a built-in one and a newer version runs instead of
+  the built-in one, so a fix can reach users without reflashing.
 - Nothing loads at power-on. A module that fails can never stop the unit from starting.
 - Modules are installed from a PC through USB drive mode. The module SDK and the example modules live
   in this repository, and CI builds and tests them for both the H4 and the simulator.
 
 Rationale: flash is the scarcest resource. Modules let the feature set grow without bound while
-the core stays small and well tested.
+the core stays small and well tested. Keeping calibrations and results on the SD card freed flash
+for the modules most users want, built in, so they work without a card.
 
 ### VII. Compatible
 
@@ -202,4 +208,4 @@ Rationale: a working, tested firmware at every step beats a large one that never
   principles. A justified exception is written into the plan's Complexity Tracking with its
   reason and its expiry.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
+**Version**: 1.1.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
