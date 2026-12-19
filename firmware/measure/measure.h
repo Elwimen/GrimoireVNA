@@ -31,8 +31,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Points of one sweep (data-model.md Sweep.points). Today's lower limit is NanoVNA-D's
-// SWEEP_POINTS_MIN (21); the data model says 2, see the open question in T024.
+// Points of one sweep (data-model.md Sweep.points): NanoVNA-D's 21..201
 #define MEASURE_POINTS_MIN   SWEEP_POINTS_MIN
 #define MEASURE_POINTS_MAX   SWEEP_POINTS_MAX
 

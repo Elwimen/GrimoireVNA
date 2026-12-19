@@ -82,7 +82,7 @@ Kept in RAM only.
 
 | Field | Rule |
 |---|---|
-| lo, hi, points | 2–201 points. |
+| lo, hi, points | 21–201 points (NanoVNA-D's limits; fewer than 21 is no use in a sweep). |
 | s11[points], s21[points] | Complex values, corrected with the chosen calibration. |
 | calibration | The slot used, or none. |
 | harmonic_from | The first point above the chip's fundamental range (FR-001), for marking those points lower-accuracy. |
