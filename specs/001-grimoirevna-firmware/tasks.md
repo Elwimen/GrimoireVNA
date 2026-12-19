@@ -42,9 +42,9 @@ M0 = US1 · M1 = US2 + US3 · M2 = US4 + US5 · M3 = US6 · M4 = US7 + US8.
 - [x] T008 Create `firmware/Makefile`:
   - the H4 target only, with DS's compiler flags (`-Os` with hot paths at `-O2`);
   - `.elf`, `.dfu` and `.hex` outputs, with `SOURCE_DATE_EPOCH` support (research R2).
-- [ ] T009 [P] Create `.github/workflows/ci.yml` on ubuntu-24.04 with `gcc-arm-none-eabi` 13.2 and the distribution's host `gcc` 13, which builds the simulator and so decides the golden hashes. Jobs: firmware build with budget report, simulator, host tests, modules, transcripts (constitution: workflow).
-- [ ] T010 [P] Write `docs/hardware/README.md`: the H4 REV 4.3 and 4.4 schematics (links to HG `doc/`), and the hardware facts from research and the H4 analysis (clock chip variants, shared SPI, no audio, VBAT-fed RTC, PA4 and UART header)
-- [ ] T011 [P] Create `docs/hardware-tests/TEMPLATE.md`: date, unit label, clock chip, firmware commit, steps, results, and a "not tested" list (constitution VIII)
+- [x] T009 [P] Create `.github/workflows/ci.yml` on ubuntu-24.04 with `gcc-arm-none-eabi` 13.2 and the distribution's host `gcc` 13, which builds the simulator and so decides the golden hashes. Jobs: firmware build with budget report, simulator, host tests, modules, transcripts (constitution: workflow).
+- [x] T010 [P] Write `docs/hardware/README.md`: the H4 REV 4.3 and 4.4 schematics (links to HG `doc/`), and the hardware facts from research and the H4 analysis (clock chip variants, shared SPI, no audio, VBAT-fed RTC, PA4 and UART header)
+- [x] T011 [P] Create `docs/hardware-tests/TEMPLATE.md`: date, unit label, clock chip, firmware commit, steps, results, and a "not tested" list (constitution VIII)
 
 ---
 
