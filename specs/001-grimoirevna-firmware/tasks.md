@@ -58,7 +58,7 @@ every story needs.
 ### Platform and build
 
 - [x] T012 Import DS `NANOVNA_STM32_F303/` (board, `mcuconf.h`, `halconf.h`, `chconf.h`) into `firmware/platform/`, keeping their notices
-- [ ] T013 Write `firmware/platform/memmap.h` and `firmware/platform/h4.ld`:
+- [x] T013 Write `firmware/platform/memmap.h` and `firmware/platform/h4.ld`:
   - part A and part B, the storage regions, the 6 KB of module RAM at 0x20006800, and the CCM;
   - linker assertions that fail on any overrun, and that keep the header and the linker script in step (contracts/storage-format.md; research R3).
 - [x] T014 Add two-part image packing to `firmware/Makefile`, from DS DT-2.0:

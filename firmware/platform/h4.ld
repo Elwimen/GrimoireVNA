@@ -134,40 +134,37 @@ SECTIONS
     } > CALDATA_FLASH
 }
 
-/* DipStick: stop the build if fixed RAM (data, bss, stacks) passes the 32 KB guarantee */
-ASSERT(__heap_base__ - ORIGIN(ram0) <= DT_RAM_GUARANTEED,
-       "DipStick: fixed RAM is over 32 KB, the guaranteed RAM on 128 KB-reporting H4s")
+/* GrimoireVNA memory map (platform/memmap.h). platform/memmap.c exports it as the __mm_* symbols;
+   every region and limit below is checked against them, so this script and the C code cannot drift
+   apart (constitution II). */
 
-/* DipStick modules (make MODS=1): a module runs in the top 6 KB of the guaranteed 32 KB,
-   0x20006800 to 0x20008000 (DT_MOD_BASE, DT_MOD_SIZE in vna_modules/dt_mod_api.h). Nothing
-   else uses that RAM: it is above the heap base, and the firmware allocates nothing. */
-ASSERT(!DEFINED(__dt_mods) || __heap_base__ <= 0x20006800,
-       "DipStick modules: fixed RAM runs into the module RAM at 0x20006800")
+ASSERT(ORIGIN(flash0) == __mm_part_a_base && LENGTH(flash0) == __mm_part_a_size,
+       "GrimoireVNA: flash0 is not part A of memmap.h")
+ASSERT(ORIGIN(flash1) == __mm_part_b_base && LENGTH(flash1) == __mm_part_b_size,
+       "GrimoireVNA: flash1 is not part B of memmap.h")
+ASSERT(ORIGIN(flash7) == __mm_storage_base && LENGTH(flash7) == __mm_storage_size,
+       "GrimoireVNA: flash7 is not the storage of memmap.h")
+ASSERT(ORIGIN(ram0) == __mm_ram_base && LENGTH(ram0) == __mm_ram_size,
+       "GrimoireVNA: ram0 is not the RAM of memmap.h")
+ASSERT(ORIGIN(ram4) == __mm_ccm_base && LENGTH(ram4) == __mm_ccm_size,
+       "GrimoireVNA: ram4 is not the CCM of memmap.h")
+ASSERT(DT_RAM_GUARANTEED == __mm_ram_guaranteed,
+       "GrimoireVNA: DT_RAM_GUARANTEED is not the guaranteed RAM of memmap.h")
 
-/* DipStick: the firmware must end below the calibration area, and flash7 must
-   start where the C code (hardware.h, SAVE_PROP_CONFIG_ADDR) puts it */
-ASSERT(ORIGIN(flash7) == __dt_save_area,
-       "flash7 does not start at SAVE_PROP_CONFIG_ADDR: keep the .ld and hardware.h in step")
-ASSERT(ORIGIN(flash0) + LENGTH(flash0) <= __dt_save_area,
-       "flash0 runs into the calibration area")
+/* Part A must end before the stock calibration (0x08023800). dfu-util and CubeProgrammer erase
+   every page an image touches, so a longer part A erases a factory calibration before it can be
+   imported. .data is the last thing part A holds. */
+ASSERT(LOADADDR(.data) + SIZEOF(.data) <= __mm_stock_cal_base,
+       "GrimoireVNA: part A runs into the stock calibration (0x08023800)")
 
-/* DipStick: part A must end before the stock NanoVNA-D calibration slot 0 (0x08023800,
-   DT_OLD_BASE in vna_modules/dt_analyzer.c). dfu-util and CubeProgrammer erase every page the
-   image touches, so a longer part A erases a factory calibration before it can be imported.
-   .data is the last section part A holds. */
-ASSERT(LOADADDR(.data) + SIZEOF(.data) <= 0x08023800,
-       "DipStick: part A of the H4 image runs into stock calibration slot 0 (0x08023800)")
-ASSERT(ORIGIN(flash0) + LENGTH(flash0) == 0x08023800,
-       "DipStick: flash0 (part A) must end at stock calibration slot 0 (0x08023800)")
-
-/* DipStick: part B lies between the stock slot 0 area (never written, up to 0x08028000 in
-   both stock layouts) and DipStick's own slots. The flash is erased in pages of 2 KB, so both
-   ends have to be on a page boundary. */
-ASSERT(ORIGIN(flash1) == 0x08028000 && ORIGIN(flash1) % 0x800 == 0,
-       "DipStick: part B must start at 0x08028000, above stock calibration slot 0 in both stock layouts")
-ASSERT(ORIGIN(flash1) + LENGTH(flash1) == ORIGIN(flash7),
-       "DipStick: part B must end where DipStick's calibration slots begin")
-ASSERT(__dt_partb_start == ORIGIN(flash1) && __dt_partb_end <= ORIGIN(flash1) + LENGTH(flash1),
-       "DipStick: part B does not fit between 0x08028000 and DipStick's calibration slots")
+/* Part B: between the stock calibration and the storage, with both marks */
+ASSERT(__dt_partb_start == __mm_part_b_base && __dt_partb_end <= __mm_part_b_base + __mm_part_b_size,
+       "GrimoireVNA: part B does not fit between the stock calibration and the storage")
 ASSERT(__dt_partb_end - __dt_partb_start >= 16,
-       "DipStick: part B has lost its marks (.dt_partb_head, .dt_partb_tail in ui.c)")
+       "GrimoireVNA: part B has lost its marks (.dt_partb_head, .dt_partb_tail in ui.c)")
+
+/* Fixed RAM (data, bss, stacks) ends below the module RAM, inside the 32 KB every H4 has */
+ASSERT(__heap_base__ <= __mm_fixed_ram_end,
+       "GrimoireVNA: fixed RAM runs into the module RAM (0x20006800)")
+ASSERT(__heap_base__ - __mm_ram_base <= __mm_ram_guaranteed,
+       "GrimoireVNA: fixed RAM is over the guaranteed 32 KB")

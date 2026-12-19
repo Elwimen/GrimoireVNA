@@ -55,7 +55,7 @@ CSRC = $(STARTUPSRC) $(KERNSRC) $(PORTSRC) $(OSALSRC) $(HALSRC) $(PLATFORMSRC) $
        ui/fonts/Font11x14.c \
        drivers/usb/usbcfg.c \
        main.c lib/common.c drivers/si5351.c drivers/tlv320aic3204.c measure/dsp.c ui/plot.c ui/ui.c \
-       drivers/lcd.c storage/data_storage.c platform/hardware.c measure/vna_math.c \
+       drivers/lcd.c storage/data_storage.c platform/hardware.c platform/memmap.c measure/vna_math.c \
        ui/dt_gfx.c ui/dt_fonts.c ui/dt_screens.c
 
 CPPSRC =
