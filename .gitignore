@@ -1,0 +1,15 @@
+# Build output
+build*/
+*.o
+*.elf
+*.bin
+*.hex
+*.dfu
+*.map
+*.lst
+# Simulator output
+tools/sim/out*/
+# Editors and OS
+.vscode/
+*.swp
+.DS_Store
