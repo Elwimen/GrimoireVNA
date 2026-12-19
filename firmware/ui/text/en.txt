@@ -1,0 +1,181 @@
+# GrimoireVNA text table: every on-screen text by key (FR-025, FR-027, research R17).
+# This file is the source: tools/textgen/textgen.py turns it into ui/text_table.c and .h.
+# A language file has the same form, with the same keys; any key it lacks shows in English.
+#
+#   key = text                one line; spaces around the text are dropped
+#   key <<                    several lines, kept as written, up to a line that is only >>
+#   ...
+#   >>
+#   @name, @code, @version    the header: the language's own name, its code, the table version
+#
+# A text with %u or %s keeps them, in the same order, in every language: the firmware fills them in.
+#
+# Keys are lower case, dots between parts. A key's meaning never changes: a new meaning gets a
+# new key, and @version goes up.
+@name English
+@code EN
+@version 1
+
+# Status bar
+status.help = ?
+status.cal = CAL
+status.no_cal = NO CAL
+status.live = LIVE
+status.sd_ok = SD OK
+status.no_sd = NO SD
+
+# Keys (the 4-key bar)
+key.menu = MENU
+key.back = BACK
+key.save = SAVE
+key.cal = CAL
+key.band = BAND
+key.freq = FREQ
+key.start = START
+key.clear = CLEAR
+key.change = CHANGE
+key.measure = MEASURE
+key.skip = SKIP
+key.done = DONE
+key.chart = CHART
+key.marker = MARKER
+key.enter = ENTER
+
+# Main menu (FR-026)
+menu.title = GrimoireVNA
+menu.group.measure = MEASURE
+menu.group.tools = TOOLS
+menu.group.setup = SETUP
+menu.antenna = Antenna
+menu.tune = Tune
+menu.multi = Multi-band
+menu.charts = Charts
+menu.saved = Saved
+menu.cable = Cable
+menu.coax = Coax test
+menu.lossgain = Loss/Gain
+menu.filter = Filter
+menu.choke = Choke
+menu.modules = Modules
+menu.calibrate = Calibrate
+menu.settings = Settings
+menu.usbdrive = USB drive
+menu.about = About
+
+# Antenna Check (FR-010)
+check.title = Antenna Check
+check.target = TARGET
+check.swr = SWR
+check.impedance = IMPEDANCE
+check.best = BEST
+check.width = 2:1 WIDTH
+check.low_edge = LOW EDGE
+check.high_edge = HIGH EDGE
+check.uncalibrated = UNCALIBRATED
+check.no_rating = no rating
+check.no_verdict = No verdict without a calibration. CAL: calibrate this range.
+check.resonant = Resonant at the target
+check.shorten = Shorten: best is %u kHz low
+check.lengthen = Lengthen: best is %u kHz high
+rating.1 = POOR
+rating.2 = FAIR
+rating.3 = OK
+rating.4 = GOOD
+rating.5 = EXCELLENT
+
+# Tune Mode (FR-013)
+tune.title = Tune Mode
+tune.frequency = FREQUENCY
+tune.step = STEP
+tune.best_seen = BEST SEEN
+tune.mag = |Z|
+tune.phase = PHASE
+tune.return_loss = RETURN LOSS
+tune.series_l = SERIES L
+tune.series_c = SERIES C
+tune.q = Q
+tune.howto = Turn the jog to move the frequency; push it for the next step size. Tap the frequency to type one.
+
+# Calibrate (FR-003, FR-009)
+cal.title = Calibrate
+cal.range.hf = HF
+cal.range.vhf = VHF / UHF
+cal.range.lora = LoRa / 33cm
+cal.range.wide = Wide (rough)
+cal.range.band = This band only
+cal.state.ok = CALIBRATED
+cal.state.none = NONE
+cal.state.chip = CHIP CHANGED
+cal.state.other_unit = OTHER UNIT
+cal.state.no_card = NO CARD
+cal.rough = readings rough
+cal.not_used = not used
+cal.no_card.title = Insert an SD card
+cal.no_card.text = Calibrations are kept on the card. Without one the unit still measures, but every reading is uncalibrated.
+cal.step = STEP %u OF 4
+cal.attach = Attach the %s to %s
+cal.part.open = OPEN
+cal.part.short = SHORT
+cal.part.load = 50 Ω LOAD
+cal.part.thru = THRU
+cal.port1 = PORT 1
+cal.port2 = PORT 2
+cal.how.open = The open standard, or nothing at all on the connector.
+cal.how.short = The short standard, screwed on finger-tight.
+cal.how.load = The 50 Ω load, screwed on finger-tight.
+cal.how.thru = A cable from PORT 1 to PORT 2. Only PORT 2 screens need it: SKIP if you will not use them.
+cal.wrong_part = That reads like a %s. Check the part, then MEASURE again.
+
+# Charts (FR-030, FR-031)
+chart.swr = SWR
+chart.rl = Return loss
+chart.rx = R and X
+chart.smith = Smith
+chart.live = LIVE
+chart.saved = SAVED
+chart.inside = INSIDE 2:1
+chart.outside = OUTSIDE
+
+# Keypad
+keypad.title = Target frequency
+keypad.now = NOW
+keypad.custom_note = A frequency outside every band opens a custom range around it.
+
+# Settings (FR-023)
+settings.title = Settings
+settings.brightness = Brightness
+settings.orientation = Orientation
+settings.orientation.normal = Ports on top
+settings.orientation.flipped = Flipped
+settings.jog = Jog direction
+settings.jog.normal = Normal
+settings.jog.reversed = Reversed
+settings.menu_style = Menu style
+settings.menu_style.icons = Icons + labels
+settings.menu_style.labels = Labels only
+settings.language = Language
+settings.clock_chip = Clock chip
+settings.region = ITU region
+settings.reference = Reference
+settings.units = Units
+settings.units.metres = Metres
+settings.units.feet = Feet
+settings.datetime = Date and time
+settings.touchcal = Touch calibration
+settings.dfu = Update mode (DFU)
+settings.about = About
+
+# Help (FR-024)
+help.title = HELP
+help.check <<
+One antenna, one band, one big number: the SWR at the target frequency.
+
+## The rating
+Five squares and a word, from POOR to EXCELLENT. Without a calibration for this range there is no rating: the reading is marked uncalibrated.
+
+## The hint
+Best SWR below the target: the antenna is long, shorten it. Above the target: lengthen it. The curve shows the band shaded and the 2:1 line dashed.
+
+## Jog and keys
+Turn the jog to move the target. Push it for the next MODE segment. ◀ and ▶ step the band; tap BAND for the list. A long push goes back.
+>>

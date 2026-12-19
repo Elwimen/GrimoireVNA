@@ -13,7 +13,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -31,10 +31,14 @@ $(OUT)/gfx: test_gfx.c $(FW)/ui/gfx.c $(FW)/ui/gfx.h $(FW)/ui/font.h | $(OUT)
 $(OUT)/theme: test_theme.c $(FW)/ui/theme.c $(FW)/ui/theme.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
+$(OUT)/text: test_text.c $(FW)/ui/text.c $(FW)/ui/text.h $(FW)/ui/text_table.c $(FW)/ui/text_table.h | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+
 $(OUT):
 	mkdir -p $@
 
 check: $(addprefix $(OUT)/,$(TESTS))
+	@python3 ../textgen/textgen.py --check
 	@fails=0; for t in $(TESTS); do echo "== $$t"; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t | tail -n 2 || fails=1; done; \
 	 if [ $$fails = 0 ]; then echo "ALL PASSED"; else echo "FAILED"; exit 1; fi
 
