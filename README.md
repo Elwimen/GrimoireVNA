@@ -4,7 +4,7 @@ Antenna and network analyzer firmware for the **NanoVNA-H4**, in the making.
 
 GrimoireVNA keeps DipStick's way of working: hold the unit, pick a band, read
 one big number. It adds a new look in black and gold, full-screen charts, and
-"spells": measurement modules loaded from the SD card.
+measurement modules loaded from the SD card.
 
 **Status: specification.** There is no firmware here yet. The specification
 is being written with [Spec Kit](https://github.com/github/spec-kit) in
