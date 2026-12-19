@@ -77,6 +77,28 @@ Not yet run: Windows, macOS, and Dip Finder's SCAN on a real antenna.
   host compiler decides the golden hashes, which is why CI pins it.
 - **Alternatives considered**: FreeRTOS with ST LL and TinyUSB. These are only needed for a
   non-GPL path, which was rejected.
+- **Measured against Zephyr** (2026-12-19). Zephyr v4.5.1, its USB mass-storage sample on the
+  `stm32f3_disco` board (STM32F303VC, the same die as the H4's F303CC). It was built with the same
+  job as GrimoireVNA's platform: USB serial (CDC ACM) plus USB mass storage of an SD card on SPI,
+  with FatFs. Logging, console, boot banner and asserts off, one drive, `-Os`, built with the same
+  arm-none-eabi-gcc 16.2.
+
+  | Same job | Flash | Static RAM |
+  |---|---|---|
+  | GrimoireVNA on ChibiOS: kernel and HAL 7,306 + FatFs (with LFN and exFAT) 11,031 + USB drive and mass storage 2,166 + USB descriptors 547 + SD on SPI 1,326 | **22,376 B** | about 1.8 KB, plus the 4 KB SPI buffer it shares with the LCD |
+  | Zephyr, lean settings | 66,964 B | 19,688 B |
+  | Zephyr, tuned (smaller USB pool and stacks, no time-slicing, nano printf, FAT 8.3 only) | **66,176 B** | 17,024 B |
+
+  Zephyr's flash, by subsystem: USB device stack 14.5 KB, STM32 USB controller driver 10.8 KB,
+  other drivers 8.7 KB, kernel 8.2 KB, FatFs 8.3 KB, SD stack 5.7 KB, start-up 3.2 KB, file system
+  layer 2.0 KB.
+
+  For the same job, Zephyr needs about **43 KB more flash and about 15 KB more RAM**. GrimoireVNA
+  has about 3 KB of flash and 1 KB of fixed RAM to spare, so it would not fit without removing more
+  than all of its fonts, and its calibration and sweep buffers would no longer fit in the 32 KB of
+  guaranteed RAM. The Zephyr build was measured only, never run on a unit. Deeper Zephyr cuts,
+  such as replacing its USB stack, would give up what it offers. **ChibiOS stays for v1.** Zephyr
+  is worth considering again if GrimoireVNA ever targets several boards (R1).
 
 ## R3. Memory map and budgets
 
