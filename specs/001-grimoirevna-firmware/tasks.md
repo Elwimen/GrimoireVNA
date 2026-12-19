@@ -134,7 +134,7 @@ recoverable through DFU.
   - the `GVC1` header and states, and the CRC (flash records, and calibration files);
   - a half-written record is ignored;
   - DipStick and stock data in the same area count as empty.
-- [ ] T038 [P] [US1] Host tests in `tools/host_tests/test_calsel.c`: narrowest covering calibration; Wide used only where nothing else covers; calibrated, rough or none states; the chip-changed flag; a calibration from another unit, a bad CRC or a missing card is never chosen; interpolation between dense points never crosses a band-table change (FR-009; data-model.md `Calibration.kind`, `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.clock_chip`)
+- [x] T038 [P] [US1] Host tests in `tools/host_tests/test_calsel.c`, against the interface `firmware/measure/calsel.h`, pending until T044: narrowest covering calibration; Wide used only where nothing else covers; calibrated, rough or none states; the chip-changed flag; a calibration from another unit, a bad CRC or a missing card is never chosen; interpolation between dense points never crosses a band-table change (FR-009; data-model.md `Calibration.kind`, `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.clock_chip`)
 - [ ] T039 [P] [US1] Simulator scenario `tools/sim/scenarios/calibrate.c`: the wizard refuses a wrong part, BACK keeps the old calibration, THRU is optional, done saves
 - [ ] T040 [P] [US1] Simulator scenario `tools/sim/scenarios/first_start.c`: with no calibration, readings are uncalibrated, there's no verdict, and the menu points to Calibrate (FR-007); with no SD card, Calibrate says a card is needed; a card whose calibration was made on another unit leaves readings uncalibrated (FR-009)
 

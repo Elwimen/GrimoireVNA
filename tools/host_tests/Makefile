@@ -54,10 +54,12 @@ $(OUT)/fontpack: test_fontpack.c $(OUT)/fontgen/fonts.c $(FW)/ui/fontfile.c $(FW
 
 # Tests written before their code (tasks.md US1: "write first, must fail"): not in check, so CI
 # stays green; `make pending` builds and runs them, and fails until the code exists. T041
-# (storage/gvc1.c) moves storage into TESTS.
-PENDING = storage
+# (storage/gvc1.c) and T044 (measure/calsel.c) move them into TESTS.
+PENDING = storage calsel
 $(OUT)/storage: test_storage.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
+$(OUT)/calsel: test_calsel.c $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 pending:
 	@fails=0; for t in $(PENDING); do echo "== $$t"; \
