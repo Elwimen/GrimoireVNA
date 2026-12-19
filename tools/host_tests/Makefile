@@ -13,7 +13,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -33,6 +33,12 @@ $(OUT)/theme: test_theme.c $(FW)/ui/theme.c $(FW)/ui/theme.h | $(OUT)
 
 $(OUT)/text: test_text.c $(FW)/ui/text.c $(FW)/ui/text.h $(FW)/ui/text_table.c $(FW)/ui/text_table.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+
+# The fonts are generated here from the TTFs and the text table (needs tools/requirements.txt)
+$(OUT)/fontgen/fonts.c: ../fontgen/fontgen.py $(FW)/ui/text/en.txt ../../third_party/fonts/*.ttf | $(OUT)
+	python3 ../fontgen/fontgen.py --out $(OUT)/fontgen 2> $(OUT)/fontgen.log
+$(OUT)/fonts: test_fonts.c $(OUT)/fontgen/fonts.c $(FW)/ui/gfx.c $(FW)/ui/text.c | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm
 
 $(OUT):
 	mkdir -p $@

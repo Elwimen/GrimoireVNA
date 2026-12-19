@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# Modified for GrimoireVNA: moved from DipStick tools/dtfont.py (DT-2.0 test 7 + overlay-poc ae8c9b8);
+# variable TTFs with weight and optical size per font, Unicode ranges, subsetting from the text
+# table plus the accented Latin letters, characters a font lacks taken from Inter (T028).
+# See CREDITS.md. GPL v3 or later.
+"""Convert the GrimoireVNA typefaces into compact anti-aliased (4-bit) bitmap fonts.
+
+Input:  third_party/fonts/*.ttf (variable fonts, SIL OFL 1.1), firmware/ui/text/en.txt
+Output: <out>/fonts.c and <out>/fonts.h, in the format of firmware/ui/font.h (font_t)
+
+  tools/fontgen/fontgen.py --out DIR      write the fonts there and report their sizes
+
+Each font holds the characters its role needs (research R7, R17):
+  text    printable ASCII, every character the text table uses, the accented Latin letters of
+          Western European languages, and the symbols the screens draw;
+  number  digits, signs and the units shown with numbers;
+  keypad  the keypad's keys;
+  digits  the big readout's digits only.
+A character the font's own TTF lacks is taken from Inter at the same size and weight, on the
+same baseline (Bricolage Grotesque has no Omega, JetBrains Mono no check mark).
+The bitmaps are a modified version of the fonts: per the OFL, they are not given the fonts' names.
+"""
+import argparse
+import os
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'textgen'))
+import textgen  # noqa: E402
+
+TTF = {
+    'bricolage': os.path.join(ROOT, 'third_party', 'fonts', 'BricolageGrotesque-VF.ttf'),
+    'inter':     os.path.join(ROOT, 'third_party', 'fonts', 'Inter-VF.ttf'),
+    'mono':      os.path.join(ROOT, 'third_party', 'fonts', 'JetBrainsMono-VF.ttf'),
+}
+FALLBACK = 'inter'
+
+ASCII = ''.join(chr(c) for c in range(0x20, 0x7F))
+ACCENTS = ''.join(chr(c) for c in range(0xC0, 0x100)) + '\u0152\u0153\u0178'   # Latin-1 letters, Œ œ Ÿ
+SYMBOLS = 'Ω·−–°µ×›◀▶▲▼✓⌫'
+NUMBER = ' +-−.,:/%0123456789MHzkdBjΩ°'
+KEYPAD = ' .0123456789⌫MHzkENTR'
+DIGITS = ' -.0123456789'
+
+# name, typeface, weight, pixel size, character set (each font is packed or run-length coded,
+# whichever is smaller)
+# Starting from the approved screen designs; T031 measures this against the font budget (R3).
+FONTS = [
+    ('font_title_14', 'bricolage', 700, 14, 'text'),  # status bar titles, help headings
+    ('font_title_16', 'bricolage', 700, 16, 'text'),  # banners
+    ('font_title_26', 'bricolage', 700, 26, 'text'),   # instructions (calibration steps)
+    ('font_text_11',  'inter',     400, 11, 'text'),  # notes, help footers
+    ('font_text_13',  'inter',     400, 13, 'text'),  # body text, list rows
+    ('font_text_13b', 'inter',     600, 13, 'text'),  # hints, emphasised rows
+    ('font_text_14b', 'inter',     600, 14, 'text'),  # list names
+    ('font_mono_9',   'mono',      400,  9, 'text'),  # small labels
+    ('font_mono_10',  'mono',      400, 10, 'text'),  # labels, status values
+    ('font_mono_10b', 'mono',      700, 10, 'text'),  # section headings, badges
+    ('font_mono_11b', 'mono',      700, 11, 'text'),  # key labels
+    ('font_mono_12',  'mono',      400, 12, 'text'),  # values in lists
+    ('font_mono_14',  'mono',      400, 14, 'text'),  # values
+    ('font_mono_18',  'mono',      400, 18, 'number'),  # best seen
+    ('font_mono_22',  'mono',      500, 22, 'keypad'),   # keypad keys
+    ('font_mono_26',  'mono',      500, 26, 'number'),   # frequency
+    ('font_mono_40',  'mono',      500, 40, 'number'),   # keypad entry
+    ('font_mono_72',  'mono',      500, 72, 'digits'),   # the big SWR readout
+]
+
+
+def charset(kind, used):
+    if kind == 'text':
+        s = ASCII + used + ACCENTS + SYMBOLS
+    else:
+        s = {'number': NUMBER, 'keypad': KEYPAD, 'digits': DIGITS}[kind]
+    return sorted(set(ord(c) for c in s if c >= ' '))
+
+
+def load(face, weight, size):
+    font = ImageFont.truetype(TTF[face], size)
+    values = []
+    for axis in font.get_variation_axes():
+        name = axis['name'].decode() if isinstance(axis['name'], bytes) else axis['name']
+        want = {'Weight': weight, 'Optical size': size, 'Width': 100}.get(name, axis['default'])
+        values.append(max(axis['minimum'], min(axis['maximum'], want)))
+    if values:
+        font.set_variation_by_axes(values)
+    return font
+
+
+def cmap_of(face):
+    from fontTools.ttLib import TTFont
+    return TTFont(TTF[face]).getBestCmap()
+
+
+def rle_encode(nibs):
+    # byte = value << 4 | (run length - 1), runs of 1..16
+    out, i = bytearray(), 0
+    while i < len(nibs):
+        v, n = nibs[i], 1
+        while i + n < len(nibs) and nibs[i + n] == v and n < 16:
+            n += 1
+        out.append((v << 4) | (n - 1))
+        i += n
+    return out
+
+
+def ranges_of(codes):
+    out, start = [], 0
+    for i in range(1, len(codes) + 1):
+        if i == len(codes) or codes[i] != codes[i - 1] + 1:
+            out.append((codes[start], codes[i - 1], start))
+            start = i
+    return out
+
+
+def render_font(name, face, weight, size, kind, used, cmaps):
+    main = load(face, weight, size)
+    fall = load(FALLBACK, weight, size)
+    asc, desc = main.getmetrics()
+    codes = [c for c in charset(kind, used) if c in cmaps[face] or c in cmaps[FALLBACK]]
+    missing = [c for c in charset(kind, used) if c not in codes]
+    shapes, borrowed = [], []
+    for code in codes:
+        ch = chr(code)
+        font = main if code in cmaps[face] else fall
+        if font is fall:
+            borrowed.append(ch)
+        shift = asc - font.getmetrics()[0] if font is fall else 0   # same baseline as the main font
+        adv = int(round(font.getlength(ch)))
+        bbox = font.getbbox(ch)
+        w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        if ch == ' ' or w <= 0 or h <= 0:
+            shapes.append((0, 0, 0, 0, adv, []))
+            continue
+        img = Image.new('L', (w, h), 0)
+        ImageDraw.Draw(img).text((-bbox[0], -bbox[1]), ch, font=font, fill=255)
+        px = img.load()
+        nib = [min(15, int(px[x, y] * 15 / 255 + 0.5)) for y in range(h) for x in range(w)]
+        shapes.append((w, h, bbox[0], bbox[1] + shift, adv, nib))
+
+    def pack(rle):
+        glyphs, data = [], bytearray()
+        for w, h, xo, yo, adv, nib in shapes:
+            off = len(data)
+            if nib and rle:
+                data += rle_encode(nib)
+            elif nib:
+                for i in range(0, len(nib), 2):
+                    data.append((nib[i] << 4) | (nib[i + 1] if i + 1 < len(nib) else 0))
+            glyphs.append((off, w, h, xo, yo, adv))
+        return glyphs, data
+    raw, coded = pack(False), pack(True)
+    rle = len(coded[1]) < len(raw[1])
+    glyphs, data = coded if rle else raw
+    if len(data) > 0xFFFF:
+        sys.exit('fontgen: %s has %d bytes of bitmaps, more than a glyph offset can reach (64 KB)' % (name, len(data)))
+    return dict(name=name, face=face, weight=weight, size=size, rle=rle, codes=codes, glyphs=glyphs,
+                data=data, ranges=ranges_of(codes), height=asc + desc, ascent=asc,
+                borrowed=borrowed, missing=missing)
+
+
+def label(code):
+    return chr(code) if 0x20 < code < 0x7F and chr(code) != '\\' else 'U+%04X' % code
+
+
+def emit(fonts, out):
+    h = ['/* Generated by tools/fontgen/fontgen.py: do not edit. */',
+         '// Bitmaps made from Bricolage Grotesque, Inter and JetBrains Mono (SIL OFL 1.1, see',
+         '// third_party/fonts). They are converted bitmaps, not the original fonts.',
+         '#ifndef FONTS_H', '#define FONTS_H', '', '#include "font.h"', '']
+    c = ['/* Generated by tools/fontgen/fontgen.py: do not edit. See fonts.h for the licence note. */',
+         '#include "fonts.h"', '']
+    total = 0
+    for f in fonts:
+        n = f['name']
+        h.append('extern const font_t %s;   // %s %d %dpx, line %d' % (n, f['face'], f['weight'], f['size'], f['height']))
+        c.append('static const font_glyph_t %s_g[%d] = {' % (n, len(f['glyphs'])))
+        for code, (off, w, hh, xo, yo, adv) in zip(f['codes'], f['glyphs']):
+            c.append('  {%5d,%3d,%3d,%3d,%3d,%3d}, // %s' % (off, w, hh, xo, yo, adv, label(code)))
+        c.append('};')
+        c.append('static const font_range_t %s_r[%d] = {' % (n, len(f['ranges'])))
+        c += ['  {0x%04X, 0x%04X, %d},' % r for r in f['ranges']]
+        c.append('};')
+        d = f['data']
+        c.append('static const uint8_t %s_b[%d] = {' % (n, max(1, len(d))))
+        for i in range(0, len(d), 24):
+            c.append('  ' + ','.join('0x%02x' % b for b in d[i:i + 24]) + ',')
+        if not d:
+            c.append('  0')
+        c.append('};')
+        c.append('const font_t %s = { %s_g, %s_b, %s_r, %d, %d, %d, %d };' % (
+            n, n, n, n, len(f['ranges']), f['height'], f['ascent'], 1 if f['rle'] else 0))
+        c.append('')
+        size = len(d) + 8 * len(f['glyphs']) + 6 * len(f['ranges'])
+        total += size
+        note = ''
+        if f['borrowed']:
+            note += '  from Inter: ' + ''.join(f['borrowed'])
+        if f['missing']:
+            note += '  none has: ' + ''.join(chr(x) for x in f['missing'])
+        print('%-14s %s %-9s %3d %2dpx  glyphs %3d  ranges %2d  %6.1f KB%s' % (
+            n, 'rle' if f['rle'] else 'raw', f['face'], f['weight'], f['size'], len(f['glyphs']),
+            len(f['ranges']), size / 1024, note), file=sys.stderr)
+    print('total %.1f KB' % (total / 1024), file=sys.stderr)
+    h += ['', '#endif', '']
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, 'fonts.c'), 'w', encoding='utf-8') as fc:
+        fc.write('\n'.join(c) + '\n')
+    with open(os.path.join(out, 'fonts.h'), 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(h))
+    return total
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Generate the bitmap fonts.')
+    ap.add_argument('--out', required=True, help='folder for fonts.c and fonts.h')
+    a = ap.parse_args()
+    _, entries = textgen.parse(textgen.SRC)
+    used = ''.join(sorted(set(''.join(t for _, t in entries))))
+    cmaps = {face: cmap_of(face) for face in TTF}
+    emit([render_font(*f, used=used, cmaps=cmaps) for f in FONTS], a.out)
+
+
+if __name__ == '__main__':
+    main()
