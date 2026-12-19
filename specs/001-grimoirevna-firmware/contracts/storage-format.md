@@ -10,12 +10,11 @@ R5, R15 · **Entities**: [data-model.md](../data-model.md)
 | Part A (firmware) | 0x08000000 – 0x080237FF | Written only by DFU |
 | **Stock factory calibration** | 0x08023800 – 0x08027FFF | **Never written or erased** by GrimoireVNA, its images or its tools |
 | Part B (firmware) | 0x08028000 – 0x0802D7FF | Written only by DFU. Starts and ends with a build mark that part A checks before using anything in it. |
-| Free | 0x0802D800 – 0x0803EFFF, 70 KB | Was DipStick's 7 calibration slots. Calibrations are on the SD card (FR-009); this space goes to the firmware (research R15). |
-| Saved results | 0x0803F000, 2 KB | A ring of `GVC1` saved-result records |
+| Free | 0x0802D800 – 0x0803F7FF, 72 KB | Was DipStick's 7 calibration slots and its saved results. Both are on the SD card now (FR-009, FR-015); this space goes to the firmware (research R15). |
 | Settings | 0x0803F800, 2 KB | One `GVC1` settings record, ending at the end of flash (0x08040000) |
 
-Saved results and settings keep DipStick DT-2.0's addresses (`hardware.h`: `DT_RESULTS_ADDR`,
-`SAVE_CONFIG_ADDR`), whose storage code is reused. The linker script and one
+Settings keep DipStick DT-2.0's address (`hardware.h`: `SAVE_CONFIG_ADDR`), whose storage code is
+reused. They are the only record in flash. The linker script and one
 header define them, with assertions that keep the two in step.
 
 ## Record format: `GVC1`
@@ -37,7 +36,7 @@ Every stored record starts with this 16-byte header:
 - **In flash:** to save, erase, write the body, verify it, then write the state as valid. If
   power fails part way, the old record is gone or still there whole. A half-written one is never
   valid. Refuse to save when the battery is too low to finish (edge case).
-- **In a file on the card** (calibrations): write a new file `CALnnnnn.TMP`, read it back and
+- **In a file on the card** (calibrations, saved results): write a new file `CALnnnnn.TMP`, read it back and
   check the CRC, then rename it to `.GVC` and delete the one it replaces. The state byte is
   written 0x7F before the CRC is computed. A `.TMP` file left by a power cut is deleted at the
   next start, so the old calibration stays in use.
@@ -56,6 +55,7 @@ The fields of [data-model.md § Calibration](../data-model.md#calibration):
 GRIMOIRE/
 ├── MODULES/       *.GVM                    module files (contracts/module-api.md)
 ├── CAL/          CAL00001.GVC …            calibrations: one GVC1 record each (FR-009)
+├── RESULTS/      RES00001.GVC …            saved results: one GVC1 record each (FR-015)
 ├── LOGS/          YYYYMMDD.CSV              antenna logger (one file per day)
 └── SNAP/          YYYYMMDD-HHMMSS.S1P/.S2P  sweep snapshots (Touchstone)
 ```

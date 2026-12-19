@@ -389,7 +389,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   | Part A | 0x08000000 | ≤ 142 KB | start-up, code, most constants |
   | Stock factory calibration | 0x08023800 | 18 KB | **never written** (FR-006) |
   | Part B | 0x08028000 | ≤ 22 KB | fonts and large tables, with a build mark at each end |
-  | Storage | 0x0803F000 | 4 KB | saved results 2 KB, settings 2 KB (as DT-2.0). DT-2.0's 7 calibration slots at 0x0802D800 (70 KB) are free: calibrations are on the SD card (R15) |
+  | Storage | 0x0803F800 | 2 KB | settings (as DT-2.0). DT-2.0's 7 calibration slots and saved results (0x0802D800–0x0803F7FF, 72 KB) are free: both are on the SD card (R15) |
   | Fixed RAM | 0x20000000 | ≤ 26 KB (to 0x20006800) | data, bss, stacks |
   | Module RAM | 0x20006800 | 6 KB | the module running; the module list while none runs |
   | CCM | 0x10000000 | 8 KB | display list (CPU only, no DMA) |
@@ -624,8 +624,10 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   - Each calibration records the MCU's 96-bit unique ID. One made on another unit is listed and
     never used: a card moved to another H4 must not correct it with this unit's errors.
   - A missing card, an unreadable file or a wrong CRC makes the readings uncalibrated at once.
-  - Settings and saved results stay in flash: the touch calibration and the clock chip are needed
-    before the card is read, or without one.
+  - Saved results are files on the card too (`GRIMOIRE/RESULTS/`), as many as it holds.
+  - Settings stay in flash: about 120 bytes (DipStick's `config` is 116 in the T023 build) in one
+    2 KB page, and the touch calibration, clock chip and orientation are needed before the card
+    is read, or without one.
 - **Rationale**:
   - Dense calibrations shrink the step between calibration points (HF 1.5–31 MHz at 1,001 points:
     29.5 kHz instead of 147.5 kHz), and the zones around Si5351 band-table changes, where the
@@ -633,7 +635,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
     measured, T135.]
   - Calibrations are no longer limited to 7, so a user can keep one per setup (bare port, each
     extension cable) side by side.
-  - It frees DT-2.0's 70 KB of calibration slots (0x0802D800–0x0803EFFF), where the flash budget
+  - It frees DT-2.0's 72 KB of calibration slots and saved results (0x0802D800–0x0803F7FF), where the flash budget
     (R3) had about 13 KB of slack. How that space is used (a larger part B, or part A moved past
     the stock calibration) is decided when the memory map changes (T043).
   - Copying `GRIMOIRE/CAL/` to a PC is the backup, so no backup feature is needed (T072 goes).

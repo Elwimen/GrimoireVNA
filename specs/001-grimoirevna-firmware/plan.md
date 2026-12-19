@@ -38,10 +38,10 @@ package). Python 3 for tools (font generator, module packer, transcript replay).
 - PIL (Pillow), for the font generator only.
 
 **Storage**:
-- On-chip flash: settings and saved results, in a versioned format with `GVC1` records. See
+- On-chip flash: settings only, in a versioned format with `GVC1` records. See
   [contracts/storage-format.md](contracts/storage-format.md).
-- The SD card (FAT32): the `GRIMOIRE/` folder for calibrations (`GVC1` files, research R15),
-  modules, logs and snapshots.
+- The SD card (FAT32): the `GRIMOIRE/` folder for calibrations and saved results (`GVC1` files,
+  research R15), modules, logs and snapshots.
 
 **Testing**:
 - The PC simulator (`tools/sim`): scripted scenarios, golden screenshot hashes, ASan and UBSan.
@@ -139,7 +139,7 @@ firmware/
 │   └── usb/                 # serial-over-USB config, mass storage (msc.c, usbdrive.c)
 ├── measure/                 # sweep, IF DSP, calibration and error correction, vna_math
 ├── analysis/                # dip, bandwidth, cable, coax, filter, choke, matching
-├── storage/                 # GVC1 records: settings, saved results (flash); calibrations (SD, R15)
+├── storage/                 # GVC1 records: settings (flash); calibrations, saved results (SD, R15)
 ├── ui/
 │   ├── gfx.c                # strip renderer with runtime orientation (R6)
 │   ├── theme.c              # the one theme from the constitution's tokens

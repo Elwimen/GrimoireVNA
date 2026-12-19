@@ -31,6 +31,9 @@ borrowed file keeping its attribution."
   them, so calibrating needs a card. Calibrations are dense (up to 1,001 points); a sweep's
   frequencies stay free, and its error terms are interpolated between the calibration's points
   (owner, 2026-12-19; research R15).
+- Q: And settings and saved results? → A: Saved results go to the SD card too. Settings stay in
+  flash: they are small (about 120 bytes, one 2 KB page) and are needed before the card is read
+  or without one (touch calibration, clock chip, orientation) (owner, 2026-12-19; R15).
 - Q: Languages in v1? → A: English only, with every on-screen text kept in one table so
   translations can be added later.
 - Q: Main menu as a list with an Advanced sub-list, or as one screen of tiles (as in the EU1KY
@@ -305,8 +308,8 @@ test. Then run each application against the unit.
 
 ### Edge Cases
 
-- **No SD card, a full card or a write-protected card:** calibrating, logging, modules and USB
-  drive each say so plainly. Without a card every reading is uncalibrated (FR-009). Nothing else
+- **No SD card, a full card or a write-protected card:** calibrating, saving a reading, logging,
+  modules and USB drive each say so plainly. Without a card every reading is uncalibrated (FR-009). Nothing else
   is affected.
 - **The card is taken out, or a calibration file is damaged:** the readings that used it become
   uncalibrated at once; they are never corrected with missing or bad data.
@@ -349,7 +352,7 @@ test. Then run each application against the unit.
   measured. It MUST show, with every reading, whether that reading is calibrated, rough (from the
   wide 1.5–1000 MHz range) or uncalibrated.
 - **FR-005**: Calibrations, settings and saved results MUST survive power-off and firmware
-  updates. Settings and saved results are kept in flash, calibrations on the SD card (FR-009).
+  updates. Settings are kept in flash; calibrations (FR-009) and saved results on the SD card.
   Stored data carries a version, and newer firmware migrates it.
 - **FR-006**: The firmware MUST NOT write to the area of flash where the stock firmware keeps the
   factory calibration.
@@ -383,8 +386,8 @@ test. Then run each application against the unit.
   or C, return loss, |Z|, phase, Q and a best-seen mark. The step size is selectable and the
   frequency can be typed in.
 - **FR-014**: Multi-band Scan MUST rate every band of a group with its best SWR and frequency.
-- **FR-015**: The user MUST be able to save a reading (at least the newest 10 are kept) and
-  compare it with a live sweep of the same band.
+- **FR-015**: The user MUST be able to save a reading to the SD card (as many as the card holds)
+  and compare it with a live sweep of the same band. Without a card, SAVE says a card is needed.
 
 **Look, settings, help (Story 3)**
 
@@ -481,8 +484,7 @@ test. Then run each application against the unit.
   and the calibration used.
 - **Analysis result**: what a screen derives from a sweep (dip, bandwidth, rating, cable length,
   filter type and so on), with its calibration state.
-- **Saved result**: a band, a time and a compact SWR curve, kept for comparison (at least the
-  newest 10).
+- **Saved result**: a band, a time and a compact SWR curve, kept on the SD card for comparison.
 - **Settings**: brightness, orientation, jog direction, touch calibration, clock chip, ITU
   region, reference impedance, units, and the last band used.
 - **Module**: a file on the card, with its name, a one-line description, its interface version,

@@ -145,7 +145,8 @@ Every result carries the calibration state of the sweep it came from.
 
 ## Saved result
 
-In flash: the newest 10 at least, the oldest overwritten first (FR-015).
+Files on the SD card, `GRIMOIRE/RESULTS/` + a counter (`RES00001.GVC`), one `GVC1` saved-result
+record each, as many as the card holds (FR-015, research R15). Without a card nothing is saved.
 
 | Field | Rule |
 |---|---|
