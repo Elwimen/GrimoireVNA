@@ -420,8 +420,8 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   3. Move non-core screens to modules.
 
   The build fails on any budget overrun (constitution II).
-- **Alternatives considered**: moving the help pages to the SD card (rejected, because help must
-  work without a card); dropping SD and FatFs (rejected, because modules, backup and the USB drive
+- **Alternatives considered**: moving the help pages to the SD card only (rejected, because help
+  must work without a card; translations of them do live on the card, R17); dropping SD and FatFs (rejected, because modules, backup and the USB drive
   need them).
 
 ## R4. One image for all three clock chips
@@ -484,7 +484,9 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   - Generate anti-aliased bitmap fonts from the TTFs with a tool based on DipStick's `dtfont.py`
     (which uses PIL). Bricolage Grotesque is used for titles, Inter for text, and JetBrains Mono
     for numbers and labels.
-  - Glyphs are subset to the text table plus digits and symbols.
+  - Glyphs are subset to the text table plus digits and symbols, plus the accented Latin letters
+    of Western European languages (Latin-1 Supplement and the Latin Extended-A letters they use),
+    so translations in those languages need no firmware change (R17).
   - The big number uses JetBrains Mono at the large sizes.
   - The OFL licences are kept in `third_party/fonts/`.
   - There is one theme, built from the constitution's tokens. Its structure is kept so a theme
@@ -667,4 +669,28 @@ scripts lived in the session's scratch folder. They were not added to the reposi
 - **Alternatives considered**: keeping all modules on the card (the constitution before 1.1.0;
   every module would need a card); making the freed space part of the core (it would grow the
   core rather than keep it small, against principle VI).
+
+## R17. Language files on the SD card
+
+- **Decision** (owner, 2026-12-19):
+  - English stays built in: every label, note and help page, in the text table (FR-025). The
+    unit is fully usable, help included, without a card.
+  - A translation is a UTF-8 file `GRIMOIRE/LANG/<CODE>.TXT` with the same text ids (data-model.md
+    "Language file"). Settings lists the files on the card by the name each gives itself.
+  - Any id a file lacks, and any text needing a glyph the fonts lack, shows in English. A missing
+    or damaged file means English throughout. Nothing a file does can stop the unit working.
+  - The firmware writes its English table to `GRIMOIRE/LANG/EN.TXT` on request, as the
+    translators' template, so the template always matches the firmware it came from.
+  - v1 builds the mechanism and ships English only.
+  - The fonts carry the accented Latin letters of Western European languages (R7). Other scripts
+    (Cyrillic, Greek, CJK) would need glyph sets of their own, perhaps as font files on the card;
+    left until someone asks for one.
+- **Rationale**: translations without a firmware build or a translator's toolchain, and without
+  the help text growing the image per language; the card is present in practice since
+  calibrations need it (R15).
+- **Cost** [Inference: not measured]: a loader of a few KB in part A or C; the accented letters add a
+  few KB to the fonts in part B; the text is read into RAM a page at a time, never all at once.
+- **Alternatives considered**: help on the card only, English included (rejected: help must work
+  without a card); translations built into the image (rejected: every language grows the image and
+  needs a release).
 

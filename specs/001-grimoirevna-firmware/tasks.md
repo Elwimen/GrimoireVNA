@@ -89,9 +89,9 @@ every story needs.
 ### UI framework
 
 - [ ] T027 Import DS's strip renderer into `firmware/ui/gfx.c`. Make width, height and orientation runtime values, with the display list in CCM (research R6).
-- [ ] T028 [P] Port DS `tools/dtfont.py` to `tools/fontgen/fontgen.py`: TTF input, a table of sizes, and glyph subsetting from the text table (research R7)
+- [ ] T028 [P] Port DS `tools/dtfont.py` to `tools/fontgen/fontgen.py`: TTF input, a table of sizes, and glyph subsetting from the text table plus the accented Latin letters (research R7, R17)
 - [ ] T029 [P] Write `firmware/ui/theme.c` and `firmware/ui/theme.h`: only the constitution's colour tokens, converted to RGB565
-- [ ] T030 [P] Write `firmware/ui/text.c` and `firmware/ui/text.h`: every on-screen string and help page by id (FR-025)
+- [ ] T030 [P] Write `firmware/ui/text.c` and `firmware/ui/text.h`: every on-screen string and help page by id, with a stable id per text and a table version, looked up through one function so a language file can replace any of them (FR-025, FR-027)
 - [ ] T031 Generate `firmware/ui/fonts/*.c` into part B: Bricolage Grotesque for titles, Inter for text, JetBrains Mono for numbers and labels. Record the sizes against the research R3 budget in `firmware/ui/fonts/README.md` (depends on T028, T030).
 - [ ] T032 Write `firmware/ui/input.c`:
   - jog turn, push, long press (BACK), hold-to-repeat;
@@ -204,11 +204,14 @@ fitting; on the unit, readability in daylight and in the dark.
 ### Implementation for User Story 3
 
 - [ ] T068 [US3] Write `firmware/ui/screens/statusbar.c` and apply the theme and fonts to every screen: title with a help mark, band, calibration state, battery
-- [ ] T069 [US3] Complete `firmware/ui/screens/settings.c` (FR-023) for data-model.md `Settings.brightness`, `Settings.orientation`, `Settings.jog_reverse`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units` and `Settings.menu_style`
+- [ ] T069 [US3] Complete `firmware/ui/screens/settings.c` (FR-023) for data-model.md `Settings.brightness`, `Settings.orientation`, `Settings.jog_reverse`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units`, `Settings.menu_style` and `Settings.language` (with T140)
 - [ ] T070 [P] [US3] Write `firmware/ui/screens/datetime.c`: date and time, setting the RTC, and the "time unknown" state (research R12)
 - [ ] T071 [P] [US3] Write `firmware/ui/screens/touchcal.c`: touch calibration and test (data-model.md `Settings.touch_cal`)
 - [ ] T073 [P] [US3] Write a help page for every screen in `firmware/ui/text.c`, and the help screen `firmware/ui/screens/help.c` (FR-024)
 - [ ] T074 [P] [US3] Write `firmware/ui/screens/about.c`: version, hardware, clock chip, credits (Story 3, scenario 4)
+- [ ] T138 [US3] Write `firmware/ui/lang.c`: list `GRIMOIRE/LANG/*.TXT` by their own names, load the chosen one (UTF-8, multi-line help entries), fall back to English per id and per missing glyph, and write `EN.TXT` as the template (FR-027, research R17, data-model.md "Language file")
+- [ ] T139 [P] [US3] Host tests `tools/host_tests/test_lang.c`: parsing, multi-line entries, a missing id, a glyph the fonts lack, a damaged file, the template round trip (EN.TXT written then read back gives the built-in table)
+- [ ] T140 [US3] Add the language row to `firmware/ui/screens/settings.c` (data-model.md `Settings.language`) and a simulator scenario with a test language file, golden hashes of a translated screen and help page
 - [ ] T075 [US3] Complete `docs/hardware-tests/M1.md`: daylight and dark readability, a first-time flow under 3 minutes (SC-001), jog-only and touch-only use. Run it.
 - [ ] T076 [US3] Release M1: tag, `.dfu`, SHA-256, and release notes in `docs/releases/M1.md` listing what was tested and what is simulator-only
 

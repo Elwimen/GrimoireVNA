@@ -56,6 +56,7 @@ GRIMOIRE/
 ├── MODULES/       *.GVM                    module files (contracts/module-api.md)
 ├── CAL/          CAL00001.GVC …            calibrations: one GVC1 record each (FR-009)
 ├── RESULTS/      RES00001.GVC …            saved results: one GVC1 record each (FR-015)
+├── LANG/         EN.TXT, DE.TXT …          language files: text ids and their texts, UTF-8 (FR-027)
 ├── LOGS/          YYYYMMDD.CSV              antenna logger (one file per day)
 └── SNAP/          YYYYMMDD-HHMMSS.S1P/.S2P  sweep snapshots (Touchstone)
 ```

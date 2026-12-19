@@ -17,6 +17,7 @@ Stored once in flash, in the settings record.
 | itu_region | 1, 2, 3 | Sets the band edges and the MODE segments. |
 | z_ref | 50 ohm, 75 ohm | Used by every SWR and impedance reading. |
 | units | metres, feet | |
+| language | English, or the name of a language file on the card | Default English. A file that is missing or damaged means English (FR-027). |
 | last_band | band id, or none | The screen it powers up on. |
 | custom_range | low and high frequency, or none | Valid when the unit's lower limit ≤ low < high ≤ its upper limit (the range in FR-001). |
 | coax_type | an index, or custom with a velocity factor of 0.30–0.99 | Used by Cable Check. |
@@ -200,3 +201,17 @@ Files on the SD card.
 - **Log entry** (Antenna logger): one CSV row per sweep, holding the date and time (or "unknown"),
   the band, the best SWR and its frequency, and the SWR at the target.
 - **Snapshot**: a Touchstone `.s1p` or `.s2p` file of one sweep, named with its date and time.
+
+## Language file
+
+On the SD card, `GRIMOIRE/LANG/<CODE>.TXT` (for example `DE.TXT`); written by translators, read
+when chosen in Settings (FR-027, research R17).
+
+| Field | Rule |
+|---|---|
+| header | The first lines: the language's own name (shown in Settings), its code, and the text-table version it was made from. |
+| entries | One per text id: the id, then its text, UTF-8. Help pages are multi-line entries. |
+| missing ids | Shown in English. |
+| glyphs | A text with a character the fonts lack is shown in English, and counted in the file's report. |
+| template | `GRIMOIRE/LANG/EN.TXT`, written by the firmware on request: every id with its English text. |
+
