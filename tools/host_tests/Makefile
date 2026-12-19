@@ -40,6 +40,10 @@ $(OUT)/fontgen/fonts.c: ../fontgen/fontgen.py $(FW)/ui/text/en.txt ../../third_p
 $(OUT)/fonts: test_fonts.c $(OUT)/fontgen/fonts.c $(FW)/ui/gfx.c $(FW)/ui/text.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm
 
+# Every test is rebuilt when a firmware or stub header changes (a stale binary once hid a break)
+HEADERS = $(wildcard $(FW)/*.h $(FW)/*/*.h $(FW)/*/*/*.h ../sim/stub/*.h)
+$(addprefix $(OUT)/,$(TESTS)): $(HEADERS)
+
 $(OUT):
 	mkdir -p $@
 

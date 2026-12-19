@@ -52,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Simulator scenarios, sanitizers, golden screenshots
+      - name: Simulator screens and the storage test, sanitizers, golden screenshots
         run: make -C tools/sim check
 
       - name: Keep the screenshots

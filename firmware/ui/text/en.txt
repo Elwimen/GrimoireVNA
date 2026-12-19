@@ -165,6 +165,20 @@ settings.touchcal = Touch calibration
 settings.dfu = Update mode (DFU)
 settings.about = About
 
+# The placeholder shown while the new screens are built (the DipStick screens are retired)
+placeholder.name = GrimoireVNA
+placeholder.firmware = Firmware
+placeholder.built = Built
+placeholder.sweep = Sweep
+placeholder.points = points
+placeholder.cal = Calibration
+placeholder.calibrated = applied
+placeholder.uncalibrated = none
+placeholder.rough = rough
+placeholder.line1 = The screens are being rebuilt.
+placeholder.line2 = Measure and calibrate over USB:
+placeholder.line3 = NanoVNA-Saver, NanoVNA-App or a terminal.
+
 # Help (FR-024)
 help.title = HELP
 help.check <<

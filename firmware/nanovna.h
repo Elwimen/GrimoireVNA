@@ -1182,13 +1182,11 @@ void  dt_point(int i, float *gr, float *gi, float *r, float *x);
 // SWR and impedance R + jX at the sweep point nearest f
 void  dt_at_freq(freq_t f, float *swr, float *r, float *x);
 float dt_swr_at_freq(freq_t f);
-// Full-screen DT interface (portrait)
+// The full-screen portrait interface: the DipStick screens are retired, the placeholder screen
+// (ui/placeholder.c) shows until the new screens. __DT_UI__ still selects the sweep thread's
+// screen hooks (dt_sweep_fresh, dt_sweep_now) that the new screens keep.
 #define __DT_UI__
-bool dt_ui_active(void);
-bool dt_ui_draw(uint16_t redraw);   // called from draw_all(), true if it drew the screen
 extern bool dt_sweep_fresh;         // main.c: a completed sweep of the current frequencies
-void dt_ui_start(void);             // called once at boot
-void dt_ui_enter(void);             // switch from the classic screens to the DT screens
 void *plot_scratch_memory(uint32_t *size);
 void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points);
 #endif

@@ -15,3 +15,4 @@ tools/renode/out/
 .vscode/
 *.swp
 .DS_Store
+__pycache__/

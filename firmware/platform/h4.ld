@@ -95,14 +95,14 @@ REGION_ALIAS("HEAP_RAM", ram0);
      0x08023800  18 KB, NEVER WRITTEN     the stock firmware's calibration slot 0, the factory
                                           calibration: at 0x08023800 on NanoVNA-D and nanovna.com
                                           1.2.50, at 0x08024000 on nanovna.com 1.2.27
-     0x08028000  part B (flash1, 22 KB)   constant data only: four of DipStick's fonts (huge,
-                                          big, title and the key font)
+     0x08028000  part B (flash1, 22 KB)   constant data only: the fallback fonts
+                                          (ui/fonts/fallback.c, research R18)
      0x0802D800  flash7                   DipStick's calibration slots, saved results, settings
 
    The layout and the linker rule below are KJ5HST's (issue #147), tried on his H4.
 
    Part B starts and ends with a mark that carries this build's number (ui.c). Part A checks
-   both before DipStick draws anything, so a part B that is missing, cut short or from another
+   both before anything is drawn from it, so a part B that is missing, cut short or from another
    build is reported on the screen and never used. The end mark is the last thing written.
 
    A raw .bin of both parts would run from 0x08000000 to the end of part B, with zeros over
@@ -116,7 +116,7 @@ SECTIONS
     {
         __dt_partb_start = .;
         KEEP(*(.dt_partb_head))
-        *dt_fonts.o(.rodata.dt_font_huge* .rodata.dt_font_big* .rodata.dt_font_title* .rodata.dt_font_bodyb*)
+        *fallback.o(.rodata .rodata.*)
         . = ALIGN(4);
         KEEP(*(.dt_partb_tail))
         __dt_partb_end = .;

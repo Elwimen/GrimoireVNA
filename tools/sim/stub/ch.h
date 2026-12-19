@@ -15,6 +15,7 @@ typedef thread_t *thread_reference_t;
 #define __ROR(v, s) (((uint32_t)(v) >> (s)) | ((uint32_t)(v) << (32 - (s))))
 typedef struct { volatile uint32_t BKP0R, BKP1R, BKP2R, BKP3R, BKP4R, TR, DR, CR, ISR, PRER, WUTR, CALR; } RTC_TypeDef;
 extern RTC_TypeDef fake_rtc;
+typedef struct ADC_TypeDef ADC_TypeDef;   // only pointed to (hardware.h: adcStartMeasure)
 #define RTC (&fake_rtc)
 typedef struct { volatile uint32_t MODER, OTYPER, OSPEEDR, PUPDR, IDR, ODR, BSRR, LCKR, AFR[2], BRR; } GPIO_TypeDef;
 typedef struct { volatile uint32_t CR1, CR2, SMCR, DIER, SR, EGR, CCMR1, CCMR2, CCER, CNT, PSC, ARR; } TIM_TypeDef;
