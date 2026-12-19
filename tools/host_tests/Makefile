@@ -13,7 +13,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -26,6 +26,9 @@ $(OUT)/bandtables: test_bandtables.c | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 
 $(OUT)/gfx: test_gfx.c $(FW)/ui/gfx.c $(FW)/ui/gfx.h $(FW)/ui/font.h | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+
+$(OUT)/theme: test_theme.c $(FW)/ui/theme.c $(FW)/ui/theme.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 $(OUT):

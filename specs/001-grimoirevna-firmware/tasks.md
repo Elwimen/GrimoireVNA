@@ -90,7 +90,7 @@ every story needs.
 
 - [x] T027 Import DS's strip renderer into `firmware/ui/gfx.c`. Make width, height and orientation runtime values, with the display list in CCM (research R6).
 - [ ] T028 [P] Port DS `tools/dtfont.py` to `tools/fontgen/fontgen.py`: TTF input, a table of sizes, and glyph subsetting from the text table plus the accented Latin letters (research R7, R17)
-- [ ] T029 [P] Write `firmware/ui/theme.c` and `firmware/ui/theme.h`: only the constitution's colour tokens, converted to RGB565
+- [x] T029 [P] Write `firmware/ui/theme.c` and `firmware/ui/theme.h`: only the constitution's colour tokens, converted to RGB565 (nine since constitution 1.2.0), with the roles screens use
 - [ ] T030 [P] Write `firmware/ui/text.c` and `firmware/ui/text.h`: every on-screen string and help page by id, with a stable id per text and a table version, looked up through one function so a language file can replace any of them (FR-025, FR-027)
 - [ ] T031 Generate `firmware/ui/fonts/*.c` into part B: Bricolage Grotesque for titles, Inter for text, JetBrains Mono for numbers and labels. Record the sizes against the research R3 budget in `firmware/ui/fonts/README.md` (depends on T028, T030).
 - [ ] T032 Write `firmware/ui/input.c`:

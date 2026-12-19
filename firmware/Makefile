@@ -57,7 +57,7 @@ CSRC = $(STARTUPSRC) $(KERNSRC) $(PORTSRC) $(OSALSRC) $(HALSRC) $(PLATFORMSRC) $
        drivers/usb/usbcfg.c \
        main.c lib/common.c drivers/si5351.c drivers/tlv320aic3204.c measure/dsp.c measure/sweep.c measure/cal_apply.c ui/plot.c ui/ui.c \
        drivers/lcd_st7796s.c drivers/sd_spi.c drivers/buttons.c drivers/touch.c drivers/flash.c drivers/battery.c drivers/rtc.c storage/data_storage.c platform/hardware.c platform/memmap.c measure/vna_math.c \
-       ui/dt_gfx.c ui/dt_fonts.c ui/dt_screens.c ui/gfx.c
+       ui/dt_gfx.c ui/dt_fonts.c ui/dt_screens.c ui/gfx.c ui/theme.c
 
 CPPSRC =
 ASMSRC = $(STARTUPASM) $(PORTASM) $(OSALASM)
