@@ -28,8 +28,8 @@
 28_check_23cm 9c2b04fae8a49a20
 29_poweron_40m 4a7d6af1e7cc4f48
 30_check_uncal 8d0f9b5d816137e7
-31_settings 67eb948dc91ea6f4
-32_settings_dfu_armed 2e1b07d9c8ed0e11
+31_settings 414c48b59e973c90
+32_settings_dfu_armed 4f8d4968b1be85f5
 33_about 33861af28c94e689
 34_chart_swr f24659585b642779
 35_chart_smith 08d7d9620f5c013f
