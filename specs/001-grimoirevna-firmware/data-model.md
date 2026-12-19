@@ -87,6 +87,37 @@ Kept in RAM only.
 | calibration | The slot used, or none. |
 | harmonic_from | The first point above the chip's fundamental range (FR-001), for marking those points lower-accuracy. |
 
+A **streamed sweep** (research R14) has up to 1,001 points and is not kept whole: it is measured in
+batches of up to 201 points, and each batch goes to the consumers below before the next is
+measured.
+
+## Chart trace
+
+Kept in RAM only, one per chart. What a chart draws, however many points were swept (R14).
+
+| Field | Rule |
+|---|---|
+| kind | SWR, return loss, R, X (one value per point), or Smith (complex). |
+| columns | One per pixel column of the plot: at most 480 (landscape). |
+| min[col], max[col] | For one-value kinds: int16, the smallest and largest value of the points in that column (fixed point: SWR ×100, dB ×100, ohms ×10; clamped). |
+| xy[n] | For Smith: up to 480 points, Γ as two int16 (×32767), every k-th point when there are more. |
+| markers | Each marker's frequency and its point's exact complex S11 and S21, kept as floats. |
+| sweep | lo, hi, points of the sweep it came from. |
+
+Changing the chart kind shows the new kind after the next sweep.
+
+## Raw point spool
+
+On the SD card, only while a streamed sweep must be kept whole (an `.s1p`/`.s2p` export, TDR, a
+module's `copy_sweep`).
+
+| Field | Rule |
+|---|---|
+| file | `GRIMOIRE/TMP/SWEEP.RAW`, replaced by each spooled sweep. |
+| record | frequency (uint32), S11 and S21 (4 float32): 20 bytes per point. |
+| writes | One batch at a time, between batches, never while the screen draws (the shared SPI bus, constitution III). |
+| without a card | A streamed sweep still feeds analysis and charts; whatever needs the spool says "No SD card". |
+
 ## Analysis result
 
 Derived from one sweep per screen, held in RAM:

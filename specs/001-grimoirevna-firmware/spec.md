@@ -21,6 +21,10 @@ borrowed file keeping its attribution."
   → A: Nothing. The user calibrates before measuring. No import, no built-in starters.
 - Q: Should full-screen charts be landscape or portrait? → A: Portrait by default, with a
   landscape option in the chart.
+- Q: Sweep points: keep 201, or more for precision on wide ranges? → A: At least 21. More than
+  201 through streaming: charts keep a packed trace (16-bit values per pixel column), and raw
+  points are written to and read from the SD card in batches, so the point count is not
+  limited by RAM (owner, 2026-12-19; research R14).
 - Q: Languages in v1? → A: English only, with every on-screen text kept in one table so
   translations can be added later.
 - Q: Main menu as a list with an Advanced sub-list, or as one screen of tiles (as in the EU1KY
@@ -342,7 +346,9 @@ test. Then run each application against the unit.
   readings in it are marked uncalibrated and get no verdict, and the main menu points to
   Calibrate. (Calibrations restored from a GrimoireVNA backup on the SD card count as made on
   this unit.)
-- **FR-008**: A sweep MUST have up to 201 points.
+- **FR-008**: A sweep held in RAM MUST have 21 to 201 points, and so MUST a calibration. A
+  streamed sweep (research R14) MAY have more, up to 1,001 points in v1: its points go to
+  analysis and charts as they are measured, and to the SD card when they must be kept.
 
 **Antenna work (Story 2)**
 

@@ -88,7 +88,7 @@ checks `size` before using an entry added after the version it was built for.
 | `int file_open(const char *name, int append)` / `int file_write(const void *p, uint32_t n)` / `void file_close(void)` | One file at a time, inside `GRIMOIRE/` only. Returns < 0 with no card. The screen is not drawn while a file is open. |
 | `int now(gv_time_t *t)` | Date and time. Returns 0 when the clock has not been set. |
 | `void set_tick(uint32_t ms)` | Calls `tick()` every ms (minimum 1000; 0 to stop), for the logger. |
-| `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. |
+| `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)
 

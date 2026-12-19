@@ -567,3 +567,42 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   complex FFT needs about 2 KB of buffers plus the code, which should fit. This will be checked
   when TDR is built, and if it doesn't fit, TDR becomes a core screen.
 - **Rationale**: Story 7, constitution VI.
+
+## R14. Sweeps longer than 201 points: streaming, packed traces, SD spool
+
+- **Context**: 201 points gives a fine step on a band view (20m with half a band each side:
+  0.7 MHz / 200 = 3.5 kHz) and a coarse one on a whole range (HF 1.5–31 MHz: 147.5 kHz; VHF/UHF
+  45–475 MHz: 2.15 MHz). Holding more points costs RAM and flash at today's 40 bytes of error
+  terms and 16 bytes of S11/S21 per point: 401 points would need about 11.4 KB more RAM (the
+  working calibration is 8,252 B and the measured data 3,216 B at 201 points), where 984 B are
+  free before the module RAM, and calibration slots would grow from 10 to about 16 KB.
+  [Inference: arithmetic from the T023 build's symbol sizes.]
+- **Decision** (owner, 2026-12-19):
+  - **Streamed sweep.** `measure.h` gains a sweep that hands points to a consumer in batches of
+    up to 201, as they are measured (the 201-point buffer becomes the batch). Up to 1,001 points
+    in v1 (FR-008).
+  - **Analysis keeps running results** (best SWR, 2:1 crossings, band edges), not the points.
+  - **Charts keep a packed trace** (data-model.md "Chart trace"): int16 min and max per pixel
+    column for one-value charts, decimated int16 Γ pairs for Smith; about 1.9 KB at 480 columns,
+    whatever the point count. Markers keep their points' exact values.
+  - **Raw points go to the SD card in batches** (data-model.md "Raw point spool") when a sweep
+    must be kept whole, and are read back from there: exports, TDR, a module's `copy_sweep`.
+    Writes happen between batches, never while the LCD is drawing (shared SPI bus).
+  - **Calibrations stay at up to 201 points, as float32 error terms, in flash.** They are not
+    packed: the correction divides by them, and at high return loss small errors show directly.
+    16-bit fixed point would give steps of about 1.5e-5 and a half-float about 5e-4 relative
+    [Unverified: their effect on corrected readings has not been measured]. Precision on a
+    range comes from the narrowest covering calibration (FR-004) and interpolation between its
+    points.
+- **Rationale**: frequency resolution without RAM growth; the module RAM area and the seven
+  calibration slots stay as they are. A streamed sweep of 1,001 points takes several seconds at
+  the usual bandwidth, so screens use it for detailed views, not for live tuning.
+- **Alternatives considered**:
+  - 401 or more points held in RAM: doesn't fit beside the module area (above).
+  - Packing measured S11/S21 to dB only: loses the phase that R, X, Smith, cable length, LC
+    match and TDR need.
+  - Calibration error terms on the SD card: calibration would then depend on a card being in.
+- **To check on the unit** (tasks T131–T135): that interpolated error terms between a range
+  calibration's points agree with a band-only calibration (where they vary smoothly they
+  should [Inference]); the time of a 1,001-point sweep; that spooling does not disturb the
+  screen or the sweep.

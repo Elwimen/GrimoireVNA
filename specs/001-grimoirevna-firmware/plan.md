@@ -94,6 +94,7 @@ An Si5351, MS5351 or SWC5351 clock generator. A TLV320AIC3204 codec.
 - Only an MS5351 unit is available for the per-chip check in SC-003. Si5351 and SWC5351 results
   stay "simulator only" until units are found.
 - The flash budget has about 13 KB of slack, based on estimates (16 KB before the menu icons of FR-026).
+- Sweeps longer than 201 points are streamed, not held (research R14): RAM stays as in R3.
 - The golden screenshot checks depend on the compiler version (R2), so CI pins it.
 
 **Post-design re-check (after Phase 1)**: PASS. The contracts and the data model add no dependency

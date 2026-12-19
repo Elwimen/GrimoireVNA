@@ -235,6 +235,11 @@ and BACK keep the markers; compare draws under the live trace.
 - [ ] T080 [US4] Add the landscape chart view to `firmware/ui/screens/chart.c` and `firmware/ui/gfx.c`, using the runtime orientation. BACK returns to portrait with the markers kept (FR-021).
 - [ ] T081 [US4] Add compare to `firmware/ui/screens/chart.c`: the saved trace under the live one, with its label (FR-032)
 - [ ] T082 [US4] Add the Charts tile to the main menu (FR-026; there is no Advanced menu)
+- [ ] T131 [US4] Add the streamed sweep to `firmware/measure/measure.h` and `sweep.c`: up to 1,001 points in batches of up to 201, each batch handed to a consumer callback before the next is measured; each batch corrected with the calibration in use (research R14, FR-008)
+- [ ] T132 [P] [US4] Write `firmware/ui/screens/trace.c`: the packed chart trace of data-model.md "Chart trace" (min/max per column, decimated Smith points, exact marker points), filled from the batches; `chart.c` and `chart_smith.c` draw from it (depends on T131)
+- [ ] T133 [P] [US4] Write `firmware/storage/spool.c`: the raw point spool of data-model.md "Raw point spool", written between batches and read back by point; `copy_sweep` and the exports use it (depends on T131)
+- [ ] T134 [P] [US4] Host tests `tools/host_tests/test_trace.c` and `test_spool.c`: min/max per column and Smith decimation against a known curve, fixed-point clamping, marker values exact; spool round trip and "No SD card" (simulated card)
+- [ ] T135 [US4] On the unit, record in `docs/hardware-tests/M2.md`: a 1,001-point sweep's time; a band read with a range calibration against the same band with a band-only calibration (research R14, the interpolation check); a spooled sweep with the screen drawing
 
 ---
 
