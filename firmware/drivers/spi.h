@@ -82,7 +82,7 @@
 //*****************************************************************************
 //******************* Devices on SPI1: the LCD and the SD card ****************
 //*****************************************************************************
-// Moved here from lcd.c (GrimoireVNA T019) so the LCD driver (lcd.c) and the SD card driver
+// Moved here from lcd.c (GrimoireVNA T019) so the LCD driver (lcd_st7796s.c) and the SD card driver
 // (sd_spi.c) share one definition of the bus they arbitrate: the chip selects, the bus speeds,
 // the DMA channels and modes, and the transfer helpers.
 
@@ -103,30 +103,19 @@
 #endif
 
 // Custom display definition
-#if defined(LCD_DRIVER_ILI9341) || defined(LCD_DRIVER_ST7789)
- // Set SPI bus speed for LCD
- #define LCD_SPI_SPEED            SPI_BR_DIV2
- // Read speed, need more slow, not define if need use some as Tx speed
- #define ILI9341_SPI_RX_SPEED     SPI_BR_DIV2
- // Read speed, need more slow, not define if need use some as Tx speed
- #define ST7789V_SPI_RX_SPEED     SPI_BR_DIV8
- // Allow enable DMA for read display data (can not stable on full speed, on less speed slower)
- #define __USE_DISPLAY_DMA_RX__
-#elif defined(LCD_DRIVER_ST7796S)
  // Set SPI bus speed for LCD
  #define LCD_SPI_SPEED    SPI_BR_DIV2
  // Read speed, need more slow, not define if need use some as Tx speed
  #define LCD_SPI_RX_SPEED SPI_BR_DIV4
  // Allow enable DMA for read display data
  #define __USE_DISPLAY_DMA_RX__
-#endif
 
 // Disable DMA rx on disabled DMA tx
 #ifndef __USE_DISPLAY_DMA__
  #undef __USE_DISPLAY_DMA_RX__
 #endif
 
-// Byte transfers on SPI1 (lcd.c)
+// Byte transfers on SPI1 (lcd_st7796s.c)
 void spi_TxByte(const uint8_t data);
 void spi_TxBuffer(const uint8_t *buffer, uint16_t len);
 uint8_t spi_RxByte(void);

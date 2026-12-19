@@ -54,7 +54,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/si5351.c` | DS `si5351.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/si5351.h` | DS `si5351.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/tlv320aic3204.c` | DS `tlv320aic3204.c` and `NANOVNA_STM32_F303/i2s.c` | Moved and joined (the I2S receive code appended, with its notice); one-line GrimoireVNA note at the top |
-| `firmware/drivers/lcd.c` | DS `lcd.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/lcd_st7796s.c` | DS `lcd.c` | Moved and renamed; the SD card part split off to `sd_spi.c` (T019), the ILI9341 / ST7789 branches removed (T018); one-line GrimoireVNA note at the top |
 | `firmware/drivers/sd_spi.c` | DS `lcd.c` (its SD card part) | Moved, split from `lcd.c` (T019); the shared SPI1 bus definitions moved to `drivers/spi.h`; one-line GrimoireVNA note at the top |
 | `firmware/drivers/spi.h` | DS `spi.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; one-line GrimoireVNA note at the top |

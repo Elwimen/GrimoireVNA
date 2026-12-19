@@ -19,4 +19,4 @@ typedef struct {
 // Returns 0, or -1 when there is no card (USB stays the serial port).
 int dt_usbdrive_run(bool (*stop)(void), void (*status)(const dt_usbdrive_t *st));
 extern volatile bool dt_usbdrive_on;           // while it runs, the shell leaves USB alone
-uint32_t sd_card_sectors(bool *wp);            // lcd.c: the card's size from its CSD, 0 unknown
+uint32_t sd_card_sectors(bool *wp);            // sd_spi.c: the card's size from its CSD, 0 unknown

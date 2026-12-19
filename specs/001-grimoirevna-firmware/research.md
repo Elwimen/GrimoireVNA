@@ -326,7 +326,7 @@ reworked EP0 handling):
 - `systime_t` is used for intervals in 19 places. These compile unchanged, because both types
   are 32 bits, but they should be `sysinterval_t`.
 - **Stream method tables**: from RT 7 every table starts with `instance_offset`. The positional
-  `{NULL, NULL, lcd_put, NULL}` in `drivers/lcd.c` (twice), `ui/plot.c` and `lib/chprintf_vna.c`
+  `{NULL, NULL, lcd_put, NULL}` in `drivers/lcd_st7796s.c` (twice), `ui/plot.c` and `lib/chprintf_vna.c`
   (four tables) would put the function in the `read` slot. The compiler rejects them; they need
   designated initialisers.
 - **Interrupt priorities**: 21.11.6 keeps two levels above the kernel by default

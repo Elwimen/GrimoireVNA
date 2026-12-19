@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick lcd.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick lcd.c (DT-2.0 test 7 + overlay-poc ae8c9b8) as lcd_st7796s.c: the SD card part split off (T019), the ILI9341 / ST7789 branches removed (T018); include paths flattened. See CREDITS.md. */
 /*
  * Copyright (c) 2019-2024, Dmitry (DiSlord) dislordlive@gmail.com
  * All rights reserved.
@@ -351,93 +351,7 @@ uint32_t lcd_send_register(uint8_t cmd, uint8_t len, const uint8_t *data) {
 static uint8_t lcd_rotation;
 uint8_t lcd_get_rotation(void) { return lcd_rotation; }
 
-#if defined(LCD_DRIVER_ILI9341) || defined(LCD_DRIVER_ST7789)
-typedef enum {ili9341_type = 0, st7789v} lcd_type_t;
-static lcd_type_t lcd_type = ili9341_type;
-static const uint8_t ili9341_init_seq[] = {               // ILI9341 init sequence
-  // cmd,           len, data...,
-  LCD_SWRESET,        0,                                  // SW reset
-  LCD_DISPOFF,        0,                                  // display off
-//ILI9341_POWERB,     3, 0x00, 0xC1, 0x30,                // Power control B
-//ILI9341_POWER_SEQ,  4, 0x64, 0x03, 0x12, 0x81,          // Power on sequence control
-//ILI9341_DTCA,       3, 0x85, 0x00, 0x78,                // Driver timing control A
-//ILI9341_POWERA,     5, 0x39, 0x2C, 0x00, 0x34, 0x02,    // Power control A
-//ILI9341_PUMPCTRL,   1, 0x20,                            // Pump ratio control
-//ILI9341_DTCB,       2, 0x00, 0x00,                      // Driver timing control B
-  ILI9341_PWCTRL1,    1, 0x23,                            // POWER_CONTROL_1
-  ILI9341_PWCTRL2,    1, 0x10,                            // POWER_CONTROL_2
-  ILI9341_VMCTRL1,    2, 0x3e, 0x28,                      // VCOM_CONTROL_1
-  ILI9341_VMCTRL2,    1, 0xBE,                            // VCOM_CONTROL_2
-  LCD_MADCTL,         1, LCD_MADCTL_MV | LCD_MADCTL_BGR,  // landscape
-  LCD_COLMOD,         1, 0x55,                            // COLMOD_PIXEL_FORMAT_SET : 16 bit pixel
-  ILI9341_FRMCTR1,    2, 0x00, 0x18,                      // Frame Rate
-//ILI9341_3GAMMA_EN,  1, 0x00,                            // Gamma Function Disable
-  LCD_GAMSET,         1, 0x01,                            // gamma set for curve 01/2/04/08
-  ILI9341_PGAMCTRL,  15, 0x0F,  0x31,  0x2B,  0x0C,  0x0E,  0x08,  0x4E,  0xF1,  0x37,  0x07,  0x10,  0x03,  0x0E, 0x09,  0x00, // positive gamma correction
-  ILI9341_NGAMCTRL,  15, 0x00,  0x0E,  0x14,  0x03,  0x11,  0x07,  0x31,  0xC1,  0x48,  0x08,  0x0F,  0x0C,  0x31, 0x36,  0x0F, // negative gamma correction
-//LCD_CASET,          4, 0x00, 0x00, 0x01, 0x3f,          // Column Address Set: x = 0, width 320
-//LCD_RASET,          4, 0x00, 0x00, 0x00, 0xef,          // Page Address Set: y = 0, height 240
-  ILI9341_ETMOD,      1, 0x06,                            // entry mode
-  ILI9341_DISCTRL,    3, 0x08, 0x82, 0x27,                // display function control
-  ILI9341_IFCTL,      3, 0x00, 0x00, 0x00,                // Interface Control (set WEMODE=0)
-  LCD_SLPOUT,         0,                                  // sleep out
-  LCD_DISPON,         0,                                  // display on
-  0                                                       // sentinel
-};
 
-// ST7789 LCD_RDDID read return 0x42C2A97F (need shift right by 7 bit, so ID1 = 0x85, ID2 = 0x85, ID3 = 0x52)
-#define ST7789V_ID        0x858552
-// ST7789P3 LCD_RDDID read
-#define ST7789P3_ID       0x8181B3
-static const uint8_t ST7789V_init_seq[] = {               // ST7789V init sequence
-  // cmd,           len, data...,
-  LCD_SWRESET,        0,                                  // SW reset
-  LCD_DISPOFF,        0,                                  // display off
-  LCD_MADCTL,         1, LCD_MADCTL_MX | LCD_MADCTL_MV | LCD_MADCTL_RGB,
-  LCD_COLMOD,         1, 0x55,                            // COLMOD_PIXEL_FORMAT_SET : 16 bit pixel
-//ST7789V_PORCTRL,    5, 0x0C, 0x0C, 0x00, 0x33, 0x33,
-//ST7789V_GCTRL,      1, 0x35,
-  ST7789V_VCOMS,      1, 0x1F,                            // default 0x20
-//ST7789V_LCMCTRL,    1, 0x2C,
-  ST7789V_VDVVRHEN,   2, 0x01, 0xC3,                      // default 0x01, 0xFF !!! why need C3? datasheet say 0xFF
-//ST7789V_VDVS,       1, 0x20,
-//ST7789V_FRCTRL2,    1, 0x0F,
-//ST7789V_PWCTRL1,    2, 0xA4, 0xA1,
-  LCD_SLPOUT,         0,                                  // sleep out
-  LCD_DISPON,         0,                                  // display on
-  0                                                       // sentinel
-};
-
-// Read display ID and detect type
-static const uint8_t *get_lcd_init(void) {
-  uint32_t id = lcd_send_register(LCD_RDDID, 0, 0) >> 7;
-  if (id == ST7789V_ID || id == ST7789P3_ID) lcd_type = st7789v;
-  return lcd_type == ili9341_type ? ili9341_init_seq : ST7789V_init_seq;
-}
-
-void lcd_set_rotation(uint8_t r) {
-  static const uint8_t lcd_rotation_const[]={
-    // ILI9341 LCD_MADCTL rotation settings
-    (LCD_MADCTL_MV | LCD_MADCTL_BGR),
-    (LCD_MADCTL_MY | LCD_MADCTL_BGR),
-    (LCD_MADCTL_MX | LCD_MADCTL_MY | LCD_MADCTL_MV | LCD_MADCTL_BGR),
-    (LCD_MADCTL_MX | LCD_MADCTL_BGR),
-    // ST7789 LCD_MADCTL rotation settings: the ILI9341's with MX toggled, so
-    // every rotation turns the picture the same way on both panels. (The two
-    // portrait entries used to be the other way round; stock only uses 0 and 2,
-    // but DipStick Lite's portrait screens came out upside down on ST7789 Hs.)
-    (LCD_MADCTL_MX | LCD_MADCTL_MV | LCD_MADCTL_RGB),
-    (LCD_MADCTL_MX | LCD_MADCTL_MY | LCD_MADCTL_RGB),
-    (LCD_MADCTL_MY | LCD_MADCTL_MV | LCD_MADCTL_RGB),
-    (                                LCD_MADCTL_RGB)
-  };
-  lcd_rotation = r;
-  lcd_send_command(LCD_MADCTL, 1, &lcd_rotation_const[lcd_type * 4 + r]);
-}
-
-#endif
-
-#ifdef LCD_DRIVER_ST7796S
 static const uint8_t ST7796S_init_seq[] = {               // ST7996s init sequence
   // cmd,           len, data...,
   LCD_SWRESET,        0,                                  // SW reset
@@ -478,7 +392,6 @@ void lcd_set_rotation(uint8_t r) {
   lcd_rotation = r;
   lcd_send_command(LCD_MADCTL, 1, &ST7796S_rotation_const[r]);
 }
-#endif
 
 void lcd_init(void) {
   spi_init();
@@ -513,41 +426,6 @@ void lcd_setWindow(int x, int y, int w, int h, uint16_t cmd) {
 //
 // LCD read data functions (Copy screen data to buffer)
 //
-#if defined(LCD_DRIVER_ILI9341) || defined(LCD_DRIVER_ST7789)
-// ILI9341 or ST7789 send data in RGB888 format, need parse it
-void lcd_read_memory(int x, int y, int w, int h, uint16_t *out) {
-  uint16_t len = w * h;
-  lcd_setWindow(x, y, w, h, LCD_RAMRD);
-  // Set read speed (if different from write speed)
-  if (lcd_type == st7789v && ST7789V_SPI_RX_SPEED != LCD_SPI_SPEED) SPI_BR_SET(LCD_SPI, ST7789V_SPI_RX_SPEED);
-  else if (                  ILI9341_SPI_RX_SPEED != LCD_SPI_SPEED) SPI_BR_SET(LCD_SPI, ILI9341_SPI_RX_SPEED);
-  spi_DropRx();                                       // Skip data from SPI rx buffer
-  spi_RxByte();                                       // require 8bit dummy clock
-  uint8_t *rgbbuf = (uint8_t *)out;                   // receive pixel data to buffer
-#ifndef __USE_DISPLAY_DMA_RX__
-  spi_RxBuffer(rgbbuf, len * LCD_RX_PIXEL_SIZE);
-  do {                                                // Parse received data to RGB565 format
-    *out++ = RGB565(rgbbuf[0], rgbbuf[1], rgbbuf[2]); // read data is always 18bit
-    rgbbuf+= LCD_RX_PIXEL_SIZE;
-  } while(--len);
-#else
-  len*= LCD_RX_PIXEL_SIZE;                     // Set data size for DMA read
-  spi_DMARxBuffer(rgbbuf, len, false);         // Start DMA read, and not wait completion
-  do {                                         // Parse received data to RGB565 format while data receive by DMA
-    uint16_t left = dmaChannelGetTransactionSize(LCD_DMA_RX)+LCD_RX_PIXEL_SIZE; // Get DMA data left
-    if (left > len) continue;                  // Next pixel RGB data not ready
-    do {                                       // Process completed by DMA data
-      *out++ = RGB565(rgbbuf[0], rgbbuf[1], rgbbuf[2]);
-      rgbbuf+= LCD_RX_PIXEL_SIZE;
-      len   -= LCD_RX_PIXEL_SIZE;
-    } while (left < len);
-  } while(len);
-  dmaChannelWaitCompletionRxTx();              // Stop DMA transfer
-#endif
-  SPI_BR_SET(LCD_SPI, LCD_SPI_SPEED);          // restore SPI speed
-  LCD_CS_HIGH;                                 // stop read
-}
-#elif defined(LCD_DRIVER_ST7796S)
 // ST7796S send data in RGB565 format, not need parse
 void lcd_read_memory(int x, int y, int w, int h, uint16_t *out) {
   uint16_t len = w * h;
@@ -566,7 +444,6 @@ void lcd_read_memory(int x, int y, int w, int h, uint16_t *out) {
   if (LCD_SPI_RX_SPEED != LCD_SPI_SPEED) SPI_BR_SET(LCD_SPI, LCD_SPI_SPEED);
   LCD_CS_HIGH;
 }
-#endif
 
 void lcd_set_flip(bool flip) {
   dmaChannelWaitCompletionRxTx();
