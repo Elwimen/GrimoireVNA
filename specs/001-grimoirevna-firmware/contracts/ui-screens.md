@@ -27,7 +27,7 @@
 
 | Screen | From | Keys (left → right) | Jog turn | Jog push | Story |
 |---|---|---|---|---|---|
-| Main menu | power-on (when no band yet), BACK from the top screens | MENU actions per row | move | open | 2 |
+| Main menu (tiles, see below) | power-on (when no band yet), BACK from the top screens | none: the tiles fill the screen | move through the tiles | open | 2 |
 | Antenna Check | menu; power-on with a band | MENU, ◀ band, BAND, band ▶, SAVE or CAL | move the target | next MODE segment | 2 |
 | Bands / groups / custom range | BAND | BACK, UP, DOWN, OPEN | move | open | 2 |
 | Keypad (frequency, length, value) | tap on the target, FREQ, modules | digits, BS, units, ENTER | move between keys | press key | 2, 6 |
@@ -37,15 +37,14 @@
 | Calibrate (range list) | menu, CAL | MENU, CLEAR, START | move | start | 1 |
 | Calibration step | START | BACK, SKIP (THRU only), MEASURE | — | measure | 1 |
 | Calibration done | the last step | OK | — | OK | 1 |
-| Advanced | menu | MENU, UP, DOWN, OPEN | move | open | 4, 5, 6 |
-| Chart (SWR / Smith / R+jX / RL) | menu, Advanced | BACK, CHART, MARKER, LANDSCAPE | move the marker | next chart | 4 |
+| Chart (SWR / Smith / R+jX / RL) | menu | BACK, CHART, MARKER, LANDSCAPE | move the marker | next chart | 4 |
 | Chart, landscape | LANDSCAPE | BACK (to portrait), CHART, MARKER | move the marker | next chart | 4 |
 | Cable Check (+ loss table) | menu | MENU, COAX, TABLE, MEASURE | coax type | measure | 5 |
-| Coax Test | Advanced | BACK, STEP, MEASURE | length | measure | 5 |
-| Loss/Gain, Filter Check, Choke Check | Advanced | BACK, (THRU or CAL when needed), MEASURE | move | measure or open | 5 |
-| Modules (list + USB drive row) | Advanced | BACK, UP, DOWN, OPEN | move | open | 6 |
+| Coax Test | menu | BACK, STEP, MEASURE | length | measure | 5 |
+| Loss/Gain, Filter Check, Choke Check | menu | BACK, (THRU or CAL when needed), MEASURE | move | measure or open | 5 |
+| Modules (list + USB drive row) | menu | BACK, UP, DOWN, OPEN | move | open | 6 |
 | A module's view (list / big / chart) | Modules | BACK, UP, DOWN, the module's action | move | the module's select | 6, 7 |
-| USB drive | Modules | DONE (full width) | nothing | DONE | 6 |
+| USB drive | menu, Modules | DONE (full width) | nothing | DONE | 6 |
 | Settings | menu | MENU, UP, DOWN, CHANGE | move | change | 3 |
 | Date and time | Settings | BACK, −, +, SET | change the field | next field | 3 |
 | Touch calibration and test | Settings | (full-screen targets) | — | — | 3 |
@@ -54,3 +53,26 @@
 
 The exact key labels are fixed in the text table during M1. The golden screenshots are then their
 reference.
+
+## Main menu (FR-026)
+
+One screen of tiles under three headings, with no second-level menu (there is no Advanced list):
+
+| Heading | Tiles |
+|---|---|
+| MEASURE | Antenna Check, Tune, Multi-band Scan, Charts, Saved Results |
+| TOOLS | Cable Check, Coax Test, Loss/Gain, Filter Check, Choke Check, Modules |
+| SETUP | Calibrate, Settings, USB drive, About |
+
+- **Layout:** portrait 320×480 below the status bar, 3 tiles across. A tile holds its icon above
+  its label (one line, from the text table). With the menu style "labels only" the tiles keep
+  their place and show the label alone. Whether all 15 tiles and 3 headings fit without
+  scrolling is settled in the simulator mock-up (T130); if not, the menu scrolls by whole rows.
+- **Jog:** turning moves the highlight through the tiles in reading order, across the headings;
+  a push opens the tile; a long press is BACK to the screen the menu was opened from.
+- **Touch:** a tap on a tile opens it. A tap on a heading does nothing.
+- **Before calibration** (FR-007): the Calibrate tile is highlighted at power-on.
+- **Icons:** line drawings in the hairline style, one colour token on the tile background,
+  designed as SVG with Claude's design canvas and kept in `firmware/ui/icons/src/`; the
+  generator (`tools/icongen/`) turns them into 1-bit masks in part B. Budget: about 3 KB for 15
+  icons (research R3).

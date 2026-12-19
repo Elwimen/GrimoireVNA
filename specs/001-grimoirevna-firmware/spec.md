@@ -23,6 +23,12 @@ borrowed file keeping its attribution."
   landscape option in the chart.
 - Q: Languages in v1? → A: English only, with every on-screen text kept in one table so
   translations can be added later.
+- Q: Main menu as a list with an Advanced sub-list, or as one screen of tiles (as in the EU1KY
+  AA firmware)? → A: Tiles, grouped under headings, with every top-level screen on the one menu;
+  the Advanced list goes. Each tile has an icon and a label, and a setting switches the menu to
+  labels only. The icons are designed as drawings with Claude's design canvas and converted by a
+  checked-in generator. (Owner, 2026-12-19. "Selectable in menu" is read as a choice in
+  Settings.)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -379,11 +385,17 @@ test. Then run each application against the unit.
   - backup and restore of calibrations to and from the SD card;
   - date and time;
   - entering update mode;
+  - menu style (icons and labels, or labels only; FR-026);
   - About, with the credits.
 - **FR-024**: Every screen MUST have a help page reached by tapping its title. All of its text
   fits.
 - **FR-025**: All on-screen text MUST be in English in v1, kept in one table (labels, notes, help
   pages), so that a translation can be added later without changing the screens.
+- **FR-026**: The main menu MUST show every top-level screen on one screen, as tiles grouped
+  under the headings MEASURE, TOOLS and SETUP, with no second-level menu. Each tile shows an
+  icon and a label; the menu style setting shows labels only instead. The jog moves through the
+  tiles in reading order and a push opens one; a tap opens one. Icons follow FR-020: line
+  drawings in one colour token, never the only carrier of meaning (the label is always there).
 
 **Charts (Story 4)**
 

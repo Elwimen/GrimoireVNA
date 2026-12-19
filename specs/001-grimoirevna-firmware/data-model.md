@@ -20,6 +20,7 @@ Stored once in flash, in the settings record.
 | last_band | band id, or none | The screen it powers up on. |
 | custom_range | low and high frequency, or none | Valid when the unit's lower limit ≤ low < high ≤ its upper limit (the range in FR-001). |
 | coax_type | an index, or custom with a velocity factor of 0.30–0.99 | Used by Cable Check. |
+| menu_style | icons and labels, labels only | Default icons and labels. How the main menu draws its tiles (FR-026). |
 
 ## Calibration
 

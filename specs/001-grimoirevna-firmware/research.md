@@ -408,9 +408,10 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   | Analysis | ~8 KB | `dt_analyzer.c` 6.9 KB, plus extras |
   | UI framework, screens, input | ~38 KB | `dt_screens` 17 KB, `dt_ui` 14 KB, `dt_gfx` 3 KB, plus landscape charts |
   | Text table and help pages | ~8 KB | DipStick help strings ~5.6 KB |
+| Main menu icons | ~3 KB | 15 one-colour masks of about 40×40 px, ~200 B each (FR-026) |
   | Modules and USB drive | ~7 KB | the prototype: 2.6 KB + 3.7 KB |
   | Fonts | ~32 KB | DipStick's 8 fonts are 32 KB; the new fonts are subset to the glyphs used |
-  | **Total** | **~148 KB of 164 KB** | |
+  | **Total** | **~151 KB of 164 KB** | |
 
   Levers, in order:
   1. Subset the fonts to the glyphs actually used.

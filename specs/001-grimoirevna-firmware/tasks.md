@@ -178,7 +178,11 @@ pass for every screen.
 - [ ] T061 [US2] Write `firmware/ui/screens/tune.c`: Tune Mode with at least 4 updates a second (FR-013)
 - [ ] T062 [US2] Write `firmware/ui/screens/multi.c`: Multi-band Scan (FR-014)
 - [ ] T063 [US2] Write `firmware/storage/results.c` and `firmware/ui/screens/saved.c`: saved results and compare (FR-015) for data-model.md `Saved result.sequence`, `Saved result.band`, `Saved result.saved_at`, `Saved result.curve` and `Saved result.summary`
-- [ ] T064 [US2] Replace the M0 readout. `firmware/ui/screens/menu.c` becomes the final main menu, and `firmware/ui/screens/m0_readout.c` is removed.
+- [ ] T127 [P] [US2] Design the 15 main-menu icons as SVG line drawings with Claude's design canvas, in the constitution's look (hairline, square, one colour), and check them in under `firmware/ui/icons/src/` (FR-026; contracts/ui-screens.md "Main menu")
+- [ ] T128 [P] [US2] Write `tools/icongen/icongen.py`: SVG → 1-bit masks at the tile icon size, output `firmware/ui/icons/icons.c` into part B; record the size against the research R3 budget (depends on T127)
+- [ ] T129 [P] [US2] Simulator scenario `tools/sim/scenarios/menu.c`, with golden hashes: the tile menu in both menu styles and both orientations, every tile opened with the jog alone and with touch alone, the Calibrate tile highlighted before calibration (FR-007, FR-026)
+- [ ] T130 [US2] Simulator mock-up of the tile menu at 320×480 for the owner to approve before T064: tile size, headings, whether it scrolls
+- [ ] T064 [US2] Replace the M0 readout. `firmware/ui/screens/menu.c` becomes the final main menu: the tile menu of FR-026 (depends on T128, T130), and `firmware/ui/screens/m0_readout.c` is removed.
 - [ ] T065 [US2] Measure sweep time against DS DT-2.0 on the same unit and band (SC-005), and record it in `docs/hardware-tests/M1.md`
 
 **Checkpoint**: Stories 1 and 2 work together.
@@ -200,7 +204,7 @@ fitting; on the unit, readability in daylight and in the dark, and backup and re
 ### Implementation for User Story 3
 
 - [ ] T068 [US3] Write `firmware/ui/screens/statusbar.c` and apply the theme and fonts to every screen: title with a help mark, band, calibration state, battery
-- [ ] T069 [US3] Complete `firmware/ui/screens/settings.c` (FR-023) for data-model.md `Settings.brightness`, `Settings.orientation`, `Settings.jog_reverse`, `Settings.itu_region`, `Settings.z_ref` and `Settings.units`
+- [ ] T069 [US3] Complete `firmware/ui/screens/settings.c` (FR-023) for data-model.md `Settings.brightness`, `Settings.orientation`, `Settings.jog_reverse`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units` and `Settings.menu_style`
 - [ ] T070 [P] [US3] Write `firmware/ui/screens/datetime.c`: date and time, setting the RTC, and the "time unknown" state (research R12)
 - [ ] T071 [P] [US3] Write `firmware/ui/screens/touchcal.c`: touch calibration and test (data-model.md `Settings.touch_cal`)
 - [ ] T072 [US3] Write `firmware/storage/backup.c`: back up to and restore from `GRIMOIRE/BACKUP/SLOTn.GVC`. Restoring checks the CRC and sets the origin to "restored" (contracts/storage-format.md; data-model.md `Calibration.origin`).
@@ -230,7 +234,7 @@ and BACK keep the markers; compare draws under the live trace.
 - [ ] T079 [P] [US4] Write `firmware/ui/screens/chart_smith.c`: the Smith chart with the 2:1 circle, and the part inside it distinguished (Story 4, scenario 4)
 - [ ] T080 [US4] Add the landscape chart view to `firmware/ui/screens/chart.c` and `firmware/ui/gfx.c`, using the runtime orientation. BACK returns to portrait with the markers kept (FR-021).
 - [ ] T081 [US4] Add compare to `firmware/ui/screens/chart.c`: the saved trace under the live one, with its label (FR-032)
-- [ ] T082 [US4] Write `firmware/ui/screens/advanced.c`: the Advanced menu
+- [ ] T082 [US4] Add the Charts tile to the main menu (FR-026; there is no Advanced menu)
 
 ---
 

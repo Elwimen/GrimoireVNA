@@ -7,7 +7,7 @@ Taken from the prototype proven on a 4.3_MS unit on 2026-12-19: `dt_msc.c`, `dt_
 
 ## How the user gets there
 
-Advanced → Modules → **USB drive** (the last row). DONE is the only key, and the jog push does the
+Main menu → **USB drive** (a SETUP tile), or Modules → **USB drive** (the last row). DONE is the only key, and the jog push does the
 same. Turning the jog does nothing.
 
 ## The device

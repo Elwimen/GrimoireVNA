@@ -93,7 +93,7 @@ An Si5351, MS5351 or SWC5351 clock generator. A TLV320AIC3204 codec.
 **Recorded risks** (risks, not violations):
 - Only an MS5351 unit is available for the per-chip check in SC-003. Si5351 and SWC5351 results
   stay "simulator only" until units are found.
-- The flash budget has about 16 KB of slack, based on estimates.
+- The flash budget has about 13 KB of slack, based on estimates (16 KB before the menu icons of FR-026).
 - The golden screenshot checks depend on the compiler version (R2), so CI pins it.
 
 **Post-design re-check (after Phase 1)**: PASS. The contracts and the data model add no dependency
@@ -142,10 +142,11 @@ firmware/
 │   ├── gfx.c                # strip renderer with runtime orientation (R6)
 │   ├── theme.c              # the one theme from the constitution's tokens
 │   ├── fonts/               # generated bitmap fonts (part B)
+│   ├── icons/               # main-menu icons: SVG sources (src/), generated 1-bit masks (part B)
 │   ├── text.c               # every on-screen string and help page (FR-025)
 │   ├── input.c              # jog and touch dispatch, long press, BACK
 │   └── screens/             # one file per screen family (check, tune, charts, cable, port2,
-│                            #  calibrate, settings, modules, usb drive, help, about)
+│                            #  calibrate, settings, modules, usb drive, help, about, the tile menu)
 ├── modules/                 # module loader and API v1 implementation (firmware side)
 └── shell/                   # NanoVNA-D compatible commands (+ GrimoireVNA's own)
 modules/                     # module kit: grimoire_module.h, mod.ld, crt.c, Makefile, gvm_pack.py
@@ -158,6 +159,7 @@ tools/
 ├── sim/                     # PC simulator, golden hash files, hardware-quirk models
 ├── host_tests/              # unit tests: analysis, storage, msc, loader, serial transcripts
 ├── fontgen/                 # TTF → anti-aliased bitmap fonts (from DipStick dtfont.py)
+├── icongen/                 # SVG → 1-bit icon masks for the main menu
 └── transcripts/             # recorded PC-app sessions (serial compatibility)
 docs/
 ├── hardware/                # H4 REV 4.3/4.4 schematics and notes
