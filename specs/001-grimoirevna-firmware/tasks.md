@@ -99,7 +99,7 @@ every story needs.
   - jog turn, push, long press (BACK), hold-to-repeat;
   - taps on keys, rows, title and chart;
   - re-arm the touch watchdog after every touch read (constitution III).
-- [ ] T033 Write `firmware/ui/screens/screen.h` and `firmware/ui/screens/layouts.c`: the list, big-number and chart layouts, the status bar and the 4-key bar, shared by core screens and module views (contracts/ui-screens.md)
+- [x] T033 Write `firmware/ui/screens/screen.h` and `firmware/ui/screens/layouts.c`: the list, big-number and chart layouts, the status bar and the 4-key bar, shared by core screens and module views (contracts/ui-screens.md)
 
 ### Test harnesses
 

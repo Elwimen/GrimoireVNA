@@ -1,3 +1,7 @@
 placeholder_uncalibrated b2902f7b
 placeholder_calibrated 37d12cda
 placeholder_rough a704e5ad
+layout_check 0e022d6a
+layout_check_uncal 5b54fbb9
+layout_settings 8492f03d
+layout_calibrate_no_card c012fb96
