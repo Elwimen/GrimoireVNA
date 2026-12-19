@@ -3,7 +3,8 @@
 #
 #   make              firmware/build/grimoire.dfu, .hex, .elf (part A .bin alone)
 #   make size-check   fail if part A, part B or fixed RAM is over budget (constitution II)
-#   make flash        write the .dfu with dfu-util (unit in DFU mode)
+#   make flash        write the .dfu with dfu-util; a running unit is put in DFU mode first
+#                     (PORT=/dev/ttyACMn if more than one unit is connected)
 #
 # Build times in the firmware are always UTC; SOURCE_DATE_EPOCH makes builds reproducible.
 export TZ := UTC
@@ -127,8 +128,13 @@ size-check: $(DFU)
 	 [ $$a -le $(PART_A_MAX) ] && [ $$b -le $(PART_B_MAX) ] && [ $$(( h )) -le $$(( $(RAM_END_MAX) )) ] \
 	   || { echo "OVER BUDGET"; exit 1; }
 
+# A running unit is sent `reset dfu` over USB serial first (tools/to_dfu.py); one already in DFU
+# mode is flashed as it is. The leave request reads 4 bytes into a file dfu-util will not overwrite.
 flash: $(DFU)
+	python3 ../tools/to_dfu.py $(if $(PORT),--port $(PORT))
 	dfu-util -d 0483:df11 -a 0 -D $(DFU)
+	@rm -f $(BUILDDIR)/leave.tmp
 	-dfu-util -d 0483:df11 -a 0 -s 0x08000000:4:leave -U $(BUILDDIR)/leave.tmp
+	@rm -f $(BUILDDIR)/leave.tmp
 
 .PHONY: size-check flash
