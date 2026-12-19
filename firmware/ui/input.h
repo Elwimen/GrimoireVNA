@@ -7,8 +7,10 @@
 //     flipped screen turns it round; Settings can reverse it;
 //   - held, a turn repeats after 0.4 s, about 8 a second, then 3 and 8 steps at a time after 2 s
 //     and 4 s; the handler is called for each step, so the screen follows;
-//   - after a hold the buttons' last state is taken as it is now (buttons interrupt on the press
-//     only: a stale last_button would hide the next press, T020);
+//   - after a hold, and after a push or long push, the buttons' last state is taken as it is now
+//     (buttons interrupt on the press only, and btn_wait_release() does not record the release:
+//     a stale last_button would hide the next press, T020; the simulator's model found the push
+//     case, T035);
 //   - a push held 0.5 s or more is BACK;
 //   - after a tap, wait for the finger to lift, but not past 2 s, and not while a USB command
 //     waits for the sweep thread (DipStick issues #93 and #37).

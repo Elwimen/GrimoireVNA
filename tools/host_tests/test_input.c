@@ -45,10 +45,10 @@ int main(void) {
   printf("push\n");
   reset(); check_status = EVT_BUTTON_SINGLE_CLICK; release_status = EVT_BUTTON_SINGLE_CLICK;
   input_poll(&hw, INPUT_OP_LEVER, handler);
-  CHECK(n_got == 1 && got[0].kind == INPUT_PUSH, "a short push is PUSH");
+  CHECK(n_got == 1 && got[0].kind == INPUT_PUSH && settled == 1, "a short push is PUSH, and the buttons are settled after it");
   reset(); check_status = EVT_BUTTON_SINGLE_CLICK; release_status = EVT_BUTTON_DOWN_LONG;
   input_poll(&hw, INPUT_OP_LEVER, handler);
-  CHECK(n_got == 1 && got[0].kind == INPUT_BACK, "a long push is BACK");
+  CHECK(n_got == 1 && got[0].kind == INPUT_BACK && settled == 1, "a long push is BACK, and the buttons are settled after it");
   reset(); check_status = EVT_BUTTON_SINGLE_CLICK;
   input_poll(&hw, INPUT_OP_TOUCH, handler);
   CHECK(n_got == 0, "nothing when only a touch was asked for");

@@ -50,6 +50,7 @@ int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler)
     uint16_t status = hw->btn_check();
     if (status & EVT_BUTTON_SINGLE_CLICK) {
       input_event_t ev = { hw->btn_wait_release() == EVT_BUTTON_DOWN_LONG ? INPUT_BACK : INPUT_PUSH, 0, 0, 0, 0 };
+      hw->buttons_settle();                        // btn_wait_release() does not record the release
       handler(&ev);
       delivered++;
     }
