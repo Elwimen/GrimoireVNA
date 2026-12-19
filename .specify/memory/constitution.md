@@ -98,6 +98,11 @@ Rationale: an analyzer that is easy to read but wrong is worse than none.
   | paper | `#F6F3EA` |
   | paper-2 | `#EFEBDE` |
   | muted | `#8C8884` |
+  | line | `#2A2A30` |
+  | line-2 | `#3A3A40` |
+
+  line is for hairlines, dividers and chart grids; line-2 for key borders and inactive outlines.
+  Neither carries text.
 
   Colours are never hard-coded outside the theme definition.
 - Fonts: Bricolage Grotesque for titles, Inter for text, JetBrains Mono for numbers and labels.
@@ -208,4 +213,4 @@ Rationale: a working, tested firmware at every step beats a large one that never
   principles. A justified exception is written into the plan's Complexity Tracking with its
   reason and its expiry.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
+**Version**: 1.2.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
