@@ -50,6 +50,29 @@ The fields of [data-model.md § Calibration](../data-model.md#calibration):
   (5 complex float32 terms, 40 bytes a point): 8,040 bytes at 201 points, 40,040 at 1,001. Point
   by point, so a sweep reads only the points around its frequencies (data-model.md).
 
+## Font file (`GVF1`)
+
+Made by `tools/fontgen/fontgen.py --pack`, read by `firmware/ui/fontfile.c` (FR-028, research R18).
+Little-endian. The ranges and glyphs are laid out as `ui/font.h`'s `font_range_t` and
+`font_glyph_t`, so the firmware draws straight from the installed copy.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | magic `GVF1` |
+| 4 | 2 | format, 1 |
+| 6 | 2 | the text-table version the file was made for |
+| 8 | 4 | language code, ASCII, zero-padded (`EN`, `DE`, ...) |
+| 12 | 4 | file size |
+| 16 | 4 | CRC-32 (as zlib) of the whole file with this field 0 |
+| 20 | 2 | font count |
+| 22 | 10 | zero |
+| 32 | 24 × count | directory, one entry per font in role order: role, line height, ascent, run-length flag (1 byte each); range count, glyph count (2 bytes each); offsets of its ranges, glyphs and bitmaps from the start of the file (4 bytes each); 4 bytes zero |
+| ... | | each font's ranges (6 bytes each), glyphs (8 bytes each) and bitmaps; ranges and glyphs start on 4-byte boundaries |
+
+A file is refused if it is shorter than its header or its stated size, has another magic, format
+or text-table version, fails its CRC, or has a directory entry whose ranges, glyphs or bitmaps lie
+outside the file, are misaligned, or refer to glyphs the font does not have.
+
 ## SD card layout (FAT32)
 
 ```text

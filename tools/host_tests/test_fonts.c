@@ -15,12 +15,11 @@ static int fails = 0;
 #define CHECK(cond, ...) do { int ok_ = (cond); printf("  %s ", ok_ ? "ok  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
 
 static const font_t *const text_fonts[] = {
-  &font_title_14, &font_title_16, &font_title_26, &font_text_11, &font_text_13, &font_text_13b,
-  &font_text_14b, &font_mono_9, &font_mono_10, &font_mono_10b, &font_mono_11b, &font_mono_12, &font_mono_14,
+  &font_title_14, &font_title_20, &font_text_11, &font_text_13, &font_text_13b,
+  &font_mono_10, &font_mono_11b, &font_mono_13,
 };
 static const char *const text_font_names[] = {
-  "title_14", "title_16", "title_26", "text_11", "text_13", "text_13b", "text_14b",
-  "mono_9", "mono_10", "mono_10b", "mono_11b", "mono_12", "mono_14",
+  "title_14", "title_20", "text_11", "text_13", "text_13b", "mono_10", "mono_11b", "mono_13",
 };
 
 static int has(const font_t *f, uint32_t cp) { return glyph_of(f, cp) != NULL; }
@@ -50,28 +49,27 @@ int main(void) {
   }
 
   printf("characters taken from Inter, accented letters, the '?' fallback\n");
-  CHECK(has(&font_title_26, 0x03A9), "the title font has Omega (Bricolage has none: from Inter)");
+  CHECK(has(&font_title_20, 0x03A9), "the title font has Omega (Bricolage has none: from Inter)");
   CHECK(has(&font_mono_11b, 0x2713) && has(&font_mono_11b, 0x232B), "the mono key font has the check mark and the delete key (from Inter)");
-  int acc = 1;
-  for (uint32_t c = 0xC0; c <= 0xFF; c++) acc &= has(&font_text_13, c);
-  CHECK(acc && has(&font_text_13, 0x152) && has(&font_text_13, 0x153) && has(&font_text_13, 0x178), "text_13 has all of U+00C0-00FF and the French ligatures");
+  CHECK(!has(&font_text_13, 0xE9) && gfx_text_width(&font_text_13, "\xC3\xA9") == gfx_text_width(&font_text_13, "?"),
+        "the base set has no accented letters (a language's font file brings them, R18): e-acute is '?'");
   CHECK(!has(&font_text_13, 0x0416) && gfx_text_width(&font_text_13, "\xD0\x96") == gfx_text_width(&font_text_13, "?"), "a Cyrillic letter is not there and is drawn as '?'");
   CHECK(has(&font_mono_72, '1') && !has(&font_mono_72, 'A'), "the big readout holds digits only");
 
   printf("metrics\n");
   CHECK(font_text_13.height >= 13 && font_text_13.height <= 20, "text_13 line is %d px", font_text_13.height);
   CHECK(font_mono_72.height >= 72, "mono_72 line is %d px", font_mono_72.height);
-  int w1 = gfx_text_width(&font_mono_14, "0000"), w2 = gfx_text_width(&font_mono_14, "1111");
+  int w1 = gfx_text_width(&font_mono_13, "0000"), w2 = gfx_text_width(&font_mono_13, "1111");
   CHECK(w1 == w2 && w1 > 0, "the mono font is monospaced (%d = %d)", w1, w2);
 
   printf("drawing\n");
   gfx_set_memory(mem, sizeof mem);
   static uint16_t buf[320 * 16];
   gfx_begin(0);
-  gfx_text(10, 100, &font_title_26, 0xFFFF, GFX_LEFT, text(T_CAL_PART_LOAD));
+  gfx_text(10, 100, &font_title_20, 0xFFFF, GFX_LEFT, text(T_CAL_PART_LOAD));
   lit = 0;
   gfx_render(0, 480, buf, sizeof buf / 2, count_lit);
-  CHECK(lit > 200, "\"%s\" in title_26 sets %d pixels", text(T_CAL_PART_LOAD), lit);
+  CHECK(lit > 200, "\"%s\" in title_20 sets %d pixels", text(T_CAL_PART_LOAD), lit);
 
   printf("%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

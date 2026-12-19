@@ -44,31 +44,22 @@ FALLBACK = 'inter'
 ASCII = ''.join(chr(c) for c in range(0x20, 0x7F))
 ACCENTS = ''.join(chr(c) for c in range(0xC0, 0x100)) + '\u0152\u0153\u0178'   # Latin-1 letters, Œ œ Ÿ
 SYMBOLS = 'Ω·−–°µ×›◀▶▲▼✓⌫'
-NUMBER = ' +-−.,:/%0123456789MHzkdBjΩ°'
-KEYPAD = ' .0123456789⌫MHzkENTR'
+NUMBER = ' +-−.,:/%0123456789MHzkdBjΩ°⌫ENTR'   # numbers with their units, and the keypad's keys
 DIGITS = ' -.0123456789'
 
 # name, typeface, weight, pixel size, character set (each font is packed or run-length coded,
-# whichever is smaller)
-# Starting from the approved screen designs; T031 measures this against the font budget (R3).
+# whichever is smaller). The ten sizes of the approved designs (research R7); their order is the
+# role number in a font file, so a new size goes at the end.
 FONTS = [
-    ('font_title_14', 'bricolage', 700, 14, 'text'),  # status bar titles, help headings
-    ('font_title_16', 'bricolage', 700, 16, 'text'),  # banners
-    ('font_title_26', 'bricolage', 700, 26, 'text'),   # instructions (calibration steps)
-    ('font_text_11',  'inter',     400, 11, 'text'),  # notes, help footers
-    ('font_text_13',  'inter',     400, 13, 'text'),  # body text, list rows
-    ('font_text_13b', 'inter',     600, 13, 'text'),  # hints, emphasised rows
-    ('font_text_14b', 'inter',     600, 14, 'text'),  # list names
-    ('font_mono_9',   'mono',      400,  9, 'text'),  # small labels
-    ('font_mono_10',  'mono',      400, 10, 'text'),  # labels, status values
-    ('font_mono_10b', 'mono',      700, 10, 'text'),  # section headings, badges
-    ('font_mono_11b', 'mono',      700, 11, 'text'),  # key labels
-    ('font_mono_12',  'mono',      400, 12, 'text'),  # values in lists
-    ('font_mono_14',  'mono',      400, 14, 'text'),  # values
-    ('font_mono_18',  'mono',      400, 18, 'number'),  # best seen
-    ('font_mono_22',  'mono',      500, 22, 'keypad'),   # keypad keys
-    ('font_mono_26',  'mono',      500, 26, 'number'),   # frequency
-    ('font_mono_40',  'mono',      500, 40, 'number'),   # keypad entry
+    ('font_title_14', 'bricolage', 700, 14, 'text'),     # titles, help headings, banners
+    ('font_title_20', 'bricolage', 700, 20, 'text'),     # instructions (calibration steps)
+    ('font_text_11',  'inter',     400, 11, 'text'),     # notes
+    ('font_text_13',  'inter',     400, 13, 'text'),     # body text, list rows
+    ('font_text_13b', 'inter',     600, 13, 'text'),     # hints, list names
+    ('font_mono_10',  'mono',      400, 10, 'text'),     # labels, small values
+    ('font_mono_11b', 'mono',      700, 11, 'text'),     # keys, section headings, badges
+    ('font_mono_13',  'mono',      400, 13, 'text'),     # values
+    ('font_mono_26',  'mono',      500, 26, 'number'),   # frequency, keypad, best seen
     ('font_mono_72',  'mono',      500, 72, 'digits'),   # the big SWR readout
 ]
 
@@ -82,13 +73,13 @@ FALLBACK_FONTS = [
 FALLBACK_DIR = os.path.join(ROOT, 'firmware', 'ui', 'fonts')
 
 
-def charset(kind, used):
+def charset(kind, used, letters=''):
     if kind == 'ascii':
         return sorted(set(ord(c) for c in ASCII + SYMBOLS))
     if kind == 'text':
-        s = ASCII + used + ACCENTS + SYMBOLS
+        s = ASCII + used + letters + SYMBOLS        # a language's letters only in its own font file (R18)
     else:
-        s = {'number': NUMBER, 'keypad': KEYPAD, 'digits': DIGITS}[kind]
+        s = {'number': NUMBER, 'digits': DIGITS}[kind]
     return sorted(set(ord(c) for c in s if c >= ' '))
 
 
@@ -130,12 +121,12 @@ def ranges_of(codes):
     return out
 
 
-def render_font(name, face, weight, size, kind, used, cmaps):
+def render_font(name, face, weight, size, kind, used, cmaps, letters=''):
     main = load(face, weight, size)
     fall = load(FALLBACK, weight, size)
     asc, desc = main.getmetrics()
-    codes = [c for c in charset(kind, used) if c in cmaps[face] or c in cmaps[FALLBACK]]
-    missing = [c for c in charset(kind, used) if c not in codes]
+    codes = [c for c in charset(kind, used, letters) if c in cmaps[face] or c in cmaps[FALLBACK]]
+    missing = [c for c in charset(kind, used, letters) if c not in codes]
     shapes, borrowed = [], []
     for code in codes:
         ch = chr(code)
@@ -236,21 +227,70 @@ def emit(fonts, out, base='fonts', check=False):
     return total
 
 
+# A font file (data-model.md "Font file and installed fonts", storage-format.md "Font file"):
+#   header (32 bytes):  magic 'GVF1', format 1 (u16), text-table version (u16), language code
+#                       (4 ASCII, zero-padded), file size (u32), CRC-32 of the file with this field
+#                       0 (u32), font count (u16), 10 bytes zero
+#   directory:          per font (24 bytes): role (u8), height, ascent, rle (u8 each), nranges,
+#                       nglyphs (u16 each), offsets of ranges, glyphs, bits from the file start
+#                       (u32 each), 4 bytes zero
+#   data:               each font's ranges (font_range_t, 6 bytes), glyphs (font_glyph_t, 8 bytes),
+#                       bits, each part 4-byte aligned
+# Little-endian, laid out as ui/font.h's structs, so the firmware points into the installed copy.
+import struct
+import zlib
+
+
+def pack(fonts, path, code, table_version):
+    head, dirs, data = 32, 24 * len(fonts), bytearray()
+    base = head + dirs
+    entries = []
+    def put(blob):
+        while (base + len(data)) % 4:
+            data.append(0)
+        off = base + len(data)
+        data.extend(blob)
+        return off
+    for role, f in enumerate(fonts):
+        rg = b''.join(struct.pack('<HHH', a, b, g) for a, b, g in f['ranges'])
+        gl = b''.join(struct.pack('<HBBbbBx', off, w, h, xo, yo, adv) for off, w, h, xo, yo, adv in f['glyphs'])
+        entries.append((role, f['height'], f['ascent'], 1 if f['rle'] else 0, len(f['ranges']), len(f['glyphs']),
+                        put(rg), put(gl), put(bytes(f['data']))))
+    size = base + len(data)
+    directory = b''.join(struct.pack('<BBBBHHIII4x', *e) for e in entries)
+    code_b = code.encode('ascii')[:4].ljust(4, b'\0')
+    header = struct.pack('<4sHH4sII H10x', b'GVF1', 1, table_version, code_b, size, 0, len(fonts))
+    blob = bytearray(header + directory + data)
+    struct.pack_into('<I', blob, 16, zlib.crc32(bytes(blob)) & 0xFFFFFFFF)
+    with open(path, 'wb') as fh:
+        fh.write(blob)
+    print('fontgen: %s, %d fonts, %.1f KB' % (path, len(fonts), size / 1024), file=sys.stderr)
+    return size
+
+
 def main():
     ap = argparse.ArgumentParser(description='Generate the bitmap fonts.')
     ap.add_argument('--out', help='folder for fonts.c and fonts.h (the full set)')
     ap.add_argument('--fallback', action='store_true', help='write the fallback fonts into firmware/ui/fonts')
     ap.add_argument('--check', action='store_true', help='with --fallback: only check they are up to date')
+    ap.add_argument('--pack', metavar='FILE', help='write the full set as a font file (BASE.GVF, or <CODE>.GVF)')
+    ap.add_argument('--code', default='EN', help='with --pack: the language code (default EN)')
+    ap.add_argument('--letters', default='', help="with --pack or --out: a language's extra letters, e.g. 'ÄÖÜäöüß'")
     a = ap.parse_args()
-    if not a.out and not a.fallback:
-        ap.error('give --out DIR or --fallback')
+    if not a.out and not a.fallback and not a.pack:
+        ap.error('give --out DIR, --pack FILE or --fallback')
     _, entries = textgen.parse(textgen.SRC)
     used = ''.join(sorted(set(''.join(t for _, t in entries))))
     cmaps = {face: cmap_of(face) for face in TTF}
     if a.fallback:
         emit([render_font(*f, used=used, cmaps=cmaps) for f in FALLBACK_FONTS], FALLBACK_DIR, 'fallback', a.check)
-    if a.out:
-        emit([render_font(*f, used=used, cmaps=cmaps) for f in FONTS], a.out)
+    if a.out or a.pack:
+        fonts = [render_font(*f, used=used, cmaps=cmaps, letters=a.letters) for f in FONTS]
+        if a.out:
+            emit(fonts, a.out)
+        if a.pack:
+            header, _ = textgen.parse(textgen.SRC)
+            pack(fonts, a.pack, a.code, int(header['version']))
 
 
 if __name__ == '__main__':
