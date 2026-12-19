@@ -5,4 +5,9 @@ jog_push.screen 8de179b8
 jog_long_back.screen 8de179b8
 jog_down.screen b7b3cee8
 touch_tap.screen b7b3cee8
+backlight_percent 73.5042735042735
+usb.enumerate device descriptor: ok (18 bytes); set address: ok (0 bytes); configuration (head): ok (9 bytes); configuration: ok (67 bytes); set configuration: ok (0 bytes); set line coding: ok (0 bytes); set control line state: ok (0 bytes)
+usb.banner  | NanoVNA Shell | ch> 
+usb.shell_version version | 1.2.52 | ch> 
+usb.sd_list sd_list | ch> 
 end.pixels 0x0000000000096000

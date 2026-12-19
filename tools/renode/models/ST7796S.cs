@@ -3,8 +3,10 @@
 // Sitronix ST7796S LCD controller on a 4-wire SPI bus (NanoVNA-H4: 320x480 panel, mounted
 // landscape). Modelled from the controller's side, not the firmware's:
 //
-//  * GPIO inputs: 0 = CSX (active low), 1 = D/CX (low = command, high = data), 2 = RESX
-//    (active low). Bytes are taken only while CSX is low, so other devices can share the bus.
+//  * GPIO inputs: 1 = D/CX (low = command, high = data), 2 = RESX (active low). Chip select
+//    comes from the bus: on a shared bus an SPIMultiplexer passes bytes only while CSX is low
+//    and calls FinishTransmission when CSX goes high, which ends the current command, as on the
+//    controller. GPIO input 0 can still be wired to CSX directly when the LCD is alone on a bus.
 //  * Frame memory (GRAM) of 320 columns x 480 rows, RGB565. CASET / RASET set the window,
 //    RAMWR (2Ch) and RAMWRC (3Ch) stream pixels in, RAMRD (2Eh) and RAMRDC (3Eh) stream them
 //    out after one dummy byte. MADCTL (36h) MY / MX / MV decide how window addresses map onto
@@ -29,13 +31,14 @@ namespace Antmicro.Renode.Peripherals.Video
         public ST7796S(IMachine machine) : base(machine)
         {
             gram = new ushort[PanelColumns * PanelRows];
+            csLow = true; dataMode = true;
             Reconfigure(ImageWidth, ImageHeight, PixelFormat.RGB565);
             HardReset();
         }
 
         public override void Reset()
         {
-            csLow = false; dataMode = true;
+            csLow = true; dataMode = true;
             HardReset();
         }
 
@@ -72,8 +75,10 @@ namespace Antmicro.Renode.Peripherals.Video
             return Data(data);
         }
 
+        // CSX high (from the bus multiplexer): the current command ends
         public void FinishTransmission()
         {
+            EndCommand();
         }
 
         // ---- monitor helpers ----------------------------------------------------------------

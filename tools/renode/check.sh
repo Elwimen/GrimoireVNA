@@ -15,26 +15,34 @@ mkdir -p out
 # label | monitor commands; the last command of a labelled step prints the value
 STEPS=(
   "|emulation RunFor \"4\""
-  "boot.screen|spi1.lcd ScreenHash"
+  "boot.screen|spi1.bus.lcd ScreenHash"
   "boot.codec_fs|i2c1.codec FrameRateHz"
   "boot.mclk|i2c1.si5351 ClockHz 2"
-  "jog_push.screen|gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; spi1.lcd ScreenHash"
-  "jog_long_back.screen|gpioPortA OnGPIO 2 true; emulation RunFor \"0.8\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; spi1.lcd ScreenHash"
-  "jog_down.screen|gpioPortA OnGPIO 1 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 1 false; emulation RunFor \"1\"; spi1.lcd ScreenHash"
-  "touch_tap.screen|adc2 TouchPress 0.5 0.5; emulation RunFor \"0.3\"; adc2 TouchRelease; emulation RunFor \"1.5\"; spi1.lcd ScreenHash"
-  "end.pixels|spi1.lcd PixelsWritten"
+  "jog_push.screen|gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+  "jog_long_back.screen|gpioPortA OnGPIO 2 true; emulation RunFor \"0.8\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+  "jog_down.screen|gpioPortA OnGPIO 1 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 1 false; emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
+  "touch_tap.screen|adc2 TouchPress 0.5 0.5; emulation RunFor \"0.3\"; adc2 TouchRelease; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+  "backlight_percent|dac BacklightPercent"
+  "usb.enumerate|usb HostEnumerate; emulation RunFor \"1\"; usb HostStatus"
+  "usb.banner|usb HostSerialReadLine"
+  "usb.shell_version|usb HostSerialWrite \"version\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  "usb.sd_list|usb HostSerialWrite \"sd_list\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  "end.pixels|spi1.bus.lcd PixelsWritten"
 )
 
-script="i @$(pwd)/scripts/h4.resc; logLevel 3"
+# Every check starts like a freshly flashed unit with a new card: erased storage, blank FAT32.
+rm -f out/check_flash.bin out/check_sd.img
+./make_sd.sh out/check_sd.img > /dev/null
+script="\$flashImage=@$(pwd)/out/check_flash.bin; \$sdImage=@$(pwd)/out/check_sd.img; i @$(pwd)/scripts/h4.resc; logLevel 3"
 labels=()
 for s in "${STEPS[@]}"; do
   label=${s%%|*}; cmds=${s#*|}
   script="$script; $cmds"
   [ -n "$label" ] && labels+=("$label")
   # a picture of every screen step, for people: tools/renode/out/<label>.png
-  case "$label" in *.screen) script="$script; spi1.lcd SaveScreenshot @$(pwd)/out/${label%.screen}.png";; esac
+  case "$label" in *.screen) script="$script; spi1.bus.lcd SaveScreenshot @$(pwd)/out/${label%.screen}.png";; esac
 done
-script="$script; spi1.lcd SaveScreenshot @$(pwd)/out/check_end.png; q"
+script="$script; spi1.bus.lcd SaveScreenshot @$(pwd)/out/check_end.png; q"
 
 timeout ${TMO:-600} "$RENODE" --console --plain --disable-xwt -e "$script" > out/check.log 2>&1
 # command results are the lines that are not log lines, the echoed command, or Renode's own messages

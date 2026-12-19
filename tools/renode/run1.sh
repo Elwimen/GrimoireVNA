@@ -4,6 +4,7 @@
 cd "$(dirname "$0")"
 RENODE=${RENODE:-../../third_party/renode/renode}
 mkdir -p out
+./make_sd.sh
 timeout ${TMO:-300} "$RENODE" --console --plain --disable-xwt -e "i @$(pwd)/scripts/h4.resc; emulation RunFor \"${1:-1}\"; cpu PC; ${EXTRA} q" 2>&1 | head -c 30000000 > out/run.log
 grep -v '^\s*at ' out/run.log | grep -E 'rror|xception' | head -5
 echo "--- unmapped accesses:"; grep -oE '(Read|Write)[A-Za-z]* (from|to) non existing peripheral at 0x[0-9A-Fa-f]+' out/run.log | sort | uniq -c | sort -rn | head -20

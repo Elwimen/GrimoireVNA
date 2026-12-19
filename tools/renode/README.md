@@ -33,7 +33,7 @@ cd third_party/renode && ./build.sh
 ```
 make -C firmware                    # the firmware, as for the unit
 tools/renode/run1.sh 4              # 4 s of virtual time, headless, then a log summary
-EXTRA='spi1.lcd SaveScreenshot @/tmp/h4.png;' tools/renode/run1.sh 4
+EXTRA='spi1.bus.lcd SaveScreenshot @/tmp/h4.png;' tools/renode/run1.sh 4
 third_party/renode/renode tools/renode/scripts/h4.resc   # interactive, with the display window
 ```
 
@@ -53,16 +53,18 @@ In the Renode monitor:
 
 | Command | Does |
 |---|---|
-| `spi1.lcd SaveScreenshot @file.png` | the screen as a PNG |
-| `spi1.lcd ViewRotation 90` | how the unit is held (90 = portrait, as GrimoireVNA draws) |
+| `spi1.bus.lcd SaveScreenshot @file.png` | the screen as a PNG |
+| `spi1.bus.lcd ViewRotation 90` | how the unit is held (90 = portrait, as GrimoireVNA draws) |
 | `gpioPortA OnGPIO 2 true` / `false` | jog push pressed / released (1 = lever down, 3 = lever up) |
 | `adc2 TouchPress 0.5 0.5` / `adc2 TouchRelease` | press the touch panel at a fraction of each axis |
 | `i2c1.codec Port0 "open"` | what is on CH0: `open`, `short`, `load`, `z R X`, `rlc R L C`, `gamma mag deg` |
 | `i2c1.codec Port1 "thru"` | what is on CH1: `thru`, `none`, `atten dB` |
 | `i2c1.codec Status` | codec frame rate and the mixing products it delivers |
+| `usb HostEnumerate`, `usb HostSerialWrite "info\r"`, `usb HostSerialRead` | the built-in USB host: enumerate, then use the serial shell |
+| `dac BacklightPercent`, `adc2 TriggerRateHz` | the backlight level; how often TIM3 triggers the touch ADC |
 | `i2c1.si5351 Frequencies` | the PLLs and outputs as set in the clock chip's registers |
-| `spi1.lcd Tracing true`, `spi1.lcd TakeTrace` | record every LCD memory write (window, pixels); `TraceDirectory @dir` also saves each write's bytes |
-| `spi1.lcd DumpWindow @f.bin c0 c1 r0 r1`, `spi1.lcd DumpPicture @f.raw` | the LCD memory as the controller would read it back; the picture as raw RGB565 |
+| `spi1.bus.lcd Tracing true`, `spi1.bus.lcd TakeTrace` | record every LCD memory write (window, pixels); `TraceDirectory @dir` also saves each write's bytes |
+| `spi1.bus.lcd DumpWindow @f.bin c0 c1 r0 r1`, `spi1.bus.lcd DumpPicture @f.raw` | the LCD memory as the controller would read it back; the picture as raw RGB565 |
 
 ## Models
 
@@ -76,6 +78,28 @@ In the Renode monitor:
 | ST7796S LCD | `ST7796S.cs` | From the controller's datasheet: GRAM, MADCTL, CASET / RASET / RAMWR / RAMRD, CS and D/C pins. |
 | ADC1 / ADC2, touch panel | `STM32F3_ADC12.cs` | Calibration, sequences, analog watchdog; the panel's voltages follow the GPIO pins the firmware drives. |
 | Si5351, TLV320AIC3204, what is on the ports | `H4_I2CDevices.cs` | Frequencies from the clock chip's registers, the codec's frame rate from its registers (192 kHz), every in-band mixing product of the odd harmonics. |
-| GPIO, EXTI, SYSCFG, TIM2 / 3, USART1, I2C1, RTC, PWR | Renode | |
+| Flash storage | `STM32F3_Flash.cs` (`STM32F3_FlashArray`) | Programming only with PG set and unlocked, half-words only, no overwriting of unerased data (PGERR). Kept in `out/flash_storage.bin` between runs. |
+| SD card | Renode `SDCard` (SPI mode) behind Renode's `SPIMultiplexer` | Shares SPI1 with the LCD by chip select (PB6, PB11). A 256 MB FAT32 image in `out/sd.img`, kept between runs (`make_sd.sh`). |
+| USB | `STM32F3_USB.cs` | The USB FS device at transaction level: EPnR, packet memory, SETUP / OUT / IN with VALID / NAK / STALL, bus reset when D+ is connected, SOF every ms. Host side: USB/IP or a built-in host. |
+| DAC1 | `STM32F3_DAC.cs` | Channel 2 sets the backlight. |
+| GPIO, EXTI, SYSCFG, TIM2 / 3, USART1, I2C1, RTC, PWR | Renode | TIM3 also paces the touch ADC (EXT4 trigger). |
 
-Not modelled yet: USB, the SD card, the DAC, keeping flash writes between runs.
+Not modelled yet: the RF errors of the real bridge (directivity, source match, tracking), touch at
+screen coordinates, USART1 on a host serial port.
+
+## USB on the PC
+
+```
+third_party/renode/renode tools/renode/scripts/usbip.resc    # then `start` in the monitor
+tools/renode/usbip_client.py list                            # no root needed
+tools/renode/usbip_client.py shell version info              # the shell over USB/IP
+sudo modprobe vhci-hcd && sudo usbip attach -r 127.0.0.1 -b 1-0   # with the usbip tools: /dev/ttyACM*
+```
+
+## Findings
+
+- TIM3, the touch-sampling timer, runs about 11 times faster than its code says. `initTimers()`
+  sets `TIM3->PSC = STM32_TIMCLK1 / 1000 - 1` = 71,999 for a "1 kHz tick", but TIM3's prescaler
+  has 16 bits, so the chip keeps 6,463: the 10 ms period is about 0.9 ms (touch sampled at
+  1,114 Hz, not 100 Hz). Inherited from NanoVNA-D's `hardware.c`. Measured here as
+  `adc2 TriggerRateHz`.

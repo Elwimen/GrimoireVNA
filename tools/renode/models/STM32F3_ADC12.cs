@@ -10,10 +10,11 @@
 //  * Software-started conversions (EXTEN = 0) convert the regular sequence at once; DR returns
 //    the results in order with EOC set while one is waiting, EOS at the end, and ADSTART clears
 //    unless CONT is set.
-//  * Conversions on an external trigger (EXTEN != 0, the firmware uses TIM3 TRGO for touch
-//    sensing) are run when the trigger source is not modelled cycle by cycle: at ADSTART and every
-//    time an input changes (a touch, a release). Analog watchdog 1 (TR1) sets AWD1 when a
-//    converted value leaves [LT1, HT1]; that is what wakes the firmware on a touch.
+//  * Conversions on an external trigger (EXTEN != 0): with EXTSEL = EXT4 (TIM3_TRGO, the
+//    firmware's touch sensing) the sequence is converted at TIM3's update rate, worked out from
+//    its registers as the chip counts (16-bit PSC and ARR, CEN), while ADSTART is set. Analog
+//    watchdog 1 (TR1) sets AWD1 when a converted value leaves [LT1, HT1]; that is what wakes the
+//    firmware on a touch.
 //  * Interrupt output: (ISR & IER) != 0.
 //
 // Common block (ADC1_2 at +300h): CSR (read only view of both ISRs), CCR (VREFEN, VBATEN,
@@ -27,6 +28,7 @@ using System.Collections.Generic;
 using Antmicro.Renode.Core;
 using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals.Bus;
+using Antmicro.Renode.Time;
 
 namespace Antmicro.Renode.Peripherals.Analog
 {
@@ -66,6 +68,7 @@ namespace Antmicro.Renode.Peripherals.Analog
     {
         public STM32F3_ADC12(IMachine machine, STM32F3_ADCCommon common, bool master)
         {
+            this.machine = machine;
             this.common = common;
             this.isMaster = master;
             if(master) { common.Master = this; } else { common.Slave = this; }
@@ -100,10 +103,37 @@ namespace Antmicro.Renode.Peripherals.Analog
             UpdateIrq();
         }
 
-        // called by the touch panel when its state changes
-        public void InputsChanged()
+        // called by the touch panel when its state changes; triggered conversions see it at the
+        // next trigger
+        public void InputsChanged() { }
+
+        // TIM3 counts at the timer clock (72 MHz on the H4) divided by PSC + 1, and updates every
+        // ARR + 1 counts. Both registers are 16 bits on TIM3.
+        public double TimerClockHz { get; set; } = 72000000;
+
+        public double TriggerRateHz
         {
-            if(ConversionArmed && ExternalTrigger) { ConvertSequence(); }
+            get
+            {
+                var sysbus = machine.SystemBus;
+                if((sysbus.ReadDoubleWord(Tim3 + 0x00) & 1) == 0) { return 0; }      // CEN
+                var psc = sysbus.ReadDoubleWord(Tim3 + 0x28) & 0xFFFF;
+                var arr = sysbus.ReadDoubleWord(Tim3 + 0x2C) & 0xFFFF;
+                return TimerClockHz / (psc + 1) / (arr + 1);
+            }
+        }
+
+        private void UpdateTrigger()
+        {
+            var want = ConversionArmed && ExternalTrigger && ((cfgr >> 6) & 0xF) == 4 ? TriggerRateHz : 0;
+            var rate = (uint)Math.Round(want);
+            if(rate == triggerRate) { return; }
+            trigger?.Dispose();
+            trigger = null;
+            triggerRate = rate;
+            if(rate == 0) { return; }
+            trigger = machine.ObtainManagedThread(() => { if(ConversionArmed) { ConvertSequence(); } }, rate);
+            trigger.Start();
         }
 
         public uint ReadDoubleWord(long offset)
@@ -166,8 +196,9 @@ namespace Antmicro.Renode.Peripherals.Analog
             else if((value & ADSTART) != 0 && (cr & ADEN) != 0)
             {
                 cr |= ADSTART;
-                ConvertSequence();
+                if(!ExternalTrigger) { ConvertSequence(); }
             }
+            UpdateTrigger();
             UpdateIrq();
         }
 
@@ -243,6 +274,10 @@ namespace Antmicro.Renode.Peripherals.Analog
             IRQ.Set((isr & ier) != 0);
         }
 
+        private readonly IMachine machine;
+        private IManagedThread trigger;
+        private uint triggerRate;
+        private const ulong Tim3 = 0x40000400;
         private readonly STM32F3_ADCCommon common;
         private readonly bool isMaster;
         private readonly Queue<ushort> results = new Queue<ushort>();
