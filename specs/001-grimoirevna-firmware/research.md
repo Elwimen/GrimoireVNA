@@ -556,6 +556,8 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   - Logs and snapshots use the RTC when it has been set since its backup domain last lost power,
     and say "time unknown" otherwise.
   - NanoVNA-D's `time` command stays.
+  - `tools/set_time.py` sets the clock from a PC through that command (the PC's local time, or
+    UTC with `--utc`), for development and for units without the date and time screen yet.
 - **Rationale**: FR-023, FR-061, Story 7.
 
 ## R13. What a module can and cannot do in 6 KB (feasibility)
