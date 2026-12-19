@@ -28,6 +28,8 @@
 #include "buttons.h"
 #include "touch.h"
 #include "placeholder.h"
+#include "input.h"
+#include "uiflags.h"
 
 // Use size optimization (UI not need fast speed, better have smallest size)
 #pragma GCC optimize ("Os")
@@ -326,16 +328,28 @@ static void lcd_setBrightness(uint16_t b) {
 }
 #endif
 
-// Input: until the new screens, the placeholder needs none. Events are still taken, so the
-// buttons' last_button and the touch state stay right (T020: press-only button interrupts, and
-// touch_check() disarms the touch interrupt, re-armed here). A key or a tap also resumes a sweep
-// a PC program left paused (main.c).
+// Input (ui/input.c) on the unit's own hardware
+_Static_assert(INPUT_OP_LEVER == OP_LEVER && INPUT_OP_TOUCH == OP_TOUCH, "input.h: request bits");
+static uint32_t hw_now_ms(void)            { return ST2MS(chVTGetSystemTimeX()); }
+static void     hw_sleep_ms(uint32_t ms)    { chThdSleepMilliseconds(ms); }
+static bool     hw_turn_held(void)          { return (get_buttons() & (BUTTON_UP | BUTTON_DOWN)) != 0; }
+static void     hw_buttons_settle(void)     { last_button = get_buttons(); last_button_down_ticks = chVTGetSystemTimeX(); }
+static int      hw_touch_check(void)        { return touch_check(); }
+static bool     hw_console_waiting(void)    { return dt_console_waiting(); }
+static uint8_t  hw_flags(void)              { return UI_FLAGS; }
+static const input_hw_t input_hw = {
+  hw_now_ms, hw_sleep_ms, btn_check, btn_wait_release, hw_turn_held, hw_buttons_settle,
+  hw_touch_check, touch_position, hw_console_waiting, hw_flags,
+};
+
+// Until the new screens the placeholder has nothing to do with an event; taking the events still
+// keeps the buttons' and the touch panel's state right (T020), and a key or a tap resumes a
+// sweep a PC program left paused (main.c).
+static void placeholder_event(const input_event_t *ev) { (void)ev; }
+
 void ui_process(void) {
-  if (operation_requested & OP_LEVER)
-    (void)btn_check();
-  if (operation_requested & OP_TOUCH)
-    (void)touch_check();
-  touch_start_watchdog();
+  input_poll(&input_hw, operation_requested, placeholder_event);
+  touch_start_watchdog();                          // touch_check() disarmed it
   operation_requested = OP_NONE;
 }
 

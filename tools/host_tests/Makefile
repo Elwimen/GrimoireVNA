@@ -13,7 +13,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -44,6 +44,9 @@ $(OUT)/fonts: test_fonts.c $(OUT)/fontgen/fonts.c $(FW)/ui/gfx.c $(FW)/ui/text.c
 # Every test is rebuilt when a firmware or stub header changes (a stale binary once hid a break)
 HEADERS = $(wildcard $(FW)/*.h $(FW)/*/*.h $(FW)/*/*/*.h ../sim/stub/*.h)
 $(addprefix $(OUT)/,$(TESTS)): $(HEADERS)
+
+$(OUT)/input: test_input.c $(FW)/ui/input.c | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 $(OUT)/fontpack: test_fontpack.c $(OUT)/fontgen/fonts.c $(FW)/ui/fontfile.c $(FW)/lib/crc32.c $(FW)/ui/gfx.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm

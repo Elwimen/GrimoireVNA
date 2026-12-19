@@ -95,7 +95,7 @@ every story needs.
 - [x] T031 Fonts as research R18 has them: cut the size list in `tools/fontgen/fontgen.py` so the full set with a language's letters fits the 40 KB font area (2-bit glyphs, research R7) (record the sizes in `firmware/ui/fonts/README.md`); generate one or two ASCII fallback fonts into part B (`firmware/ui/fonts/fallback.c`); and add `fontgen --pack` writing a font file (`BASE.GVF`, or `<CODE>.GVF` with a language's letters) in the format of data-model.md "Font file" (depends on T028, T030)
 - [ ] T141 Write `firmware/ui/fontstore.c`: find a font file on the card, install it into the font area (erase, write, verify, mark valid; the fallback fonts until then), check the text-table version, and build each `font_t` in RAM pointing into flash (FR-028, research R18)
 - [ ] T142 [P] Host tests `tools/host_tests/test_fontstore.c`: a packed file installed into a simulated flash area and drawn from; a power cut at each step leaves the fallback fonts; a damaged file and another text-table version are refused
-- [ ] T032 Write `firmware/ui/input.c`:
+- [x] T032 Write `firmware/ui/input.c`:
   - jog turn, push, long press (BACK), hold-to-repeat;
   - taps on keys, rows, title and chart;
   - re-arm the touch watchdog after every touch read (constitution III).

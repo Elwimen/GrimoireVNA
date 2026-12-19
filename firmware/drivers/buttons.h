@@ -21,14 +21,7 @@
 #include "ch.h"
 #include "hal.h"
 
-// Events from btn_check() and btn_wait_release()
-#define NO_EVENT                    0
-#define EVT_BUTTON_SINGLE_CLICK     0x01
-#define EVT_BUTTON_DOUBLE_CLICK     0x02
-#define EVT_BUTTON_DOWN_LONG        0x04
-#define EVT_UP                      0x10
-#define EVT_DOWN                    0x20
-#define EVT_REPEAT                  0x40
+#include "buttons_events.h"
 
 #define BUTTON_DOWN_LONG_TICKS      MS2ST(500)   // 500ms
 #define BUTTON_DOUBLE_TICKS         MS2ST(250)   // 250ms

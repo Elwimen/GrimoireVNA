@@ -13,10 +13,10 @@
 #include "fonts/fallback.h"
 #include "measure.h"
 #include "placeholder.h"
+#include "uiflags.h"
 
 #define ROT_PORTRAIT      3                 // MADCTL MX: ports on top
 #define ROT_PORTRAIT_ALT  1                 // the other portrait way up
-#define FLAG_ROT_ALT      0x01              // config._reserved[1], as DipStick stored it
 
 static uint32_t GFX_CCM gfx_mem[(GFX_MEMORY + (sizeof(void *) - 4) * 2 * GFX_MAX_PRIMS) / 4];
 
@@ -26,7 +26,7 @@ static shown_t shown;
 static bool dirty = true;
 
 static void rotate_portrait(void) {
-  lcd_set_rotation((config._reserved[1] & FLAG_ROT_ALT) ? ROT_PORTRAIT_ALT : ROT_PORTRAIT);
+  lcd_set_rotation((UI_FLAGS & UI_FLAG_ROT_ALT) ? ROT_PORTRAIT_ALT : ROT_PORTRAIT);
 }
 
 void placeholder_init(void) {
