@@ -11,19 +11,28 @@
 static int fails = 0;
 #define CHECK(cond, ...) do { int ok_ = (cond); printf("  %s ", ok_ ? "ok  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
 
-// A tiny font: '?' (3 wide), 'A' (4 wide), U+00E9 'é' (5 wide); 2 rows, packed 4-bit alpha
+// A tiny font: '?' (3 wide), 'A' (4 wide), U+00E9 'é' (5 wide); 2 rows, packed 2-bit coverage
 static const uint8_t bits[] = {
-  0xF0, 0xF0, 0xF0,             // '?':  3x2 -> F 0 F / 0 F 0 (6 px, 3 bytes)
-  0xFF, 0xFF, 0x80, 0x08,       // 'A':  4x2 -> F F F F / 8 0 0 8
-  0xFF, 0xFF, 0xF0, 0x00, 0x00, // 'é':  5x2 -> F F F F F / 0 0 0 0 0
+  0xCC, 0xC0,                   // '?':  3x2 -> 3 0 3 / 0 3 0 (6 px, 2 bytes)
+  0xFF, 0x82,                   // 'A':  4x2 -> 3 3 3 3 / 2 0 0 2
+  0xFF, 0xC0, 0x00,             // 'é':  5x2 -> 3 3 3 3 3 / 0 0 0 0 0
 };
 static const font_glyph_t glyphs[] = {
   { 0, 3, 2, 0, 0, 3 },         // '?'
-  { 3, 4, 2, 0, 0, 4 },         // 'A'
-  { 7, 5, 2, 0, 0, 5 },         // 'é'
+  { 2, 4, 2, 0, 0, 4 },         // 'A'
+  { 4, 5, 2, 0, 0, 5 },         // 'é'
 };
 static const font_range_t ranges[] = { { '?', '?', 0 }, { 'A', 'A', 1 }, { 0xE9, 0xE9, 2 } };
 static const font_t tiny = { glyphs, bits, ranges, 3, 2, 2, 0 };
+
+// The same glyphs run-length coded: coverage << 6 | (run - 1)
+static const uint8_t rle_bits[] = {
+  0xC0, 0x00, 0xC0, 0x00, 0xC0, 0x00,   // '?': 3 0 3 0 3 0
+  0xC3, 0x80, 0x01, 0x80,               // 'A': 3 x4, 2, 0 x2, 2
+  0xC4, 0x04,                           // 'é': 3 x5, 0 x5
+};
+static const font_glyph_t rle_glyphs[] = { { 0, 3, 2, 0, 0, 3 }, { 6, 4, 2, 0, 0, 4 }, { 10, 5, 2, 0, 0, 5 } };
+static const font_t tiny_rle = { rle_glyphs, rle_bits, ranges, 3, 2, 2, 1 };
 
 static uint32_t mem[(GFX_MEMORY + (sizeof(void *) - 4) * 2 * GFX_MAX_PRIMS) / 4 + 64];
 static uint16_t fb[GFX_LONG * GFX_LONG];   // what the "LCD" received, byte-swapped RGB565
@@ -95,10 +104,10 @@ int main(void) {
   CHECK(px(30, 10) == GFX_RGB(0x0B, 0x0B, 0x0D) && px(10, 15) == GFX_RGB(0x0B, 0x0B, 0x0D), "and stop at its edges");
   CHECK(px(40, 40) == GFX_RGB(0x2A, 0x2A, 0x30) && px(41, 41) == GFX_RGB(0x0B, 0x0B, 0x0D), "frame is 1 px, hollow");
   CHECK(px(0, 100) == GFX_RGB(0x8C, 0x88, 0x84) && px(3, 100) == GFX_RGB(0x0B, 0x0B, 0x0D) && px(5, 100) == GFX_RGB(0x8C, 0x88, 0x84), "dash 3 on, 2 off");
-  CHECK(px(100, 20) == GFX_RGB(0xF6, 0xF3, 0xEA), "A's first pixel, alpha 15, is the text colour");
-  CHECK(px(101, 21) == GFX_RGB(0x0B, 0x0B, 0x0D), "A's alpha-0 pixel leaves the background");
+  CHECK(px(100, 20) == GFX_RGB(0xF6, 0xF3, 0xEA), "A's first pixel, coverage 3, is the text colour");
+  CHECK(px(101, 21) == GFX_RGB(0x0B, 0x0B, 0x0D), "A's coverage-0 pixel leaves the background");
   uint16_t half = px(100, 21);
-  CHECK(half != GFX_RGB(0x0B, 0x0B, 0x0D) && half != GFX_RGB(0xF6, 0xF3, 0xEA), "A's alpha-8 pixel is blended (0x%04X)", half);
+  CHECK(half != GFX_RGB(0x0B, 0x0B, 0x0D) && half != GFX_RGB(0xF6, 0xF3, 0xEA), "A's coverage-2 pixel is blended (0x%04X)", half);
   CHECK(px(104, 20) == GFX_RGB(0xF6, 0xF3, 0xEA) && px(108, 20) == GFX_RGB(0xF6, 0xF3, 0xEA), "e-acute follows at x 104, five wide");
   CHECK(px(109, 20) == GFX_RGB(0xF6, 0xF3, 0xEA) && px(110, 20) == GFX_RGB(0x0B, 0x0B, 0x0D), "then '?' at 109: drawn, gap");
   CHECK(px(50, 469) == GFX_RGB(0xF6, 0xF3, 0xEA) && px(5, 469) == GFX_RGB(0x0B, 0x0B, 0x0D), "the triangle is filled inside, not outside");
@@ -106,6 +115,13 @@ int main(void) {
   CHECK(one == many, "7-row bands give the same frame as one band (%08X)", many);
   uint32_t odd = render(1);
   CHECK(one == odd, "1-row bands too");
+  gfx_begin(GFX_RGB(0x0B, 0x0B, 0x0D));
+  gfx_text(100, 20, &tiny, GFX_RGB(0xF6, 0xF3, 0xEA), GFX_LEFT, "A\xC3\xA9?");
+  uint32_t packed = render(480);
+  gfx_begin(GFX_RGB(0x0B, 0x0B, 0x0D));
+  gfx_text(100, 20, &tiny_rle, GFX_RGB(0xF6, 0xF3, 0xEA), GFX_LEFT, "A\xC3\xA9?");
+  uint32_t coded = render(1);
+  CHECK(packed == coded, "run-length coded glyphs draw the same pixels as packed ones, in 1-row bands too");
 
   printf("landscape\n");
   gfx_set_orientation(GFX_LANDSCAPE);

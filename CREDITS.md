@@ -96,7 +96,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/ui/theme.c`, `theme.h` | GrimoireVNA (T029) | New: the constitution's nine colour tokens and the dark theme's roles |
 | `firmware/ui/text.c`, `text.h`, `text/en.txt`, `text_table.c`, `text_table.h` | GrimoireVNA (T030) | New: the text table; `text_table.*` are generated from `en.txt` |
 | `tools/textgen/textgen.py` | GrimoireVNA (T030) | New: the text table generator |
-| `tools/fontgen/fontgen.py` | DS `tools/dtfont.py` | Moved and changed (T028): variable TTFs with weight and optical size per font, Unicode ranges (`font_t`), subsetting from the text table plus the accented Latin letters, characters a typeface lacks taken from Inter, the smaller of packed and run-length coding per font; one-line GrimoireVNA note at the top |
+| `tools/fontgen/fontgen.py` | DS `tools/dtfont.py` | Moved and changed (T028): variable TTFs with weight and optical size per font, Unicode ranges (`font_t`), subsetting from the text table plus the accented Latin letters, characters a typeface lacks taken from Inter, 2-bit coverage, the smaller of packed and run-length coding per font; one-line GrimoireVNA note at the top |
 | `firmware/ui/FONTS-LICENSE.md` | DS `vna_modules/FONTS-LICENSE.md` | Moved |
 | `firmware/ui/fonts/Font5x7.c` | DS `fonts/Font5x7.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/ui/fonts/Font6x10.c` | DS `fonts/Font6x10.c` | Moved; one-line GrimoireVNA note at the top |

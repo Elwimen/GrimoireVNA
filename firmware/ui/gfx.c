@@ -241,20 +241,21 @@ static void draw_glyph(int gx, int gy, const font_t *f, const font_glyph_t *g, g
   if (r1 > h) r1 = h;
   if (r0 >= r1) return;
   const uint8_t *d = f->bits + g->off;
+  // 2-bit coverage 0..3 becomes blend alpha 0, 5, 10, 15
   if (!f->rle) {
     for (int r = r0; r < r1; r++)
       for (int col = 0; col < w; col++) {
         int i = r * w + col;
-        int a = (i & 1) ? (d[i >> 1] & 15) : (d[i >> 1] >> 4);
-        if (a) blend(gx + col, gy + r, c, a);
+        int a = (d[i >> 2] >> (6 - 2 * (i & 3))) & 3;
+        if (a) blend(gx + col, gy + r, c, a * 5);
       }
     return;
   }
-  // Run-length: byte = value << 4 | (run - 1); decode from the start, skip rows above the band
+  // Run-length: byte = coverage << 6 | (run - 1); decode from the start, skip rows above the band
   int pos = 0, end = r1 * w, start = r0 * w;
   while (pos < end) {
     uint8_t v = *d++;
-    int a = v >> 4, n = (v & 15) + 1;
+    int a = (v >> 6) * 5, n = (v & 63) + 1;
     if (a && pos + n > start) {
       for (int k = 0; k < n; k++) {
         int i = pos + k;

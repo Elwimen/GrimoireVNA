@@ -3,7 +3,7 @@
 # variable TTFs with weight and optical size per font, Unicode ranges, subsetting from the text
 # table plus the accented Latin letters, characters a font lacks taken from Inter (T028).
 # See CREDITS.md. GPL v3 or later.
-"""Convert the GrimoireVNA typefaces into compact anti-aliased (4-bit) bitmap fonts.
+"""Convert the GrimoireVNA typefaces into compact anti-aliased (2-bit) bitmap fonts.
 
 Input:  third_party/fonts/*.ttf (variable fonts, SIL OFL 1.1), firmware/ui/text/en.txt
 Output: <out>/fonts.c and <out>/fonts.h, in the format of firmware/ui/font.h (font_t)
@@ -95,14 +95,14 @@ def cmap_of(face):
     return TTFont(TTF[face]).getBestCmap()
 
 
-def rle_encode(nibs):
-    # byte = value << 4 | (run length - 1), runs of 1..16
+def rle_encode(px):
+    # byte = coverage << 6 | (run length - 1), runs of 1..64
     out, i = bytearray(), 0
-    while i < len(nibs):
-        v, n = nibs[i], 1
-        while i + n < len(nibs) and nibs[i + n] == v and n < 16:
+    while i < len(px):
+        v, n = px[i], 1
+        while i + n < len(px) and px[i + n] == v and n < 64:
             n += 1
-        out.append((v << 4) | (n - 1))
+        out.append((v << 6) | (n - 1))
         i += n
     return out
 
@@ -138,7 +138,7 @@ def render_font(name, face, weight, size, kind, used, cmaps):
         img = Image.new('L', (w, h), 0)
         ImageDraw.Draw(img).text((-bbox[0], -bbox[1]), ch, font=font, fill=255)
         px = img.load()
-        nib = [min(15, int(px[x, y] * 15 / 255 + 0.5)) for y in range(h) for x in range(w)]
+        nib = [min(3, int(px[x, y] * 3 / 255 + 0.5)) for y in range(h) for x in range(w)]   # 2-bit coverage
         shapes.append((w, h, bbox[0], bbox[1] + shift, adv, nib))
 
     def pack(rle):
@@ -148,8 +148,9 @@ def render_font(name, face, weight, size, kind, used, cmaps):
             if nib and rle:
                 data += rle_encode(nib)
             elif nib:
-                for i in range(0, len(nib), 2):
-                    data.append((nib[i] << 4) | (nib[i + 1] if i + 1 < len(nib) else 0))
+                for i in range(0, len(nib), 4):
+                    q = nib[i:i + 4] + [0] * (4 - len(nib[i:i + 4]))
+                    data.append((q[0] << 6) | (q[1] << 4) | (q[2] << 2) | q[3])
             glyphs.append((off, w, h, xo, yo, adv))
         return glyphs, data
     raw, coded = pack(False), pack(True)
