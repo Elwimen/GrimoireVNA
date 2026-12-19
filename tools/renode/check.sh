@@ -37,6 +37,7 @@ STEPS=(
   "|usb HostSerialWrite \"cal done\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
   "meas.z25_calibrated|i2c1.codec Port0 \"z 25 0\"; emulation RunFor \"2\"; emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "meas.z25_uncalibrated|usb HostSerialWrite \"cal off\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard; emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  "touch_up_key.screen|adc2 TouchPixel 40 462; emulation RunFor \"0.2\"; adc2 TouchRelease; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
 

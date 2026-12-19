@@ -91,6 +91,8 @@ namespace Antmicro.Renode.Peripherals.Analog
         // The touch panel, for the monitor (it sits on no bus): press at fractions of each axis.
         public void TouchPress(double fx, double fy) { TouchPanel?.Press(fx, fy); }
         public void TouchRelease() { TouchPanel?.Release(); }
+        public void TouchPixel(int x, int y) { TouchPanel?.PressPixel(x, y); }
+        public int TouchViewRotation { get => TouchPanel?.ViewRotation ?? 0; set { if(TouchPanel != null) { TouchPanel.ViewRotation = value; } } }
 
         public uint Isr => isr;
         public ushort LastResult { get; private set; }
@@ -323,6 +325,47 @@ namespace Antmicro.Renode.Peripherals.Analog
         {
             Pressed = false;
             Adc?.InputsChanged();
+        }
+
+        // ---- pressing at a pixel -----------------------------------------------------------------
+        // The panel's raw readings at the screen's calibration corners: a typical 4" H4 panel reads
+        // what the firmware's default touch calibration says (DEFAULT_TOUCH_CONFIG {380, 665, 3600,
+        // 3450}, at CALIBRATION_OFFSET 16 pixels in from the corners of the 480 x 320 LCD). Press
+        // turns a pixel into layer positions through that; the firmware's own calibration, flip and
+        // portrait rotation then turn it back.
+        public int CalX0 { get; set; } = 380;
+        public int CalY0 { get; set; } = 665;
+        public int CalX1 { get; set; } = 3600;
+        public int CalY1 { get; set; } = 3450;
+        public int CalOffset { get; set; } = 16;
+        public int LcdWidth { get; set; } = 480;
+        public int LcdHeight { get; set; } = 320;
+
+        // As the LCD picture is turned for viewing (see ST7796S.ViewRotation): 90 for the portrait UI.
+        public int ViewRotation { get; set; }
+
+        // x, y in the LCD's own landscape coordinates (the stock firmware's screen coordinates)
+        public void PressLcd(int x, int y)
+        {
+            var rawX = CalX0 + (double)(x - CalOffset) * (CalX1 - CalX0) / (LcdWidth - 1 - 2 * CalOffset);
+            var rawY = CalY0 + (double)(y - CalOffset) * (CalY1 - CalY0) / (LcdHeight - 1 - 2 * CalOffset);
+            // measure_x drives Y- high and Y+ low: raw X = 4095 (1 - fx); measure_y drives X+ high,
+            // X- low: raw Y = 4095 fy
+            Press(1 - (rawX + 0.5) / 4095, (rawY + 0.5) / 4095);
+        }
+
+        // x, y in the picture as viewed (what SaveScreenshot shows, turned by ViewRotation)
+        public void PressPixel(int x, int y)
+        {
+            int lx, ly;
+            switch(((ViewRotation % 360) + 360) % 360)
+            {
+            case 90: lx = y; ly = LcdHeight - 1 - x; break;
+            case 180: lx = LcdWidth - 1 - x; ly = LcdHeight - 1 - y; break;
+            case 270: lx = LcdWidth - 1 - y; ly = x; break;
+            default: lx = x; ly = y; break;
+            }
+            PressLcd(lx, ly);
         }
 
         public double PinVolts(Pin pin, double vdd)

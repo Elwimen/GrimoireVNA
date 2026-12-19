@@ -38,3 +38,4 @@ macro reset
 runMacro $reset
 # GrimoireVNA draws a portrait UI: show the panel as the unit is held for it
 spi1.bus.lcd ViewRotation 90
+adc2 TouchViewRotation 90

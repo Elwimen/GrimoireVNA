@@ -56,7 +56,8 @@ In the Renode monitor:
 | `spi1.bus.lcd SaveScreenshot @file.png` | the screen as a PNG |
 | `spi1.bus.lcd ViewRotation 90` | how the unit is held (90 = portrait, as GrimoireVNA draws) |
 | `gpioPortA OnGPIO 2 true` / `false` | jog push pressed / released (1 = lever down, 3 = lever up) |
-| `adc2 TouchPress 0.5 0.5` / `adc2 TouchRelease` | press the touch panel at a fraction of each axis |
+| `adc2 TouchPixel x y` / `adc2 TouchRelease` | press at a pixel of the picture as viewed (screenshot coordinates) |
+| `adc2 TouchPress fx fy` | press at fractions of the panel's layers |
 | `i2c1.codec Port0 "open"` | what is on CH0: `open`, `short`, `load`, `z R X`, `rlc R L C`, `gamma mag deg` |
 | `i2c1.codec Port1 "thru"` | what is on CH1: `thru`, `none`, `atten dB` |
 | `i2c1.codec Status` | codec frame rate and the mixing products it delivers |
@@ -90,8 +91,12 @@ but not measured on a unit (`i2c1.codec BridgeErrors false` turns them off). The
 through the shell (OPEN, SHORT, LOAD, THRU, isolation) and reads a 25-ohm load: -0.3333 at every
 point, against -1/3; uncalibrated it reads about -0.30 + 0.01j.
 
-Not modelled yet: touch at screen coordinates, USART1 on a host serial port, USB drive mode checked
-from the host side.
+The touch panel reads, at the screen's calibration corners, what the firmware's default touch
+calibration expects, so a pixel in a screenshot is where `adc2 TouchPixel` presses.
+USART1 on a host pseudo-terminal: `scripts/uart.resc`.
+
+Not checked yet: USB drive mode from the host side (the USB model handles any configuration the
+firmware presents, and USB/IP gives it to the PC; the built-in host only speaks CDC so far).
 
 ## USB on the PC
 
