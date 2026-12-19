@@ -88,7 +88,7 @@ every story needs.
 
 ### UI framework
 
-- [ ] T027 Import DS's strip renderer into `firmware/ui/gfx.c`. Make width, height and orientation runtime values, with the display list in CCM (research R6).
+- [x] T027 Import DS's strip renderer into `firmware/ui/gfx.c`. Make width, height and orientation runtime values, with the display list in CCM (research R6).
 - [ ] T028 [P] Port DS `tools/dtfont.py` to `tools/fontgen/fontgen.py`: TTF input, a table of sizes, and glyph subsetting from the text table plus the accented Latin letters (research R7, R17)
 - [ ] T029 [P] Write `firmware/ui/theme.c` and `firmware/ui/theme.h`: only the constitution's colour tokens, converted to RGB565
 - [ ] T030 [P] Write `firmware/ui/text.c` and `firmware/ui/text.h`: every on-screen string and help page by id, with a stable id per text and a table version, looked up through one function so a language file can replace any of them (FR-025, FR-027)
