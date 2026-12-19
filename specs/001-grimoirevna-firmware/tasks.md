@@ -79,7 +79,7 @@ every story needs.
 ### Measurement core and shell
 
 - [x] T023 Import the sweep, IF DSP, calibration error-term correction and `vna_math` from DS into `firmware/measure/sweep.c`, `dsp.c`, `cal_apply.c` and `vna_math.c`, with unchanged behaviour (constitution IV)
-- [ ] T024 Define `firmware/measure/measure.h`:
+- [x] T024 Define `firmware/measure/measure.h`:
   - sweep over a range, point access, and the calibration state;
   - the point count per data-model.md `Sweep.points`;
   - the first harmonic point per data-model.md `Sweep.harmonic_from`.

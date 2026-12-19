@@ -66,7 +66,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/usb/dt_usbdrive.h` | DS `vna_modules/dt_usbdrive.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/dt_msc.c` | DS `vna_modules/dt_msc.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/dsp.c` | DS `dsp.c` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/measure/sweep.c`, `sweep.h` | DS `main.c` (its sweep part) | Moved, split from `main.c` (T023): the I2S receive interrupt, the frequency list, `sweep()`, the range and points setters; the disabled Si5351 timing, Z renormalization and frequency table branches removed; one-line GrimoireVNA note at the top |
+| `firmware/measure/sweep.c`, `sweep.h` | DS `main.c` (its sweep part) | Moved, split from `main.c` (T023): the I2S receive interrupt, the frequency list, `sweep()`, the range and points setters; the disabled Si5351 timing, Z renormalization and frequency table branches removed; the `measure.h` functions added at the end (T024); one-line GrimoireVNA note at the top |
+| `firmware/measure/measure.h` | GrimoireVNA (T024) | New: the measurement interface, implemented at the end of `measure/sweep.c` |
 | `firmware/measure/cal_apply.c`, `cal_apply.h` | DS `main.c` (its calibration part) | Moved, split from `main.c` (T023): error-term calculation, `cal_collect`, `cal_done`, `cal_interpolate`, the per-point correction; the unused `apply_error_term` (`#if 0`) removed; one-line GrimoireVNA note at the top |
 | `firmware/measure/dsp.h` | DS `dsp.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/vna_math.c` | DS `vna_math.c` | Moved; one-line GrimoireVNA note at the top |

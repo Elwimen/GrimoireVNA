@@ -30,6 +30,7 @@
 #include "nanovna.h"
 #include "si5351.h"
 #include "sweep.h"
+#include "measure.h"
 #include "cal_apply.h"
 
 // current sweep point (used for continue sweep if user break)
@@ -370,9 +371,50 @@ void reset_sweep_frequency(void){
 // Sweep [lo, hi] right now (blocking), calibrated if a calibration is loaded.
 // Results are left in measured[]. Used by the multi-band scan.
 void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
+  (void)measure_sweep(lo, hi, points);
+}
+#endif
+
+//------------------------------------------------------------------------------
+// The measurement interface (measure.h, T024)
+//------------------------------------------------------------------------------
+int measure_sweep(freq_t lo, freq_t hi, uint16_t points) {
   set_sweep_points(points);
   set_sweep_frequency(ST_START, lo);
   set_sweep_frequency(ST_STOP, hi);
-  sweep(false, get_sweep_mask());
+  return sweep(false, get_sweep_mask()) ? sweep_points : 0;
 }
-#endif
+
+uint16_t measure_points(void) { return sweep_points; }
+
+freq_t measure_freq(int i) { return (uint32_t)i < sweep_points ? getFrequency(i) : 0; }
+
+void measure_s11(int i, float *re, float *im) {
+  if ((uint32_t)i >= sweep_points) { *re = *im = 0.0f; return; }
+  *re = measured[0][i][0];
+  *im = measured[0][i][1];
+}
+
+void measure_s21(int i, float *re, float *im) {
+  if ((uint32_t)i >= sweep_points) { *re = *im = 0.0f; return; }
+  *re = measured[1][i][0];
+  *im = measured[1][i][1];
+}
+
+// The rule DipStick's screens use: applied or not, and its built-in starter is approximate
+measure_cal_t measure_cal_state(void) {
+  if (!(cal_status & CALSTAT_APPLY)) return MEASURE_CAL_NONE;
+  return current_props._reserved == DT_CAL_STARTER ? MEASURE_CAL_ROUGH : MEASURE_CAL_OK;
+}
+
+int measure_cal_slot(void) {
+  return (cal_status & CALSTAT_APPLY) && lastsaveid != NO_SAVE_SLOT ? (int)lastsaveid : -1;
+}
+
+int measure_harmonic_from(void) {
+  freq_t limit = config._harmonic_freq_threshold;
+  int i;
+  for (i = 0; i < sweep_points; i++)
+    if (getFrequency(i) > limit) break;
+  return i;
+}
