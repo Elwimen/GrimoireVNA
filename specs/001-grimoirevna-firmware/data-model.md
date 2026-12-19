@@ -215,3 +215,23 @@ when chosen in Settings (FR-027, research R17).
 | glyphs | A text with a character the fonts lack is shown in English, and counted in the file's report. |
 | template | `GRIMOIRE/LANG/EN.TXT`, written by the firmware on request: every id with its English text. |
 
+## Font file and installed fonts
+
+A font file is `GRIMOIRE/FONTS/BASE.GVF` or `GRIMOIRE/LANG/<CODE>.GVF`, made by tools/fontgen
+(FR-028, research R18). Installed, its content sits in the font area of flash.
+
+| Field | Rule |
+|---|---|
+| header | magic, format version, the text-table version it was made for, the language code, its size, CRC-32. |
+| directory | One entry per font: its role (title 14, text 13, ...), line height, ascent, coding, and the offsets of its glyphs, ranges and bitmaps. |
+| fonts | The glyph tables and bitmaps of ui/font.h, with offsets in place of pointers. |
+
+**States of the font area**:
+
+```
+empty or invalid ──(file found, install: erase, write, verify, mark valid)──▶ installed
+installed ──(a newer file, or a language with its own font file)──▶ installing ──▶ installed
+installed, text-table version differs from the firmware's ──▶ not used until reinstalled
+(power cut while installing) ──▶ invalid: the fallback fonts are used, the install starts again
+```
+

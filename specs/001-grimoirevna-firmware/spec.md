@@ -43,8 +43,13 @@ borrowed file keeping its attribution."
 - Q: Where do translations and help live? → A: English (labels, notes, help) stays built in, so
   the unit works fully without a card. Translations are language files on the SD card with the
   same text ids, chosen in Settings, falling back to English for any id a file lacks. v1 builds
-  this mechanism and ships English only; the fonts include accented Latin letters so Western
-  European translations need no firmware change (owner, 2026-12-19; research R17).
+  this mechanism and ships English only (owner, 2026-12-19; research R17).
+- Q: Where do the fonts live? → A: The image keeps one or two small fallback fonts for the
+  screens that must work without a card. The full set is a font file on the SD card, made on the
+  PC by tools/fontgen, which the unit installs once into a font area of its own flash and then
+  draws from at full speed, card or not. A language brings a font file with its own letters the
+  same way. Rendering TTF fonts on the unit was considered and rejected (owner, 2026-12-19;
+  research R7, R18).
 - Q: Main menu as a list with an Advanced sub-list, or as one screen of tiles (as in the EU1KY
   AA firmware)? → A: Tiles, grouped under headings, with every top-level screen on the one menu;
   the Advanced list goes. Each tile has an icon and a label, and a setting switches the menu to
@@ -434,8 +439,14 @@ test. Then run each application against the unit.
   id, labels and help pages alike, once chosen in Settings. Any id the file lacks, or a text that
   needs a glyph the fonts lack, MUST show in English; a missing or damaged file leaves the whole
   unit in English. The firmware MUST be able to write its English table to the card as a template
-  for translators. The fonts MUST include the accented Latin letters of Western European
-  languages.
+  for translators. A language file MAY come with a font file holding the letters it needs
+  (FR-028).
+- **FR-028**: The firmware MUST carry fallback fonts in its image, enough for the screens that
+  must work without a card (start-up, settings, touch calibration, update mode, "insert a card").
+  The full set of fonts MUST come from a font file on the SD card, installed into a font area of
+  the unit's flash and used from there, card or not. Installing MUST survive a power cut (the
+  fallback fonts are used until an install is complete and verified). A firmware update MUST NOT
+  erase installed fonts; fonts made for another text-table version are not used until reinstalled.
 - **FR-026**: The main menu MUST show every top-level screen on one screen, as tiles grouped
   under the headings MEASURE, TOOLS and SETUP, with no second-level menu. Each tile shows an
   icon and a label; the menu style setting shows labels only instead. The jog moves through the

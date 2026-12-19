@@ -10,7 +10,8 @@ R5, R15 · **Entities**: [data-model.md](../data-model.md)
 | Part A (firmware) | 0x08000000 – 0x080237FF | Written only by DFU |
 | **Stock factory calibration** | 0x08023800 – 0x08027FFF | **Never written or erased** by GrimoireVNA, its images or its tools |
 | Part B (firmware) | 0x08028000 – 0x0802D7FF | Written only by DFU. Starts and ends with a build mark that part A checks before using anything in it. |
-| Free | 0x0802D800 – 0x0803F7FF, 72 KB | Was DipStick's 7 calibration slots and its saved results. Both are on the SD card now (FR-009, FR-015); this space goes to the firmware (research R15). |
+| Part C (firmware) | 0x0802D800 – 0x080317FF, 16 KB | Built-in modules (research R16). Written only by DFU, with a build mark at each end. |
+| Font area | 0x08031800 – 0x0803F7FF, 56 KB | The installed fonts (FR-028, research R18): written by the firmware from a font file, never by DFU, so an update keeps them. Valid only once written, verified and marked. |
 | Settings | 0x0803F800, 2 KB | One `GVC1` settings record, ending at the end of flash (0x08040000) |
 
 Settings keep DipStick DT-2.0's address (`hardware.h`: `SAVE_CONFIG_ADDR`), whose storage code is
@@ -57,6 +58,8 @@ GRIMOIRE/
 ├── CAL/          CAL00001.GVC …            calibrations: one GVC1 record each (FR-009)
 ├── RESULTS/      RES00001.GVC …            saved results: one GVC1 record each (FR-015)
 ├── LANG/         EN.TXT, DE.TXT …          language files: text ids and their texts, UTF-8 (FR-027)
+│                 DE.GVF …                  a language's font file: the full set plus its letters (FR-028)
+├── FONTS/        BASE.GVF                  the full font set for English (FR-028)
 ├── LOGS/          YYYYMMDD.CSV              antenna logger (one file per day)
 └── SNAP/          YYYYMMDD-HHMMSS.S1P/.S2P  sweep snapshots (Touchstone)
 ```

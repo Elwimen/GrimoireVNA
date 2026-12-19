@@ -13,9 +13,9 @@ accepted up to 22 characters. The list shows each file's header name, not its fi
 ## Built-in modules
 
 A module can also be built into the firmware image (FR-055): from the same source, against the same
-API, with the same header. Built-in modules sit in **part C** of the image (research R16), between
-the end of part B and the settings page, and part C starts and ends with a build mark that part A
-checks, as part B does. A built-in module's code and constants run from flash; only its data
+API, with the same header. Built-in modules sit in **part C** of the image (research R16), after
+part B and before the font area (research R18), and part C starts and ends with a build mark that
+part A checks, as part B does. A built-in module's code and constants run from flash; only its data
 and the data that starts at zero go into the module RAM, so the 6 KB limit applies to its RAM,
 not its code. The exact header fields for that split (where in the image its initial data is) are
 fixed with T136.

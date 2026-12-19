@@ -388,8 +388,9 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   |---|---|---|---|
   | Part A | 0x08000000 | ≤ 142 KB | start-up, code, most constants |
   | Stock factory calibration | 0x08023800 | 18 KB | **never written** (FR-006) |
-  | Part B | 0x08028000 | ≤ 22 KB | fonts and large tables, with a build mark at each end |
-  | Part C | 0x0802D800 | ≤ 72 KB | built-in modules, with a build mark at each end (R16): DT-2.0's calibration slots and saved results, freed by R15 |
+  | Part B | 0x08028000 | ≤ 22 KB | the fallback fonts and large tables, with a build mark at each end |
+  | Part C | 0x0802D800 | ≤ 16 KB | built-in modules, with a build mark at each end (R16) |
+  | Font area | 0x08031800 | 56 KB | the installed fonts (R18), written by the firmware, never by DFU |
   | Storage | 0x0803F800 | 2 KB | settings (as DT-2.0) |
   | Fixed RAM | 0x20000000 | ≤ 26 KB (to 0x20006800) | data, bss, stacks |
   | Module RAM | 0x20006800 | 6 KB | the module running; the module list while none runs |
@@ -411,7 +412,8 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   | Text table and help pages | ~8 KB | DipStick help strings ~5.6 KB |
 | Main menu icons | ~3 KB | 15 one-colour masks of about 40×40 px, ~200 B each (FR-026) |
   | Modules and USB drive | ~7 KB | the prototype: 2.6 KB + 3.7 KB |
-  | Fonts | ~32 KB | DipStick's 8 fonts are 32 KB; the new fonts are subset to the glyphs used |
+  | Fallback fonts (image) | ~4 KB | one or two small ASCII fonts (R18) |
+  | Installed fonts (font area, not the image) | ≤ 56 KB | about 10 sizes, 48 KB measured for ASCII and symbols, plus a language's letters (R18) |
   | **Total** | **~151 KB of 164 KB** | |
 
   Levers, in order:
@@ -484,16 +486,16 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   - Generate anti-aliased bitmap fonts from the TTFs with a tool based on DipStick's `dtfont.py`
     (which uses PIL). Bricolage Grotesque is used for titles, Inter for text, and JetBrains Mono
     for numbers and labels.
-  - Glyphs are subset to the text table plus digits and symbols, plus the accented Latin letters
-    of Western European languages (Latin-1 Supplement and the Latin Extended-A letters they use),
-    so translations in those languages need no firmware change (R17).
+  - Glyphs are subset to the text table plus digits and symbols. A language's letters are added
+    to the font file made for that language (R18), not to every build.
   - The big number uses JetBrains Mono at the large sizes.
   - The OFL licences are kept in `third_party/fonts/`.
   - There is one theme, built from the constitution's tokens. Its structure is kept so a theme
     could be added later.
-- **Rationale**: constitution V; the 32 KB font budget (R3).
-- **Open item**: subsetted sizes will be measured in M1. If they're over budget, the order of cuts
-  is fewer sizes, then fewer weights.
+- **Rationale**: constitution V; the font area of R3 and R18.
+- **Measured** (T028, 2026-12-19): the designs' 18 sizes are 127 KB with all accented letters and
+  79 KB without; 10 sizes are 80 KB and 48 KB. The size list is cut to fit the 56 KB font area with
+  a language's letters (T031): fewer sizes first, then fewer weights.
 
 ## R8. Module system (from the prototype, v1 contract)
 
@@ -653,8 +655,10 @@ scripts lived in the session's scratch folder. They were not added to the reposi
 ## R16. Built-in modules in flash, card modules that can replace them
 
 - **Decision** (owner, 2026-12-19; constitution 1.1.0):
-  - The 72 KB freed by R15 (0x0802D800–0x0803F7FF) becomes **part C** of the image: built-in
-    modules, with a build mark at each end that part A checks before listing them, as for part B.
+  - Part of the 72 KB freed by R15 becomes **part C** of the image (16 KB at 0x0802D800 since R18,
+    which gives the rest to the installed fonts): built-in modules, with a build mark at each end
+    that part A checks before listing them, as for part B. Room left in part B after the fallback
+    fonts and tables also holds built-in modules.
   - A built-in module is built from the same source, against the same API and with the same header
     as a card module. Its code runs from flash; only its data goes into the 6 KB module RAM.
   - Which modules are built in is not decided yet: none of them is built, so their sizes are
@@ -682,15 +686,47 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   - The firmware writes its English table to `GRIMOIRE/LANG/EN.TXT` on request, as the
     translators' template, so the template always matches the firmware it came from.
   - v1 builds the mechanism and ships English only.
-  - The fonts carry the accented Latin letters of Western European languages (R7). Other scripts
-    (Cyrillic, Greek, CJK) would need glyph sets of their own, perhaps as font files on the card;
-    left until someone asks for one.
+  - A language's letters come with it: `GRIMOIRE/LANG/<CODE>.GVF`, a font file made for that
+    language (R18), installed when the language is chosen. Without it, its accented texts show in
+    English (the glyph rule above). Other scripts work the same way, as far as the font area holds
+    them.
 - **Rationale**: translations without a firmware build or a translator's toolchain, and without
   the help text growing the image per language; the card is present in practice since
   calibrations need it (R15).
-- **Cost** [Inference: not measured]: a loader of a few KB in part A or C; the accented letters add a
-  few KB to the fonts in part B; the text is read into RAM a page at a time, never all at once.
+- **Cost** [Inference: not measured]: a loader of a few KB in part A or C; the text is read into RAM
+  a page at a time, never all at once.
 - **Alternatives considered**: help on the card only, English included (rejected: help must work
   without a card); translations built into the image (rejected: every language grows the image and
   needs a release).
+
+## R18. Fonts installed from the SD card into a font area of flash
+
+- **Decision** (owner, 2026-12-19):
+  - The image carries one or two small ASCII fallback fonts (in part B), enough for the screens
+    that must work without a card: start-up, settings, touch calibration, update mode, "insert a
+    card", and the font install itself.
+  - The full set (about 10 sizes of Bricolage Grotesque, Inter and JetBrains Mono) is a font file
+    made on the PC by tools/fontgen: `GRIMOIRE/FONTS/BASE.GVF` for English, and
+    `GRIMOIRE/LANG/<CODE>.GVF` for a language, the same set plus that language's letters.
+  - The unit installs a font file into its font area (R3: 56 KB at 0x08031800) and draws from
+    there at full speed, card or not. It installs at the first start with a card, when the file's
+    version changes, and when a language with its own font file is chosen.
+  - The install is power-cut safe, as the calibration store: erase, write, verify, then mark
+    valid; until then the fallback fonts are used. The font area is outside the image, so DFU
+    never writes it; fonts made for another text-table version are not used until reinstalled.
+  - The installed fonts are found through a directory at the start of the area; the firmware
+    builds each `font_t` in RAM pointing into flash (a few bytes per font).
+- **Rationale**: the measured sizes (R7) do not fit the image next to the built-in modules; flash
+  draws as fast as the image's fonts do; a language's letters cost no image space.
+- **Alternatives considered**:
+  - All fonts in the image: about 48 KB without accented letters, 80 KB with them, leaving part C
+    little or no room for built-in modules.
+  - Glyphs read from the card while drawing, with a RAM cache: slow, and the card shares the SPI
+    bus with the LCD [Inference: not measured].
+  - Rendering TTF fonts on the unit: the TTFs are 183-856 KB variable fonts (gvar); a small
+    rasteriser such as stb_truetype [Unverified] does not apply gvar, FreeType does not fit part A,
+    and rasterising each glyph on a 72 MHz Cortex-M4 for every band would be slow [Inference: not
+    measured]. A one-time conversion of a TTF on the unit could be a module later.
+- **Open**: the exact split of parts B, C and the font area is fixed when the memory map changes
+  (T043, T136); 56 KB is the proposal.
 
