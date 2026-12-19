@@ -134,15 +134,18 @@ ChibiOS 21.11.6 (`stable_21.11.x`, RT 7.0.6) or `master` (RT 8.0.0)? Both upstre
 cloned at their 2026-05-31 heads: `stable_21.11.x` `e209b17`, `master` `fd2e59c`.
 
 - **Decision**: (b), **keep the vendored copy**. Back-port upstream fixes one at a time, and only
-  where they touch code GrimoireVNA runs. One candidate is named below. Do not move to 21.11.6 or
-  `master` for v1.
-- **Rationale**:
-  - An unpatched 21.11.6 costs about 1.8 KB of the 3.2 KB of free flash and about 0.5 KB of the
-    984 B of free fixed RAM.
-  - Getting most of that back means redoing DiSlord's size patch by hand.
-  - Porting also touches about 40 call sites, the three config files, the build and the linker
-    script, and every USB, RTC and timing path needs a full re-test on a unit.
-  - Against that, no fix in 21.11.6 was found that GrimoireVNA needs.
+  where they touch code GrimoireVNA runs. One is measured below (the EP0 restart, +20 B). Do not
+  move to 21.11.6 or `master` for v1.
+- **Rationale**, from builds of the real firmware (below):
+  - A straight port to 21.11.6 builds and costs +1,348 B of part A and +440 B of fixed RAM, out of
+    3,208 B and 984 B free.
+  - Keeping DiSlord's USB, serial, buffer and queue drivers on the 21.11.6 kernel costs only
+    +80 B of flash and +240 B of RAM. So size alone does not rule out a kernel upgrade.
+  - What does: no fix in 21.11.6 was found that GrimoireVNA needs (the three timer bugs below do
+    not reach its configuration), while the port changes interrupt priorities, USB suspend
+    behaviour and every timing path, and all of that has to be re-tested on a unit.
+  - Revisit if a timer or USB symptom ever points at the kernel, or if GrimoireVNA needs an RT 7
+    feature.
 
 **What the vendored copy is.** It is older than 17.6. NanoVNA-D took ChibiOS through edy555's fork
 (`github.com/edy555/ChibiOS`, branch `I2SFULLDUPLEX`, pinned at `669d4bb`). That fork is ChibiOS
@@ -202,17 +205,26 @@ queues and buffers:
 - **Control-transfer restart.** In 21.11.6 `_usb_ep0setup()` resets the EP0 state, its busy bits
   and its count (`setup_reset()`) when a new SETUP packet arrives mid-transfer. This change is in
   the code but not in the change log. The vendored copy leaves EP0's busy bit set in that case.
-  - Inference, not tested: the effect is small, because nothing checks EP0's busy bit.
-  - It is the one candidate back-port, a few lines in `hal_usb.c`.
+  - Inference, not tested on a unit: the effect is small, because nothing checks EP0's busy bit.
+  - Back-ported onto the vendored `hal_usb.c` in a scratch build: `_usb_ep0setup` grows from 472
+    to 492 B, part A by **+20 B**, RAM unchanged. It is the one candidate back-port.
 - **Virtual timers, tickless mode.** The vendored `chvt.c` is the 2016 RT 4 code. Upstream changed
-  this code many times:
-  - extra overflow guards before 19.1;
-  - bug #1104 (19.1.5 and 20.3.2);
-  - a new implementation from RT 7 (20.3.4);
-  - bugs #1215 (21.11.2) and #1235 (21.11.3).
-
-  I did not verify whether those bugs also exist in the RT 4 code. GrimoireVNA reaches the timers
-  only through sleeps and timeouts of milliseconds.
+  this code many times: extra overflow guards before 19.1, bug #1104, a new implementation from
+  RT 7 (20.3.4), and bugs #1215 and #1235. The bug reports on SourceForge (read 2026-12-19; #1215
+  and #1235 still show as open there, while the change logs list them as fixed) describe:
+  - **#1104**: a timer with a delay so long that it passes the last tick reference wraps the
+    numeric range; it needs a very high tick rate, and the reporter's forum thread says "In
+    practice it never happens". GrimoireVNA's delays are milliseconds against a 32-bit counter
+    that wraps after 11.9 hours at 100 kHz: not reached.
+  - **#1215**: only when `CH_CFG_ST_RESOLUTION < CH_CFG_INTERVALS_SIZE`. RT 4 has no separate
+    interval size: not applicable.
+  - **#1235**: an endless loop when the first timer is started with a very high tick rate, a too
+    small delta setting and an unexpected memory latency. In RT 4 the same situation would leave
+    the alarm behind the counter until it wraps, not loop. GrimoireVNA's delta is 2 ticks (20 µs).
+    The code from reading the time to setting the alarm (`chVTDoSetI` 47 instructions plus
+    `stStartAlarm` 7, no loops) runs with the kernel locked, and no firmware interrupt sits above
+    the kernel (none at priority 0 or 1, checked by `grep`). Inference from the instruction count,
+    not timed: a few µs, well inside 20 µs.
 - **Not applicable**:
   - round-robin in tickless mode (#1030): the time quantum is 0;
   - USBv1 with `USB_USE_WAIT` (#863): it is FALSE;
@@ -275,26 +287,56 @@ Where the extra RAM goes:
 - serial-over-USB +88 B, of which the second RX buffer is 64 B;
 - USART +24 B, kernel object +20 B, USB states +28 B.
 
-For the firmware, which has two static threads, six endpoint states and the same drivers, this
-gives about +440 to +550 B of fixed RAM. That is an inference from the measured per-object
-growth, not a build of the firmware.
+**Measured on the firmware itself.** The firmware was ported in a scratch copy and built with the
+same compiler and build time (`SOURCE_DATE_EPOCH`). Nothing in `firmware/` or `third_party/` was
+changed. The build used the firmware's own `rules.mk` and hand-written source lists, and the
+21.11.6 linker rule files under the firmware's `h4.ld`.
 
-Redoing DiSlord's size cuts on 21.11.6 would bring the flash cost down to about +0.7 KB.
-Inference: the USB, serial and queue code of 21.11.6 is close in size to the tree before
-`44d7c50`, which those cuts reduced by 1,064 B. Not measured, because the cuts would have to be
-redone by hand: 69 of their 100 hunks do not apply to 21.11.6.
+| Firmware build | Part A (of 145,408) | Fixed RAM ends (limit 0x20006800) |
+|---|---|---|
+| Vendored ChibiOS (today) | 142,200 | 0x20006428 |
+| Vendored, plus the EP0 restart back-port | 142,220 (+20) | 0x20006428 (0) |
+| 21.11.6, straight port | 143,548 (**+1,348**) | 0x200065E0 (**+440**) |
+| 21.11.6, idle stack set back to 16 B | 143,548 (+1,348) | 0x200065B0 (+392) |
+| 21.11.6 kernel, OSAL, port and start-up, with the vendored (DiSlord) USB, serial, buffer and queue drivers | 142,280 (**+80**) | 0x20006548 (+288) |
+| The same, idle stack 16 B | 142,280 (+80) | 0x20006518 (**+240**) |
+
+Part B does not change (22,196 B). The hybrid is the measured best case for "21.11.6 with
+DiSlord's size cuts redone", since redoing them by hand would end at his versions of those files.
+Making his drivers fit the 21.11.6 HAL core took four mechanical edits:
+
+- `size_t` 0 as the new first entry of two stream method tables;
+- `hal_buffered_serial.h` left out of `hal.h`;
+- `rccDisable*()` without an argument;
+- the firmware's buffer sizes added to `halconf.h`. Without them his serial-over-USB header falls
+  back to 256 B buffers and fixed RAM ran 48 B over the module RAM.
+
+In the straight port, the flash grows in the USB driver (+496 B), the queues and buffers (+336 B),
+the USART serial driver (+264 B), serial-over-USB (+144 B) and the kernel and port (+222 B net: OS
+instances, new timer code, port and `chthreads` +697 B; old `chsys`, `chschd` and port −475 B). The
+64-bit time conversions of RT 7 added no division helper (two before, two after). The RAM grows
+mostly in the thread working areas: in its standard priority mode RT 7 reserves room for a second
+exception frame in every thread (312 B of context, not 204 B), and that reserve is not a setting.
 
 **Porting work** for 21.11.6, from `grep` of `firmware/` (`master` would need the same, plus its
 reworked EP0 handling):
 
 - 30 time conversions: `MS2ST` (18), `US2ST` (11), `S2ST` (1) become `TIME_MS2I`, `TIME_US2I`
-  and `TIME_S2I`. One compatibility header would also do.
+  and `TIME_S2I`. Three compatibility defines in `chconf.h` were enough for the measured build.
 - `systime_t` is used for intervals in 19 places. These compile unchanged, because both types
   are 32 bits, but they should be `sysinterval_t`.
 - **Stream method tables**: from RT 7 every table starts with `instance_offset`. The positional
-  `{NULL, NULL, lcd_put, NULL}` in `drivers/lcd.c` (twice) and `ui/plot.c` would put the function
-  in the `read` slot. They need designated initialisers.
-- `sduDisconnectI()` (3 calls) becomes `sduSuspendHookI()`.
+  `{NULL, NULL, lcd_put, NULL}` in `drivers/lcd.c` (twice), `ui/plot.c` and `lib/chprintf_vna.c`
+  (four tables) would put the function in the `read` slot. The compiler rejects them; they need
+  designated initialisers.
+- **Interrupt priorities**: 21.11.6 keeps two levels above the kernel by default
+  (`CORTEX_FAST_PRIORITIES` 2), RT 4 kept one. The firmware's priority 2 (system timer, USART1)
+  is then rejected at compile time. `CORTEX_FAST_PRIORITIES 1` in `chconf.h` keeps the RT 4
+  mapping, so no priority changes.
+- `sduDisconnectI()` (3 calls: `usbcfg.c`, `main.c`, `dt_usbdrive.c`) becomes `sduSuspendHookI()`.
+  The behaviour differs: the old call resets both queues, the new one suspends them until the
+  next configure or wake-up. Shell reset and USB drive mode both use it, so a unit has to check
+  them.
 - `sdSetBaudrate()` (1 call, a DiSlord addition) becomes `sdStop()` plus `sdStart()` with a
   `SerialConfig`, or a direct baud-rate register write.
 - `usbp->setup.bRequest` (2, in `drivers/usb/dt_usbdrive.c`) becomes `usbp->setup[1]`.
@@ -310,8 +352,11 @@ reworked EP0 handling):
 
   `h4.ld` must also be checked against the new `rules_*.ld` files.
 - GrimoireVNA's own platform drivers (DMA, EXTI, GPIO, I2C, I2S, ADC, RTC, DAC) use 73 STM32
-  names from ChibiOS headers, and all 73 exist in 21.11.6. How they interact with 21.11.6's
-  `irqInit()` and `stm32_isr.c` was not checked.
+  names from ChibiOS headers, and all 73 exist in 21.11.6. They compiled and linked with
+  21.11.6's `irqInit()` and `stm32_isr.c` without duplicate symbols. Whether every interrupt still
+  reaches them at run time needs a unit.
+- The firmware's RTC block, I2S, ADC and I2C settings in `mcuconf.h` carry over unchanged after
+  21.11.6's own settings.
 - `cmd_threads` is compiled out today, because it needs the registry. If enabled it would need
   `tp->hdr.pqueue.prio`.
 - Threads, sleeps, the OSAL thread calls, system locks, the USB callbacks, `usbSetupTransfer()`
@@ -319,17 +364,21 @@ reworked EP0 handling):
 - A unit has to re-test USB serial, USB drive mode, the RTC across a reset, and sweep timing
   against NanoVNA-D (constitution IV and VIII). The simulators do not run this code.
 
-**Options compared** against 3,208 B of free flash and 984 B of free fixed RAM:
+**Options compared** against 3,208 B of free flash and 984 B of free fixed RAM, all measured on
+firmware builds unless marked:
 
-| Option | Flash | Fixed RAM | Work | Gain |
+| Option | Part A | Fixed RAM | Work | Gain |
 |---|---|---|---|---|
 | (a) keep as is | 0 | 0 | none | none |
-| **(b) keep, back-port selected fixes** | about +0 (the EP0 restart is a few lines; inference, not built) | 0 | small, and each fix is re-tested on a unit | the EP0 restart; timer fixes only if a symptom ever points there |
-| (c) 21.11.6, carrying `8f74a96` (F3 part), and `3918482` and `44d7c50` redone by hand | about +0.7 KB with the cuts (inference); +1,773 B measured without them | about +0.45 to +0.55 KB (inference) | large: the porting list above, plus redoing a 1,500-line patch | new timer code, EP0 restart, upstream support |
-| (d) `master` (RT 8.0.0) | +1,919 B measured without the cuts | +492 B in the test | larger: an unreleased "Next" branch with reworked EP0 handling | none needed by v1 |
+| **(b) keep, back-port selected fixes** | +20 B for the EP0 restart | 0 | small; each fix re-tested on a unit | the EP0 restart; timer fixes only if a symptom ever points there |
+| (c1) 21.11.6, straight port, carrying the `8f74a96` F3 switch | +1,348 B | +440 B (+392 B with idle stack 16) | the porting list above, then a full unit re-test | new timer code, EP0 restart, upstream support |
+| (c2) 21.11.6 kernel with the vendored USB, serial, buffer and queue drivers | +80 B | +240 B | the porting list, four edits to fit the old drivers, a full unit re-test; keeps DiSlord's drivers as a fork | new timer code (no EP0 restart unless back-ported) |
+| (d) `master` (RT 8.0.0) | +1,919 B in the test, without the cuts (not built as firmware) | +492 B in the test | larger: an unreleased "Next" branch with reworked EP0 handling | none needed by v1 |
 
-The benchmark program, configuration generator and grouping scripts lived in the session's scratch
-folder. They were not added to the repository.
+None of these builds has run on a unit.
+
+The benchmark program, the configuration generators, the firmware port copies and the grouping
+scripts lived in the session's scratch folder. They were not added to the repository.
 
 ## R3. Memory map and budgets
 
