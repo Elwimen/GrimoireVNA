@@ -1,4 +1,4 @@
-/* GrimoireVNA: the placeholder screen while the new screens are built. GPL v3 or later. */
+/* GrimoireVNA: the placeholder screen while the new screens are built; About from the M0 menu (T047). GPL v3 or later. */
 // See placeholder.h. Portrait 320 x 480 with the ports on top (LCD rotation 3), or the other
 // portrait way up when Settings chose it (rotation 1, the same stored bit DipStick used, so the
 // setting survives). The stock touch-calibration and update-mode screens are laid out for
@@ -13,6 +13,7 @@
 #include "fonts/fallback.h"
 #include "measure.h"
 #include "placeholder.h"
+#include "screens/screen.h"
 #include "uiflags.h"
 
 #define ROT_PORTRAIT      3                 // MADCTL MX: ports on top
@@ -65,6 +66,13 @@ static void line(int y, const char *label, const char *value) {
   gfx_text(110, y, &font_fallback_text, theme->text, GFX_LEFT, value);
 }
 
+// Opened as About from the menu: BACK alone, the full width
+static const scr_keys_t *back_key(void) {
+  static scr_keys_t k;
+  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
+  return &k;
+}
+
 static void draw(const shown_t *v) {
   const font_t *title = &font_fallback_title, *body = &font_fallback_text;
   char s[48];
@@ -102,6 +110,7 @@ static void draw(const shown_t *v) {
   gfx_text(12, 246, body, theme->text_dim, GFX_LEFT, text(T_PLACEHOLDER_LINE2));
   gfx_text(12, 266, body, theme->text_dim, GFX_LEFT, text(T_PLACEHOLDER_LINE3));
 
+  scr_keys(back_key());
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, flush);
 }
 
@@ -121,6 +130,10 @@ static void placeholder_draw(bool fresh, uint16_t redraw) {
   draw(&v);
 }
 
-// Nothing to do with an event yet; taking the events still keeps the buttons' and the touch
-// panel's state right (T020), and a key or a tap resumes a sweep a PC program left paused (main.c).
-const screen_t screen_placeholder = { "placeholder", NULL, placeholder_draw, NULL };
+static void back(void) { UI_DID("back"); screen_back(); }
+static void placeholder_event(const input_event_t *ev) {
+  if (ev->kind == INPUT_PUSH || ev->kind == INPUT_BACK) back();
+  else if (ev->kind == INPUT_TAP && scr_key_at(back_key(), ev->x, ev->y) == 0) back();
+}
+
+const screen_t screen_placeholder = { "about", NULL, placeholder_draw, placeholder_event };

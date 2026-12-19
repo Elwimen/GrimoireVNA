@@ -9,8 +9,10 @@
 //   - an input that takes the user to another screen is the end of that path (that screen is
 //     walked on its own);
 //   - a function marked on the way is reached.
-// It fails for a listed function that is not reached either way, for a function marked but not
-// listed (the list is kept honest), and for a walk that grew past its bounds.
+// The walk ends when every listed function has been reached (a screen whose value has no end,
+// the readout's frequency, has endless states). It fails for a listed function that is not
+// reached either way, for a function marked but not listed (the list is kept honest, over the
+// states walked), and for a walk that grew past its bounds before reaching them all.
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
@@ -19,6 +21,7 @@
 #include "screens/screen.h"
 #include "screens/registry.h"
 #include "placeholder.h"
+#include "screens/screens.h"
 #include "../sim.h"
 
 typedef struct {
@@ -77,6 +80,12 @@ static bool replay(const cov_screen_t *c, const step_t *p, int n) {
   return true;
 }
 
+static bool was_marked(const char *fn);
+static bool all_marked(const cov_screen_t *c) {
+  for (int i = 0; c->fns[i]; i++) if (!was_marked(c->fns[i])) return false;
+  return true;
+}
+
 static bool known(uint32_t key) {
   for (int i = 0; i < n_states; i++) if (state_key[i] == key) return true;
   return false;
@@ -94,7 +103,7 @@ static bool walk(const cov_screen_t *c, bool touch) {
   path_len[0] = 0;
   n_states = 1;
   int n_steps = touch ? (320 / COV_GRID) * (480 / COV_GRID) : 4;
-  for (int s = 0; s < n_states; s++) {
+  for (int s = 0; s < n_states && !all_marked(c); s++) {
     if (path_len[s] == COV_DEPTH) { complete = false; continue; }
     for (int k = 0; k < n_steps; k++) {
       step_t st = { STEP_TAP, 0, 0 };
@@ -113,7 +122,7 @@ static bool walk(const cov_screen_t *c, bool touch) {
   }
   sim_draw_each = true;
   sim_list_only = false;
-  return complete;
+  return complete || all_marked(c);
 }
 
 static bool was_marked(const char *fn) {
@@ -202,9 +211,13 @@ static void walk_self_test(void) {
 //------------------------------------------------------------------------------
 // The registered screens: each story adds its screens and their functions here
 //------------------------------------------------------------------------------
-static const char *const no_fns[] = { NULL };
+static const char *const menu_fns[] = { "move", "open.readout", "open.about", NULL };
+static const char *const readout_fns[] = { "freq.up", "freq.down", "step", "menu", NULL };
+static const char *const about_fns[] = { "back", NULL };
 static const cov_screen_t registered[] = {
-  { &screen_placeholder, no_fns, NULL },     // until T047: nothing to do on it
+  { &screen_menu, menu_fns, NULL },          // T047, M0
+  { &screen_readout, readout_fns, NULL },    // T047, M0
+  { &screen_placeholder, about_fns, NULL },  // About
 };
 
 void scenario_coverage(void) {

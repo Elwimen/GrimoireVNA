@@ -12,6 +12,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include "ch.h"
+#include "nanovna.h"
 
 // The LCD: what lcd_bulk() sent, portrait or landscape as gfx was set
 #define SIM_FRAME_MAX (480 * 480)
@@ -25,9 +27,16 @@ void sim_shot(const char *name);           // out/<name>.ppm and the golden hash
 // display list into sim_list_hash (never 0 once drawn)
 extern bool sim_list_only;
 extern uint32_t sim_list_hash;
+bool sim_text_shown(const char *s);         // the last frame drew this text (exactly)
 
 // The unit around the screens; sim_world_reset() puts it back as it starts
 extern int sim_cal, sim_vbat, sim_rotation;
+// Measuring (sim_measure.c): the calibration's range, a completed sweep of the current settings,
+// the simulated antenna's impedance
+extern freq_t sim_cal_lo, sim_cal_hi;
+extern bool sim_fresh;
+#include <complex.h>
+double complex sim_antenna_z(freq_t f);
 void sim_world_reset(void);
 
 // The clock, in ms
@@ -53,6 +62,7 @@ extern int sim_fails;
 void scenario_placeholder(void);
 void scenario_layouts(void);
 void scenario_input(void);
+void scenario_m0(void);
 void scenario_coverage(void);
 void scenario_hw_quirks(void);
 

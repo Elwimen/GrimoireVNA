@@ -385,6 +385,15 @@ int measure_sweep(freq_t lo, freq_t hi, uint16_t points) {
   return sweep(false, get_sweep_mask()) ? sweep_points : 0;
 }
 
+void measure_set_range(freq_t lo, freq_t hi, uint16_t points) {
+  set_sweep_points(points);
+  if (hi == 0) { set_sweep_frequency(ST_CW, lo); return; }
+  set_sweep_frequency(ST_START, lo);
+  set_sweep_frequency(ST_STOP, hi);
+}
+
+bool measure_fresh(void) { return dt_sweep_fresh; }
+
 uint16_t measure_points(void) { return sweep_points; }
 
 freq_t measure_freq(int i) { return (uint32_t)i < sweep_points ? getFrequency(i) : 0; }
@@ -405,6 +414,10 @@ void measure_s21(int i, float *re, float *im) {
 measure_cal_t measure_cal_state(void) {
   if (!(cal_status & CALSTAT_APPLY)) return MEASURE_CAL_NONE;
   return current_props._reserved == DT_CAL_STARTER ? MEASURE_CAL_ROUGH : MEASURE_CAL_OK;
+}
+
+bool measure_cal_covers(freq_t lo, freq_t hi) {
+  return (cal_status & CALSTAT_APPLY) && lo >= cal_frequency0 && hi <= cal_frequency1;
 }
 
 int measure_cal_slot(void) {

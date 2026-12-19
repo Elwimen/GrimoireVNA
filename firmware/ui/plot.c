@@ -29,6 +29,7 @@
 // S11 value helpers and trace names the shell and the analyzer use. The classic NanoVNA-D graphs,
 // markers and measure screens are not built (the H4 never built them under DipStick either).
 #include "placeholder.h"
+#include "screens/screens.h"
 
 static uint16_t redraw_request = 0; // contains REDRAW_XXX flags
 
@@ -128,7 +129,7 @@ void draw_all(void) {
 
 void plot_init(void) {
   placeholder_init();
-  screen_reset(&screen_placeholder);
+  screen_reset(&screen_menu);
   request_to_redraw(REDRAW_PLOT | REDRAW_ALL);
   draw_all();
 }

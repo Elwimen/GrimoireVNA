@@ -40,6 +40,11 @@ key.done = DONE
 key.chart = CHART
 key.marker = MARKER
 key.enter = ENTER
+key.minus = −
+key.plus = +
+key.up = ▲
+key.down = ▼
+key.open = OPEN
 
 # Main menu (FR-026)
 menu.title = GrimoireVNA
@@ -61,6 +66,7 @@ menu.calibrate = Calibrate
 menu.settings = Settings
 menu.usbdrive = USB drive
 menu.about = About
+menu.readout = Readout
 
 # Antenna Check (FR-010)
 check.title = Antenna Check
@@ -96,6 +102,17 @@ tune.series_c = SERIES C
 tune.q = Q
 tune.howto = Turn the jog to move the frequency; push it for the next step size. Tap the frequency to type one.
 
+# The M0 readout (T047): SWR, R and X at one frequency, until Antenna Check and Tune Mode (US2)
+readout.title = Readout
+readout.r = Resistance R
+readout.x = Reactance X
+readout.cal = Calibration
+readout.cal.ok = applied
+readout.cal.rough = rough
+readout.cal.none = none
+readout.cal.outside = none at this frequency
+readout.harmonic = Harmonic: lower accuracy
+readout.wait = –
 # Calibrate (FR-003, FR-009)
 cal.title = Calibrate
 cal.range.hf = HF

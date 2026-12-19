@@ -49,12 +49,21 @@ typedef enum {
 // Returns the points swept (0 only if the sweep did not complete).
 int measure_sweep(freq_t lo, freq_t hi, uint16_t points);
 
+// Set what the main loop sweeps from now on, without sweeping here (a screen's event handler
+// runs in the sweep thread, between sweeps): lo..hi with points points, or the single frequency
+// lo when hi is 0 (CW). measure_fresh() is false until a sweep of these settings completes.
+void measure_set_range(freq_t lo, freq_t hi, uint16_t points);
+bool measure_fresh(void);                              // a sweep of the current settings completed
+
 uint16_t measure_points(void);                         // points of the current sweep
 freq_t   measure_freq(int i);                          // frequency of point i
 void     measure_s11(int i, float *re, float *im);     // corrected S11 (reflection) of point i
 void     measure_s21(int i, float *re, float *im);     // corrected S21 (transmission) of point i
 measure_cal_t measure_cal_state(void);                 // of the current sweep settings
 int      measure_cal_slot(void);                       // the slot loaded, or -1 (none, or not from a slot)
+// A calibration is applied and its range covers lo..hi: outside it the correction uses the edge
+// point (cal_apply.c), so such readings are uncalibrated (until the calibration store, T044)
+bool     measure_cal_covers(freq_t lo, freq_t hi);
 // The first point above the clock chip's fundamental range (its harmonic threshold, 290 or
 // 300 MHz per chip), measured on a harmonic: lower accuracy (data-model.md Sweep.harmonic_from).
 // measure_points() when every point is on the fundamental.

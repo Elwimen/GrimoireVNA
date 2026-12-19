@@ -1,7 +1,14 @@
-placeholder_uncalibrated b2902f7b
-placeholder_calibrated 37d12cda
-placeholder_rough a704e5ad
+placeholder_uncalibrated fa80db62
+placeholder_calibrated 7ecf80b7
+placeholder_rough d3ab3f74
 layout_check 0e022d6a
 layout_check_uncal 5b54fbb9
 layout_settings 8492f03d
 layout_calibrate_no_card c012fb96
+m0_menu c1466fd2
+m0_about 4db98906
+m0_readout c2cc7fbd
+m0_readout_uncal 53d80d14
+m0_readout_harmonic 379cbe12
+m0_menu_unit 3a1b4fa6
+m0_readout_unit df935de5

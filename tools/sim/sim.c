@@ -35,7 +35,6 @@ bool dt_console_waiting(void) { return false; }
 int16_t adc_vbat_read(void) { return sim_vbat; }
 void lcd_set_rotation(uint8_t r) { sim_rotation = r; }
 void lcd_set_flip(bool flip) { sim_rotation = flip ? 2 : 0; }
-measure_cal_t measure_cal_state(void) { return (measure_cal_t)sim_cal; }
 int plot_printf(char *str, int size, const char *fmt, ...) {
   va_list ap; va_start(ap, fmt);
   int n = vsnprintf(str, size, fmt, ap);
@@ -47,7 +46,7 @@ void sim_world_reset(void) {
   memset(&config, 0, sizeof config);
   memset(&current_props, 0, sizeof current_props);
   frequency0 = 50000; frequency1 = 900000000; sweep_points = 201;   // a unit as it starts
-  sim_cal = 0; sim_vbat = 4120;
+  sim_cal = 0; sim_vbat = 4120; sim_cal_lo = 1500000; sim_cal_hi = 31000000; sim_fresh = false;
   // A touch panel calibrated as a unit's typically is: raw 380..3700 across, 560..3450 down
   config._touch_cal[0] = 380; config._touch_cal[1] = 560; config._touch_cal[2] = 3700; config._touch_cal[3] = 3450;
   hwq_set_chip(1);                         // the MS5351 of the H4 4.3_MS
@@ -108,11 +107,12 @@ void sim_advance(uint32_t ms) { hwq_advance(ms); }
 bool sim_draw_each = true;
 
 // One pass of main.c's loop: a sweep (up to 20 ms here) that stops when an interrupt asks for
-// input, then ui_process() if one did, then drawing
+// input and completes (sim_measure.c), then ui_process() if one did, then drawing with REDRAW_PLOT
 static void pass(bool draw, uint16_t redraw) {
   for (int i = 0; i < 20 && !(operation_requested & (OP_LEVER | OP_TOUCH)); i++) hwq_advance(1);
+  sim_fresh = true;                        // the sweep completed (the settings may change below)
   if (operation_requested & (OP_LEVER | OP_TOUCH)) ui_process();
-  if (draw) screen_draw(redraw);
+  if (draw) screen_draw(redraw | REDRAW_PLOT);
 }
 void sim_loop(uint16_t redraw) { pass(true, redraw); }
 // Run passes until the hand is off the unit and every request is handled
@@ -143,6 +143,7 @@ int main(int argc, char **argv) {
   scenario_placeholder();
   scenario_layouts();
   scenario_input();
+  scenario_m0();
   scenario_coverage();
   scenario_hw_quirks();
   SIM_CHECK(!hwq_faults.adc_while_armed && !hwq_faults.bus_clash && !hwq_faults.dma_ccm,

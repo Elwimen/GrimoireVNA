@@ -169,6 +169,7 @@ int scr_big(int y, const scr_big_t *b) {
   int vy = y + 4 + label->height;
   gfx_text(4, vy, big, theme->text, GFX_LEFT, b->value);
   int bottom = vy + big->height, ry = bottom - 40;   // the rating sits low, beside the digits
+  if (ry < y + 4) ry = y + 4;                        // (small digits: the fallback fonts)
   if (b->uncal && b->word) {
     const char *u = b->word;
     int w = gfx_text_width(word, u) + 10;

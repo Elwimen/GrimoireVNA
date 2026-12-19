@@ -21,8 +21,9 @@ export ASAN_OPTIONS = detect_leaks=0
 # through sim_gfx.c, si5351.c through sim_si5351.c), on the hardware models of hw_quirks.c, and
 # the simulator's own
 FWSRC   = $(addprefix $(FW)/ui/, placeholder.c theme.c text.c text_table.c fonts/fallback.c fontset.c \
-            input.c input_hw.c screens/layouts.c screens/registry.c) $(FW)/drivers/buttons.c $(FW)/drivers/touch.c
-SIMSRC  = sim.c sim_gfx.c sim_si5351.c hw_quirks.c fonts.c $(wildcard scenarios/*.c)
+            input.c input_hw.c screens/layouts.c screens/registry.c screens/screens.c screens/menu.c \
+            screens/m0_readout.c) $(FW)/drivers/buttons.c $(FW)/drivers/touch.c
+SIMSRC  = sim.c sim_gfx.c sim_si5351.c sim_measure.c hw_quirks.c fonts.c $(wildcard scenarios/*.c)
 
 $(OUT)/sim: $(SIMSRC) $(FWSRC) $(FW)/ui/gfx.c $(FW)/drivers/si5351.c $(HEADERS) golden.h sim.h hw_quirks.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $(SIMSRC) $(FWSRC) -lm

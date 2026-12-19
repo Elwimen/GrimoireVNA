@@ -37,3 +37,9 @@ void gfx_render(int y0, int y1, uint16_t *buf, int buf_pixels, gfx_flush_t flush
   }
   sim_list_hash = h ? h : 1;               // 0 means "nothing drawn"
 }
+
+bool sim_text_shown(const char *s) {
+  for (int i = 0; i < n_prims; i++)
+    if (prims[i].type == P_TEXT && strcmp(prims[i].u.t.s, s) == 0) return true;
+  return false;
+}
