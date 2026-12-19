@@ -31,7 +31,10 @@ the role number in the file.
 | 6 | `font_mono_11b` | JetBrains Mono 700 | 11 px | keys, section headings, badges |
 | 7 | `font_mono_13` | JetBrains Mono 400 | 13 px | values |
 | 8 | `font_mono_26` | JetBrains Mono 500 | 26 px | frequency, keypad, best seen |
-| 9 | `font_mono_72` | JetBrains Mono 500 | 72 px | the SWR readout (digits only) |
+| 9 | `font_mono_72` | JetBrains Mono 500 | 72 px | the SWR readout (digits, and > for beyond the scale) |
 
 Measured 2026-12-19 (text table version 1): `BASE.GVF` 29,662 bytes; with the German letters
 31,798 bytes; with the French letters 37.9 KB. All fit the 40 KB font area.
+Measured 2026-12-20, after `>` joined the 72 px digits (T047): `BASE.GVF` 29,839 bytes; with the
+German letters (ÄÖÜäöüß) 31,975 bytes; with the French letters ÀÂÆÇÈÉÊËÎÏÔŒÙÛÜŸ and their lower
+case 39,019 bytes (40,960 is the area).

@@ -45,7 +45,7 @@ ASCII = ''.join(chr(c) for c in range(0x20, 0x7F))
 ACCENTS = ''.join(chr(c) for c in range(0xC0, 0x100)) + '\u0152\u0153\u0178'   # Latin-1 letters, Œ œ Ÿ
 SYMBOLS = 'Ω·−–°µ×›◀▶▲▼✓⌫'
 NUMBER = ' +-−.,:/%0123456789MHzkdBjΩ°⌫ENTR'   # numbers with their units, and the keypad's keys
-DIGITS = ' -.0123456789'
+DIGITS = ' -.0123456789>'   # > for an SWR beyond the scale (>99)
 
 # name, typeface, weight, pixel size, character set (each font is packed or run-length coded,
 # whichever is smaller). The ten sizes of the approved designs (research R7); their order is the

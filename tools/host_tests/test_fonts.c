@@ -54,7 +54,7 @@ int main(void) {
   CHECK(!has(&font_text_13, 0xE9) && gfx_text_width(&font_text_13, "\xC3\xA9") == gfx_text_width(&font_text_13, "?"),
         "the base set has no accented letters (a language's font file brings them, R18): e-acute is '?'");
   CHECK(!has(&font_text_13, 0x0416) && gfx_text_width(&font_text_13, "\xD0\x96") == gfx_text_width(&font_text_13, "?"), "a Cyrillic letter is not there and is drawn as '?'");
-  CHECK(has(&font_mono_72, '1') && !has(&font_mono_72, 'A'), "the big readout holds digits only");
+  CHECK(has(&font_mono_72, '1') && has(&font_mono_72, '>') && !has(&font_mono_72, 'A'), "the big readout holds digits (and > for beyond the scale) only");
 
   printf("metrics\n");
   CHECK(font_text_13.height >= 13 && font_text_13.height <= 20, "text_13 line is %d px", font_text_13.height);
