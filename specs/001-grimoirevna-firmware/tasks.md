@@ -130,7 +130,7 @@ recoverable through DFU.
 
 ### Tests for User Story 1 ⚠️ (write first, must fail)
 
-- [ ] T037 [P] [US1] Host tests in `tools/host_tests/test_storage.c` (contracts/storage-format.md):
+- [x] T037 [P] [US1] Host tests in `tools/host_tests/test_storage.c` (contracts/storage-format.md), against the interface `firmware/storage/gvc1.h`; pending (`make -C tools/host_tests pending`) until T041:
   - the `GVC1` header and states, and the CRC (flash records, and calibration files);
   - a half-written record is ignored;
   - DipStick and stock data in the same area count as empty.

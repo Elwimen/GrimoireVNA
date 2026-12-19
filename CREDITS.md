@@ -128,6 +128,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `modules/Makefile` | DS `modules/Makefile` | Moved |
 | `modules/dsm_pack.py` | DS `modules/dsm_pack.py` | Moved |
 | `modules/.gitignore` | DS `modules/.gitignore` | Moved |
+| `firmware/storage/gvc1.h` | GrimoireVNA (T037) | New: the GVC1 record interface, written with its tests before the code (T041) |
+| `tools/host_tests/test_storage.c` | GrimoireVNA (T037) | New: GVC1 records, on a strict model of the F303 flash |
 | `tools/host_tests/test_chprintf.c` | DS `tools/test_chprintf.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `tools/host_tests/test_si5351.c` | DS `tools/test_si5351.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `tools/host_tests/test_msc.c` | DS `tools/test_msc.c` | Include paths flattened; one-line GrimoireVNA note at the top |

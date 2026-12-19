@@ -1,5 +1,6 @@
 # Host (PC) unit tests for firmware code that runs without the screen (constitution III).
 #   make check     build and run every test, with sanitizers; ends with ALL PASSED
+#   make pending   the tests written before their code; fail until it exists
 # Each test_<name>.c includes the firmware source it tests.
 FW      = ../../firmware
 STUB    = ../sim/stub
@@ -51,6 +52,19 @@ $(OUT)/input: test_input.c $(FW)/ui/input.c | $(OUT)
 $(OUT)/fontpack: test_fontpack.c $(OUT)/fontgen/fonts.c $(FW)/ui/fontfile.c $(FW)/lib/crc32.c $(FW)/ui/gfx.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm
 
+# Tests written before their code (tasks.md US1: "write first, must fail"): not in check, so CI
+# stays green; `make pending` builds and runs them, and fails until the code exists. T041
+# (storage/gvc1.c) moves storage into TESTS.
+PENDING = storage
+$(OUT)/storage: test_storage.c $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
+
+pending:
+	@fails=0; for t in $(PENDING); do echo "== $$t"; \
+	   if $(MAKE) -s $(OUT)/$$t >$(OUT)/$$t.build.log 2>&1; then ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t | tail -n 2 || fails=1; \
+	   else echo "   does not build yet: $$(grep -m1 -o 'fatal error: [^ ]*' $(OUT)/$$t.build.log)"; fails=1; fi; done; \
+	 if [ $$fails = 0 ]; then echo "ALL PASSED: move them into TESTS"; else echo "PENDING: their code is not written yet"; exit 1; fi
+
 $(OUT):
 	mkdir -p $@
 
@@ -58,8 +72,9 @@ check: $(addprefix $(OUT)/,$(TESTS))
 	@python3 ../textgen/textgen.py --check
 	@fails=0; for t in $(TESTS); do echo "== $$t"; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t | tail -n 2 || fails=1; done; \
 	 if [ $$fails = 0 ]; then echo "ALL PASSED"; else echo "FAILED"; exit 1; fi
+	@echo "(pending, written before their code: $(PENDING); see make pending)"
 
 clean:
 	rm -rf $(OUT)
 
-.PHONY: check clean
+.PHONY: check clean pending
