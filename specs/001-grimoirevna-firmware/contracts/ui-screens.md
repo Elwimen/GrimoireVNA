@@ -6,6 +6,10 @@
 
 - **Orientation:** portrait 320×480 with the ports on top, or flipped 180°. Landscape (480×320)
   exists only as the chart view (FR-021).
+- **Ports:** in portrait the two connectors are on the unit's top edge: PORT 2 (S21) on the left,
+  PORT 1 (S11) on the right, seen from the front. Every drawing and help page that shows the ports
+  shows them so (the calibration steps' pictures, for example). With the screen flipped 180°
+  the picture turns with it: ports at the bottom, PORT 1 on the left.
 - **Layout:**
   - a status bar: title (with a help mark), band, calibration state, battery;
   - the content;
