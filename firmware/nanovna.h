@@ -448,6 +448,10 @@ void send_region(remote_region_t *rd, uint8_t * buf, uint16_t size);
 extern  uint8_t sweep_mode;
 extern const char *info_about[];
 
+// Enable dump command: raw codec samples to the shell (main.c), copied by the I2S interrupt
+// (measure/sweep.c)
+#define ENABLED_DUMP_COMMAND
+
 /*
  * Measure timings for si5351 generator, after ready
  */

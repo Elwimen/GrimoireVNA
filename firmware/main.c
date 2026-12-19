@@ -25,6 +25,8 @@
 #include "usbcfg.h"
 #include "si5351.h"
 #include "nanovna.h"
+#include "sweep.h"
+#include "cal_apply.h"
 
 #include <chprintf.h>
 #include <string.h>
@@ -67,7 +69,7 @@ static volatile vna_shellcmd_t  shell_function = 0;
 bool dt_console_waiting(void) { return shell_function != 0; }
 #endif
 
-#define ENABLED_DUMP_COMMAND
+// ENABLED_DUMP_COMMAND: nanovna.h (the I2S interrupt in measure/sweep.c fills the dump buffer)
 // Allow get threads debug info
 //#define ENABLE_THREADS_COMMAND
 // Enable vbat_offset command, allow change battery voltage correction in config
@@ -78,8 +80,6 @@ bool dt_console_waiting(void) { return shell_function != 0; }
 #define ENABLE_COLOR_COMMAND
 // Enable transform command
 #define ENABLE_TRANSFORM_COMMAND
-// Enable sample command
-//#define ENABLE_SAMPLE_COMMAND
 // Enable I2C command for send data to AIC3204, used for debug
 //#define ENABLE_I2C_COMMAND
 // Enable LCD command for send data to LCD screen, used for debug
@@ -113,20 +113,9 @@ bool dt_console_waiting(void) { return shell_function != 0; }
 #define ENABLE_SD_CARD_COMMAND
 #endif
 
-DT_HOT static void apply_CH0_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2]);
-DT_HOT static void apply_CH1_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2]);
-DT_HOT static void cal_interpolate(int idx, freq_t f, float data[CAL_TYPE_COUNT][2]);
-
-static uint16_t get_sweep_mask(void);
-static void update_frequencies(void);
-static int  set_frequency(freq_t freq);
-static void set_frequencies(freq_t start, freq_t stop, uint16_t points);
-DT_HOT static bool sweep(bool break_on_operation, uint16_t ch_mask);
 static void transform_domain(uint16_t ch_mask);
 
 uint8_t sweep_mode = SWEEP_ENABLE;
-// current sweep point (used for continue sweep if user break)
-static uint16_t p_sweep = 0;
 // Sweep measured data
 float measured[2][SWEEP_POINTS_MAX][2];
 
@@ -898,30 +887,7 @@ VNA_SHELL_FUNCTION(cmd_gamma)
 }
 #endif
 
-static void (*sample_func)(float *gamma) = calculate_gamma;
-#ifdef ENABLE_SAMPLE_COMMAND
-VNA_SHELL_FUNCTION(cmd_sample)
-{
-  if (argc != 1) goto usage;
-  //                                         0    1   2
-  static const char cmd_sample_list[] = "gamma|ampl|ref";
-  switch (get_str_index(argv[0], cmd_sample_list)) {
-    case 0:
-      sample_func = calculate_gamma;
-      return;
-    case 1:
-      sample_func = fetch_amplitude;
-      return;
-    case 2:
-      sample_func = fetch_amplitude_ref;
-      return;
-    default:
-      break;
-  }
-usage:
-  shell_printf("usage: sample {%s}" VNA_SHELL_NEWLINE_STR, cmd_sample_list);
-}
-#endif
+// sample_func (what each point measures): measure/sweep.c
 
 config_t config = {
   .magic       = CONFIG_MAGIC,
@@ -1097,213 +1063,7 @@ int load_properties(uint32_t id) {
   return r;
 }
 
-#ifdef ENABLED_DUMP_COMMAND
-audio_sample_t *dump_buffer;
-volatile int16_t dump_len = 0;
-int16_t dump_selection = 0;
-static void
-duplicate_buffer_to_dump(audio_sample_t *p, size_t n)
-{
-  p+=dump_selection;
-  while (n) {
-    if (dump_len == 0) return;
-    dump_len--;
-    *dump_buffer++ = *p;
-    p+=2;
-    n-=2;
-  }
-}
-#endif
-
-// DMA i2s callback function, called on get 'half' and 'full' buffer size data need for process data, while DMA fill next buffer
-static systime_t ready_time = 0;
-// sweep operation variables
-volatile uint16_t wait_count = 0;
-// i2s buffer must be 2x size (for process one while next buffer filled by DMA)
-static audio_sample_t rx_buffer[AUDIO_BUFFER_LEN * 2];
-
-DT_HOT void i2s_lld_serve_rx_interrupt(uint32_t flags) {
-//if ((flags & (STM32_DMA_ISR_TCIF|STM32_DMA_ISR_HTIF)) == 0) return;
-  uint16_t wait = wait_count;
-  if (wait == 0 || chVTGetSystemTimeX() < ready_time) return;
-  uint16_t count = AUDIO_BUFFER_LEN;
-  audio_sample_t *p = (flags & STM32_DMA_ISR_TCIF) ? rx_buffer + AUDIO_BUFFER_LEN : rx_buffer; // Full or Half transfer complete
-  if (wait >= config._bandwidth+2)      // At this moment in buffer exist noise data, reset and wait next clean buffer
-    reset_dsp_accumerator();
-  else
-    dsp_process(p, count);
-#ifdef ENABLED_DUMP_COMMAND
-  duplicate_buffer_to_dump(p, count);
-#endif
-  --wait_count;
-}
-
-#ifdef ENABLE_SI5351_TIMINGS
-extern uint16_t timings[16];
-#undef DELAY_CHANNEL_CHANGE
-#undef DELAY_SWEEP_START
-#define DELAY_CHANNEL_CHANGE  timings[3]
-#define DELAY_SWEEP_START     timings[4]
-#endif
-
-#define DSP_START(delay) {ready_time = chVTGetSystemTimeX() + delay; wait_count = config._bandwidth+2;}
-#define DSP_WAIT         while (wait_count) {__WFI();}
-#define RESET_SWEEP      {p_sweep = 0;}
-
-#define SWEEP_CH0_MEASURE           (1<< 0)
-#define SWEEP_CH1_MEASURE           (1<< 1)
-#define SWEEP_APPLY_EDELAY_S11      (1<< 2)
-#define SWEEP_APPLY_EDELAY_S21      (1<< 3)
-#define SWEEP_APPLY_S21_OFFSET      (1<< 4)
-#define SWEEP_APPLY_CALIBRATION     (1<< 5)
-#define SWEEP_USE_INTERPOLATION     (1<< 6)
-#define SWEEP_USE_RENORMALIZATION   (1<< 7)
-
-static uint16_t get_sweep_mask(void){
-  uint16_t ch_mask = 0;
-#if 0
-  // Sweep only used channels (FIXME strange bug in 400-500M on switch channels if only 1 Trace)
-  int t;
-  for (t = 0; t < TRACES_MAX; t++) {
-    if (!trace[t].enabled)
-      continue;
-    if ((trace[t].channel&1) == 0) ch_mask|= SWEEP_CH0_MEASURE;
-    else/*if (trace[t].channel == 1)*/ ch_mask|= SWEEP_CH1_MEASURE;
-  }
-#else
-  // sweep 2 channels in any case
-  ch_mask|= SWEEP_CH0_MEASURE|SWEEP_CH1_MEASURE;
-#endif
-
-#ifdef __VNA_MEASURE_MODULE__
-  // For measure calculations need data
-  ch_mask|= plot_get_measure_channels();
-#endif
-#ifdef __VNA_Z_RENORMALIZATION__
-  if (current_props._portz != cal_load_r)
-    ch_mask|= SWEEP_USE_RENORMALIZATION;
-#endif
-  if (cal_status & CALSTAT_APPLY)        ch_mask|= SWEEP_APPLY_CALIBRATION;
-  if (cal_status & CALSTAT_INTERPOLATED) ch_mask|= SWEEP_USE_INTERPOLATION;
-  if (electrical_delayS11)               ch_mask|= SWEEP_APPLY_EDELAY_S11;
-  if (electrical_delayS21)               ch_mask|= SWEEP_APPLY_EDELAY_S21;
-  if (s21_offset)                        ch_mask|= SWEEP_APPLY_S21_OFFSET;
-  return ch_mask;
-}
-
-DT_HOT static void applyEDelay(float w, float data[2]) {
-  float s, c;
-  float real = data[0];
-  float imag = data[1];
-  vna_sincosf(w, &s, &c);
-  data[0] = real * c - imag * s;
-  data[1] = imag * c + real * s;
-}
-
-static void applyOffset(float data[2], float offset){
-  data[0]*= offset;
-  data[1]*= offset;
-}
-
-#ifdef __VNA_Z_RENORMALIZATION__
-#include "vna_renorm.c"
-#endif
-
-// main loop for measurement
-static bool sweep(bool break_on_operation, uint16_t mask)
-{
-  if (p_sweep>=sweep_points || break_on_operation == false) RESET_SWEEP;
-  if (break_on_operation && mask == 0)
-    return false;
-  float data[4];
-  float c_data[CAL_TYPE_COUNT][2];
-  // Blink LED while scanning
-  palClearPad(GPIOC, GPIOC_LED);
-  int delay = 0;
-  float offset = vna_expf(s21_offset * (logf(10.0f) / 20.0f));
-//  START_PROFILE;
-  lcd_set_background(LCD_SWEEP_LINE_COLOR);
-  // Wait some time for stable power
-  int st_delay = DELAY_SWEEP_START;
-  int bar_start = 0;
-  int interpolation_idx;
-
-  for (; p_sweep < sweep_points; p_sweep++) {
-    freq_t frequency = getFrequency(p_sweep);
-    // Need made measure - set frequency
-    if (mask & (SWEEP_CH0_MEASURE|SWEEP_CH1_MEASURE)) {
-      delay = set_frequency(frequency);
-      interpolation_idx = mask & SWEEP_USE_INTERPOLATION ? -1 : p_sweep;
-    }
-    // CH0:REFLECTION, reset and begin measure
-    if (mask & SWEEP_CH0_MEASURE) {
-      tlv320aic3204_select(0);
-      DSP_START(delay+st_delay);
-      delay = DELAY_CHANNEL_CHANGE;
-      // Get calibration data
-      if (mask & SWEEP_APPLY_CALIBRATION)
-        cal_interpolate(interpolation_idx, frequency, c_data);
-      //================================================
-      // Place some code thats need execute while delay
-      //================================================
-      DSP_WAIT;
-      (*sample_func)(&data[0]);             // calculate reflection coefficient
-      if (mask & SWEEP_APPLY_CALIBRATION)   // Apply calibration
-        apply_CH0_error_term(data, c_data);
-    }
-    // CH1:TRANSMISSION, reset and begin measure
-    if (mask & SWEEP_CH1_MEASURE) {
-      tlv320aic3204_select(1);
-      DSP_START(delay+st_delay);
-      // Get calibration data, only if not do this in 0 channel wait
-      if ((mask & SWEEP_APPLY_CALIBRATION) && !(mask & SWEEP_CH0_MEASURE))
-        cal_interpolate(interpolation_idx, frequency, c_data);
-      //================================================
-      // Place some code thats need execute while delay
-      //================================================
-      DSP_WAIT;
-      (*sample_func)(&data[2]);              // Measure transmission coefficient
-      if (mask & SWEEP_APPLY_CALIBRATION)    // Apply calibration
-        apply_CH1_error_term(data, c_data);
-    }
-#ifdef __VNA_Z_RENORMALIZATION__
-    if (mask & SWEEP_USE_RENORMALIZATION)
-      apply_renormalization(data, mask);
-#endif
-    if (p_sweep < SWEEP_POINTS_MAX){
-      if (mask & SWEEP_CH0_MEASURE) {
-        if (mask & SWEEP_APPLY_EDELAY_S11) applyEDelay(electrical_delayS11 * frequency, &data[0]); // Apply e-delay
-        measured[0][p_sweep][0] = data[0];
-        measured[0][p_sweep][1] = data[1];
-      }
-      if (mask & SWEEP_CH1_MEASURE) {
-        if (mask & SWEEP_APPLY_EDELAY_S21) applyEDelay(electrical_delayS21 * frequency, &data[2]); // Apply e-delay
-        if (mask & SWEEP_APPLY_S21_OFFSET) applyOffset(&data[2], offset);
-        measured[1][p_sweep][0] = data[2];
-        measured[1][p_sweep][1] = data[3];
-      }
-    }
-    if (operation_requested && break_on_operation) break;
-    st_delay = 0;
-    // Display SPI made noise on measurement (can see in CW mode), use reduced update
-    if (config._bandwidth >= BANDWIDTH_100){
-      int current_bar =  (p_sweep * WIDTH)/(sweep_points-1);
-      if (current_bar - bar_start > 0){
-        lcd_fill(OFFSETX+CELLOFFSETX + bar_start, OFFSETY, current_bar - bar_start, 1);
-        bar_start = current_bar;
-      }
-    }
-  }
-  if (bar_start){
-    lcd_set_background(LCD_GRID_COLOR);
-    lcd_fill(OFFSETX+CELLOFFSETX, OFFSETY, bar_start, 1);
-  }
-
-//  STOP_PROFILE;
-  // blink LED while scanning
-  palSetPad(GPIOC, GPIOC_LED);
-  return p_sweep == sweep_points;
-}
+// The I2S receive interrupt, the sweep mask and sweep(): measure/sweep.c
 
 #ifdef ENABLED_DUMP_COMMAND
 VNA_SHELL_FUNCTION(cmd_dump)
@@ -1345,19 +1105,7 @@ VNA_SHELL_FUNCTION(cmd_gain)
 }
 #endif
 
-static int set_frequency(freq_t freq)
-{
-  return si5351_set_frequency(freq, current_props._power);
-}
-
-void set_bandwidth(uint16_t bw_count){
-  config._bandwidth = bw_count&0x1FF;
-  request_to_redraw(REDRAW_BACKUP | REDRAW_FREQUENCY);
-}
-
-uint32_t get_bandwidth_frequency(uint16_t bw_freq){
-  return (AUDIO_ADC_FREQ/AUDIO_SAMPLES_COUNT)/(bw_freq+1);
-}
+// set_frequency, set_bandwidth, get_bandwidth_frequency: measure/sweep.c
 
 #define MAX_BANDWIDTH      (AUDIO_ADC_FREQ/AUDIO_SAMPLES_COUNT)
 #define MIN_BANDWIDTH      ((AUDIO_ADC_FREQ/AUDIO_SAMPLES_COUNT)/512 + 1)
@@ -1380,64 +1128,7 @@ result:
   shell_printf("bandwidth %d (%uHz)" VNA_SHELL_NEWLINE_STR, config._bandwidth, get_bandwidth_frequency(config._bandwidth));
 }
 
-void set_sweep_points(uint16_t points) {
-  if (points > SWEEP_POINTS_MAX) points = SWEEP_POINTS_MAX;
-  if (points < SWEEP_POINTS_MIN) points = SWEEP_POINTS_MIN;
-  if (points == sweep_points)
-    return;
-  sweep_points = points;
-  update_frequencies();
-}
-
-/*
- * Frequency list functions
- */
-#ifdef __USE_FREQ_TABLE__
-static freq_t frequencies[SWEEP_POINTS_MAX];
-static void
-set_frequencies(freq_t start, freq_t stop, uint16_t points)
-{
-  uint32_t i;
-  freq_t step = (points - 1);
-  freq_t span = stop - start;
-  freq_t delta = span / step;
-  freq_t error = span % step;
-  freq_t f = start, df = step>>1;
-  for (i = 0; i <= step; i++, f+=delta) {
-    frequencies[i] = f;
-    if ((df+=error) >= step) {f++; df-= step;}
-  }
-  // disable at out of sweep range
-  for (; i < SWEEP_POINTS_MAX; i++)
-    frequencies[i] = 0;
-}
-#define _c_start    frequencies[0]
-#define _c_stop     frequencies[sweep_points-1]
-#define _c_points   (sweep_points)
-
-freq_t getFrequency(uint16_t idx) {return frequencies[idx];}
-#else
-static freq_t   _f_start;
-static freq_t   _f_delta;
-static freq_t   _f_error;
-static uint16_t _f_points;
-
-static void
-set_frequencies(freq_t start, freq_t stop, uint16_t points)
-{
-  freq_t span = stop - start;
-  _f_start  = start;
-  _f_points = (points - 1);
-  _f_delta  = span / _f_points;
-  _f_error  = span % _f_points;
-}
-freq_t getFrequency(uint16_t idx) {return _f_start + _f_delta * idx + (_f_points / 2 + _f_error * idx) / _f_points;}
-freq_t getFrequencyStep(void) {return _f_delta;}
-#endif
-
-static bool needInterpolate(freq_t start, freq_t stop, uint16_t points){
-  return start != cal_frequency0 || stop != cal_frequency1 || points != cal_sweep_points;
-}
+// Sweep points and frequency list: measure/sweep.c
 
 #define SCAN_MASK_OUT_FREQ       0b00000001
 #define SCAN_MASK_OUT_DATA0      0b00000010
@@ -1557,7 +1248,7 @@ freq_t get_marker_frequency(int marker)
   return markers[marker].frequency;
 }
 
-static void
+void
 update_marker_index(freq_t fstart, freq_t fstop, uint16_t points)
 {
   int m, idx;
@@ -1585,108 +1276,7 @@ update_marker_index(freq_t fstart, freq_t fstop, uint16_t points)
   }
 }
 
-#ifdef __DT_UI__
-// True from a completed sweep until what is swept changes. update_frequencies() also asks for
-// REDRAW_PLOT, so the DT screens use this to tell a new sweep from a frequency change.
-bool dt_sweep_fresh;
-#endif
-
-static void
-update_frequencies(void)
-{
-#ifdef __DT_UI__
-  dt_sweep_fresh = false;              // measured[] no longer matches the frequencies
-#endif
-  freq_t start = get_sweep_frequency(ST_START);
-  freq_t stop  = get_sweep_frequency(ST_STOP);
-  // Settings restored from backup registers or flash may come from a build with more points
-  if (sweep_points > SWEEP_POINTS_MAX) { DT_LOG("clamp pts %d", sweep_points); sweep_points = SWEEP_POINTS_MAX; }
-  if (sweep_points < SWEEP_POINTS_MIN) sweep_points = SWEEP_POINTS_MIN;
-
-  set_frequencies(start, stop, sweep_points);
-
-  update_marker_index(start, stop, sweep_points);
-  // set grid layout
-  update_grid(start, stop);
-  // Update interpolation flag
-  if (needInterpolate(start, stop, sweep_points))
-    cal_status|= CALSTAT_INTERPOLATED;
-  else
-    cal_status&= ~CALSTAT_INTERPOLATED;
-
-  request_to_redraw(REDRAW_BACKUP | REDRAW_PLOT | REDRAW_CAL_STATUS | REDRAW_FREQUENCY | REDRAW_AREA);
-  RESET_SWEEP;
-}
-
-void
-set_sweep_frequency(uint16_t type, freq_t freq)
-{
-  // Check frequency for out of bounds (minimum SPAN can be any value)
-  if (type < ST_SPAN && freq < FREQUENCY_MIN)
-    freq = FREQUENCY_MIN;
-  // One point step input, so change stop freq or span depend from mode
-  if (type == ST_STEP) {
-    freq*= (sweep_points - 1);
-    type = FREQ_IS_CENTERSPAN() ? ST_SPAN : ST_STOP;
-    if (type == ST_STOP) freq+= frequency0;
-  }
-  if (freq > FREQUENCY_MAX)
-    freq = FREQUENCY_MAX;
-  freq_t center, span;
-  switch (type) {
-    case ST_START:
-      FREQ_STARTSTOP();
-      frequency0 = freq;
-      // if start > stop then make start = stop
-      if (frequency1 < freq) frequency1 = freq;
-      break;
-    case ST_STOP:
-      FREQ_STARTSTOP()
-      frequency1 = freq;
-        // if start > stop then make start = stop
-      if (frequency0 > freq) frequency0 = freq;
-      break;
-    case ST_CENTER:
-      FREQ_CENTERSPAN();
-      center = freq;
-      span   = (frequency1 - frequency0 + 1)>>1;
-      if (span > center - FREQUENCY_MIN)
-        span = (center - FREQUENCY_MIN);
-      if (span > FREQUENCY_MAX - center)
-        span = (FREQUENCY_MAX - center);
-      frequency0 = center - span;
-      frequency1 = center + span;
-      break;
-    case ST_SPAN:
-      FREQ_CENTERSPAN();
-      center = get_sweep_frequency(ST_CENTER);
-      span = freq>>1;
-      if (center < FREQUENCY_MIN + span)
-        center = FREQUENCY_MIN + span;
-      if (center > FREQUENCY_MAX - span)
-        center = FREQUENCY_MAX - span;
-      frequency0 = center - span;
-      frequency1 = center + span;
-      break;
-    case ST_CW:
-      FREQ_CENTERSPAN();
-      frequency0 = freq;
-      frequency1 = freq;
-      break;
-    case ST_VAR:
-      var_freq = freq;
-      request_to_redraw(REDRAW_BACKUP);
-      return;
-  }
-  update_frequencies();
-}
-
-void reset_sweep_frequency(void){
-  frequency0 = cal_frequency0;
-  frequency1 = cal_frequency1;
-  sweep_points = cal_sweep_points;
-  update_frequencies();
-}
+// Frequency update and set: measure/sweep.c
 
 VNA_SHELL_FUNCTION(cmd_sweep)
 {
@@ -1728,388 +1318,8 @@ usage:
                "\tsweep {%s} {freq(Hz)}" VNA_SHELL_NEWLINE_STR, sweep_cmd);
 }
 
-static void
-eterm_set(int term, float re, float im)
-{
-  int i;
-  for (i = 0; i < sweep_points; i++) {
-    cal_data[term][i][0] = re;
-    cal_data[term][i][1] = im;
-  }
-}
 
-static void
-eterm_copy(int dst, int src)
-{
-  memcpy(cal_data[dst], cal_data[src], sizeof cal_data[dst]);
-}
 
-static void
-eterm_calc_es(void)
-{
-  int i;
-  for (i = 0; i < sweep_points; i++) {
-    // z=1/(jwc*z0) = 1/(2*pi*f*c*z0)  Note: normalized with Z0
-    // s11ao = (z-1)/(z+1) = (1-1/z)/(1+1/z) = (1-jwcz0)/(1+jwcz0)
-    // prepare 1/s11ao for effeiciency
-#if 0
-    float c = 50e-15;
-    //float c = 1.707e-12;
-    float z0 = 50;
-    float z = 2 * VNA_PI * frequencies[i] * c * z0;
-    float sq = 1 + z*z;
-    float s11aor = (1 - z*z) / sq;
-    float s11aoi = 2*z / sq;
-#else
-    float s11aor = 1.0f;
-    float s11aoi = 0.0f;
-#endif
-    // S11mo’= S11mo - Ed
-    // S11ms’= S11ms - Ed
-    float s11or = cal_data[CAL_OPEN][i][0] - cal_data[ETERM_ED][i][0];
-    float s11oi = cal_data[CAL_OPEN][i][1] - cal_data[ETERM_ED][i][1];
-    float s11sr = cal_data[CAL_SHORT][i][0] - cal_data[ETERM_ED][i][0];
-    float s11si = cal_data[CAL_SHORT][i][1] - cal_data[ETERM_ED][i][1];
-    // Es = (S11mo'/s11ao + S11ms’)/(S11mo' - S11ms’)
-    float numr = s11sr + s11or * s11aor - s11oi * s11aoi;
-    float numi = s11si + s11oi * s11aor + s11or * s11aoi;
-    float denomr = s11or - s11sr;
-    float denomi = s11oi - s11si;
-    float d = denomr*denomr+denomi*denomi;
-    cal_data[ETERM_ES][i][0] = (numr*denomr + numi*denomi)/d;
-    cal_data[ETERM_ES][i][1] = (numi*denomr - numr*denomi)/d;
-  }
-  cal_status &= ~CALSTAT_OPEN;
-  cal_status |= CALSTAT_ES;
-}
-
-static void
-eterm_calc_er(int sign)
-{
-  int i;
-  for (i = 0; i < sweep_points; i++) {
-    // Er = sign*(1-sign*Es)S11ms'
-    float s11sr = cal_data[CAL_SHORT][i][0] - cal_data[ETERM_ED][i][0];
-    float s11si = cal_data[CAL_SHORT][i][1] - cal_data[ETERM_ED][i][1];
-    float esr = cal_data[ETERM_ES][i][0];
-    float esi = cal_data[ETERM_ES][i][1];
-    if (sign > 0) {
-      esr = -esr;
-      esi = -esi;
-    }
-    esr = 1 + esr;
-    float err = esr * s11sr - esi * s11si;
-    float eri = esr * s11si + esi * s11sr;
-    if (sign < 0) {
-      err = -err;
-      eri = -eri;
-    }
-    cal_data[ETERM_ER][i][0] = err;
-    cal_data[ETERM_ER][i][1] = eri;
-  }
-  cal_status &= ~CALSTAT_SHORT;
-  cal_status |= CALSTAT_ER;
-}
-
-// CAUTION: Et is inversed for efficiency
-static void
-eterm_calc_et(void)
-{
-  int i;
-  for (i = 0; i < sweep_points; i++) {
-    // Et = 1/(S21mt - Ex)
-    float etr = cal_data[CAL_THRU][i][0] - cal_data[CAL_ISOLN][i][0];
-    float eti = cal_data[CAL_THRU][i][1] - cal_data[CAL_ISOLN][i][1];
-    float sq = etr*etr + eti*eti;
-    float invr =  etr / sq;
-    float invi = -eti / sq;
-    cal_data[ETERM_ET][i][0] = invr;
-    cal_data[ETERM_ET][i][1] = invi;
-  }
-  cal_status &= ~CALSTAT_THRU;
-  cal_status |= CALSTAT_ET;
-}
-
-#if 0
-void apply_error_term(void)
-{
-  int i;
-  for (i = 0; i < sweep_points; i++) {
-    // S11m' = S11m - Ed
-    // S11a = S11m' / (Er + Es S11m')
-    float s11mr = measured[0][i][0] - cal_data[ETERM_ED][i][0];
-    float s11mi = measured[0][i][1] - cal_data[ETERM_ED][i][1];
-    float err = cal_data[ETERM_ER][i][0] + s11mr * cal_data[ETERM_ES][i][0] - s11mi * cal_data[ETERM_ES][i][1];
-    float eri = cal_data[ETERM_ER][i][1] + s11mr * cal_data[ETERM_ES][i][1] + s11mi * cal_data[ETERM_ES][i][0];
-    float sq = err*err + eri*eri;
-    float s11ar = (s11mr * err + s11mi * eri) / sq;
-    float s11ai = (s11mi * err - s11mr * eri) / sq;
-    measured[0][i][0] = s11ar;
-    measured[0][i][1] = s11ai;
-
-    // CAUTION: Et is inversed for efficiency
-    // S21m' = S21m - Ex
-    // S21a = S21m' (1-EsS11a)Et
-    float s21mr = measured[1][i][0] - cal_data[ETERM_EX][i][0];
-    float s21mi = measured[1][i][1] - cal_data[ETERM_EX][i][1];
-    float esr = 1 - (cal_data[ETERM_ES][i][0] * s11ar - cal_data[ETERM_ES][i][1] * s11ai);
-    float esi = - (cal_data[ETERM_ES][i][1] * s11ar + cal_data[ETERM_ES][i][0] * s11ai);
-    float etr = esr * cal_data[ETERM_ET][i][0] - esi * cal_data[ETERM_ET][i][1];
-    float eti = esr * cal_data[ETERM_ET][i][1] + esi * cal_data[ETERM_ET][i][0];
-    float s21ar = s21mr * etr - s21mi * eti;
-    float s21ai = s21mi * etr + s21mr * eti;
-    measured[1][i][0] = s21ar;
-    measured[1][i][1] = s21ai;
-  }
-}
-
-static void apply_error_term_at(int i)
-{
-    // S11m' = S11m - Ed
-    // S11a = S11m' / (Er + Es S11m')
-    float s11mr = measured[0][i][0] - cal_data[ETERM_ED][i][0];
-    float s11mi = measured[0][i][1] - cal_data[ETERM_ED][i][1];
-    float err = cal_data[ETERM_ER][i][0] + s11mr * cal_data[ETERM_ES][i][0] - s11mi * cal_data[ETERM_ES][i][1];
-    float eri = cal_data[ETERM_ER][i][1] + s11mr * cal_data[ETERM_ES][i][1] + s11mi * cal_data[ETERM_ES][i][0];
-    float sq = err*err + eri*eri;
-    float s11ar = (s11mr * err + s11mi * eri) / sq;
-    float s11ai = (s11mi * err - s11mr * eri) / sq;
-    measured[0][i][0] = s11ar;
-    measured[0][i][1] = s11ai;
-
-    // CAUTION: Et is inversed for efficiency
-    // S21m' = S21m - Ex
-    // S21a = S21m' (1-EsS11a)Et
-    float s21mr = measured[1][i][0] - cal_data[ETERM_EX][i][0];
-    float s21mi = measured[1][i][1] - cal_data[ETERM_EX][i][1];
-#if 1
-    float esr = 1 - (cal_data[ETERM_ES][i][0] * s11ar - cal_data[ETERM_ES][i][1] * s11ai);
-    float esi = 0 - (cal_data[ETERM_ES][i][1] * s11ar + cal_data[ETERM_ES][i][0] * s11ai);
-    float etr = esr * cal_data[ETERM_ET][i][0] - esi * cal_data[ETERM_ET][i][1];
-    float eti = esr * cal_data[ETERM_ET][i][1] + esi * cal_data[ETERM_ET][i][0];
-    float s21ar = s21mr * etr - s21mi * eti;
-    float s21ai = s21mi * etr + s21mr * eti;
-#else
-    // Not made CH1 correction by CH0 data
-    float s21ar = s21mr * cal_data[ETERM_ET][i][0] - s21mi * cal_data[ETERM_ET][i][1];
-    float s21ai = s21mi * cal_data[ETERM_ET][i][0] + s21mr * cal_data[ETERM_ET][i][1];
-#endif
-    measured[1][i][0] = s21ar;
-    measured[1][i][1] = s21ai;
-}
-#endif
-
-static void apply_CH0_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2])
-{
-  // S11m' = S11m - Ed
-  // S11a = S11m' / (Er + Es S11m')
-  float s11mr = data[0] - c_data[ETERM_ED][0];
-  float s11mi = data[1] - c_data[ETERM_ED][1];
-  float err = c_data[ETERM_ER][0] + s11mr * c_data[ETERM_ES][0] - s11mi * c_data[ETERM_ES][1];
-  float eri = c_data[ETERM_ER][1] + s11mr * c_data[ETERM_ES][1] + s11mi * c_data[ETERM_ES][0];
-  float sq = err*err + eri*eri;
-  data[0] = (s11mr * err + s11mi * eri) / sq;
-  data[1] = (s11mi * err - s11mr * eri) / sq;
-}
-
-static void apply_CH1_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2])
-{
-  // CAUTION: Et is inversed for efficiency
-  // S21a = (S21m - Ex) * Et`
-  float s21mr = data[2] - c_data[ETERM_EX][0];
-  float s21mi = data[3] - c_data[ETERM_EX][1];
-  // Not made CH1 correction by CH0 data
-  data[2] = s21mr * c_data[ETERM_ET][0] - s21mi * c_data[ETERM_ET][1];
-  data[3] = s21mi * c_data[ETERM_ET][0] + s21mr * c_data[ETERM_ET][1];
-  if (cal_status & CALSTAT_ENHANCED_RESPONSE) {
-    // S21a*= 1 - Es * S11a
-    float esr = 1.0f - (c_data[ETERM_ES][0] * data[0] - c_data[ETERM_ES][1] * data[1]);
-    float esi = 0.0f - (c_data[ETERM_ES][1] * data[0] + c_data[ETERM_ES][0] * data[1]);
-    float re = data[2];
-    float im = data[3];
-    data[2] = esr * re - esi * im;
-    data[3] = esi * re + esr * im;
-  }
-}
-
-void
-cal_collect(uint16_t type)
-{
-  uint16_t dst, src;
-
-  static const struct {
-    uint16_t set_flag;
-    uint16_t clr_flag;
-    uint8_t dst;
-    uint8_t src;
- } calibration_set[]={
-//    type       set data flag                              reset flag  destination source
-    [CAL_LOAD] = {CALSTAT_LOAD,  ~(                      CALSTAT_APPLY), CAL_LOAD,  0},
-    [CAL_OPEN] = {CALSTAT_OPEN,  ~(CALSTAT_ES|CALSTAT_ER|CALSTAT_APPLY), CAL_OPEN,  0}, // Reset Es and Er state
-    [CAL_SHORT]= {CALSTAT_SHORT, ~(CALSTAT_ES|CALSTAT_ER|CALSTAT_APPLY), CAL_SHORT, 0}, // Reset Es and Er state
-    [CAL_THRU] = {CALSTAT_THRU,  ~(           CALSTAT_ET|CALSTAT_APPLY), CAL_THRU,  1}, // Reset Et state
-    [CAL_ISOLN]= {CALSTAT_ISOLN, ~(                      CALSTAT_APPLY), CAL_ISOLN, 1},
-  };
-  if (type >= ARRAY_COUNT(calibration_set)) return;
-
-  // reset old calibration if frequency range/points not some
-  if (needInterpolate(frequency0, frequency1, sweep_points)){
-    cal_status = 0;
-    cal_frequency0 = frequency0;
-    cal_frequency1 = frequency1;
-    cal_sweep_points = sweep_points;
-  }
-  cal_power = current_props._power;
-
-  cal_status&=calibration_set[type].clr_flag;
-  cal_status|=calibration_set[type].set_flag;
-  dst = calibration_set[type].dst;
-  src = calibration_set[type].src;
-
-  // Run sweep for collect data (use minimum BANDWIDTH_30, or bigger if set)
-  uint8_t bw = config._bandwidth;  // store current setting
-  if (bw < BANDWIDTH_100)
-    config._bandwidth = BANDWIDTH_100;
-
-  // Set MAX settings for sweep_points on calibrate
-//  if (sweep_points != POINTS_COUNT)
-//    set_sweep_points(POINTS_COUNT);
-  uint16_t mask = (src == 0) ? SWEEP_CH0_MEASURE : SWEEP_CH1_MEASURE;
-//  if (electrical_delayS11) mask|= SWEEP_APPLY_EDELAY_S11;
-//  if (electrical_delayS21) mask|= SWEEP_APPLY_EDELAY_S21;
-  // Measure calibration data
-  sweep(false, mask);
-  // Copy calibration data
-  memcpy(cal_data[dst], measured[src], sizeof measured[0]);
-
-  // Made average if need
-  int count = 1, i, j;
-  for (i = 1; i < count; i ++){
-    sweep(false, (src == 0) ? SWEEP_CH0_MEASURE : SWEEP_CH1_MEASURE);
-    for (j = 0; j < sweep_points; j++){
-      cal_data[dst][j][0]+=measured[src][j][0];
-      cal_data[dst][j][1]+=measured[src][j][1];
-    }
-  }
-  if (i != 1){
-    float k = 1.0f / i;
-    for (j = 0; j < sweep_points; j++){
-      cal_data[dst][j][0]*= k;
-      cal_data[dst][j][1]*= k;
-    }
-  }
-
-  config._bandwidth = bw;          // restore
-  request_to_redraw(REDRAW_CAL_STATUS);
-}
-
-#ifdef __DT_UI__
-// Sweep [lo, hi] right now (blocking), calibrated if a calibration is loaded.
-// Results are left in measured[]. Used by the multi-band scan.
-void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
-  set_sweep_points(points);
-  set_sweep_frequency(ST_START, lo);
-  set_sweep_frequency(ST_STOP, hi);
-  sweep(false, get_sweep_mask());
-}
-#endif
-
-void
-cal_done(void)
-{
-  // Set Load/Ed to default if not calculated
-  if (!(cal_status & CALSTAT_LOAD))
-    eterm_set(ETERM_ED, 0.0, 0.0);
-  // Set Isoln/Ex to default if not measured
-  if (!(cal_status & CALSTAT_ISOLN))
-    eterm_set(ETERM_EX, 0.0, 0.0);
-
-  // Precalculate Es and Er from Short and Open (and use Load/Ed data)
-  if ((cal_status & CALSTAT_SHORT) && (cal_status & CALSTAT_OPEN)) {
-    eterm_calc_es();
-    eterm_calc_er(-1);
-  } else if (cal_status & CALSTAT_OPEN) {
-    eterm_copy(CAL_SHORT, CAL_OPEN);
-    cal_status &=~ CALSTAT_OPEN;
-    eterm_set(ETERM_ES, 0.0, 0.0);
-    eterm_calc_er(1);
-  } else if (cal_status & CALSTAT_SHORT) {
-    eterm_set(ETERM_ES, 0.0, 0.0);
-    eterm_calc_er(-1);
-  }
-
-  // Apply Et
-  if (cal_status & CALSTAT_THRU)
-    eterm_calc_et();
-
-  // Set other fields to default if not set
-  if (!(cal_status & CALSTAT_ET))
-    eterm_set(ETERM_ET, 1.0, 0.0);
-  if (!(cal_status & CALSTAT_ER))
-    eterm_set(ETERM_ER, 1.0, 0.0);
-  if (!(cal_status & CALSTAT_ES))
-    eterm_set(ETERM_ES, 0.0, 0.0);
-
-  cal_status|= CALSTAT_APPLY;
-  lastsaveid = NO_SAVE_SLOT;
-  request_to_redraw(REDRAW_BACKUP | REDRAW_CAL_STATUS);
-}
-
-static void cal_interpolate(int idx, freq_t f, float data[CAL_TYPE_COUNT][2]){
-  int eterm;
-  uint16_t src_points = cal_sweep_points - 1;
-  if (idx >= 0)
-    goto copy_point;
-  if (f <= cal_frequency0){
-    idx = 0;
-    goto copy_point;
-  }
-  if (f >= cal_frequency1){
-    idx = src_points;
-    goto copy_point;
-  }
-  // Calculate k for linear interpolation
-  freq_t span = cal_frequency1 - cal_frequency0;
-  idx = (uint64_t)(f - cal_frequency0) * (uint64_t)src_points / span;
-  uint64_t v = (uint64_t)span * idx + src_points/2;
-  freq_t src_f0 = cal_frequency0 + (v       ) / src_points;
-  freq_t src_f1 = cal_frequency0 + (v + span) / src_points;
-
-  freq_t delta = src_f1 - src_f0;
-  // Not need interpolate
-  if (f == src_f0) goto copy_point;
-
-  float k = (delta == 0) ? 0.0f : (float)(f - src_f0) / delta;
-  // avoid glitch between freqs in different harmonics mode
-  uint32_t hf0 = si5351_get_harmonic_lvl(src_f0);
-  if (hf0 != si5351_get_harmonic_lvl(src_f1)) {
-    // f in prev harmonic, need extrapolate from prev 2 points
-    if (hf0 == si5351_get_harmonic_lvl(f)){
-      if (idx < 1) goto copy_point; // point limit
-      idx--;
-      k+= 1.0f;
-    }
-    // f in next harmonic, need extrapolate from next 2 points
-    else {
-      if (idx >= src_points) goto copy_point; // point limit
-      idx++;
-      k-= 1.0f;
-    }
-  }
-  // Interpolate by k
-  for (eterm = 0; eterm < CAL_TYPE_COUNT; eterm++) {
-    data[eterm][0] = cal_data[eterm][idx][0] + k * (cal_data[eterm][idx+1][0] - cal_data[eterm][idx][0]);
-    data[eterm][1] = cal_data[eterm][idx][1] + k * (cal_data[eterm][idx+1][1] - cal_data[eterm][idx][1]);
-  }
-  return;
-  // Direct point copy
-copy_point:
-  for (eterm = 0; eterm < CAL_TYPE_COUNT; eterm++) {
-    data[eterm][0] = cal_data[eterm][idx][0];
-    data[eterm][1] = cal_data[eterm][idx][1];
-  }
-  return;
-}
 
 VNA_SHELL_FUNCTION(cmd_cal)
 {
@@ -3061,9 +2271,6 @@ static const VNAShellCommand commands[] =
 #endif
 #ifdef ENABLE_GAIN_COMMAND
     {"gain"        , cmd_gain        , CMD_WAIT_MUTEX},
-#endif
-#ifdef ENABLE_SAMPLE_COMMAND
-    {"sample"      , cmd_sample      , 0},
 #endif
 #ifdef ENABLE_TEST_COMMAND
     {"test"        , cmd_test        , 0},

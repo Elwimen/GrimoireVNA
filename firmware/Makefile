@@ -55,7 +55,7 @@ CSRC = $(STARTUPSRC) $(KERNSRC) $(PORTSRC) $(OSALSRC) $(HALSRC) $(PLATFORMSRC) $
        ui/fonts/numfont16x22.c ui/fonts/Font5x7.c ui/fonts/Font6x10.c ui/fonts/Font7x11b.c \
        ui/fonts/Font11x14.c \
        drivers/usb/usbcfg.c \
-       main.c lib/common.c drivers/si5351.c drivers/tlv320aic3204.c measure/dsp.c ui/plot.c ui/ui.c \
+       main.c lib/common.c drivers/si5351.c drivers/tlv320aic3204.c measure/dsp.c measure/sweep.c measure/cal_apply.c ui/plot.c ui/ui.c \
        drivers/lcd_st7796s.c drivers/sd_spi.c drivers/buttons.c drivers/touch.c drivers/flash.c drivers/battery.c drivers/rtc.c storage/data_storage.c platform/hardware.c platform/memmap.c measure/vna_math.c \
        ui/dt_gfx.c ui/dt_fonts.c ui/dt_screens.c
 

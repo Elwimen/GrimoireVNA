@@ -33,8 +33,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `third_party/ChibiOS/` | DS `ChibiOS/` | Only `os/{common,hal,rt,various}` kept; HAL ports limited to STM32 LLD and STM32F3xx; CMSIS headers limited to the STM32F303xC |
 | `third_party/FatFs/` | DS `FatFs/` | Source files and the H4 configuration only |
 | `third_party/fonts/*.ttf` | google/fonts | None |
-| `firmware/nanovna.h` | DS `nanovna.h` | Include paths flattened; one-line GrimoireVNA note at the top |
-| `firmware/main.c` | DS `main.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `firmware/nanovna.h` | DS `nanovna.h` | Include paths flattened; `ENABLED_DUMP_COMMAND` moved here from `main.c` (T023); one-line GrimoireVNA note at the top |
+| `firmware/main.c` | DS `main.c` | Include paths flattened; the sweep and calibration code moved to `measure/sweep.c` and `measure/cal_apply.c`, the disabled `sample` command removed (T023); one-line GrimoireVNA note at the top |
 | `firmware/platform/board.c` | DS `NANOVNA_STM32_F303/board.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/board.h` | DS `NANOVNA_STM32_F303/board.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/board.mk` | DS `NANOVNA_STM32_F303/board.mk` | Moved |
@@ -66,6 +66,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/usb/dt_usbdrive.h` | DS `vna_modules/dt_usbdrive.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/dt_msc.c` | DS `vna_modules/dt_msc.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/dsp.c` | DS `dsp.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/measure/sweep.c`, `sweep.h` | DS `main.c` (its sweep part) | Moved, split from `main.c` (T023): the I2S receive interrupt, the frequency list, `sweep()`, the range and points setters; the disabled Si5351 timing, Z renormalization and frequency table branches removed; one-line GrimoireVNA note at the top |
+| `firmware/measure/cal_apply.c`, `cal_apply.h` | DS `main.c` (its calibration part) | Moved, split from `main.c` (T023): error-term calculation, `cal_collect`, `cal_done`, `cal_interpolate`, the per-point correction; the unused `apply_error_term` (`#if 0`) removed; one-line GrimoireVNA note at the top |
 | `firmware/measure/dsp.h` | DS `dsp.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/vna_math.c` | DS `vna_math.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/vna_math.h` | DS `vna_math.h` | Moved; one-line GrimoireVNA note at the top |
