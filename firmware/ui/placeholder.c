@@ -105,7 +105,7 @@ static void draw(const shown_t *v) {
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, flush);
 }
 
-void placeholder_draw(uint16_t redraw) {
+static void placeholder_draw(bool fresh, uint16_t redraw) {
   shown_t v;
   memset(&v, 0, sizeof v);                  // padding too, for the comparison below
   v.lo = get_sweep_frequency(ST_START);
@@ -114,9 +114,13 @@ void placeholder_draw(uint16_t redraw) {
   v.cal = (int8_t)measure_cal_state();
   v.vbat = (int16_t)(adc_vbat_read() / 10 * 10);
   // A whole-screen request; REDRAW_BATTERY (each sweep) and the rest are covered by comparing v
-  if (redraw & (REDRAW_CLRSCR | REDRAW_AREA)) dirty = true;
+  if (fresh || (redraw & (REDRAW_CLRSCR | REDRAW_AREA))) dirty = true;
   if (!dirty && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
   dirty = false;
   draw(&v);
 }
+
+// Nothing to do with an event yet; taking the events still keeps the buttons' and the touch
+// panel's state right (T020), and a key or a tap resumes a sweep a PC program left paused (main.c).
+const screen_t screen_placeholder = { "placeholder", NULL, placeholder_draw, NULL };

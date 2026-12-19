@@ -1,0 +1,49 @@
+/* GrimoireVNA: the screen registry (T034). GPL v3 or later. */
+// See registry.h. No hardware or firmware header beyond input.h, so the simulator builds it as is.
+#include <stddef.h>
+#include "registry.h"
+
+static const screen_t *stack[SCREEN_STACK];
+static int depth;
+static bool fresh;                               // the current screen has not been drawn yet
+
+static void enter_top(void) {
+  const screen_t *s = stack[depth - 1];
+  if (s->enter) s->enter();
+  fresh = true;
+}
+
+void screen_reset(const screen_t *s) {
+  stack[0] = s;
+  depth = 1;
+  enter_top();
+}
+
+void screen_open(const screen_t *s) {
+  if (depth == SCREEN_STACK) {
+    for (int i = 1; i < SCREEN_STACK; i++) stack[i - 1] = stack[i];
+    depth--;
+  }
+  stack[depth++] = s;
+  enter_top();
+}
+
+void screen_back(void) {
+  if (depth <= 1) return;
+  depth--;
+  enter_top();
+}
+
+const screen_t *screen_current(void) { return depth ? stack[depth - 1] : NULL; }
+int screen_depth(void) { return depth; }
+
+void screen_draw(uint16_t redraw) {
+  if (!depth) return;
+  bool f = fresh;
+  fresh = false;
+  stack[depth - 1]->draw(f, redraw);
+}
+
+void screen_event(const input_event_t *ev) {
+  if (depth && stack[depth - 1]->event) stack[depth - 1]->event(ev);
+}

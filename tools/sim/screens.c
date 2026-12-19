@@ -49,6 +49,7 @@ void lcd_bulk(int x, int y, int w, int h) {
 #include "fonts/fallback.c"
 #include "fontset.c"
 #include "screens/layouts.c"
+#include "screens/registry.c"
 #include "fonts.c"                 // the full set, a fixed copy (tools/fontgen --out tools/sim)
 
 measure_cal_t measure_cal_state(void) { return (measure_cal_t)sim_cal; }
@@ -189,7 +190,7 @@ static void layout_hits(void) {
 
 static void shoot(const char *name) {
   memset(frame, 0, sizeof frame);
-  placeholder_draw(REDRAW_CLRSCR);
+  screen_draw(REDRAW_CLRSCR);
   shots[n_shots].name = name;
   shots[n_shots].hash = hash(frame_w, 480);
   save_ppm(name, frame_w, 480);
@@ -201,6 +202,7 @@ int main(int argc, char **argv) {
   // A unit as it starts: the default sweep, no calibration
   frequency0 = 50000; frequency1 = 900000000; sweep_points = 201;
   placeholder_init();
+  screen_reset(&screen_placeholder);
   if (sim_rotation != 3) { printf("FAIL the placeholder must turn the panel to portrait, ports on top (rotation %d)\n", sim_rotation); fails++; }
   shoot("placeholder_uncalibrated");
   // Calibrated on HF, 21 points, a lower battery

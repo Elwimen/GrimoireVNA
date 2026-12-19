@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick plot.c and vna_modules/dt_plot.c (DT-2.0 test 7 + overlay-poc ae8c9b8): only what the H4 build kept of the graph engine (dt_plot.c); drawing goes to the placeholder screen now that the DipStick screens are retired. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick plot.c and vna_modules/dt_plot.c (DT-2.0 test 7 + overlay-poc ae8c9b8): only what the H4 build kept of the graph engine (dt_plot.c); drawing goes to the current screen (ui/screens/registry.c) now that the DipStick screens are retired. See CREDITS.md. */
 /*
  * Copyright (c) 2019-2026, Dmitry (DiSlord) dislordlive@gmail.com
  * All rights reserved.
@@ -116,18 +116,19 @@ const char *get_trace_typename(int t, int marker_smith_format) {
 
 //------------------------------------------------------------------------------
 // The analyzer (kept until analysis/ replaces it; no screen calls it now), then drawing: the
-// placeholder screen (ui/placeholder.c) until the new screens
+// current screen (ui/screens/registry.c), the placeholder until the new screens
 //------------------------------------------------------------------------------
 #define MEASURE_UPD_SWEEP  (1<<0)
 #include "dt_analyzer.c"
 
 void draw_all(void) {
-  placeholder_draw(redraw_request);
+  screen_draw(redraw_request);
   redraw_request = 0;
 }
 
 void plot_init(void) {
   placeholder_init();
+  screen_reset(&screen_placeholder);
   request_to_redraw(REDRAW_PLOT | REDRAW_ALL);
   draw_all();
 }

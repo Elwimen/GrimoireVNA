@@ -1,0 +1,42 @@
+/* GrimoireVNA: the screen registry, which screen is shown and where BACK goes (T034). GPL v3 or later. */
+// Every screen is a screen_t: it starts afresh in enter(), draws itself in draw() (between
+// gfx_begin() and gfx_render(), only when what it shows changed, unless `fresh`), and acts on the
+// input events of ui/input.h in event(). The registry keeps a short stack of open screens: a
+// screen opens another with screen_open(), BACK returns with screen_back().
+//
+// UI_DID("name") marks that a function of a screen ran (a key's action, opening a row, a step of
+// a value). It is nothing on the unit; the simulator's coverage walk (tools/sim/scenarios/
+// coverage.c) builds with UI_COVERAGE and checks that every function each screen lists there
+// can be reached with the jog alone and with touch alone (SC-006).
+#ifndef REGISTRY_H
+#define REGISTRY_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include "input.h"
+
+typedef struct screen {
+  const char *name;                            // for the simulator and the logs
+  void (*enter)(void);                         // made current by screen_open/screen_reset: its first state
+  void (*draw)(bool fresh, uint16_t redraw);   // fresh: the screen is new, draw it all; redraw: REDRAW_* flags
+  void (*event)(const input_event_t *ev);
+} screen_t;
+
+#define SCREEN_STACK 6
+
+void screen_reset(const screen_t *s);          // s alone on the stack (power-on, the main menu)
+void screen_open(const screen_t *s);           // on top of the current one (a full stack drops its oldest)
+void screen_back(void);                        // to the one below; nothing at the bottom
+const screen_t *screen_current(void);
+int  screen_depth(void);
+void screen_draw(uint16_t redraw);             // draw_all(): the current screen
+void screen_event(const input_event_t *ev);    // input_poll()'s handler: to the current screen
+
+#ifdef UI_COVERAGE
+void ui_did(const char *fn);
+#define UI_DID(fn) ui_did(fn)
+#else
+#define UI_DID(fn) ((void)0)
+#endif
+
+#endif

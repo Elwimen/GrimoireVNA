@@ -342,13 +342,9 @@ static const input_hw_t input_hw = {
   hw_touch_check, touch_position, hw_console_waiting, hw_flags,
 };
 
-// Until the new screens the placeholder has nothing to do with an event; taking the events still
-// keeps the buttons' and the touch panel's state right (T020), and a key or a tap resumes a
-// sweep a PC program left paused (main.c).
-static void placeholder_event(const input_event_t *ev) { (void)ev; }
-
+// The events go to the current screen (ui/screens/registry.c)
 void ui_process(void) {
-  input_poll(&input_hw, operation_requested, placeholder_event);
+  input_poll(&input_hw, operation_requested, screen_event);
   touch_start_watchdog();                          // touch_check() disarmed it
   operation_requested = OP_NONE;
 }

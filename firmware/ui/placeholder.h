@@ -6,9 +6,10 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "screens/registry.h"
 
 void placeholder_init(void);                 // portrait, display list memory; draws on the next call
-void placeholder_draw(uint16_t redraw);      // REDRAW_* flags; draws only when something shown changed
+extern const screen_t screen_placeholder;     // the screen; draws only when something shown changed
 void placeholder_landscape(bool on);         // around the stock landscape screens (touch calibration, DFU)
 
 #endif
