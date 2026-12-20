@@ -92,7 +92,8 @@ static const char *fmt_swr(float v) {
 }
 
 static const scr_list_t *list(void) {
-  static scr_row_t rows[ROWS_MAX];
+  scr_row_t *rows = screens_rows;
+  _Static_assert(ROWS_MAX <= SCREENS_ROWS, "the rows fit");
   static scr_list_t l;
   for (int i = 0; i < n; i++) {
     const char *sub = NULL, *state = NULL, *note = NULL;

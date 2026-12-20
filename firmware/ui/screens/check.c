@@ -12,7 +12,8 @@
 // the key bar, where a turn walks the keys, a push presses one and a long push leaves; else a
 // long push goes back to the menu. Touch: the keys; a tap on the target types one (keypad; a
 // frequency in no band opens a custom range around it, Story 2 scenario 3); a tap on MODE steps it.
-// BAND opens the band list (band_list.c); SAVE (saved results, T063) is shown and not usable yet.
+// BAND opens the band list (band_list.c), or with a saved curve shown reads CLEAR and takes it
+// away. SAVE keeps the result on the card (storage/results.c) and opens Saved Results on it.
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
@@ -24,6 +25,7 @@
 #include "settings.h"
 #include "antenna.h"
 #include "bands.h"
+#include "results.h"
 #include "screen.h"
 #include "screens.h"
 
@@ -39,6 +41,8 @@ static bool keys_on, keys_place;            // the frame on the key bar; the pus
 static uint8_t key_sel;
 static antenna_result_t res;
 static bool have;
+// A saved result's curve under the live one (Saved Results' COMPARE), while on its band
+static struct { bool on; uint8_t band, n; freq_t lo, hi; uint16_t curve[RESULT_CURVE]; } cmp;
 static uint8_t band_at_enter;               // settings.last_band when the screen opened: saved on leaving if it changed
 
 static int region(void) { return settings.itu_region; }
@@ -61,6 +65,7 @@ static void select_band(int b) {
   if (b < 0 || !band_target(b, region(), mode)) mode = BAND_MODE_BAND;
   target = b >= 0 ? band_target(b, region(), mode) : lo + (hi - lo) / 2;
   settings.last_band = (uint8_t)(b >= 0 ? b : BAND_CUSTOM);
+  if (cmp.on && cmp.band != settings.last_band) cmp.on = false;   // another band: the saved curve goes
   sweep_band();
 }
 
@@ -109,14 +114,17 @@ static measure_cal_t cal_now(void) {
   return measure_cal_covers(s_lo, s_hi) ? measure_cal_state() : MEASURE_CAL_NONE;
 }
 
+static bool can_save(void);
+static void save(void);
+
 static const scr_keys_t *keys(void) {
   static scr_keys_t k;
   bool uncal = cal_now() == MEASURE_CAL_NONE;
   k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL },
                       { text(T_KEY_LEFT), NULL, 0, 36, band_step_target(-1) >= 0 ? KEY_NORMAL : KEY_OFF },
-                      { text((text_id_t)band_name(band)), text(T_KEY_BAND), 1, 0, KEY_NORMAL },  // the band list (band_list.c)
+                      { cmp.on ? text(T_KEY_CLEAR) : text((text_id_t)band_name(band)), cmp.on ? text(T_SAVED_CURVE) : text(T_KEY_BAND), 1, 0, KEY_NORMAL },
                       { text(T_KEY_RIGHT), NULL, 0, 36, band_step_target(+1) >= 0 ? KEY_NORMAL : KEY_OFF },
-                      { text(uncal ? T_KEY_CAL : T_KEY_SAVE), NULL, 0, 62, uncal ? KEY_MAIN : KEY_OFF } },  // SAVE: T063
+                      { text(uncal ? T_KEY_CAL : T_KEY_SAVE), NULL, 0, 62, uncal || can_save() ? KEY_MAIN : KEY_OFF } },
                     K_N };
   return &k;
 }
@@ -140,8 +148,8 @@ static void press(int k) {
     case K_MENU:   leave(); break;
     case K_PREV:   step_band(-1); break;
     case K_NEXT:   step_band(+1); break;
-    case K_BAND:   UI_DID("bands"); screen_open(&screen_bands); break;
-    case K_ACTION: if (cal_now() == MEASURE_CAL_NONE) cal(); break;
+    case K_BAND:   if (cmp.on) { UI_DID("clear"); cmp.on = false; } else { UI_DID("bands"); screen_open(&screen_bands); } break;
+    case K_ACTION: if (cal_now() == MEASURE_CAL_NONE) cal(); else if (can_save()) save(); break;
   }
   // a key that went off (the end of the bands) does not keep the frame
   if (keys_on && !key_usable(key_sel)) keys_on = false;
@@ -211,6 +219,8 @@ static void type_target(void) {
 // Drawing
 //------------------------------------------------------------------------------
 static measure_cal_t shown_cal;
+static float trace_v[TRACE_N];               // a trace's SWR values, on their way to the chart
+_Static_assert(TRACE_N >= RESULT_CURVE, "a saved curve fits the trace buffer");
 
 static void analyse(void) {
   static const antenna_sweep_t sw = { 0, measure_freq, measure_s11 };
@@ -263,7 +273,7 @@ typedef struct {
   antenna_result_t res;
   freq_t target;
   int16_t band, vbat;
-  uint8_t mode, keys_on, key_sel, cal, have;
+  uint8_t mode, keys_on, key_sel, cal, have, cmp;
 } shown_t;
 static shown_t shown;
 
@@ -273,7 +283,7 @@ static void draw(bool fresh, uint16_t redraw) {
   memset(&v, 0, sizeof v);
   if (have) v.res = res;
   v.target = target; v.band = (int16_t)band; v.vbat = (int16_t)screens_vbat();
-  v.mode = (uint8_t)mode; v.keys_on = keys_on; v.key_sel = key_sel; v.cal = (uint8_t)cal_now(); v.have = have;
+  v.mode = (uint8_t)mode; v.keys_on = keys_on; v.key_sel = key_sel; v.cal = (uint8_t)cal_now(); v.have = have; v.cmp = cmp.on;
   if (!fresh && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
 
@@ -314,8 +324,12 @@ static void draw(bool fresh, uint16_t redraw) {
   scr_chart_t c = { 9, (int16_t)y, 302, CHART_H, 1.0f, 3.0f, 4, lab, 0, 0 };
   c.band_x0 = (int16_t)px_of(&c, lo); c.band_x1 = (int16_t)px_of(&c, hi);
   scr_chart_frame(&c);
+  if (cmp.on && cmp.lo == s_lo && cmp.hi == s_hi) {   // the saved curve, under the live one
+    for (int i = 0; i < cmp.n; i++) trace_v[i] = cmp.curve[i] / 100.0f;   // the chart copies the points: one buffer does
+    scr_chart_trace(&c, trace_v, cmp.n, theme->text_dim, 1);
+  }
   if (have) {
-    static float v_[TRACE_N];
+    float *v_ = trace_v;
     int n = measure_points(), k = 0;
     for (int i = 0; i < n && k < TRACE_N; i += (n + TRACE_N - 1) / TRACE_N) {
       float re, im; measure_s11(i, &re, &im);
@@ -415,7 +429,40 @@ static void event(const input_event_t *ev) {
 
 const screen_t screen_check = { "check", enter, draw, event };
 
-void check_forget(void) { have = false; target = 0; }
+void check_forget(void) { have = false; target = 0; cmp.on = false; }
+
+// SAVE: a calibrated sweep with something on the port
+static bool can_save(void) { return have && !(res.flags & ANT_OPEN) && shown_cal != MEASURE_CAL_NONE; }
+
+// The result as it stands, kept on the card; Saved Results says how that went
+static void save(void) {
+  result_t r;
+  memset(&r, 0, sizeof r);
+  r.band = settings.last_band;
+  r.band_lo = lo; r.band_hi = hi; r.sweep_lo = s_lo; r.sweep_hi = s_hi;
+  r.best_swr100 = res.swr_dip < 99.99f ? (uint16_t)(res.swr_dip * 100 + 0.5f) : 65535;
+  r.f_best = res.f_dip;
+  r.saved_at = get_fattime();
+  int np = measure_points();
+  r.curve_n = (uint8_t)(np < RESULT_CURVE ? np : RESULT_CURVE);
+  for (int i = 0; i < r.curve_n; i++) {
+    float re, im;
+    measure_s11(i * (np - 1) / (r.curve_n - 1), &re, &im);
+    float g = vna_sqrtf(re * re + im * im), v = g < 0.99f ? (1 + g) / (1 - g) : 999.0f;
+    r.curve[i] = v < 600.0f ? (uint16_t)(v * 100 + 0.5f) : 65535;
+  }
+  UI_DID("save");
+  int rc = results_save(&r);
+  saved_open(rc, r.seq);
+}
+
+// Saved Results' COMPARE: Antenna Check on the result's band, its curve under the live one
+void check_compare(const result_t *r) {
+  cmp.on = true; cmp.band = r->band; cmp.lo = r->sweep_lo; cmp.hi = r->sweep_hi; cmp.n = r->curve_n;
+  memcpy(cmp.curve, r->curve, sizeof cmp.curve);
+  settings.last_band = r->band;
+  if (r->band >= BAND_COUNT) { settings.custom_lo = r->band_lo; settings.custom_hi = r->band_hi; }
+}
 
 // Where Tune Mode starts (DipStick's): the best point of the last sweep when it found one inside
 // the view, else the target; 0 before Antenna Check has been opened. A flat sweep has no best

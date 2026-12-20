@@ -223,16 +223,27 @@ uint32_t keypad_cov_state(void);
 uint32_t check_cov_state(void);
 uint32_t tune_cov_state(void);
 uint32_t multi_cov_state(void);
+uint32_t saved_cov_state(void);
+#include "results.h"
+static void three_saved(void) {
+  for (int i = 0; i < 3; i++) {
+    result_t r;
+    memset(&r, 0, sizeof r);
+    r.band = 5; r.curve_n = 2; r.best_swr100 = (uint16_t)(118 + i); r.f_best = 14074000; r.sweep_lo = 13825000; r.sweep_hi = 14525000;
+    results_save(&r);
+  }
+}
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate", "open.settings", "open.about", "open.check", "open.tune", "open.multi", NULL };
+static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate", "open.settings", "open.about", "open.check", "open.tune", "open.multi", "open.saved", NULL };
 static const char *const calibrate_fns[] = { "move", "start", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "measure", "skip", "back", "ok", NULL };
 static const char *const readout_fns[] = { "freq.up", "freq.down", "step", "keypad", "menu", NULL };
 static const char *const check_fns[] = { "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
 static const char *const tune_fns[] = { "freq.up", "freq.down", "step", "freq.type", "menu", NULL };
 static const char *const multi_fns[] = { "move", "open.band", "group", "scan", "menu", NULL };
+static const char *const saved_fns[] = { "move", "compare", "delete", "back", NULL };
 static const char *const bands_fns[] = { "move", "open.group", "open.band", "custom", "back", NULL };
 static const char *const keypad_fns[] = { "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "back", NULL };
@@ -249,6 +260,7 @@ static const cov_screen_t registered[] = {
   { &screen_bands, bands_fns, NULL, NULL },               // T059
   { &screen_tune, tune_fns, NULL, tune_cov_state },       // T061
   { &screen_multi, multi_fns, cal_one, multi_cov_state }, // T062: an HF calibration to scan with
+  { &screen_saved, saved_fns, three_saved, saved_cov_state },   // T063: three results on the card
 };
 
 void scenario_coverage(void) {

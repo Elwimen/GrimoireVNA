@@ -35,7 +35,8 @@ static const uint8_t range_name[CALW_BAND] = { T_CAL_RANGE_HF, T_CAL_RANGE_VHF, 
 
 typedef struct { int8_t range; int8_t file; } row_ref_t;    // a preset range (and its file), or another unit's file
 static row_ref_t refs[ROWS_MAX];
-static scr_row_t rows[ROWS_MAX];
+#define rows screens_rows                   // shared by the list screens (screens.h)
+_Static_assert(ROWS_MAX <= SCREENS_ROWS, "Calibrate's rows fit");
 static int n_rows, sel, first, armed = -1;
 static bool card, clearing;               // clearing: the jog is on CLEAR, walking the rows that have a calibration
 

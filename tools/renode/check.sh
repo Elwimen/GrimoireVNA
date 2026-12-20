@@ -12,6 +12,12 @@ RENODE=${RENODE:-../../third_party/renode/renode}
 GOLDEN=golden.txt
 mkdir -p out
 
+# A tap at portrait pixel x, y (ports on top) through the USB shell's touch and release
+tap() {
+  local lx=$2 ly=$((319 - $1))
+  echo "usb HostSerialWrite \"touch $lx $ly\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"release $lx $ly\\r\"; emulation RunFor \"1.5\""
+}
+
 # label | monitor commands; the last command of a labelled step prints the value
 STEPS=(
   "|emulation RunFor \"4\""
@@ -44,7 +50,8 @@ STEPS=(
   "meas.z25_recalled|emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "touch_up_key.screen|adc2 TouchPixel 40 462; emulation RunFor \"0.2\"; adc2 TouchRelease; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
   # GrimoireVNA T046: the wizard on the screen, on HF, with the modelled parts; saved to the card, then used
-  "|gpioPortA OnGPIO 3 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 3 false; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\""
+  # (Calibrate by two taps on its row, whatever the menu holds below it; the jog's push for START)
+  "|$(tap 160 75); $(tap 160 75); emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\""
   "|i2c1.codec Port0 \"open\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
   "|i2c1.codec Port0 \"short\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
   "|i2c1.codec Port0 \"load\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
@@ -58,11 +65,6 @@ STEPS=(
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
 
-# A tap at portrait pixel x, y (ports on top) through the USB shell's touch and release
-tap() {
-  local lx=$2 ly=$((319 - $1))
-  echo "usb HostSerialWrite \"touch $lx $ly\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"release $lx $ly\\r\"; emulation RunFor \"1.5\""
-}
 
 # GrimoireVNA T141: the fonts installed from a card with BASE.GVF, then used with a blank card
 FONT_STEPS=(
@@ -85,6 +87,8 @@ KEPT_STEPS=(
   "fonts.tune.screen|$(tap 40 455); $(tap 40 455); emulation RunFor \"2\"; $(tap 33 455); emulation RunFor \"1\"; $(tap 160 195); $(tap 160 195); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
   # T062: MENU, then Multi-band Scan (the seventh row): a blank card, so every band NO CAL
   "fonts.multi.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 160 225); $(tap 160 225); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  # T063: MENU, then Saved Results (the eighth row): nothing saved on the blank card yet
+  "fonts.saved.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 160 255); $(tap 160 255); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
 )
 
 result=out/check_result.txt

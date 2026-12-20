@@ -8,10 +8,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "measure.h"
+#include "results.h"
 #include "registry.h"
+#include "screen.h"
 
 extern const screen_t screen_menu;           // menu.c: the main menu (minimal for M0, T047)
 extern const screen_t screen_check;          // check.c: Antenna Check (T058)
+extern const screen_t screen_saved;          // saved.c: Saved Results (T063)
+// saved.c: Saved Results after Antenna Check's SAVE, saying what it did (RESULTS_*, and the new number)
+void saved_open(int result, uint32_t seq);
+// check.c: Antenna Check on a saved result's band, its curve under the live one (COMPARE)
+void check_compare(const result_t *r);
 extern const screen_t screen_multi;          // multi.c: Multi-band Scan (T062)
 extern const screen_t screen_tune;           // tune.c: Tune Mode (T061)
 freq_t check_tune_start(void);               // check.c: where Tune Mode starts
@@ -25,6 +32,10 @@ extern const screen_t screen_keypad;
 void keypad_open(uint8_t title, freq_t now, uint8_t note, keypad_done_t done);
 // The typed text s as Hz in units of unit Hz; false when it holds no digit or is out of range
 bool keypad_value(const char *s, uint32_t unit, freq_t *out);
+// The rows of the list the current screen draws: one array for every list screen, since only the
+// current one builds its rows (each time it draws or hit-tests), never two at once
+#define SCREENS_ROWS 20
+extern scr_row_t screens_rows[SCREENS_ROWS];
 void readout_forget(void);                    // m0_readout.c: back to the first frequency (the simulator's fresh unit)
 extern const screen_t screen_placeholder;    // ../placeholder.c: About for now (version, sweep, calibration)
 extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their calibrations, CLEAR and START (T046)

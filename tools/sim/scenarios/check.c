@@ -82,8 +82,8 @@ void scenario_check(void) {
   SIM_CHECK(sim_text_shown("AM") && sim_text_shown("14.286 MHz"), "DIGITAL, SSB, then AM (14.286 MHz)");
   sim_push(); settle();
   shot("check_keys");
-  // KEYS: the frame starts on the main key (SAVE is not usable yet: on MENU); a turn walks the usable keys
-  sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_push(); settle();   // MENU, â, BAND, â¶
+  // KEYS: the frame starts on the main key, SAVE; a turn walks the usable keys
+  sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_push(); settle();   // from SAVE: MENU, â, BAND, â¶
   SIM_CHECK(sim_text_shown("17m") && frequency0 == 18018000, "KEYS: walked to \xE2\x96\xB6 and pushed: 17m (%u)", (unsigned)frequency0);
   sim_back(); settle();
   SIM_CHECK(screen_current() == &screen_check, "a long push leaves the key bar, the screen stays");

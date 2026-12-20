@@ -56,6 +56,7 @@ void sim_world_reset(void) {
   readout_forget();
   check_forget();
   sim_settings_reset();
+  { extern int sim_n_results; sim_n_results = 0; }
 }
 
 //------------------------------------------------------------------------------
@@ -156,6 +157,7 @@ int main(int argc, char **argv) {
   scenario_check();
   scenario_tune();
   scenario_multi();
+  scenario_saved();
   scenario_coverage();
   scenario_hw_quirks();
   SIM_CHECK(!hwq_faults.adc_while_armed && !hwq_faults.bus_clash && !hwq_faults.dma_ccm,

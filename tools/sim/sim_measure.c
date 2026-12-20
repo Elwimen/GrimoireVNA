@@ -135,6 +135,10 @@ measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind) {
 int sim_config_saves, sim_dfu;
 // storage/settings.c's record, as a fresh unit has it (sim_world_reset)
 #include "settings.h"
+#include "results.h"
+#define SIM_RESULTS 24
+extern result_t sim_results[SIM_RESULTS];
+extern int sim_n_results;
 settings_t settings;
 void sim_settings_reset(void) { memset(&settings, 0, sizeof settings); settings.itu_region = 1; settings.last_band = 0xFF; }
 void hwq_set_chip(int mode);
@@ -145,3 +149,35 @@ int config_save(void) {                     // storage/settings.c: refused when 
   return 0;
 }
 void dfu_enter(void) { sim_dfu++; }         // the unit would jump into the bootloader here
+
+//------------------------------------------------------------------------------
+// Saved results (storage/results.h, T063): a card that keeps them in memory
+//------------------------------------------------------------------------------
+result_t sim_results[SIM_RESULTS];
+int sim_n_results;
+uint32_t get_fattime(void) { return 0x5B946A80u; }   // 2025-12-20 13:20
+int results_cleanup(void) { return sim_card ? 0 : RESULTS_NO_CARD; }
+int results_numbers(uint32_t *out, int max) {
+  if (!sim_card) return RESULTS_NO_CARD;
+  int n = 0;
+  for (int i = sim_n_results - 1; i >= 0 && n < max; i--) out[n++] = sim_results[i].seq;   // kept oldest first
+  return n;
+}
+int results_read(uint32_t seq, result_t *r) {
+  if (!sim_card) return RESULTS_NO_CARD;
+  for (int i = 0; i < sim_n_results; i++) if (sim_results[i].seq == seq) { *r = sim_results[i]; return RESULTS_OK; }
+  return RESULTS_BAD;
+}
+int results_save(result_t *r) {
+  if (sim_vbat > 0 && sim_vbat < 3300) return RESULTS_LOW_BATTERY;
+  if (!sim_card) return RESULTS_NO_CARD;
+  if (sim_n_results == SIM_RESULTS) return RESULTS_IO;
+  r->seq = sim_n_results ? sim_results[sim_n_results - 1].seq + 1 : 1;
+  sim_results[sim_n_results++] = *r;
+  return RESULTS_OK;
+}
+int results_delete(uint32_t seq) {
+  for (int i = 0; i < sim_n_results; i++)
+    if (sim_results[i].seq == seq) { memmove(&sim_results[i], &sim_results[i + 1], (size_t)(sim_n_results - i - 1) * sizeof sim_results[0]); sim_n_results--; return RESULTS_OK; }
+  return RESULTS_IO;
+}

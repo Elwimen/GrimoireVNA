@@ -79,3 +79,5 @@ void dfu_notice(void) {
   screens_wrap(12, y, SCR_W - 24, font(F_TEXT_13), theme->text, text(T_DFU_TEXT));
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
+
+scr_row_t screens_rows[SCREENS_ROWS];

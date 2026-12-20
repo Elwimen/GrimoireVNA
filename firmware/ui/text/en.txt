@@ -103,6 +103,23 @@ multi.high = SWR above 99 across the band
 key.group = GROUP
 key.scan = SCAN
 
+# Saved results (T063, FR-015)
+saved.title = Saved Results
+saved.label = #%u  %s
+saved.at = at %s
+saved.note = COMPARE lays the saved curve under a live sweep of the same band.
+saved.empty = Nothing saved yet. In Antenna Check, SAVE keeps a result to compare with later.
+saved.no_card = No SD card: results are saved on the card.
+saved.newest = The newest %u are listed.
+saved.saved = Saved as #%u.
+saved.not_card = Not saved: no SD card.
+saved.not_battery = Not saved: the battery is too low.
+saved.not_io = Not saved: the card failed.
+saved.curve = SAVED
+key.delete = DELETE
+key.delete_again = DELETE?
+key.compare = COMPARE
+
 # The band list (T059, FR-011)
 bands.title = Bands
 bands.custom = Custom range
