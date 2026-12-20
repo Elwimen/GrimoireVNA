@@ -62,6 +62,8 @@ static void buttons(void) {
   n_got = 0;
   sim_back();
   SIM_CHECK(n_got == 1 && got[0].kind == INPUT_BACK, "a long push is BACK");
+  sim_push();
+  SIM_CHECK(n_got == 2 && got[1].kind == INPUT_PUSH, "a push right after a long push arrives (BACK fires while the push is held)");
 }
 
 static void touch(void) {

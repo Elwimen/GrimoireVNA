@@ -64,7 +64,10 @@ _Static_assert(INPUT_OP_LEVER == OP_LEVER && INPUT_OP_TOUCH == OP_TOUCH, "input.
 static uint32_t hw_now_ms(void)            { return ST2MS(chVTGetSystemTimeX()); }
 static void     hw_sleep_ms(uint32_t ms)    { chThdSleepMilliseconds(ms); }
 static bool     hw_turn_held(void)          { return (get_buttons() & (BUTTON_UP | BUTTON_DOWN)) != 0; }
-static void     hw_buttons_settle(void)     { last_button = get_buttons(); last_button_down_ticks = chVTGetSystemTimeX(); }
+// The buttons as they are now, a held push counted as released: a long push is BACK while it is
+// still held, and its release raises no interrupt (buttons.c), so recording it held would hide the
+// next push (found in Renode, T046)
+static void     hw_buttons_settle(void)     { last_button = get_buttons() & ~BUTTON_PUSH; last_button_down_ticks = chVTGetSystemTimeX(); }
 static int      hw_touch_check(void)        { return touch_check(); }
 static bool     hw_console_waiting(void)    { return dt_console_waiting(); }
 static uint8_t  hw_flags(void)              { return UI_FLAGS; }
