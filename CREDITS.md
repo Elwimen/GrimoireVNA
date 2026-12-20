@@ -132,6 +132,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/host_tests/test_storage.c` | GrimoireVNA (T037) | New: GVC1 records, on a strict model of the F303 flash |
 | `firmware/storage/settings.h`, `settings.c` | GrimoireVNA (T042) | New: the settings record (GVC1), DipStick's five settings carried over once; `config_save` and `config_recall` moved here from `data_storage.c` |
 | `tools/host_tests/test_settings.c`, `flash_model.h` | GrimoireVNA (T042) | New: the settings record's tests; the strict flash model, shared with `test_storage.c` |
+| `firmware/storage/calfiles.h`, `calfiles.c` | GrimoireVNA (T043) | New: calibrations as GVC1 files on the SD card (save through .TMP, list, read points, delete, start-up clean-up) |
+| `tools/host_tests/test_calfiles.c` | GrimoireVNA (T043) | New: calibration files with the real FatFs on a RAM disk, power cuts at every sector write |
 | `firmware/measure/calsel.h`, `calsel.c` | GrimoireVNA (T038, T044) | New: choosing a calibration and interpolating its error terms (interface written with its tests first, T038; code T044) |
 | `tools/host_tests/test_calsel.c` | GrimoireVNA (T038) | New: choosing a calibration, and interpolation that never crosses a band-table change |
 | `tools/host_tests/test_chprintf.c` | DS `tools/test_chprintf.c` | Include paths flattened; one-line GrimoireVNA note at the top |

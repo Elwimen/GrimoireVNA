@@ -37,10 +37,12 @@ Every stored record starts with this 16-byte header:
 - **In flash:** to save, erase, write the body, verify it, then write the state as valid. If
   power fails part way, the old record is gone or still there whole. A half-written one is never
   valid. Refuse to save when the battery is too low to finish (edge case).
-- **In a file on the card** (calibrations, saved results): write a new file `CALnnnnn.TMP`, read it back and
-  check the CRC, then rename it to `.GVC` and delete the one it replaces. The state byte is
-  written 0x7F before the CRC is computed. A `.TMP` file left by a power cut is deleted at the
-  next start, so the old calibration stays in use.
+- **In a file on the card** (calibrations, saved results): write a new file `CALnnnnn.TMP` (or
+  `SLOTn.TMP`), read it back and check the CRC, then delete the one it replaces and rename the
+  `.TMP` to `.GVC`. The state byte is written 0x7F before the CRC is computed. At the next start a
+  `.TMP` left by a power cut is deleted, so the old calibration stays in use; except a `.TMP` that
+  checks and has no `.GVC` of its name: the cut came between the delete and the rename, so the
+  rename is finished (deleting it would lose both; T043's test found it).
 
 ## Calibration record body (v1)
 

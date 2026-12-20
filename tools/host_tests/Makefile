@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -60,12 +60,19 @@ $(OUT)/storage: test_storage.c $(wildcard $(FW)/storage/gvc1.c) $(FW)/lib/crc32.
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 $(OUT)/settings: test_settings.c $(FW)/storage/settings.c $(FW)/storage/gvc1.c $(FW)/drivers/si5351.c flash_model.h $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
+# A blank card for the calibration files: 8 MB of FAT16, 512-byte clusters (needs dosfstools)
+$(OUT)/card.img: | $(OUT)
+	rm -f $@ && truncate -s 8M $@ && mkfs.vfat -F 16 -s 1 -n GRIMOIRE $@ > /dev/null || { rm -f $@; false; }
+# NanoVNA-D's FatFs reads words unaligned on purpose (ff.c ld_word: the Cortex-M4 and the PC allow
+# it), so this one test is built without the alignment check
+$(OUT)/calfiles: test_calfiles.c $(FW)/storage/calfiles.c $(FW)/storage/gvc1.c $(HEADERS) | $(OUT) $(OUT)/card.img
+	$(CC) $(CFLAGS) -fno-sanitize=alignment -DNANOVNA_F303 $(INC) -o $@ $< -lm
 $(OUT)/calsel: test_calsel.c $(wildcard $(FW)/measure/calsel.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 pending:
 	@fails=0; for t in $(PENDING); do echo "== $$t"; \
-	   if $(MAKE) -s $(OUT)/$$t >$(OUT)/$$t.build.log 2>&1; then ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t | tail -n 2 || fails=1; \
+	   if $(MAKE) -s $(OUT)/$$t >$(OUT)/$$t.build.log 2>&1; then arg=; [ $$t = calfiles ] && arg=$(OUT)/card.img; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t $$arg | tail -n 2 || fails=1; \
 	   else echo "   does not build yet: $$(grep -m1 -o 'fatal error: [^ ]*' $(OUT)/$$t.build.log)"; fails=1; fi; done; \
 	 if [ $$fails = 0 ]; then echo "ALL PASSED: move them into TESTS"; else echo "PENDING: their code is not written yet"; exit 1; fi
 
@@ -74,7 +81,7 @@ $(OUT):
 
 check: $(addprefix $(OUT)/,$(TESTS))
 	@python3 ../textgen/textgen.py --check
-	@fails=0; for t in $(TESTS); do echo "== $$t"; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t | tail -n 2 || fails=1; done; \
+	@fails=0; for t in $(TESTS); do echo "== $$t"; arg=; [ $$t = calfiles ] && arg=$(OUT)/card.img; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t $$arg | tail -n 2 || fails=1; done; \
 	 if [ $$fails = 0 ]; then echo "ALL PASSED"; else echo "FAILED"; exit 1; fi
 	@$(if $(strip $(PENDING)),echo "(pending, written before their code: $(PENDING); see make pending)",true)
 

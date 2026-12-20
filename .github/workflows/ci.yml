@@ -70,6 +70,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Python packages for the tools
         run: pip install -r tools/requirements.txt
+      - name: dosfstools (a FAT image for the calibration files' test)
+        run: sudo apt-get update && sudo apt-get install -y dosfstools
       - name: Host unit tests
         run: make -C tools/host_tests check
 
