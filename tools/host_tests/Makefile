@@ -55,7 +55,7 @@ $(OUT)/fontpack: test_fontpack.c $(OUT)/fontgen/fonts.c $(FW)/ui/fontfile.c $(FW
 # Tests written before their code (tasks.md US1: "write first, must fail"): not in check, so CI
 # stays green; `make pending` builds and runs them, and fails until the code exists. When the
 # code is written they move into TESTS (storage with T041, calsel with T044).
-PENDING =
+PENDING = antenna
 $(OUT)/storage: test_storage.c $(wildcard $(FW)/storage/gvc1.c) $(FW)/lib/crc32.c flash_model.h $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 $(OUT)/settings: test_settings.c $(FW)/storage/settings.c $(FW)/storage/gvc1.c $(FW)/drivers/si5351.c flash_model.h $(HEADERS) | $(OUT)
@@ -70,6 +70,8 @@ $(OUT)/calfiles: test_calfiles.c $(FW)/storage/calfiles.c $(FW)/storage/gvc1.c $
 $(OUT)/calstore: test_calstore.c $(FW)/measure/calstore.c $(FW)/measure/calsel.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/calwizard: test_calwizard.c $(FW)/measure/calwizard.c $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+$(OUT)/antenna: test_antenna.c $(wildcard $(FW)/analysis/antenna.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/calsel: test_calsel.c $(wildcard $(FW)/measure/calsel.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
