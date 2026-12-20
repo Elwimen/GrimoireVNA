@@ -31,8 +31,23 @@ def find_port():
     sys.exit("no unit (USB 0483:5740) found; give --port")
 
 
-def command(s, line):
+def settle(s):
+    """Wait for the shell's prompt and drop whatever was queued before it. After a start the unit
+    holds its greeting until the port is opened; read late, it would land in front of a command's
+    answer (a capture then came out shifted by the greeting's length)."""
     s.reset_input_buffer()
+    s.write(b"\r")
+    out, t = b"", time.time()
+    while time.time() - t < 3:
+        out += s.read(256)
+        if out.rstrip().endswith(b"ch>"):
+            break
+    time.sleep(0.05)
+    s.reset_input_buffer()
+
+
+def command(s, line):
+    settle(s)
     s.write((line + "\r").encode())
     out, t = b"", time.time()
     while b"ch>" not in out and time.time() - t < 5:
@@ -40,10 +55,10 @@ def command(s, line):
 
 
 def shot(s, path, alt):
-    s.reset_input_buffer()
+    settle(s)
     s.write(b"capture\r")
     echo = b""
-    while not echo.endswith(b"\n"):
+    while not echo.endswith(b"capture\r\n"):    # the pixels start right after the command's own echo
         c = s.read(1)
         if not c:
             sys.exit("no answer to capture")
@@ -54,6 +69,9 @@ def shot(s, path, alt):
         if not c:
             sys.exit("capture stopped after %d of %d bytes" % (len(data), n))
         data += c
+    tail = s.read(8)
+    if b"ch>" not in tail:                       # the prompt follows the last pixel, or the bytes were off
+        sys.exit("capture: no prompt after the picture (got %r): not trusted" % tail)
     # Landscape pixel (lx, ly) is portrait (319 - ly, lx), ports on top; (ly, 479 - lx) with --alt
     rgb = bytearray(W * H * 3)
     for py in range(W):
