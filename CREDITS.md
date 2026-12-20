@@ -148,6 +148,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/host_tests/test_calwizard.c` | GrimoireVNA (T045); the H4 readings from DS `tools/sim/dt_sim.c` | The part check on readings recorded from a real H4 and on a weak unit; the flow with a fake unit |
 | `tools/host_tests/test_antenna.c` | GrimoireVNA (T053) | New: the antenna analysis against a series RLC antenna's exact SWR (dip, 2:1 bandwidth, edges, hint, rating, flat, open, no verdict uncalibrated) |
 | `tools/host_tests/test_bands.c` | GrimoireVNA (T056) | New: FR-011's bands present, edges and groups, every MODE target inside its band in its region, the MODE cycle, the band of a frequency |
+| `tools/host_tests/test_fontstore.c` | GrimoireVNA (T142) | New: installing font files into the 40 KB font area on the strict flash model: power cuts, refusals, a failing card, the text-table version |
 | `firmware/storage/calfiles.h`, `calfiles.c` | GrimoireVNA (T043) | New: calibrations as GVC1 files on the SD card (save through .TMP, list, read points, delete, start-up clean-up) |
 | `tools/host_tests/test_calfiles.c` | GrimoireVNA (T043) | New: calibration files with the real FatFs on a RAM disk, power cuts at every sector write |
 | `firmware/measure/calsel.h`, `calsel.c` | GrimoireVNA (T038, T044) | New: choosing a calibration and interpolating its error terms (interface written with its tests first, T038; code T044) |

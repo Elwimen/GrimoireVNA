@@ -12,7 +12,9 @@
 #ifndef BASE
 #define BASE   0x0803F000u
 #endif
+#ifndef AREA
 #define AREA   0x1000u                        // two pages
+#endif
 #define PAGE   0x800u
 static uint8_t mem[AREA];
 static uint8_t programmed[AREA / 2];
