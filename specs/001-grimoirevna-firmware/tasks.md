@@ -168,14 +168,14 @@ pass for every screen.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T053 [P] [US2] Host tests `tools/host_tests/test_antenna.c`: dip, bandwidth, edge flags, hint and rating against known answers (constitution IV)
+- [x] T053 [P] [US2] Host tests `tools/host_tests/test_antenna.c`: dip, bandwidth, edge flags, hint and rating against known answers (constitution IV). Done: a series RLC antenna's exact SWR as the known answer, its dip and 2:1 points found by bisection in the test.
 - [ ] T054 [P] [US2] Simulator scenarios `tools/sim/scenarios/antenna.c`, with golden hashes: Antenna Check, band stepping, MODE in each ITU region, a typed frequency outside every band, Tune, Multi-band, saved results and compare
 - [ ] T055 [P] [US2] Simulator coverage `tools/sim/scenarios/coverage_us2.c`: every US2 function reached with the jog alone and with touch alone (SC-006)
 
 ### Implementation for User Story 2
 
 - [ ] T056 [P] [US2] Write `firmware/analysis/bands.c`: band tables per ITU region (FR-011, FR-012) for data-model.md `Band.name`, `Band.lo`, `Band.hi`, `Band.mode_segments` and `Band.group`
-- [ ] T057 [P] [US2] Write `firmware/analysis/antenna.c`, from DS's antenna analysis: the antenna analysis result in data-model.md
+- [x] T057 [P] [US2] Write `firmware/analysis/antenna.c`, from DS's antenna analysis: the antenna analysis result in data-model.md. Done: pure over `antenna_sweep_t` (the unit's `measure_freq`/`measure_s11`); DS's logic unchanged; no verdict when uncalibrated, a rough sweep keeps its rating and hint.
 - [ ] T058 [US2] Write `firmware/ui/screens/check.c`: Antenna Check (FR-010)
 - [ ] T059 [US2] Write `firmware/ui/screens/bands.c`: groups, bands and the custom range (data-model.md `Settings.custom_range`)
 - [ ] T060 [US2] Write `firmware/ui/screens/keypad.c`: frequency entry. A frequency in no band opens a custom range (Story 2, scenario 3).

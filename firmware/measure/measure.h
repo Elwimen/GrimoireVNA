@@ -31,6 +31,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef uint32_t freq_t;     // as nanovna.h has it (C11 allows the same typedef twice): this header
+                             // then needs nothing else, so host tests of analysis code can use it
+
 // Points of one sweep (data-model.md Sweep.points): NanoVNA-D's 21..201
 #define MEASURE_POINTS_MIN   SWEEP_POINTS_MIN
 #define MEASURE_POINTS_MAX   SWEEP_POINTS_MAX

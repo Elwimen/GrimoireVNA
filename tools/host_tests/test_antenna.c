@@ -4,7 +4,7 @@
 //     first or last point (the real dip is past the sweep's edge);
 //   - the 2:1 bandwidth around the dip, its ends interpolated between points, flagged when it runs
 //     off either end; none when no point reaches 2:1;
-//   - SWR, R and X at the target, and the SWR at both band edges;
+//   - SWR, R and X at the target's nearest point, and the SWR at the points at both band edges;
 //   - the hint: SHORTEN when the dip is below the target, LENGTHEN above, ON TARGET within 0.3 %,
 //     with how far in 0.1 %; the dip past an edge gives the direction alone;
 //   - the rating 0-5 of the SWR at the target, by DipStick's thresholds on the SWR as shown
@@ -67,23 +67,24 @@ static double cross2(double a, double b) {
 }
 
 static void dip_and_bandwidth(void) {
-  printf("dip and 2:1 bandwidth (20 m dipole, R 40 ohm, Q 12, resonant at 14.100 MHz)\n");
-  ant = (typeof(ant)){ 40, 12, 14.1e6, 0, 0 };
+  printf("dip and 2:1 bandwidth (20 m dipole, R 40 ohm, Q 12, resonant at 14.1037 MHz, between points)\n");
+  ant = (typeof(ant)){ 40, 12, 14.1037e6, 0, 0 };
   antenna_result_t r;
   run(&r, 13.6, 14.6, 101, 14.175, 14.0, 14.35, MEASURE_CAL_OK);
   CHECK(r.flags & ANT_VALID, "valid");
-  CHECK(fabs((double)r.f_dip - 14.1e6) <= step_hz() / 2, "dip %u Hz, within half a step (%.0f Hz) of 14.100 MHz", (unsigned)r.f_dip, step_hz() / 2);
+  CHECK(fabs((double)r.f_dip - ant.f0) <= step_hz() / 5, "dip %u Hz, within a fifth of a step (%.0f Hz) of 14.1037 MHz: refined between points", (unsigned)r.f_dip, step_hz() / 5);
   CHECK(fabsf(r.swr_dip - 1.25f) < 0.01f, "best SWR %.3f, the antenna's 1.25", r.swr_dip);
   CHECK(!(r.flags & (ANT_DIP_BELOW | ANT_DIP_ABOVE | ANT_FLAT | ANT_OPEN)), "no edge, flat or open flag");
-  double lo2 = cross2(14.1e6, 13.6e6), hi2 = cross2(14.1e6, 14.6e6);
+  double lo2 = cross2(ant.f0, 13.6e6), hi2 = cross2(ant.f0, 14.6e6);
   CHECK(r.flags & ANT_BW_VALID, "2:1 bandwidth found");
   CHECK(fabs((double)r.bw_lo - lo2) <= step_hz() / 4 && fabs((double)r.bw_hi - hi2) <= step_hz() / 4,
         "2:1 from %u to %u Hz; exact %.0f to %.0f (within a quarter step)", (unsigned)r.bw_lo, (unsigned)r.bw_hi, lo2, hi2);
   CHECK(!(r.flags & (ANT_BW_EDGE_LO | ANT_BW_EDGE_HI)), "the 2:1 region inside the sweep");
-  CHECK(fabsf(r.swr_target - (float)swr_exact(14.175e6)) < 0.01f, "SWR at the target %.3f, exact %.3f", r.swr_target, swr_exact(14.175e6));
-  double zr, zi; z_at(14.175e6, &zr, &zi);
+  // 14.175 MHz lies between points (10 kHz apart): the readings are the nearest point's, 14.180
+  CHECK(fabsf(r.swr_target - (float)swr_exact(14.18e6)) < 0.002f, "SWR at the target %.3f, exact at 14.180 MHz %.3f", r.swr_target, swr_exact(14.18e6));
+  double zr, zi; z_at(14.18e6, &zr, &zi);
   CHECK(fabsf(r.r_target - (float)zr) < 0.05f && fabsf(r.x_target - (float)zi) < 0.05f,
-        "R, X at the target %.2f %+.2f, exact %.2f %+.2f", r.r_target, r.x_target, zr, zi);
+        "R, X at the target %.2f %+.2f, exact at 14.180 MHz %.2f %+.2f", r.r_target, r.x_target, zr, zi);
   CHECK(fabsf(r.swr_edge_lo - (float)swr_exact(14.0e6)) < 0.02f && fabsf(r.swr_edge_hi - (float)swr_exact(14.35e6)) < 0.02f,
         "SWR at the band edges %.3f %.3f, exact %.3f %.3f", r.swr_edge_lo, r.swr_edge_hi, swr_exact(14.0e6), swr_exact(14.35e6));
 }
