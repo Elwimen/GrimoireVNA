@@ -43,6 +43,18 @@ STEPS=(
   "|usb HostSerialWrite \"recall 0\\r\"; emulation RunFor \"3\"; usb HostSerialDiscard"
   "meas.z25_recalled|emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "touch_up_key.screen|adc2 TouchPixel 40 462; emulation RunFor \"0.2\"; adc2 TouchRelease; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+  # GrimoireVNA T046: the wizard on the screen, on HF, with the modelled parts; saved to the card, then used
+  "|gpioPortA OnGPIO 3 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 3 false; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\""
+  "|i2c1.codec Port0 \"open\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
+  "|i2c1.codec Port0 \"short\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
+  "|i2c1.codec Port0 \"load\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
+  "wizard_thru.screen|spi1.bus.lcd ScreenHash"
+  "|i2c1.codec Port1 \"thru\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"5\""
+  "wizard_done.screen|spi1.bus.lcd ScreenHash"
+  "wizard_list.screen|gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+  "wizard_menu.screen|gpioPortA OnGPIO 2 true; emulation RunFor \"0.8\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+  "wizard_readout.screen|i2c1.codec Port1 \"none\"; i2c1.codec Port0 \"z 25 0\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  "meas.wizard_z25|usb HostSerialDiscard; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
 

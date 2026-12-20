@@ -11,10 +11,19 @@
 extern const screen_t screen_menu;           // menu.c: the main menu (minimal for M0, T047)
 extern const screen_t screen_readout;        // m0_readout.c: SWR, R and X at one frequency (M0 only)
 extern const screen_t screen_placeholder;    // ../placeholder.c: About for now (version, sweep, calibration)
+extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their calibrations, CLEAR and START (T046)
+extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps and its end (T046)
 
 // The battery for the status bar, rounded so its last digit does not redraw the screen (mV, or <= 0)
 int screens_vbat(void);
 // gfx_render()'s flush to the LCD: the band is spi_buffer, which lcd_bulk sends
 void screens_flush(int y, int h, const uint16_t *buf);
+#include "gfx.h"
+// Text wrapped at spaces into width w from (x, y); returns the height it took
+int screens_wrap(int x, int y, int w, const font_t *f, gfx_color_t c, const char *s);
+// "1.5 – 31 MHz" for a range in Hz (in the frame's text pool)
+const char *screens_range(uint32_t lo, uint32_t hi);
+// "2026-12-19 20:40" from a FAT date and time, or "" when unknown
+const char *screens_fattime(uint32_t t);
 
 #endif

@@ -40,3 +40,67 @@ void measure_s21(int i, float *re, float *im) { (void)i; *re = *im = 0; }
 // On the unit vna_sqrtf is the FPU's vsqrt (measure/vna_math.h), correctly rounded as sqrtf is;
 // vna_math.c's software one is for units without an FPU (and shifts a negative exponent on a PC)
 float vna_sqrtf(float x) { return sqrtf(x); }
+
+//------------------------------------------------------------------------------
+// The card's calibrations (measure/calstore.h) and the wizard's unit (calwizard.h), T046
+//------------------------------------------------------------------------------
+#include <string.h>
+#include "calstore.h"
+#include "calwizard.h"
+
+bool sim_card = true;
+calfile_entry_t sim_cals[CALSTORE_MAX];
+int sim_n_cals, sim_saves, sim_holds, sim_part = -1;   // sim_part: what is on PORT 1, -1 the right part for the step
+
+void calfiles_unit_id(uint8_t id[12]) { for (int i = 0; i < 12; i++) id[i] = (uint8_t)(i + 1); }
+int  calstore_list(const calfile_entry_t **l) { *l = sim_cals; return sim_card ? sim_n_cals : CALFILES_NO_CARD; }
+void calstore_scan(bool cleanup) { (void)cleanup; }
+int  calstore_in_use(void) { return -1; }
+int  calstore_delete(int i) {
+  if (!sim_card || i < 0 || i >= sim_n_cals) return CALFILES_BAD;
+  memmove(&sim_cals[i], &sim_cals[i + 1], sizeof sim_cals[0] * (size_t)(sim_n_cals - i - 1));
+  sim_n_cals--;
+  return CALFILES_OK;
+}
+
+// A calibration file as the wizard would have saved it (other unit: id + 100, chip as given)
+void sim_add_cal(const char *name, uint32_t lo, uint32_t hi, uint8_t kind, uint8_t chip, bool other_unit) {
+  calfile_entry_t *e = &sim_cals[sim_n_cals++];
+  memset(e, 0, sizeof *e);
+  strcpy(e->name, name);
+  e->head.lo = lo; e->head.hi = hi; e->head.points = 201; e->head.steps = 0x07; e->head.kind = kind;
+  e->head.clock_chip = chip; e->head.made_at = 0x5B93A500u;           // 2025-12-19 20:40
+  calfiles_unit_id(e->head.unit_id);
+  if (other_unit) e->head.unit_id[0] = 100;
+  e->readable = true;
+}
+
+// The parts, as a unit with an ideal bridge reads them
+static float raw[4][SWEEP_POINTS_MAX][2];
+static uint32_t w_lo, w_hi;
+static void w_set_range(uint32_t lo, uint32_t hi) { w_lo = lo; w_hi = hi; measure_set_range(lo, hi, SWEEP_POINTS_MAX); }
+static void w_reset(void) {}
+static void w_collect(uint8_t step) {
+  int part = sim_part >= 0 ? sim_part : step;                            // CALW_OPEN, SHORT, LOAD, THRU
+  for (int i = 0; i < SWEEP_POINTS_MAX; i++) {
+    double f = w_lo + (double)(w_hi - w_lo) * i / (SWEEP_POINTS_MAX - 1);
+    double complex g = part == CALW_OPEN ? 1 : part == CALW_SHORT ? -1 : 0;
+    double complex v = 0.93 * g * cexp(-I * 2 * M_PI * f * 1.2e-9) + 0.02;
+    raw[step][i][0] = (float)creal(v); raw[step][i][1] = (float)cimag(v);
+  }
+}
+static const float (*w_raw(uint8_t step))[2] { return (const float (*)[2])raw[step]; }
+static int w_points(void) { return SWEEP_POINTS_MAX; }
+static void w_compute(void) {}
+static int w_save(uint8_t kind) {
+  if (!sim_card) return CALFILES_NO_CARD;
+  for (int i = 0; i < sim_n_cals; i++)
+    if (sim_cals[i].head.kind == kind && sim_cals[i].head.lo == w_lo && sim_cals[i].head.hi == w_hi && sim_cals[i].head.unit_id[0] == 1) calstore_delete(i);
+  char name[16];
+  snprintf(name, sizeof name, "CAL%05d.GVC", ++sim_saves);
+  sim_add_cal(name, w_lo, w_hi, kind, config._band_mode, false);
+  sim_cal = 2; sim_cal_lo = w_lo; sim_cal_hi = w_hi;
+  return CALFILES_OK;
+}
+static void w_hold(bool on) { sim_holds += on ? 1 : -1; }
+const calw_ops_t calw_unit_ops = { w_set_range, w_reset, w_collect, w_raw, w_points, w_compute, w_save, w_hold };

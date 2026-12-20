@@ -1,5 +1,5 @@
 /* GrimoireVNA: the main menu, minimal for M0 (T047). GPL v3 or later. */
-// A list of what the firmware has so far: the readout and About. The tile menu of FR-026 replaces
+// A list of what the firmware has so far: the readout, Calibrate and About. The tile menu of FR-026 replaces
 // it in US2 (T064). Jog: turn to move, push to open. Touch: a tap selects a row, a tap on the
 // selected row opens it; the keys move and open. It is the first screen, so BACK does nothing.
 #include <string.h>
@@ -10,11 +10,13 @@
 #include "text.h"
 #include "screen.h"
 #include "screens.h"
+#include "calstore.h"
 
 static uint8_t sel;
-#define ROWS 2
-static const screen_t *const opens[ROWS] = { &screen_readout, &screen_placeholder };
-static const char *const did[ROWS] = { "open.readout", "open.about" };
+#define ROWS 3
+#define ROW_CALIBRATE 1
+static const screen_t *const opens[ROWS] = { &screen_readout, &screen_calibrate, &screen_placeholder };
+static const char *const did[ROWS] = { "open.readout", "open.calibrate", "open.about" };
 
 static const scr_keys_t *keys(void) {
   static scr_keys_t k;
@@ -27,7 +29,8 @@ static const scr_list_t *list(void) {
   static scr_row_t rows[ROWS];
   static scr_list_t l;
   rows[0] = (scr_row_t){ text(T_MENU_READOUT), NULL, NULL, NULL, NULL, 0 };
-  rows[1] = (scr_row_t){ text(T_MENU_ABOUT), NULL, NULL, NULL, NULL, 0 };
+  rows[1] = (scr_row_t){ text(T_MENU_CALIBRATE), NULL, NULL, NULL, NULL, 0 };
+  rows[2] = (scr_row_t){ text(T_MENU_ABOUT), NULL, NULL, NULL, NULL, 0 };
   l = (scr_list_t){ rows, ROWS, sel, 0, 30, false };
   return &l;
 }
@@ -36,7 +39,15 @@ static const scr_list_t *list(void) {
 typedef struct { uint8_t sel; int16_t vbat; } shown_t;
 static shown_t shown;
 
-static void enter(void) { sel = 0; }
+// Before the unit has a calibration on the card, Calibrate is highlighted (FR-007)
+static void enter(void) {
+  const calfile_entry_t *l;
+  uint8_t id[12];
+  int n = calstore_list(&l);
+  calfiles_unit_id(id);
+  sel = ROW_CALIBRATE;
+  for (int i = 0; i < n; i++) if (l[i].readable && !memcmp(l[i].head.unit_id, id, 12)) sel = 0;
+}
 
 static void draw(bool fresh, uint16_t redraw) {
   (void)redraw;

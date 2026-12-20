@@ -47,6 +47,7 @@ void sim_world_reset(void) {
   memset(&current_props, 0, sizeof current_props);
   frequency0 = 50000; frequency1 = 900000000; sweep_points = 201;   // a unit as it starts
   sim_cal = 0; sim_vbat = 4120; sim_cal_lo = 1500000; sim_cal_hi = 31000000; sim_fresh = false;
+  sim_card = true; sim_n_cals = 0; sim_saves = 0; sim_holds = 0; sim_part = -1;
   // A touch panel calibrated as a unit's typically is: raw 380..3700 across, 560..3450 down
   config._touch_cal[0] = 380; config._touch_cal[1] = 560; config._touch_cal[2] = 3700; config._touch_cal[3] = 3450;
   hwq_set_chip(1);                         // the MS5351 of the H4 4.3_MS
@@ -144,6 +145,7 @@ int main(int argc, char **argv) {
   scenario_layouts();
   scenario_input();
   scenario_m0();
+  scenario_calibrate();
   scenario_coverage();
   scenario_hw_quirks();
   SIM_CHECK(!hwq_faults.adc_while_armed && !hwq_faults.bus_clash && !hwq_faults.dma_ccm,

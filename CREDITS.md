@@ -131,6 +131,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/host_tests/test_settings.c`, `flash_model.h` | GrimoireVNA (T042) | New: the settings record's tests; the strict flash model, shared with `test_storage.c` |
 | `firmware/measure/calstore.h`, `calstore.c` | GrimoireVNA (T043) | New: the sweep's calibration chosen and read from the card; NanoVNA-D's `save`/`recall`/`cal off` on top |
 | `tools/host_tests/test_calstore.c` | GrimoireVNA (T043) | New: filling a sweep's terms from a calibration through the read window |
+| `firmware/ui/screens/calibrate.c` | GrimoireVNA (T046) | New: Calibrate (the ranges, CLEAR, START) and the wizard's steps, as the design canvas draws them |
+| `tools/sim/scenarios/calibrate.c` | GrimoireVNA (T039) | New: the wizard and the Calibrate list in the simulator |
 | `firmware/measure/calwizard.h`, `calwizard.c` | GrimoireVNA (T045); `calw_check` from DS `vna_modules/dt_ui.c` `dt_cal_check` | The wizard's ranges and steps (new); the part check ported unchanged in its logic, without IGNORE (FR-003); one-line GrimoireVNA note at the top |
 | `tools/host_tests/test_calwizard.c` | GrimoireVNA (T045); the H4 readings from DS `tools/sim/dt_sim.c` | The part check on readings recorded from a real H4 and on a weak unit; the flow with a fake unit |
 | `firmware/storage/calfiles.h`, `calfiles.c` | GrimoireVNA (T043) | New: calibrations as GVC1 files on the SD card (save through .TMP, list, read points, delete, start-up clean-up) |

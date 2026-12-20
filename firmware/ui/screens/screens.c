@@ -3,6 +3,7 @@
 #include "ch.h"
 #include "nanovna.h"
 #include "gfx.h"
+#include <string.h>
 #include "screens.h"
 
 int screens_vbat(void) {
@@ -13,4 +14,51 @@ int screens_vbat(void) {
 void screens_flush(int y, int h, const uint16_t *buf) {
   (void)buf;
   lcd_bulk(0, y, gfx_width(), h);
+}
+
+int screens_wrap(int x, int y, int w, const font_t *f, gfx_color_t c, const char *s) {
+  char line[96];
+  int top = y;
+  while (*s) {
+    int best = 0, i = 0;
+    for (;;) {                                // add words while the line still fits
+      int e = i;
+      while (s[e] && s[e] != ' ') e++;
+      if (e >= (int)sizeof line) break;
+      memcpy(line, s, e); line[e] = 0;
+      if (best && gfx_text_width(f, line) > w) break;
+      best = e;
+      if (!s[e]) break;
+      i = e + 1;
+    }
+    if (!best) { best = (int)strlen(s); if (best > (int)sizeof line - 1) best = (int)sizeof line - 1; }
+    memcpy(line, s, best); line[best] = 0;
+    gfx_text(x, y, f, c, GFX_LEFT, gfx_strdup(line));
+    y += f->height;
+    s += best;
+    while (*s == ' ') s++;
+  }
+  return y - top;
+}
+
+static int mhz(char *o, int size, uint32_t f) {
+  unsigned whole = f / 1000000u, frac = f / 100000u % 10u;
+  return frac ? plot_printf(o, size, "%u.%u", whole, frac) : plot_printf(o, size, "%u", whole);
+}
+
+const char *screens_range(uint32_t lo, uint32_t hi) {
+  char s[40];
+  int n = mhz(s, sizeof s, lo);
+  n += plot_printf(s + n, sizeof s - n, " \xE2\x80\x93 ");
+  n += mhz(s + n, sizeof s - n, hi);
+  plot_printf(s + n, sizeof s - n, " MHz");
+  return gfx_strdup(s);
+}
+
+const char *screens_fattime(uint32_t t) {
+  if (!t) return "";
+  char s[24];
+  plot_printf(s, sizeof s, "%04u-%02u-%02u %02u:%02u", (unsigned)(1980 + (t >> 25)), (unsigned)(t >> 21 & 15), (unsigned)(t >> 16 & 31),
+              (unsigned)(t >> 11 & 31), (unsigned)(t >> 5 & 63));
+  return gfx_strdup(s);
 }

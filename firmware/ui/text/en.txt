@@ -45,6 +45,9 @@ key.plus = +
 key.up = ▲
 key.down = ▼
 key.open = OPEN
+key.ok = OK
+key.clear_again = CLEAR?
+key.measuring = MEASURING
 
 # Main menu (FR-026)
 menu.title = GrimoireVNA
@@ -135,6 +138,7 @@ cal.part.open = OPEN
 cal.part.short = SHORT
 cal.part.load = 50 Ω LOAD
 cal.part.thru = THRU
+cal.step.load = LOAD
 cal.port1 = PORT 1
 cal.port2 = PORT 2
 cal.how.open = The open standard, or nothing at all on the connector.
@@ -142,6 +146,13 @@ cal.how.short = The short standard, screwed on finger-tight.
 cal.how.load = The 50 Ω load, screwed on finger-tight.
 cal.how.thru = A cable from PORT 1 to PORT 2. Only PORT 2 screens need it: SKIP if you will not use them.
 cal.wrong_part = That reads like a %s. Check the part, then MEASURE again.
+cal.redo_open = The OPEN step had another part on. Start again from OPEN.
+cal.same_pair = OPEN and SHORT read alike. Start again from OPEN.
+cal.points = %u points
+cal.done.title = Calibrated
+cal.done.saved = Saved to the card. Readings in this range are calibrated now.
+cal.done.failed = Not saved: the card did not take it. The old calibration stays in use.
+cal.clear_hint = CLEAR again to delete it.
 
 # Charts (FR-030, FR-031)
 chart.swr = SWR

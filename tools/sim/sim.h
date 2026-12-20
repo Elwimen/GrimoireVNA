@@ -28,6 +28,7 @@ void sim_shot(const char *name);           // out/<name>.ppm and the golden hash
 extern bool sim_list_only;
 extern uint32_t sim_list_hash;
 bool sim_text_shown(const char *s);         // the last frame drew this text (exactly)
+bool sim_text_contains(const char *s);      // ... a text with this in it (a line of wrapped text)
 
 // The unit around the screens; sim_world_reset() puts it back as it starts
 extern int sim_cal, sim_vbat, sim_rotation;
@@ -37,6 +38,11 @@ extern freq_t sim_cal_lo, sim_cal_hi;
 extern bool sim_fresh;
 #include <complex.h>
 double complex sim_antenna_z(freq_t f);
+// The card's calibrations and the part on PORT 1 for the wizard (sim_measure.c)
+#include "calfiles.h"
+extern bool sim_card;
+extern int sim_n_cals, sim_saves, sim_holds, sim_part;
+void sim_add_cal(const char *name, uint32_t lo, uint32_t hi, uint8_t kind, uint8_t chip, bool other_unit);
 void sim_world_reset(void);
 
 // The clock, in ms
@@ -63,6 +69,7 @@ void scenario_placeholder(void);
 void scenario_layouts(void);
 void scenario_input(void);
 void scenario_m0(void);
+void scenario_calibrate(void);
 void scenario_coverage(void);
 void scenario_hw_quirks(void);
 

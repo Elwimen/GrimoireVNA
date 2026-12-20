@@ -102,8 +102,8 @@ void scenario_m0(void) {
   readout_checks();
   sim_back();
   SIM_CHECK(screen_current() == &screen_menu, "BACK on the readout returns to the menu");
-  sim_tap(160, 31 + 15 + 30);                // the About row: selects it
-  sim_tap(160, 31 + 15 + 30);                // and again: opens it
+  sim_tap(160, 31 + 15 + 60);                // the About row (the third): selects it
+  sim_tap(160, 31 + 15 + 60);                // and again: opens it
   SIM_CHECK(screen_current() == &screen_placeholder, "two taps on About open it");
   sim_tap(160, 455);
   SIM_CHECK(screen_current() == &screen_menu, "BACK, the full-width key, returns");
