@@ -178,7 +178,7 @@ pass for every screen.
 - [x] T057 [P] [US2] Write `firmware/analysis/antenna.c`, from DS's antenna analysis: the antenna analysis result in data-model.md. Done: pure over `antenna_sweep_t` (the unit's `measure_freq`/`measure_s11`); DS's logic unchanged; no verdict when uncalibrated, a rough sweep keeps its rating and hint.
 - [ ] T058 [US2] Write `firmware/ui/screens/check.c`: Antenna Check (FR-010)
 - [ ] T059 [US2] Write `firmware/ui/screens/bands.c`: groups, bands and the custom range (data-model.md `Settings.custom_range`)
-- [ ] T060 [US2] Write `firmware/ui/screens/keypad.c`: frequency entry. A frequency in no band opens a custom range (Story 2, scenario 3).
+- [ ] T060 [US2] Write `firmware/ui/screens/keypad.c`: frequency entry. A frequency in no band opens a custom range (Story 2, scenario 3). Started: the keypad screen (`keypad_open`), used by the M0 readout; the custom range comes with the bands (T059).
 - [ ] T061 [US2] Write `firmware/ui/screens/tune.c`: Tune Mode with at least 4 updates a second (FR-013)
 - [ ] T062 [US2] Write `firmware/ui/screens/multi.c`: Multi-band Scan (FR-014)
 - [ ] T063 [US2] Write `firmware/storage/results.c` and `firmware/ui/screens/saved.c`: saved results as files on the SD card (`GRIMOIRE/RESULTS/`, research R15) and compare; SAVE says a card is needed without one (FR-015) for data-model.md `Saved result.sequence`, `Saved result.band`, `Saved result.saved_at`, `Saved result.curve` and `Saved result.summary`

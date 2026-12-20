@@ -22,12 +22,15 @@
 #include "screens/registry.h"
 #include "placeholder.h"
 #include "screens/screens.h"
+#include "text.h"
 #include "../sim.h"
 
 typedef struct {
   const screen_t *screen;
   const char *const *fns;          // NULL-terminated: the functions it offers
   void (*setup)(void);             // the unit's state before the screen opens (NULL: as it starts)
+  uint32_t (*state)(void);         // what tells its states apart, for a screen whose drawing has no
+                                   // end of variants (the keypad's numbers); NULL: its drawing
 } cov_screen_t;
 
 //------------------------------------------------------------------------------
@@ -99,7 +102,7 @@ static bool walk(const cov_screen_t *c, bool touch) {
   sim_draw_each = false;
   sim_list_only = true;
   replay(c, NULL, 0);
-  state_key[0] = sim_list_hash;
+  state_key[0] = c->state ? c->state() : sim_list_hash;
   path_len[0] = 0;
   n_states = 1;
   int n_steps = touch ? (320 / COV_GRID) * (480 / COV_GRID) : 4;
@@ -112,7 +115,7 @@ static bool walk(const cov_screen_t *c, bool touch) {
       int n = path_len[s];
       paths[s][n] = st;                      // the spare slot after the path
       if (!replay(c, paths[s], n + 1)) continue;
-      uint32_t key = sim_list_hash;
+      uint32_t key = c->state ? c->state() : sim_list_hash;
       if (known(key)) continue;
       if (n_states == COV_STATES) { complete = false; continue; }
       memcpy(paths[n_states], paths[s], sizeof(step_t) * (n + 1));
@@ -216,10 +219,15 @@ static void walk_self_test(void) {
 #include "calsel.h"
 static void cal_one(void) { sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, 0, false); }
 static void cal_begun(void) { calw_begin(&calw_unit_ops, CALW_HF, 0, 0); }
+uint32_t keypad_cov_state(void);
+static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
+  keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
+}
 static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate", "open.settings", "open.about", NULL };
 static const char *const calibrate_fns[] = { "move", "start", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "measure", "skip", "back", "ok", NULL };
-static const char *const readout_fns[] = { "freq.up", "freq.down", "step", "menu", NULL };
+static const char *const readout_fns[] = { "freq.up", "freq.down", "step", "keypad", "menu", NULL };
+static const char *const keypad_fns[] = { "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "back", NULL };
 static const char *const settings_fns[] = { "move", "chip", "dfu", "menu", NULL };
 static const cov_screen_t registered[] = {
@@ -229,6 +237,7 @@ static const cov_screen_t registered[] = {
   { &screen_calibrate, calibrate_fns, cal_one },   // T046: a calibration to CLEAR
   { &screen_cal_step, cal_step_fns, cal_begun },   // T046: the wizard begun on HF
   { &screen_settings, settings_fns, NULL },        // T048, T050
+  { &screen_keypad, keypad_fns, keypad_from_readout, keypad_cov_state },   // T060, from the readout
 };
 
 void scenario_coverage(void) {

@@ -1,8 +1,10 @@
 /* GrimoireVNA: the M0 readout, SWR, R and X at one frequency (T047; replaced in US2, T064). GPL v3 or later. */
 // The unit sweeps the one frequency (CW, 21 points, averaged) and this screen shows the SWR big,
 // R and X below, and whether a calibration covers it (FR-007: uncalibrated readings are marked,
-// never rated). Jog: turn to move the frequency by the step, push for the next step, a long push
-// goes back. Touch: MENU, -, STEP, + along the bottom.
+// never rated). Jog: turn to move the frequency by the step, push for the next step and, after
+// 10 MHz, TYPE: a push there opens the keypad (owner, 2026-12-20); a long push goes back.
+// Touch: MENU, -, STEP (as the push), + along the bottom; a tap on the frequency opens the
+// keypad (as the design canvas's Tune board has it).
 //
 // The calibration is chosen for the sweep from the card (measure/calstore.c): a frequency no
 // calibration of this unit covers reads uncalibrated.
@@ -21,6 +23,7 @@
 #define POINTS      MEASURE_POINTS_MIN
 static const uint32_t steps[] = { 1000, 10000, 100000, 1000000, 10000000 };
 #define N_STEPS     (sizeof steps / sizeof steps[0])
+#define STEP_TYPE   N_STEPS             // the push cycle's last place: a push types a frequency
 
 static freq_t f;
 static freq_t last;              // the frequency last shown (0: none since the start)
@@ -87,13 +90,18 @@ static const char *fmt_ohm(int32_t v, bool sign) {    // tenths of an ohm
 static const scr_keys_t *keys(void) {
   static scr_keys_t k;
   static char st[16];
-  uint32_t v = steps[step];
-  if (v >= 1000000u) plot_printf(st, sizeof st, "%u MHz", (unsigned)(v / 1000000u));
+  uint32_t v = steps[step < N_STEPS ? step : 0];
+  if (step == STEP_TYPE) plot_printf(st, sizeof st, "%s", text(T_READOUT_TYPE));
+  else if (v >= 1000000u) plot_printf(st, sizeof st, "%u MHz", (unsigned)(v / 1000000u));
   else plot_printf(st, sizeof st, "%u kHz", (unsigned)(v / 1000u));
   k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL }, { text(T_KEY_MINUS), NULL, 0, 62, KEY_NORMAL },
                       { st, text(T_TUNE_STEP), 1, 0, KEY_NORMAL }, { text(T_KEY_PLUS), NULL, 0, 62, KEY_MAIN } }, 4 };
   return &k;
 }
+
+// The frequency's label and value, from the top: a tap there types a frequency
+#define FREQ_Y0  (SCR_STATUS_H + 8)
+static int freq_y1(void) { return FREQ_Y0 + font(F_MONO_11B)->height + 2 + font(F_MONO_26)->height + 6; }
 
 typedef struct { freq_t f, at; uint8_t step, harmonic; int8_t cal, covers; int32_t swr, r, x; int16_t vbat; } shown_t;
 static shown_t shown;
@@ -116,7 +124,7 @@ static void draw(bool fresh, uint16_t redraw) {
   gfx_begin(theme->bg);
   scr_status_t st = { text(T_READOUT_TITLE), false, NULL, v.cal, text(uncal ? T_STATUS_NO_CAL : T_STATUS_CAL), v.vbat };
   scr_status(&st);
-  int y = SCR_STATUS_H + 8;
+  int y = FREQ_Y0;
   const font_t *lf = font(F_MONO_11B), *ff = font(F_MONO_26), *uf = font(F_MONO_13);
   gfx_text(8, y, lf, theme->accent_deep, GFX_LEFT, text(T_TUNE_FREQUENCY));
   y += lf->height + 2;
@@ -143,24 +151,31 @@ static void draw(bool fresh, uint16_t redraw) {
 }
 
 static void move(int d) {
-  freq_t s = steps[step];
+  freq_t s = steps[step < N_STEPS ? step : N_STEPS - 1];
   tune(d > 0 ? (f <= FREQUENCY_MAX - s ? f + s : FREQUENCY_MAX) : (f > s ? f - s : FREQUENCY_MIN));
   UI_DID(d > 0 ? "freq.up" : "freq.down");
 }
-static void next_step(void) { step = (uint8_t)((step + 1) % N_STEPS); UI_DID("step"); }
+static void next_step(void) { step = (uint8_t)((step + 1) % (N_STEPS + 1)); UI_DID("step"); }
+static void typed(freq_t to) { tune(to); }
+static void type(void) {
+  UI_DID("keypad");
+  keypad_open(T_KEYPAD_FREQ_TITLE, f, T_KEYPAD_HOWTO, typed);
+}
+static void push(void) { if (step == STEP_TYPE) type(); else next_step(); }
 static void back(void) { UI_DID("menu"); screen_back(); }
 
 static void event(const input_event_t *ev) {
   switch (ev->kind) {
     case INPUT_TURN: move(ev->dir); break;
-    case INPUT_PUSH: next_step(); break;
+    case INPUT_PUSH: push(); break;
     case INPUT_BACK: back(); break;
     case INPUT_TAP:
       switch (scr_key_at(keys(), ev->x, ev->y)) {
         case 0: back(); break;
         case 1: move(-1); break;
-        case 2: next_step(); break;
+        case 2: push(); break;
         case 3: move(+1); break;
+        default: if (ev->y >= FREQ_Y0 && ev->y < freq_y1()) type(); break;
       }
       break;
   }

@@ -116,6 +116,7 @@ readout.cal.rough = rough
 readout.cal.none = none
 readout.harmonic = Harmonic: lower accuracy
 readout.wait = –
+readout.type = TYPE
 # Calibrate (FR-003, FR-009)
 cal.title = Calibrate
 cal.range.hf = HF
@@ -169,6 +170,14 @@ chart.outside = OUTSIDE
 keypad.title = Target frequency
 keypad.now = NOW
 keypad.custom_note = A frequency outside every band opens a custom range around it.
+keypad.freq_title = Frequency
+keypad.howto = Type it, then MHz, kHz or Hz. The jog walks the keys; a push presses one.
+keypad.range = Outside what the unit measures. Try again.
+keypad.mhz = MHz
+keypad.khz = kHz
+keypad.hz = Hz
+keypad.point = .
+keypad.delete = ⌫
 
 # Settings (FR-023)
 settings.title = Settings

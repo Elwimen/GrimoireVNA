@@ -24,3 +24,8 @@ cal_step_open_unit 8c51bf01
 settings 18cdfb4d
 settings_dfu_again 75500fc9
 dfu_notice 3cab88a3
+keypad_empty 4f014673
+keypad_typed 1e99e547
+keypad_refused 9b680375
+m0_readout_type 191840a0
+keypad_jog 3627660f
