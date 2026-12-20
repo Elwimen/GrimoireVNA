@@ -39,7 +39,7 @@ uint8_t cal_steps;
 
 static calfile_entry_t list[CALSTORE_MAX];
 static int listed;                          // or CALFILES_NO_CARD
-static bool changed = true, user_off;
+static bool changed = true, user_off, held, ram_made;
 static uint8_t state = CALSEL_NONE;
 static int in_use = -1;                     // index into list
 static char forced[CALFILE_NAME_MAX];       // `recall n`: this file, until the settings change
@@ -62,6 +62,7 @@ int calstore_slot(void) {
 }
 
 void calstore_ram(void) {
+  ram_made = true;
   user_off = false;
   state = CALSEL_OK;
   in_use = -1;
@@ -79,7 +80,7 @@ static uint32_t sweep_freq(int i) { return getFrequency((uint16_t)i); }
 static uint32_t level(uint32_t f) { return si5351_get_harmonic_lvl(f); }
 
 void calstore_prepare(void) {
-  if (!changed) return;
+  if (!changed || held) return;
   changed = false;
   freq_t lo = getFrequency(0), hi = getFrequency(sweep_points - 1);
   in_use = -1;
@@ -122,22 +123,75 @@ static void put_ram(uint16_t k, calfile_point_t out, void *ctx) {
   for (int t = 0; t < CALFILE_TERMS; t++) { out[t][0] = cal_data[t][k][0]; out[t][1] = cal_data[t][k][1]; }
 }
 
-int calstore_save_slot(int slot) {
+static int save(int slot, uint8_t kind, const char *replace) {
   calfile_head_t h;
   memset(&h, 0, sizeof h);
   h.lo = cal_frequency0; h.hi = cal_frequency1; h.points = cal_sweep_points;
   h.steps = cal_steps;
-  h.kind = h.lo <= 1500000 && h.hi >= 1000000000 ? CAL_KIND_WIDE : CAL_KIND_BAND;
+  h.kind = kind;
   calfiles_unit_id(h.unit_id);
   h.clock_chip = config._band_mode;
   h.made_at = get_fattime();
   char name[CALFILE_NAME_MAX];
-  int r = calfiles_save(&h, put_ram, NULL, NULL, slot, name);
+  int r = calfiles_save(&h, put_ram, NULL, replace, slot, name);
   calstore_scan(false);
   changed = false;                          // the RAM calibration stays in use
-  for (int i = 0; i < listed; i++) if (!strcmp(list[i].name, name)) in_use = i;
+  if (r == CALFILES_OK) for (int i = 0; i < listed; i++) if (!strcmp(list[i].name, name)) in_use = i;
   return r;
 }
+
+int calstore_save_slot(int slot) {
+  return save(slot, cal_frequency0 <= 1500000 && cal_frequency1 >= 1000000000 ? CAL_KIND_WIDE : CAL_KIND_BAND, NULL);
+}
+
+int calstore_save_kind(uint8_t kind) {
+  uint8_t id[12];
+  calfiles_unit_id(id);
+  const char *replace = NULL;
+  for (int i = 0; i < listed; i++) {
+    const calfile_head_t *h = &list[i].head;
+    if (list[i].readable && h->kind == kind && h->lo == cal_frequency0 && h->hi == cal_frequency1 &&
+        !memcmp(h->unit_id, id, 12) && strncmp(list[i].name, "SLOT", 4)) replace = list[i].name;
+  }
+  char keep[CALFILE_NAME_MAX];
+  if (replace) { strcpy(keep, replace); replace = keep; }
+  return save(-1, kind, replace);
+}
+
+void calstore_hold(bool on) {
+  held = on;
+  if (on) ram_made = false;
+  else if (!ram_made) changed = true;       // nothing new: the calibration from the card again
+}
+
+int calstore_list(const calfile_entry_t **l) { *l = list; return listed; }
+int calstore_in_use(void) { return (cal_status & CALSTAT_APPLY) ? in_use : -1; }
+
+int calstore_delete(int index) {
+  if (index < 0 || index >= listed) return CALFILES_BAD;
+  char name[CALFILE_NAME_MAX];
+  strcpy(name, list[index].name);
+  int r = calfiles_delete(name);
+  calstore_scan(false);
+  return r;
+}
+
+//------------------------------------------------------------------------------
+// The wizard on this unit: NanoVNA-D's collection and error terms, the card through the store
+//------------------------------------------------------------------------------
+static const uint8_t cal_type_of[] = { [CALW_OPEN] = CAL_OPEN, [CALW_SHORT] = CAL_SHORT, [CALW_LOAD] = CAL_LOAD, [CALW_THRU] = CAL_THRU };
+static void w_set_range(uint32_t lo, uint32_t hi) {
+  set_sweep_points(SWEEP_POINTS_MAX);
+  set_sweep_frequency(ST_START, lo);
+  set_sweep_frequency(ST_STOP, hi);
+}
+static void w_reset(void) { cal_status = 0; cal_steps = 0; }
+static void w_collect(uint8_t step) { cal_collect(cal_type_of[step]); }
+static const float (*w_raw(uint8_t step))[2] { return (const float (*)[2])cal_data[cal_type_of[step]]; }
+static int w_points(void) { return sweep_points; }
+static void w_compute(void) { cal_done(); }
+static int w_save(uint8_t kind) { return calstore_save_kind(kind); }
+const calw_ops_t calw_unit_ops = { w_set_range, w_reset, w_collect, w_raw, w_points, w_compute, w_save, calstore_hold };
 
 int calstore_recall_slot(int slot) {
   char name[CALFILE_NAME_MAX];

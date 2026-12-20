@@ -17,6 +17,7 @@
 #include <stdint.h>
 #include "calfiles.h"
 #include "calsel.h"
+#include "calwizard.h"
 
 #define CALSTORE_MAX  16                  // calibrations listed from the card
 
@@ -26,9 +27,20 @@ void calstore_prepare(void);              // before a sweep: choose and read if 
 void calstore_user_off(bool off);         // `cal off` (true), `cal on` (false)
 void calstore_ram(void);                  // `cal done` made a calibration in RAM: use it as it is
 int  calstore_save_slot(int slot);        // `save n`: CALFILES_*
+// The calibration in RAM saved as a new file of this kind, replacing this unit's file of the same
+// kind and range: CALFILES_*
+int  calstore_save_kind(uint8_t kind);
+// While held (the wizard measures), nothing is chosen; released, the choice is made again unless a
+// calibration was computed meanwhile (then that one stays)
+void calstore_hold(bool on);
+// The card's calibrations as listed (count, or CALFILES_NO_CARD); the one in use, or -1
+int  calstore_list(const calfile_entry_t **list);
+int  calstore_in_use(void);
+int  calstore_delete(int index);           // CALFILES_*; lists again
 int  calstore_recall_slot(int slot);      // `recall n`: CALFILES_*
 uint8_t calstore_state(void);             // CALSEL_* of the calibration in use
 int  calstore_slot(void);                 // n when SLOTn.GVC is in use, else -1
+extern const calw_ops_t calw_unit_ops;     // the wizard on this unit (calwizard.h)
 extern uint8_t cal_steps;                 // CAL_STEP_* measured since the last reset (cal_apply.c)
 
 // The core, for the host tests: n sweep points' terms (freq(i) gives point i's frequency) from a
