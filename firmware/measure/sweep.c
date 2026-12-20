@@ -397,6 +397,14 @@ void measure_set_range(freq_t lo, freq_t hi, uint16_t points) {
 
 bool measure_fresh(void) { return dt_sweep_fresh; }
 
+void measure_set_chip(uint8_t chip) {
+  if (chip > 2) return;
+  config._band_mode = chip;
+  config._harmonic_freq_threshold = si5351_default_threshold(chip);
+  si5351_set_band_mode(chip);
+  update_frequencies();                     // the next sweep chooses its calibration again
+}
+
 uint16_t measure_points(void) { return sweep_points; }
 
 freq_t measure_freq(int i) { return (uint32_t)i < sweep_points ? getFrequency(i) : 0; }

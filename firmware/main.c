@@ -26,6 +26,7 @@
 #include "si5351.h"
 #include "nanovna.h"
 #include "calstore.h"
+#include "dfu.h"
 #include "sweep.h"
 #include "cal_apply.h"
 
@@ -581,7 +582,7 @@ VNA_SHELL_FUNCTION(cmd_reset)
   if (argc == 1) {
     if (get_str_index(argv[0], "dfu") == 0) {
       shell_printf("Performing reset to DFU mode" VNA_SHELL_NEWLINE_STR);
-      ui_enter_dfu();
+      dfu_enter();
       return;
     }
   }

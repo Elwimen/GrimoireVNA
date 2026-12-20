@@ -131,6 +131,9 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/host_tests/test_settings.c`, `flash_model.h` | GrimoireVNA (T042) | New: the settings record's tests; the strict flash model, shared with `test_storage.c` |
 | `firmware/measure/calstore.h`, `calstore.c` | GrimoireVNA (T043) | New: the sweep's calibration chosen and read from the card; NanoVNA-D's `save`/`recall`/`cal off` on top |
 | `tools/host_tests/test_calstore.c` | GrimoireVNA (T043) | New: filling a sweep's terms from a calibration through the read window |
+| `firmware/ui/screens/settings_screen.c` | GrimoireVNA (T048, T050) | New: Settings for M0, the clock chip and update mode |
+| `firmware/platform/dfu.c`, `dfu.h` | GrimoireVNA (T050) | New: update mode from Settings and `reset dfu`, into the ROM bootloader (replaces DS `ui.c` `ui_enter_dfu`) |
+| `tools/sim/scenarios/settings.c` | GrimoireVNA (T048, T050) | New: the clock chip and update mode in the simulator |
 | `firmware/ui/screens/calibrate.c` | GrimoireVNA (T046) | New: Calibrate (the ranges, CLEAR, START) and the wizard's steps, as the design canvas draws them |
 | `tools/sim/scenarios/calibrate.c` | GrimoireVNA (T039) | New: the wizard and the Calibrate list in the simulator |
 | `tools/sim/scenarios/first_start.c` | GrimoireVNA (T040) | New: the first start without a calibration, a card, or with another unit's or chip's |

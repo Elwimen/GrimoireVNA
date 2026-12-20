@@ -62,3 +62,20 @@ const char *screens_fattime(uint32_t t) {
               (unsigned)(t >> 11 & 31), (unsigned)(t >> 5 & 63));
   return gfx_strdup(s);
 }
+
+// Update mode's notice (platform/dfu.c), drawn before the jump into the bootloader
+#include "theme.h"
+#include "text.h"
+#include "fontset.h"
+#include "screen.h"
+#include "dfu.h"
+void dfu_notice(void) {
+  gfx_begin(theme->bg);
+  scr_status_t st = { text(T_DFU_TITLE), false, NULL, -1, NULL, 0 };
+  scr_status(&st);
+  int y = SCR_STATUS_H + 30;
+  gfx_text(12, y, font(F_TITLE_20), theme->accent, GFX_LEFT, text(T_DFU_TITLE));
+  y += font(F_TITLE_20)->height + 10;
+  screens_wrap(12, y, SCR_W - 24, font(F_TEXT_13), theme->text, text(T_DFU_TEXT));
+  gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
+}

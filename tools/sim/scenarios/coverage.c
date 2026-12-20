@@ -216,17 +216,19 @@ static void walk_self_test(void) {
 #include "calsel.h"
 static void cal_one(void) { sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, 0, false); }
 static void cal_begun(void) { calw_begin(&calw_unit_ops, CALW_HF, 0, 0); }
-static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate", "open.about", NULL };
+static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate", "open.settings", "open.about", NULL };
 static const char *const calibrate_fns[] = { "move", "start", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "measure", "skip", "back", "ok", NULL };
 static const char *const readout_fns[] = { "freq.up", "freq.down", "step", "menu", NULL };
 static const char *const about_fns[] = { "back", NULL };
+static const char *const settings_fns[] = { "move", "chip", "dfu", "menu", NULL };
 static const cov_screen_t registered[] = {
   { &screen_menu, menu_fns, NULL },          // T047, M0
   { &screen_readout, readout_fns, NULL },    // T047, M0
   { &screen_placeholder, about_fns, NULL },  // About
   { &screen_calibrate, calibrate_fns, cal_one },   // T046: a calibration to CLEAR
   { &screen_cal_step, cal_step_fns, cal_begun },   // T046: the wizard begun on HF
+  { &screen_settings, settings_fns, NULL },        // T048, T050
 };
 
 void scenario_coverage(void) {

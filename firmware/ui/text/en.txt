@@ -48,6 +48,7 @@ key.open = OPEN
 key.ok = OK
 key.clear_again = CLEAR?
 key.measuring = MEASURING
+key.again = AGAIN?
 
 # Main menu (FR-026)
 menu.title = GrimoireVNA
@@ -192,6 +193,14 @@ settings.datetime = Date and time
 settings.touchcal = Touch calibration
 settings.dfu = Update mode (DFU)
 settings.about = About
+settings.chip.si5351 = Si5351
+settings.chip.ms5351 = MS5351
+settings.chip.swc5351 = SWC5351
+settings.chip_hint = The chip on your board. Calibrations made with another read rough until redone.
+settings.dfu_again = Push again: update mode, to flash a firmware.
+settings.not_saved = Not saved: the battery is too low.
+dfu.title = Update mode
+dfu.text = Flash the firmware from a computer now. To leave without flashing, switch the unit off and on.
 
 # The placeholder shown while the new screens are built (the DipStick screens are retired)
 placeholder.name = GrimoireVNA

@@ -177,19 +177,6 @@ void ui_touch_draw_test(void) {
   UI_LANDSCAPE(false);
 }
 
-#ifdef __DFU_SOFTWARE_MODE__
-void ui_enter_dfu(void) {
-  touch_stop_watchdog();
-  int x = 5, y = 20;
-  lcd_set_colors(LCD_FG_COLOR, LCD_BG_COLOR);
-  // leave a last message 
-  UI_LANDSCAPE(true);
-  lcd_clear_screen();
-  lcd_drawstring(x, y, "DFU: Device Firmware Update Mode\n"
-                       "To exit DFU mode, please reset device yourself.");
-  boardDFUEnter();
-}
-#endif
 
 #ifdef __DT_PART_B__
 // The H4 firmware is in two parts, with the stock firmware's first calibration slot between

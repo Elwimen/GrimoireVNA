@@ -40,7 +40,7 @@ double complex sim_antenna_z(freq_t f);
 // The card's calibrations and the part on PORT 1 for the wizard (sim_measure.c)
 #include "calfiles.h"
 extern bool sim_card;
-extern int sim_n_cals, sim_saves, sim_holds, sim_part;
+extern int sim_n_cals, sim_saves, sim_holds, sim_part, sim_config_saves, sim_dfu;
 void sim_add_cal(const char *name, uint32_t lo, uint32_t hi, uint8_t kind, uint8_t chip, bool other_unit);
 void sim_world_reset(void);
 
@@ -70,6 +70,7 @@ void scenario_input(void);
 void scenario_m0(void);
 void scenario_calibrate(void);
 void scenario_first_start(void);
+void scenario_settings(void);
 void scenario_coverage(void);
 void scenario_hw_quirks(void);
 

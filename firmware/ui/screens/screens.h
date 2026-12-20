@@ -13,6 +13,7 @@ extern const screen_t screen_readout;        // m0_readout.c: SWR, R and X at on
 extern const screen_t screen_placeholder;    // ../placeholder.c: About for now (version, sweep, calibration)
 extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their calibrations, CLEAR and START (T046)
 extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps and its end (T046)
+extern const screen_t screen_settings;       // settings_screen.c: the clock chip, update mode (T048, T050)
 
 // The battery for the status bar, rounded so its last digit does not redraw the screen (mV, or <= 0)
 int screens_vbat(void);

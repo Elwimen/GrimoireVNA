@@ -96,7 +96,7 @@ void scenario_m0(void) {
   sim_loop(0);
   SIM_CHECK(sim_text_shown("Readout") && sim_text_shown("About"), "the menu lists the readout and About");
   shot("m0_menu");
-  sim_turn(+1); sim_turn(+1); sim_push();      // calibrated: the menu opens on Readout; About is two down
+  sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_push();   // calibrated: the menu opens on Readout; About is three down
   SIM_CHECK(screen_current() == &screen_placeholder && screen_depth() == 2, "turn and push open About");
   shot("m0_about");
   sim_back();
@@ -105,8 +105,8 @@ void scenario_m0(void) {
   readout_checks();
   sim_back();
   SIM_CHECK(screen_current() == &screen_menu, "BACK on the readout returns to the menu");
-  sim_tap(160, 31 + 15 + 60);                // the About row (the third): selects it
-  sim_tap(160, 31 + 15 + 60);                // and again: opens it
+  sim_tap(160, 31 + 15 + 90);                // the About row (the fourth): selects it
+  sim_tap(160, 31 + 15 + 90);                // and again: opens it
   SIM_CHECK(screen_current() == &screen_placeholder, "two taps on About open it");
   sim_tap(160, 455);
   SIM_CHECK(screen_current() == &screen_menu, "BACK, the full-width key, returns");

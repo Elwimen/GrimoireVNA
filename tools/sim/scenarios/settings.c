@@ -1,0 +1,82 @@
+/* GrimoireVNA: simulator scenario, Settings for M0: the clock chip and update mode (T048, T050). GPL v3 or later. */
+// FR-001, FR-002: CHANGE takes the next clock chip at once (band table and harmonic threshold) and
+// saves it; a calibration made with the old chip then reads rough, and the readout marks readings
+// above the new chip's threshold as harmonic. Update mode only on the second push. A battery too
+// low to save says so.
+#include <string.h>
+#include "ch.h"
+#include "nanovna.h"
+#include "gfx.h"
+#include "fontset.h"
+#include "calsel.h"
+#include "measure.h"
+#include "dfu.h"
+#include "placeholder.h"
+#include "screens/screens.h"
+#include "../fonts.h"
+#include "../sim.h"
+
+static font_t full[F_COUNT];
+static void fonts_full(bool on) {
+  const font_t *f[F_COUNT] = { &font_title_14, &font_title_20, &font_text_11, &font_text_13, &font_text_13b,
+                               &font_mono_10, &font_mono_11b, &font_mono_13, &font_mono_26, &font_mono_72 };
+  for (int i = 0; i < F_COUNT; i++) full[i] = *f[i];
+  fontset_use(on ? full : NULL, F_COUNT);
+}
+static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
+
+void scenario_settings(void) {
+  printf("settings\n");
+  sim_world_reset();
+  placeholder_init();
+  fonts_full(true);
+  sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, 1, false);   // made with the MS5351 setting
+
+  screen_reset(&screen_menu);
+  sim_loop(0);
+  sim_turn(+1); sim_turn(+1); sim_push();          // Readout first (calibrated); Settings is two down
+  SIM_CHECK(screen_current() == &screen_settings && sim_text_shown("Clock chip") && sim_text_shown("MS5351"),
+            "Settings from the menu: the clock chip, MS5351");
+  shot("settings");
+  sim_push();
+  SIM_CHECK(config._band_mode == 2 && config._harmonic_freq_threshold == 300000110u && sim_config_saves == 1 && sim_text_shown("SWC5351"),
+            "CHANGE: SWC5351 at once, with its 300 MHz threshold, saved");
+  sim_push(); sim_push();
+  SIM_CHECK(config._band_mode == 1 && config._harmonic_freq_threshold == 290000110u && sim_config_saves == 3, "and round: Si5351, MS5351");
+  sim_push();                                      // SWC5351 again
+  screen_open(&screen_readout);
+  sim_loop(0); sim_loop(0);
+  SIM_CHECK(sim_text_shown("rough") && !sim_text_shown("UNCALIBRATED"), "the MS5351 calibration now reads rough");
+  measure_set_range(295000000, 0, 21);
+  screen_reset(&screen_menu); screen_open(&screen_readout);
+  sim_loop(0);
+  SIM_CHECK(!sim_text_shown("Harmonic: lower accuracy"), "295 MHz: the fundamental on the SWC5351");
+  measure_set_chip(1);
+  screen_reset(&screen_menu); screen_open(&screen_readout);
+  sim_loop(0);
+  SIM_CHECK(sim_text_shown("Harmonic: lower accuracy"), "295 MHz: a harmonic on the MS5351");
+
+  // Update mode: only on the second push
+  screen_reset(&screen_menu);
+  screen_open(&screen_settings);
+  sim_loop(0);
+  sim_turn(+1); sim_push();
+  SIM_CHECK(sim_dfu == 0 && sim_text_shown("AGAIN?") && sim_text_contains("Push again"), "one push asks again");
+  shot("settings_dfu_again");
+  sim_push();
+  SIM_CHECK(sim_dfu == 1, "the second enters update mode");
+  sim_turn(-1);
+  SIM_CHECK(!sim_text_shown("AGAIN?"), "moving away forgets the first push");
+
+  // A battery too low to save
+  sim_vbat = 3200;
+  sim_push();
+  SIM_CHECK(sim_text_contains("battery is too low") && sim_config_saves == 4, "a chip change with the battery too low: in use, not saved, said");
+  sim_vbat = 4120;
+
+  // The notice before the jump
+  dfu_notice();
+  sim_shot("dfu_notice");
+  SIM_CHECK(sim_text_shown("Update mode") && sim_text_contains("Flash the firmware"), "update mode's notice");
+  sim_world_reset();
+}

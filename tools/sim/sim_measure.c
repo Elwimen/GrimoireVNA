@@ -120,3 +120,17 @@ static calsel_choice_t choose(freq_t lo, freq_t hi) {
   }
   return calsel_choose(c, sim_n_cals, lo, hi, &u);
 }
+
+//------------------------------------------------------------------------------
+// Settings (T048, T050): the clock chip, saving the settings record, update mode
+//------------------------------------------------------------------------------
+#include "dfu.h"
+int sim_config_saves, sim_dfu;
+void hwq_set_chip(int mode);
+void measure_set_chip(uint8_t chip) { if (chip <= 2) hwq_set_chip(chip); }   // band table and threshold (sim_si5351.c)
+int config_save(void) {                     // storage/settings.c: refused when the battery is too low (T049)
+  if (sim_vbat > 0 && sim_vbat < 3300) return -1;
+  sim_config_saves++;
+  return 0;
+}
+void dfu_enter(void) { sim_dfu++; }         // the unit would jump into the bootloader here

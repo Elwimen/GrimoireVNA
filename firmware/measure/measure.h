@@ -64,6 +64,9 @@ int      measure_cal_slot(void);                       // the slot loaded, or -1
 // A calibration is applied and its range covers lo..hi: outside it the correction uses the edge
 // point (cal_apply.c), so such readings are uncalibrated (until the calibration store, T044)
 bool     measure_cal_covers(freq_t lo, freq_t hi);
+// The clock chip setting (Settings): its band table and harmonic threshold from now on, and the
+// calibration chosen again (one made with another chip reads rough); 0 Si5351, 1 MS5351, 2 SWC5351
+void     measure_set_chip(uint8_t chip);
 // The first point above the clock chip's fundamental range (its harmonic threshold, 290 or
 // 300 MHz per chip), measured on a harmonic: lower accuracy (data-model.md Sweep.harmonic_from).
 // measure_points() when every point is on the fundamental.
