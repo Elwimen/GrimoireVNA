@@ -17,6 +17,11 @@
     width when it is alone (DONE, BACK on help).
 - **Jog:** turning it moves the selection or the value. Pushing it opens or does the highlighted
   thing. A long press is BACK. Holding the turn repeats and speeds up.
+- **Jog to the key bar** (owner, 2026-12-20; SC-006): where the push steps through values (MODE on
+  Antenna Check), the place after the last one is KEYS: a white frame on the key bar, where a
+  turn walks the usable keys, a push presses the framed one and a long press leaves the bar (not
+  the screen); the next push starts the cycle again. Where the turn moves a value inside a
+  range (the target in a band), turning past either end steps to the next range (the next band).
 - **Touch:** a tap on a row selects and opens it. A tap on a key presses it. A tap on the title
   opens help. A tap on a chart places the marker. Taps on a big number or a target open the
   related keypad or menu, as in DipStick.

@@ -5,12 +5,12 @@ layout_check 0e022d6a
 layout_check_uncal 5b54fbb9
 layout_settings 8492f03d
 layout_calibrate_no_card c012fb96
-m0_menu ce12e9b5
+m0_menu c3edfe1a
 m0_about 4925718b
 m0_readout c2cc7fbd
 m0_readout_uncal 53d80d14
 m0_readout_harmonic a6b92f1a
-m0_menu_unit 4d266ded
+m0_menu_unit efef47f2
 m0_readout_unit df935de5
 cal_list_empty d89c1b3f
 cal_step_open adb7ee19
@@ -29,3 +29,7 @@ keypad_typed 1e99e547
 keypad_refused 9b680375
 m0_readout_type 191840a0
 keypad_jog 3627660f
+check_cal 3c03e4d6
+check_keys a0980f7d
+check_custom ec5da6be
+check_uncal cee272d6

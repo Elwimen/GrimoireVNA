@@ -169,14 +169,14 @@ pass for every screen.
 ### Tests for User Story 2 ⚠️
 
 - [x] T053 [P] [US2] Host tests `tools/host_tests/test_antenna.c`: dip, bandwidth, edge flags, hint and rating against known answers (constitution IV). Done: a series RLC antenna's exact SWR as the known answer, its dip and 2:1 points found by bisection in the test.
-- [ ] T054 [P] [US2] Simulator scenarios `tools/sim/scenarios/antenna.c`, with golden hashes: Antenna Check, band stepping, MODE in each ITU region, a typed frequency outside every band, Tune, Multi-band, saved results and compare
+- [ ] T054 [P] [US2] Simulator scenarios `tools/sim/scenarios/antenna.c`, with golden hashes: Antenna Check, band stepping, MODE in each ITU region, a typed frequency outside every band, Tune, Multi-band, saved results and compare Started: Antenna Check, band stepping, MODE, a typed frequency outside every band in `tools/sim/scenarios/check.c` (T058).
 - [ ] T055 [P] [US2] Simulator coverage `tools/sim/scenarios/coverage_us2.c`: every US2 function reached with the jog alone and with touch alone (SC-006)
 
 ### Implementation for User Story 2
 
 - [x] T056 [P] [US2] Write `firmware/analysis/bands.c`: band tables per ITU region (FR-011, FR-012) for data-model.md `Band.name`, `Band.lo`, `Band.hi`, `Band.mode_segments` and `Band.group`. Done: DS's 26 bands (with ADS-B 978/1090), region edges and MODE targets unchanged; names in the text table; `tools/host_tests/test_bands.c`. The custom range is T059's.
 - [x] T057 [P] [US2] Write `firmware/analysis/antenna.c`, from DS's antenna analysis: the antenna analysis result in data-model.md. Done: pure over `antenna_sweep_t` (the unit's `measure_freq`/`measure_s11`); DS's logic unchanged; no verdict when uncalibrated, a rough sweep keeps its rating and hint.
-- [ ] T058 [US2] Write `firmware/ui/screens/check.c`: Antenna Check (FR-010)
+- [x] T058 [US2] Write `firmware/ui/screens/check.c`: Antenna Check (FR-010). Done on the board: readings, rating, chart, the four figures, hint; MODE per region; band stepping; KEYS for the jog (contract); keypad target and custom range; CAL. BAND (T059) and SAVE (T063) shown, not usable yet. Opened from the M0 menu's last row until T064.
 - [ ] T059 [US2] Write `firmware/ui/screens/bands.c`: groups, bands and the custom range (data-model.md `Settings.custom_range`)
 - [ ] T060 [US2] Write `firmware/ui/screens/keypad.c`: frequency entry. A frequency in no band opens a custom range (Story 2, scenario 3). Started: the keypad screen (`keypad_open`), used by the M0 readout; the custom range comes with the bands (T059).
 - [ ] T061 [US2] Write `firmware/ui/screens/tune.c`: Tune Mode with at least 4 updates a second (FR-013)

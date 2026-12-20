@@ -77,6 +77,8 @@ KEPT_STEPS=(
   "|emulation RunFor \"6\""
   "fonts.kept_area_magic|sysbus ReadDoubleWord 0x08035800"
   "fonts.kept_menu.screen|spi1.bus.lcd ScreenHash"
+  # T058: Antenna Check from the menu's last row, on the real firmware and its sweep
+  "fonts.check.screen|usb HostEnumerate; emulation RunFor \"1\"; $(tap 160 165); $(tap 160 165); emulation RunFor \"4\"; spi1.bus.lcd ScreenHash"
 )
 
 result=out/check_result.txt
