@@ -11,7 +11,10 @@
 #include "placeholder.h"
 #include "screens/screens.h"
 #include "../fonts.h"
+#include "calsel.h"
 #include "../sim.h"
+
+static void hf_calibrated(void) { sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, false); }
 
 static font_t full[F_COUNT];
 static void fonts_full(bool on) {
@@ -66,18 +69,18 @@ static void readout_checks(void) {
   SIM_CHECK(sim_text_shown("1 MHz"), "STEP gives the next step");
 
   // No calibration: the SWR is marked, never rated
-  sim_cal = 0;
+  sim_n_cals = 0;
   sim_loop(0);
   SIM_CHECK(sim_text_shown("UNCALIBRATED") && sim_text_shown("NO CAL") && sim_text_shown("none"), "uncalibrated: marked");
   shot("m0_readout_uncal");
 
   // Calibrated, but not here: 432 MHz is outside HF, and on a harmonic
-  sim_cal = 2;
+  hf_calibrated();
   measure_set_range(432000000, 0, 21);
   screen_reset(&screen_menu);
   screen_open(&screen_readout);              // takes up the frequency being swept
   sim_loop(0);
-  SIM_CHECK(frequency0 == 432000000 && sim_text_shown("none at this frequency") && sim_text_shown("UNCALIBRATED") &&
+  SIM_CHECK(frequency0 == 432000000 && sim_text_shown("none") && sim_text_shown("UNCALIBRATED") &&
             sim_text_shown("Harmonic: lower accuracy"), "outside the calibration's range: uncalibrated; above 290 MHz: harmonic");
   shot("m0_readout_harmonic");
 }
@@ -87,13 +90,13 @@ void scenario_m0(void) {
   sim_world_reset();
   placeholder_init();
   fonts_full(true);
-  sim_cal = 2;
+  hf_calibrated();
 
   screen_reset(&screen_menu);
   sim_loop(0);
   SIM_CHECK(sim_text_shown("Readout") && sim_text_shown("About"), "the menu lists the readout and About");
   shot("m0_menu");
-  sim_turn(+1); sim_push();
+  sim_turn(+1); sim_turn(+1); sim_push();      // calibrated: the menu opens on Readout; About is two down
   SIM_CHECK(screen_current() == &screen_placeholder && screen_depth() == 2, "turn and push open About");
   shot("m0_about");
   sim_back();
@@ -111,7 +114,7 @@ void scenario_m0(void) {
   // What a unit shows today, with the fallback fonts
   fonts_full(false);
   sim_world_reset();
-  sim_cal = 2;
+  hf_calibrated();
   screen_reset(&screen_menu);
   sim_loop(0);
   shot("m0_menu_unit");

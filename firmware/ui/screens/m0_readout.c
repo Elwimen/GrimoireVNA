@@ -4,9 +4,8 @@
 // never rated). Jog: turn to move the frequency by the step, push for the next step, a long push
 // goes back. Touch: MENU, -, STEP, + along the bottom.
 //
-// A calibration applies only within its own range: outside it NanoVNA-D's interpolation copies
-// the edge point, so such a reading is shown as uncalibrated (measure_cal_covers(); the
-// calibration store chooses properly in T044).
+// The calibration is chosen for the sweep from the card (measure/calstore.c): a frequency no
+// calibration of this unit covers reads uncalibrated.
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
@@ -126,8 +125,7 @@ static void draw(bool fresh, uint16_t redraw) {
                     uncal ? text(T_CHECK_UNCALIBRATED) : NULL, uncal };
   y += scr_big(y, &big) + 6;
 
-  int cal_text = !v.covers && measure_cal_state() != MEASURE_CAL_NONE ? T_READOUT_CAL_OUTSIDE :
-                 v.cal == MEASURE_CAL_OK ? T_READOUT_CAL_OK : v.cal == MEASURE_CAL_ROUGH ? T_READOUT_CAL_ROUGH : T_READOUT_CAL_NONE;
+  int cal_text = v.cal == MEASURE_CAL_OK ? T_READOUT_CAL_OK : v.cal == MEASURE_CAL_ROUGH ? T_READOUT_CAL_ROUGH : T_READOUT_CAL_NONE;
   scr_row_t rows[4] = {
     { text(T_READOUT_R), have ? fmt_ohm(v.r, false) : wait, NULL, NULL, NULL, 0 },
     { text(T_READOUT_X), have ? fmt_ohm(v.x, true) : wait, NULL, NULL, NULL, 0 },

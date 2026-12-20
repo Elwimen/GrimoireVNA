@@ -136,7 +136,7 @@ recoverable through DFU.
   - DipStick and stock data in the same area count as empty.
 - [x] T038 [P] [US1] Host tests in `tools/host_tests/test_calsel.c`, against the interface `firmware/measure/calsel.h`, pending until T044: narrowest covering calibration; Wide used only where nothing else covers; calibrated, rough or none states; the chip-changed flag; a calibration from another unit, a bad CRC or a missing card is never chosen; interpolation between dense points never crosses a band-table change (FR-009; data-model.md `Calibration.kind`, `Calibration.range_lo`, `Calibration.range_hi`, `Calibration.clock_chip`)
 - [x] T039 [P] [US1] Simulator scenario `tools/sim/scenarios/calibrate.c`: the wizard refuses a wrong part, BACK keeps the old calibration, THRU is optional, done saves (written with T046, not before it)
-- [ ] T040 [P] [US1] Simulator scenario `tools/sim/scenarios/first_start.c`: with no calibration, readings are uncalibrated, there's no verdict, and the menu points to Calibrate (FR-007); with no SD card, Calibrate says a card is needed; a card whose calibration was made on another unit leaves readings uncalibrated (FR-009)
+- [x] T040 [P] [US1] Simulator scenario `tools/sim/scenarios/first_start.c`: with no calibration, readings are uncalibrated, there's no verdict, and the menu points to Calibrate (FR-007); with no SD card, Calibrate says a card is needed; a card whose calibration was made on another unit leaves readings uncalibrated (FR-009) (written after T046; the simulator now chooses the calibration state with calsel over its card, as the unit does)
 
 ### Implementation for User Story 1
 

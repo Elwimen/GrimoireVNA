@@ -31,10 +31,9 @@ bool sim_text_shown(const char *s);         // the last frame drew this text (ex
 bool sim_text_contains(const char *s);      // ... a text with this in it (a line of wrapped text)
 
 // The unit around the screens; sim_world_reset() puts it back as it starts
-extern int sim_cal, sim_vbat, sim_rotation;
+extern int sim_cal, sim_vbat, sim_rotation;   // sim_cal: -1 chosen from the card (sim_measure.c), else forced
 // Measuring (sim_measure.c): the calibration's range, a completed sweep of the current settings,
 // the simulated antenna's impedance
-extern freq_t sim_cal_lo, sim_cal_hi;
 extern bool sim_fresh;
 #include <complex.h>
 double complex sim_antenna_z(freq_t f);
@@ -70,6 +69,7 @@ void scenario_layouts(void);
 void scenario_input(void);
 void scenario_m0(void);
 void scenario_calibrate(void);
+void scenario_first_start(void);
 void scenario_coverage(void);
 void scenario_hw_quirks(void);
 

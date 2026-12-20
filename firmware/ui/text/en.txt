@@ -113,7 +113,6 @@ readout.cal = Calibration
 readout.cal.ok = applied
 readout.cal.rough = rough
 readout.cal.none = none
-readout.cal.outside = none at this frequency
 readout.harmonic = Harmonic: lower accuracy
 readout.wait = –
 # Calibrate (FR-003, FR-009)

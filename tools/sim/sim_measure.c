@@ -2,19 +2,21 @@
 // What screens measure with: the sweep settings (as measure/sweep.c keeps them, in current_props),
 // a sweep that completes on every pass of the main loop (sim.c), and S11 from a simulated antenna
 // on PORT 1: Z = 59 + j140 (f - 14.074 MHz) ohms, the 20 m dipole of the design canvas. The
-// calibration is sim_cal (measure_cal_t) over sim_cal_lo..sim_cal_hi.
+// calibration state is chosen as the unit chooses it (measure/calsel.c over the card's list below),
+// or sim_cal when a scenario sets it (0..2).
 #include <complex.h>
 #include <math.h>
 #include "ch.h"
 #include "nanovna.h"
 #include "measure.h"
+#include "calsel.h"
 #include "sim.h"
 
-freq_t sim_cal_lo = 1500000, sim_cal_hi = 31000000;   // the HF range (FR-003)
 bool sim_fresh;
 
-measure_cal_t measure_cal_state(void) { return (measure_cal_t)sim_cal; }
-bool measure_cal_covers(freq_t lo, freq_t hi) { return sim_cal && lo >= sim_cal_lo && hi <= sim_cal_hi; }
+static calsel_choice_t choose(freq_t lo, freq_t hi);
+measure_cal_t measure_cal_state(void) { return sim_cal >= 0 ? (measure_cal_t)sim_cal : (measure_cal_t)choose(frequency0, frequency1).state; }
+bool measure_cal_covers(freq_t lo, freq_t hi) { return sim_cal >= 0 ? sim_cal > 0 : choose(lo, hi).index >= 0; }
 
 void measure_set_range(freq_t lo, freq_t hi, uint16_t points) {
   if (points < MEASURE_POINTS_MIN) points = MEASURE_POINTS_MIN;
@@ -47,6 +49,7 @@ float vna_sqrtf(float x) { return sqrtf(x); }
 #include <string.h>
 #include "calstore.h"
 #include "calwizard.h"
+#include "calsel.h"
 
 bool sim_card = true;
 calfile_entry_t sim_cals[CALSTORE_MAX];
@@ -99,8 +102,20 @@ static int w_save(uint8_t kind) {
   char name[16];
   snprintf(name, sizeof name, "CAL%05d.GVC", ++sim_saves);
   sim_add_cal(name, w_lo, w_hi, kind, config._band_mode, false);
-  sim_cal = 2; sim_cal_lo = w_lo; sim_cal_hi = w_hi;
   return CALFILES_OK;
 }
 static void w_hold(bool on) { sim_holds += on ? 1 : -1; }
 const calw_ops_t calw_unit_ops = { w_set_range, w_reset, w_collect, w_raw, w_points, w_compute, w_save, w_hold };
+
+// As measure/calstore.c chooses: the card's calibrations through calsel_choose()
+static calsel_choice_t choose(freq_t lo, freq_t hi) {
+  calsel_cal_t c[CALSTORE_MAX];
+  calsel_unit_t u = { sim_card, { 0 }, config._band_mode };
+  calfiles_unit_id(u.unit_id);
+  for (int i = 0; i < sim_n_cals; i++) {
+    const calfile_head_t *h = &sim_cals[i].head;
+    c[i] = (calsel_cal_t){ h->lo, h->hi, h->points, h->steps, h->kind, h->clock_chip, { 0 }, sim_cals[i].readable };
+    memcpy(c[i].unit_id, h->unit_id, 12);
+  }
+  return calsel_choose(c, sim_n_cals, lo, hi, &u);
+}
