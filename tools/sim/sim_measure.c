@@ -30,7 +30,8 @@ bool measure_fresh(void) { return sim_fresh; }
 uint16_t measure_points(void) { return sweep_points; }
 freq_t measure_freq(int i) { return (uint32_t)i < sweep_points ? getFrequency((uint16_t)i) : 0; }
 
-double complex sim_antenna_z(freq_t f) { return 59.0 + I * 140.0 * (f / 1e6 - 14.074); }
+double sim_load_r;                         // > 0: a plain resistance on the port (a dummy load) instead of the antenna
+double complex sim_antenna_z(freq_t f) { return sim_load_r > 0 ? sim_load_r : 59.0 + I * 140.0 * (f / 1e6 - 14.074); }
 
 void measure_s11(int i, float *re, float *im) {
   if ((uint32_t)i >= sweep_points) { *re = *im = 0; return; }

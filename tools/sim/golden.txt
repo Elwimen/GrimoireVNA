@@ -27,6 +27,7 @@ check_custom 36745d80
 check_uncal af6de882
 bands_hf 910cb0d6
 bands_vhf 6d3918b7
+check_flat_unit 515f22bd
 tune c213ec91
 tune_keys 28a139eb
 tune_uncal 4b708b6b

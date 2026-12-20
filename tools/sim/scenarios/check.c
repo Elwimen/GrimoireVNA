@@ -170,5 +170,16 @@ void scenario_check(void) {
   sim_push(); type("7.1M"); type("7.3M"); settle();
   SIM_CHECK(screen_current() == &screen_check && sim_text_shown("Custom") && frequency0 == 7000000 && frequency1 == 7400000,
             "7.1 to 7.3 MHz: Antenna Check on it, swept 7.0-7.4 (%u..%u)", (unsigned)frequency0, (unsigned)frequency1);
+
+  // A dummy load on 33cm, in the fallback fonts as a unit without the font file shows it: no dip,
+  // so no rating; the 2:1 width in MHz; on the MS5351's harmonic, marked; the impedance clear of
+  // its label (owner, on the unit)
+  { extern double sim_load_r; sim_load_r = 50.5; }
+  sim_add_cal("CAL00003.GVC", 800000000, 1000000000, CAL_KIND_LORA, config._band_mode, false);
   fonts_full(false);
+  settings.last_band = 14; open_check();
+  SIM_CHECK(sim_text_shown("33cm") && !sim_text_shown("EXCELLENT") && sim_text_contains("No dip"), "a dummy load: flat, no rating");
+  SIM_CHECK(sim_text_shown("52.0+") && sim_text_shown("MHz") && sim_text_shown("Harmonic: lower accuracy"), "the width in MHz (52.0+), the harmonic marked");
+  shot("check_flat_unit");
+  { extern double sim_load_r; sim_load_r = 0; }
 }

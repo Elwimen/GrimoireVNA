@@ -309,17 +309,18 @@ static void draw(bool fresh, uint16_t redraw) {
   y += 20;
 
   // The SWR at the target, rated or marked
-  int rating = have && !uncal && !open ? res.rating : 0;
+  int rating = have && !uncal && !open && !(res.flags & ANT_FLAT) ? res.rating : 0;   // no dip, no rating (DipStick's)
   scr_big_t big = { text(T_CHECK_SWR), have ? fmt_swr(res.swr_target) : wait, (int8_t)rating,
                     uncal ? text(T_CHECK_UNCALIBRATED) : rating ? text((text_id_t)(T_RATING_1 + rating - 1)) : NULL, uncal };
   y += scr_big(y, &big) + 4;
 
   // IMPEDANCE
   const font_t *lf = font(F_MONO_10);
-  gfx_text(8, gfx_text_baseline(vf, y, lf), lf, theme->text_dim, GFX_LEFT, text(T_CHECK_IMPEDANCE));
-  gfx_text(80, y, vf, theme->text, GFX_LEFT, have && !open ? fmt_z(res.r_target, res.x_target) : wait);
-  if (measure_harmonic_from() < measure_points() && target >= measure_freq(measure_harmonic_from()))   // FR-001
-    gfx_text(SCR_W - 8, gfx_text_baseline(vf, y, lf), lf, theme->accent_deep, GFX_RIGHT, text(T_READOUT_HARMONIC));
+  const char *il = text(T_CHECK_IMPEDANCE);
+  int ix = 8 + gfx_text_width(lf, il) + 10;                 // the value after the label, however wide the font
+  gfx_text(8, gfx_text_baseline(vf, y, lf), lf, theme->text_dim, GFX_LEFT, il);
+  gfx_text(ix > 80 ? ix : 80, y, vf, theme->text, GFX_LEFT, have && !open ? fmt_z(res.r_target, res.x_target) : wait);
+  bool harmonic = measure_harmonic_from() < measure_points() && target >= measure_freq(measure_harmonic_from());
   y += vf->height + 6;
 
   // The SWR across the view: the band shaded, the target and the best point
@@ -341,6 +342,8 @@ static void draw(bool fresh, uint16_t redraw) {
     }
     scr_chart_trace(&c, v_, k, theme->accent, 2);
     gfx_vline(c.x + px_of(&c, target), c.y, c.h, 1, theme->text);
+    if (harmonic)                          // FR-001: in the chart's empty top-left corner, where it always fits
+      gfx_text(c.x + 4, c.y + 2, lf, theme->accent_deep, GFX_LEFT, text(T_READOUT_HARMONIC));
     if (!open) {
       float sb = res.swr_dip < 3.0f ? res.swr_dip : 3.0f;
       int by = c.y + c.h - 1 - (int)((sb - 1.0f) / 2.0f * (c.h - 1));
@@ -355,10 +358,14 @@ static void draw(bool fresh, uint16_t redraw) {
   char at[24], w2[16];
   plot_printf(at, sizeof at, "at %s", fmt_mhz(res.f_dip));
   if (have && (res.flags & ANT_BW_VALID)) {
-    plot_printf(w2, sizeof w2, "%u%s", (unsigned)((res.bw_hi - res.bw_lo) / 1000u), (res.flags & (ANT_BW_EDGE_LO | ANT_BW_EDGE_HI)) ? "+" : "");
+    freq_t bw = res.bw_hi - res.bw_lo;
+    const char *more = (res.flags & (ANT_BW_EDGE_LO | ANT_BW_EDGE_HI)) ? "+" : "";
+    if (bw < 10000000u) plot_printf(w2, sizeof w2, "%u%s", (unsigned)(bw / 1000u), more);
+    else plot_printf(w2, sizeof w2, "%u.%u%s", (unsigned)(bw / 1000000u), (unsigned)(bw / 100000u % 10u), more);   // 10 MHz and up: MHz
   } else strcpy(w2, have ? "\xE2\x80\x93" : wait);
   cell(9, y + 1, cw, ch, T_CHECK_BEST, have && !open ? fmt_swr(res.swr_dip) : wait, have && !open ? gfx_strdup(at) : NULL);
-  cell(9 + cw + 1, y + 1, cw, ch, T_CHECK_WIDTH, gfx_strdup(w2), have && (res.flags & ANT_BW_VALID) ? "kHz" : NULL);
+  cell(9 + cw + 1, y + 1, cw, ch, T_CHECK_WIDTH, gfx_strdup(w2),
+       have && (res.flags & ANT_BW_VALID) ? (res.bw_hi - res.bw_lo < 10000000u ? "kHz" : "MHz") : NULL);
   plot_printf(at, sizeof at, "at %s", fmt_mhz(lo));
   cell(9, y + ch + 2, cw, ch, T_CHECK_LOW_EDGE, have ? fmt_swr(res.swr_edge_lo) : wait, gfx_strdup(at));
   plot_printf(at, sizeof at, "at %s", fmt_mhz(hi));

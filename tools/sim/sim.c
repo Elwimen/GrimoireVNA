@@ -55,6 +55,7 @@ void sim_world_reset(void) {
   hwq_reset();
   check_forget();
   sim_settings_reset();
+  { extern double sim_load_r; sim_load_r = 0; }
   { extern int sim_n_results; sim_n_results = 0; }
 }
 
