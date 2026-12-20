@@ -20,13 +20,13 @@
 MEMORY
 {
     flash0  : org = 0x08000000, len = 142k   /* DipStick part A: ends where the stock firmware's calibration slot 0 begins */
-    flash1  : org = 0x08028000, len = 22k    /* DipStick part B: above stock slot 0, up to DipStick's own slots (flash7) */
-    flash2  : org = 0x00000000, len = 0
-    flash3  : org = 0x00000000, len = 0
-    flash4  : org = 0x00000000, len = 0
+    flash1  : org = 0x08028000, len = 22k    /* part B: above stock slot 0, up to part C */
+    flash2  : org = 0x0802D800, len = 32k    /* part C: the built-in modules (empty until T136) */
+    flash3  : org = 0x08035800, len = 40k    /* the font area: written by the firmware, never by an image */
+    flash4  : org = 0x0803F800, len = 2k     /* the settings record */
     flash5  : org = 0x00000000, len = 0
     flash6  : org = 0x00000000, len = 0
-    flash7  : org = 0x0802D800, len = 74k
+    flash7  : org = 0x00000000, len = 0
     ram0    : org = 0x20000000, len = 40k
     ram1    : org = 0x00000000, len = 0
     ram2    : org = 0x00000000, len = 0
@@ -69,7 +69,6 @@ REGION_ALIAS("VARIOUS_FLASH_LMA", flash0);
 REGION_ALIAS("RAM_INIT_FLASH_LMA", flash0);
 
 /* Flash region to be saved calibration data */
-REGION_ALIAS("CALDATA_FLASH", flash7);
 
 /* RAM region to be used for Main stack. This stack accommodates the processing
    of all exceptions and interrupts.*/
@@ -97,7 +96,9 @@ REGION_ALIAS("HEAP_RAM", ram0);
                                           1.2.50, at 0x08024000 on nanovna.com 1.2.27
      0x08028000  part B (flash1, 22 KB)   constant data only: the fallback fonts
                                           (ui/fonts/fallback.c, research R18)
-     0x0802D800  flash7                   DipStick's calibration slots, saved results, settings
+     0x0802D800  part C (flash2, 32 KB)   the built-in modules (empty until T136)
+     0x08035800  the font area (flash3)   written by the firmware from a font file, never by an image
+     0x0803F800  settings (flash4, 2 KB)  the GVC1 settings record
 
    The layout and the linker rule below are KJ5HST's (issue #147), tried on his H4.
 
@@ -126,14 +127,6 @@ SECTIONS
 /* Generic rules inclusion.*/
 INCLUDE rules.ld
 
-SECTIONS
-{
-    .calsave (NOLOAD) : ALIGN(4)
-    {
-        *(.calsave)
-    } > CALDATA_FLASH
-}
-
 /* GrimoireVNA memory map (platform/memmap.h). platform/memmap.c exports it as the __mm_* symbols;
    every region and limit below is checked against them, so this script and the C code cannot drift
    apart (constitution II). */
@@ -142,8 +135,12 @@ ASSERT(ORIGIN(flash0) == __mm_part_a_base && LENGTH(flash0) == __mm_part_a_size,
        "GrimoireVNA: flash0 is not part A of memmap.h")
 ASSERT(ORIGIN(flash1) == __mm_part_b_base && LENGTH(flash1) == __mm_part_b_size,
        "GrimoireVNA: flash1 is not part B of memmap.h")
-ASSERT(ORIGIN(flash7) == __mm_storage_base && LENGTH(flash7) == __mm_storage_size,
-       "GrimoireVNA: flash7 is not the storage of memmap.h")
+ASSERT(ORIGIN(flash2) == __mm_part_c_base && LENGTH(flash2) == __mm_part_c_size,
+       "GrimoireVNA: flash2 is not part C of memmap.h")
+ASSERT(ORIGIN(flash3) == __mm_fonts_base && LENGTH(flash3) == __mm_fonts_size,
+       "GrimoireVNA: flash3 is not the font area of memmap.h")
+ASSERT(ORIGIN(flash4) == __mm_settings_base && LENGTH(flash4) == __mm_settings_size,
+       "GrimoireVNA: flash4 is not the settings of memmap.h")
 ASSERT(ORIGIN(ram0) == __mm_ram_base && LENGTH(ram0) == __mm_ram_size,
        "GrimoireVNA: ram0 is not the RAM of memmap.h")
 ASSERT(ORIGIN(ram4) == __mm_ccm_base && LENGTH(ram4) == __mm_ccm_size,
@@ -157,9 +154,9 @@ ASSERT(DT_RAM_GUARANTEED == __mm_ram_guaranteed,
 ASSERT(LOADADDR(.data) + SIZEOF(.data) <= __mm_stock_cal_base,
        "GrimoireVNA: part A runs into the stock calibration (0x08023800)")
 
-/* Part B: between the stock calibration and the storage, with both marks */
+/* Part B: between the stock calibration and part C, with both marks */
 ASSERT(__dt_partb_start == __mm_part_b_base && __dt_partb_end <= __mm_part_b_base + __mm_part_b_size,
-       "GrimoireVNA: part B does not fit between the stock calibration and the storage")
+       "GrimoireVNA: part B does not fit between the stock calibration and part C")
 ASSERT(__dt_partb_end - __dt_partb_start >= 16,
        "GrimoireVNA: part B has lost its marks (.dt_partb_head, .dt_partb_tail in ui.c)")
 

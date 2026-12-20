@@ -72,7 +72,6 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/measure/dsp.h` | DS `dsp.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/vna_math.c` | DS `vna_math.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/vna_math.h` | DS `vna_math.h` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/storage/data_storage.c` | DS `data_storage.c` | Moved; `config_save` and `config_recall` moved to `settings.c` (T042); one-line GrimoireVNA note at the top |
 | `firmware/ui/ui.c` | DS `ui.c` | Include paths flattened; the button and touch code moved to `drivers/buttons.c` and `drivers/touch.c` (T020); cut to the message box, touch calibration and test, update mode, the part B check, the VNA mode flags and input when the DipStick screens were retired; the input glue moved to `ui/input_hw.c` (T035); one-line GrimoireVNA note at the top |
 | `firmware/ui/input_hw.c`, `input_hw.h` | DS `ui.c` (via `firmware/ui/ui.c`) | Split from `ui.c` (T035): `touch_position`, the input glue of `ui/input.c`, `ui_process` and the button and touch interrupt handlers, so the simulator builds them; one-line GrimoireVNA note at the top |
 | `firmware/ui/plot.c` | DS `plot.c` and `vna_modules/dt_plot.c` | What the H4 build kept of the graph engine (DS `dt_plot.c`: redraw requests, S11 helpers, trace names), drawing to the current screen (the placeholder until the new screens) since the DipStick screens were retired; one-line GrimoireVNA note at the top |
@@ -107,7 +106,6 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/lib/chprintf_vna.c` | DS `chprintf.c` | Renamed (ChibiOS has a file of the same name); one-line GrimoireVNA note at the top |
 | `firmware/platform/h4.ld` | DS `NANOVNA_STM32_F303/STM32F303xC.ld` | Renamed |
 | `tools/dfuse_pack.py` | DS `tools/dfuse_pack.py` | Moved |
-| `tools/sim/storage_test.c` | DS `tools/sim/storage_test.c` | Include paths flattened; config through the settings record (T042); one-line GrimoireVNA note at the top |
 | `tools/sim/sim.c`, `sim.h` | DS `tools/sim/dt_sim.c` (harness parts) | Ported (T034): the stand-ins, LCD capture and scripted jog and touch, now through the firmware's `ui/input.c` and screen registry; the DipStick screen code and its world model not carried; one-line GrimoireVNA note at the top |
 | `tools/sim/golden.h` | DS `tools/sim/golden.h` | Back from retirement (T034): the 32-bit FNV-1a of `golden.txt` kept instead of DS's 64-bit, so the hashes stay valid; one-line GrimoireVNA note at the top |
 | `tools/sim/sim_gfx.c` | GrimoireVNA (T034) | New: `ui/gfx.c` built with a display-list hash for the coverage walk |
@@ -129,7 +127,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `modules/.gitignore` | DS `modules/.gitignore` | Moved |
 | `firmware/storage/gvc1.h`, `gvc1.c` | GrimoireVNA (T037, T041) | New: GVC1 records (interface written with its tests first, T037; code T041) |
 | `tools/host_tests/test_storage.c` | GrimoireVNA (T037) | New: GVC1 records, on a strict model of the F303 flash |
-| `firmware/storage/settings.h`, `settings.c` | GrimoireVNA (T042) | New: the settings record (GVC1), DipStick's five settings carried over once; `config_save` and `config_recall` moved here from `data_storage.c` |
+| `firmware/storage/settings.h`, `settings.c` | GrimoireVNA (T042) | New: the settings record (GVC1), DipStick's five settings carried over once; `config_save`, `config_recall` and `clear_all_config_prop_data` moved here from DS `data_storage.c` (retired, T043) |
 | `tools/host_tests/test_settings.c`, `flash_model.h` | GrimoireVNA (T042) | New: the settings record's tests; the strict flash model, shared with `test_storage.c` |
 | `firmware/measure/calstore.h`, `calstore.c` | GrimoireVNA (T043) | New: the sweep's calibration chosen and read from the card; NanoVNA-D's `save`/`recall`/`cal off` on top |
 | `tools/host_tests/test_calstore.c` | GrimoireVNA (T043) | New: filling a sweep's terms from a calibration through the read window |
@@ -156,3 +154,9 @@ DipStick's analyzer, `firmware/analysis/dt_analyzer.c` (DS `vna_modules/dt_analy
 or command called it once the DipStick screens were retired, and it kept calibrations in the flash
 slots that T043 frees. Its source remains in DipStick (DT-2.0 test 7), which the US2 analysis tasks
 cite. The S11 helpers `plot.c` kept for it went with it.
+
+DipStick's flash storage, `firmware/storage/data_storage.c` (DS `data_storage.c`): the 7 calibration
+slots and the saved-results page (T043; calibrations are files on the SD card, the flash is part C
+and the font area), and its PC test `tools/sim/storage_test.c` (DS `tools/sim/storage_test.c`). The
+settings functions it still had moved to `firmware/storage/settings.c`; the `dtcal` command, which
+listed the slots, went with them.

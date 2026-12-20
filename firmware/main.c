@@ -784,7 +784,7 @@ VNA_SHELL_FUNCTION(cmd_clearconfig)
   }
 
   clear_all_config_prop_data();
-  shell_printf("Config and all cal data cleared." VNA_SHELL_NEWLINE_STR \
+  shell_printf("Config cleared; the calibrations on the SD card stay." VNA_SHELL_NEWLINE_STR \
                "Do reset manually to take effect. Then do touch cal and save." VNA_SHELL_NEWLINE_STR);
 }
 
@@ -984,7 +984,7 @@ static void load_default_properties(void) {
 // Backup registers support, allow save data on power off (while vbat power enabled)
 //
 #ifdef __USE_BACKUP__
-#if SWEEP_POINTS_MAX > 511 || SAVEAREA_MAX > 15
+#if SWEEP_POINTS_MAX > 511
 #error "Check backup data limits!!"
 #endif
 
@@ -1004,7 +1004,7 @@ void update_backup_data(void) {
   backup_0 bk = {
     .points     = sweep_points,
     .bw         = config._bandwidth,
-    .id         = lastsaveid,
+    .id         = 0,              // GrimoireVNA: calibrations come from the card (T043)
     .leveler    = lever_mode,
     .brightness = config._brightness
   };
@@ -1042,19 +1042,10 @@ static void load_settings(void) {
 static void load_settings(void) {
   load_default_properties();
   config_recall();
-  load_properties(0);
+  update_frequencies();
 }
 #endif
 
-int load_properties(uint32_t id) {
-  int r = caldata_recall(id);
-  DT_LOG("load slot %d -> %d pts %d calpts %d", id, r, current_props._sweep_points, current_props._cal_sweep_points);
-  update_frequencies();
-#ifdef __VNA_MEASURE_MODULE__
-  plot_set_measure_mode(current_props._measure);
-#endif
-  return r;
-}
 
 // The I2S receive interrupt, the sweep mask and sweep(): measure/sweep.c
 
@@ -2226,14 +2217,12 @@ typedef struct {
 
 #ifdef DT_DEBUG
 VNA_SHELL_FUNCTION(cmd_dtlog);
-VNA_SHELL_FUNCTION(cmd_dtcal);
 VNA_SHELL_FUNCTION(cmd_dtstack);
 #endif
 static const VNAShellCommand commands[] =
 {
 #ifdef DT_DEBUG
     {"dtlog"       , cmd_dtlog       , 0},
-    {"dtcal"       , cmd_dtcal       , 0},
     {"dtstack"     , cmd_dtstack     , 0},
 #endif
     {"scan"        , cmd_scan        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP},
@@ -2835,31 +2824,6 @@ VNA_SHELL_FUNCTION(cmd_dtstack)
   shell_printf("interrupts:   %u of %u unused" VNA_SHELL_NEWLINE_STR, (unsigned)dt_stack_unused(__main_stack_base__, ms), (unsigned)ms);
 }
 
-// dtcal: list the calibration slots; dtcal N: print slot N's error terms as hex
-// (exact float bits), for building a typical-H4 default calibration
-VNA_SHELL_FUNCTION(cmd_dtcal)
-{
-  if (argc < 1) {
-    for (int id = 0; id < SAVEAREA_MAX; id++) {
-      const properties_t *p = get_properties(id);
-      if (!p) { shell_printf("slot %d empty" VNA_SHELL_NEWLINE_STR, id); continue; }
-      shell_printf("slot %d %u-%u Hz %d pts st %x%s" VNA_SHELL_NEWLINE_STR, id, p->_cal_frequency0, p->_cal_frequency1,
-                   p->_cal_sweep_points, p->_cal_status, p->_reserved == DT_CAL_IMPORTED ? " IMPORTED" : "");
-    }
-    return;
-  }
-  int id = my_atoi(argv[0]);
-  const properties_t *p = (id >= 0 && id < SAVEAREA_MAX) ? get_properties(id) : NULL;
-  if (!p) { shell_printf("no slot %d" VNA_SHELL_NEWLINE_STR, id); return; }
-  shell_printf("DTCAL %d %u %u %d %x %d" VNA_SHELL_NEWLINE_STR, id, p->_cal_frequency0, p->_cal_frequency1,
-               p->_cal_sweep_points, p->_cal_status, CAL_TYPE_COUNT);
-  for (int k = 0; k < CAL_TYPE_COUNT; k++)
-    for (int i = 0; i < p->_cal_sweep_points; i++) {
-      const uint32_t *v = (const uint32_t *)p->_cal_data[k][i];
-      shell_printf("%d %d %08x %08x" VNA_SHELL_NEWLINE_STR, k, i, v[0], v[1]);
-    }
-  shell_printf("END" VNA_SHELL_NEWLINE_STR);
-}
 
 // Drawn with interrupts off: plain text, landscape, then the newest log lines
 void dt_halt_screen(const char *reason, uint32_t pc, uint32_t lr) {

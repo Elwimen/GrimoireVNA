@@ -171,50 +171,18 @@ void initI2S(void *buffer, uint16_t count);
 // For STM32F303xC CPU setting
 #define FLASH_START_ADDRESS   0x08000000
 #define FLASH_TOTAL_SIZE     (256*1024)
-
-#define FLASH_PAGESIZE 0x800
-
-// DipStick: 7 calibration slots of 10k (201 points). Keep the flash0 length
-// in STM32F303xC.ld in step: 256k - 2k config - 7x10k - 2k saved results.
-#define SAVEAREA_MAX 7
-
-// Depend from config_t size, should be aligned by FLASH_PAGESIZE
-#define SAVE_CONFIG_SIZE        0x00000800
-// Depend from properties_t size, should be aligned by FLASH_PAGESIZE
-#define SAVE_PROP_CONFIG_SIZE   0x00002800
 #else
 // For STM32F072xB CPU setting
 #define FLASH_START_ADDRESS   0x08000000
 #define FLASH_TOTAL_SIZE     (128*1024)
-
+#endif
 #define FLASH_PAGESIZE 0x800
 
-#define SAVEAREA_MAX 5
-
-// Depend from config_t size, should be aligned by FLASH_PAGESIZE
+// GrimoireVNA (T043): the settings record (storage/settings.c) in the last page of flash, where
+// DipStick kept its config. Calibrations are files on the SD card; DipStick's calibration slots
+// and saved-results page are part C and the font area now (platform/memmap.h).
 #define SAVE_CONFIG_SIZE        0x00000800
-// Depend from properties_t size, should be aligned by FLASH_PAGESIZE
-#define SAVE_PROP_CONFIG_SIZE   0x00001800
-#endif
-
-#if defined(NANOVNA_F303)
-// DipStick saved results: one flash page right below the config page, so it
-// stays put when the calibration slots change size or count
-#define DT_RESULTS_SIZE         FLASH_PAGESIZE
-#else
-#define DT_RESULTS_SIZE         0
-#endif
-// Save config_t and properties_t flash area (see flash7 from *.ld settings)
-#define SAVE_FULL_AREA_SIZE     (SAVE_CONFIG_SIZE + DT_RESULTS_SIZE + SAVEAREA_MAX * SAVE_PROP_CONFIG_SIZE)
-// Save setting at end of CPU flash area
-// Config at end minus config size
 #define SAVE_CONFIG_ADDR        (FLASH_START_ADDRESS + FLASH_TOTAL_SIZE - SAVE_CONFIG_SIZE)
-// Properties save area before config
-#define SAVE_PROP_CONFIG_ADDR   (FLASH_START_ADDRESS + FLASH_TOTAL_SIZE - SAVE_FULL_AREA_SIZE)
-
-#if defined(NANOVNA_F303)
-#define DT_RESULTS_ADDR         (SAVE_CONFIG_ADDR - DT_RESULTS_SIZE)
-#endif
 
 // Erase settings on page
 void flash_erase_pages(uint32_t page_address, uint32_t size);

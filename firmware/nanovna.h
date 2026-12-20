@@ -412,7 +412,6 @@ inline void delayMilliseconds(uint32_t ms) {_delay_8t(ms*125*STM32_CORE_CLOCK);}
 
 void pause_sweep(void);
 void toggle_sweep(void);
-int  load_properties(uint32_t id);
 
 #ifdef __USE_BACKUP__
 void update_backup_data(void);
@@ -1106,18 +1105,12 @@ void dt_mode_apply(void);                    // set dt_target_freq from band + m
 int  dt_mode_cycle(int dir);                 // next available mode, apply it
 const char *dt_itu_name(int region);
 void dt_itu_apply(int region);               // set region and refresh MODE target
-int  dt_import_old_cal(void);
-int  dt_cal_repair(void);
-uint32_t dt_old_checksum(const uint32_t *p, uint32_t len);
-#define DT_CAL_FROM_SD  0xD2      // properties._reserved: loaded from the SD card on first start
 #ifdef DT_DEBUG
 void dt_logf(const char *fmt, ...);
 #define DT_LOG(...) dt_logf(__VA_ARGS__)
 #else
 #define DT_LOG(...) do {} while (0)
 #endif
-#define DT_CAL_IMPORTED 0xD1      // properties._reserved: calibration imported from the stock layout
-#define DT_CAL_STARTER  0xD3      // properties._reserved: built-in starter calibration (another unit's)
 void dt_tune_reset(void);
 int  dt_tune_set(freq_t f);
 void dt_tune_read(float *s, float *r, float *x);
@@ -1578,8 +1571,6 @@ void testLog(void);        // debug log
 #define CONFIG_MAGIC      0x434f4e56 // Config magic value (allow reset on new config version)
 #define PROPERTIES_MAGIC  0x434f4e54 // Properties magic value (allow reset on new properties version)
 
-#define NO_SAVE_SLOT      ((uint16_t)(-1))
-extern uint16_t lastsaveid;
 
 #define frequency0          current_props._frequency0
 #define frequency1          current_props._frequency1
@@ -1643,16 +1634,11 @@ get_sweep_frequency(uint16_t type)
   return 0;
 }
 
-int caldata_save(uint32_t id);
-bool caldata_verify(uint32_t id);
-void caldata_clear(uint32_t id);     // DipStick on the H4: remove one saved calibration (Calibrate > CLEAR)
-int caldata_recall(uint32_t id);
-const properties_t *get_properties(uint32_t id);
 
 int config_save(void);
 int config_recall(void);
 
-void clear_all_config_prop_data(void);
+void clear_all_config_prop_data(void);   // storage/settings.c: the settings page (`clearconfig`)
 
 /*
  * ui.c

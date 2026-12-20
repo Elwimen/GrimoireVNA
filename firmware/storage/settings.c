@@ -118,6 +118,12 @@ int config_save(void) {
   return gvc1_flash_save(SETTINGS_FLASH, SAVE_CONFIG_ADDR, SAVE_CONFIG_SIZE, GVC1_KIND_SETTINGS, &s, sizeof s) ? 0 : -1;
 }
 
+// `clearconfig`: the settings page erased; the defaults at the next start. Calibrations are files
+// on the card and stay.
+void clear_all_config_prop_data(void) {
+  SETTINGS_FLASH->erase(SAVE_CONFIG_ADDR, SAVE_CONFIG_SIZE);
+}
+
 // 0: the settings record was read; 1: DipStick's settings were carried over (and saved as a
 // record); -1: neither, the defaults are in use
 int config_recall(void) {

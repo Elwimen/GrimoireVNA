@@ -2,10 +2,10 @@
 # sim.c is the harness (stand-ins, LCD capture, scripted jog and touch, golden.h); scenarios/*.c
 # drive the screens and take screenshots; scenarios/coverage.c walks every registered screen with
 # the jog alone and with touch alone (SC-006); hw_quirks.c models the hardware behaviours that
-# cause bugs (constitution III), under the real input drivers. storage_test.c tests the flash storage code.
+# cause bugs (constitution III), under the real input drivers.
 #
 #   make check          build with sanitizers, run every scenario, compare every screen with
-#                       golden.txt, run the storage test
+#                       golden.txt
 #   make update-golden  rewrite golden.txt (only when a screen is meant to change)
 #   make run            run the scenarios without comparing; pictures in out/ (PPM)
 FW      = ../../firmware
@@ -29,16 +29,13 @@ $(OUT)/sim: $(SIMSRC) $(FWSRC) $(FW)/ui/gfx.c $(FW)/drivers/si5351.c $(HEADERS) 
 	$(CC) $(CFLAGS) $(INC) -o $@ $(SIMSRC) $(FWSRC) -lm
 
 HEADERS = $(wildcard $(FW)/*.h $(FW)/*/*.h $(FW)/*/*/*.h stub/*.h)
-$(OUT)/storage_test: storage_test.c $(FW)/storage/data_storage.c $(FW)/storage/settings.c $(FW)/storage/gvc1.c $(HEADERS) | $(OUT)
-	$(CC) -O1 -g -w $(SAN) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 
 $(OUT):
 	mkdir -p $@ out
 
-check: $(OUT)/sim $(OUT)/storage_test
+check: $(OUT)/sim
 	./$(OUT)/sim --check golden.txt | tee $(OUT)/sim.log | grep -E "FAIL|states|golden|PASSED|FAILED"
 	@grep -q "ALL PASSED" $(OUT)/sim.log
-	./$(OUT)/storage_test | tail -n 1
 	@echo "ALL PASSED"
 
 update-golden: $(OUT)/sim

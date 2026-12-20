@@ -281,7 +281,6 @@ cal_done(void)
     eterm_set(ETERM_ES, 0.0, 0.0);
 
   cal_status|= CALSTAT_APPLY;
-  lastsaveid = NO_SAVE_SLOT;
   calstore_ram();                     // GrimoireVNA: in use until the sweep settings change (T043)
   request_to_redraw(REDRAW_BACKUP | REDRAW_CAL_STATUS);
 }

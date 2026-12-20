@@ -7,7 +7,8 @@
 //   - DipStick's config with a bad checksum, or an erased page: the defaults, nothing written;
 //   - a shorter (older) body: the fields past it take their defaults;
 //   - the flag byte's other bits are kept;
-//   - a power cut while the carried-over settings are written leaves no wrong record.
+//   - a power cut while the carried-over settings are written leaves no wrong record;
+//   - clearconfig erases the settings page.
 #include <stdio.h>
 #include <string.h>
 #include "ch.h"
@@ -125,6 +126,14 @@ static void dipstick(void) {
   CHECK(wrong == 0 && total > 10, "a cut at each of %d steps of the first save: never wrong settings", total);
 }
 
+static void clearing(void) {
+  printf("clearconfig\n");
+  wipe(); config_recall(); config._brightness = 42; config_save();
+  clear_all_config_prop_data();
+  fresh_config();
+  CHECK(config_recall() == -1 && config._brightness == DEFAULT_BRIGHTNESS && faults == 0, "the settings page erased: the defaults at the next start");
+}
+
 static void older_body(void) {
   printf("a shorter (older) body\n");
   settings_t s, t;
@@ -139,6 +148,7 @@ int main(void) {
   defaults();
   round_trip();
   dipstick();
+  clearing();
   older_body();
   printf("%s: %d of %d checks failed\n", fails ? "FAILED" : "ALL PASSED", fails, checks);
   return fails != 0;
