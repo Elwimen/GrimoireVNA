@@ -220,6 +220,7 @@ void initI2S(void *buffer, uint16_t count);
 void flash_erase_pages(uint32_t page_address, uint32_t size);
 // Write data
 void flash_program_half_word_buffer(uint16_t* dst, uint16_t *data, uint16_t size);
+void flash_program_half_words(uint32_t addr, const uint16_t *data, uint32_t n);   // GrimoireVNA: no erase (T042)
 
 /*
  * gpio.c

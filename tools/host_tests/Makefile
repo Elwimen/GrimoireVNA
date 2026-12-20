@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -56,7 +56,9 @@ $(OUT)/fontpack: test_fontpack.c $(OUT)/fontgen/fonts.c $(FW)/ui/fontfile.c $(FW
 # stays green; `make pending` builds and runs them, and fails until the code exists. When the
 # code is written they move into TESTS (storage with T041, calsel with T044).
 PENDING =
-$(OUT)/storage: test_storage.c $(wildcard $(FW)/storage/gvc1.c) $(FW)/lib/crc32.c $(HEADERS) | $(OUT)
+$(OUT)/storage: test_storage.c $(wildcard $(FW)/storage/gvc1.c) $(FW)/lib/crc32.c flash_model.h $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
+$(OUT)/settings: test_settings.c $(FW)/storage/settings.c $(FW)/storage/gvc1.c $(FW)/drivers/si5351.c flash_model.h $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 $(OUT)/calsel: test_calsel.c $(wildcard $(FW)/measure/calsel.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm

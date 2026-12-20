@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick data_storage.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick data_storage.c (DT-2.0 test 7 + overlay-poc ae8c9b8); include paths flattened; config_save and config_recall moved to settings.c (T042). See CREDITS.md. */
 /*
  * Copyright (c) 2019-2020, Dmitry (DiSlord) dislordlive@gmail.com
  * Based on TAKAHASHI Tomohiro (TTRFTECH) edy555@gmail.com
@@ -50,25 +50,7 @@ static uint32_t checksum(const void *start, size_t len) {
   return value;
 }
 
-int config_save(void) {
-  // Apply magic word and calculate checksum
-  config.magic = CONFIG_MAGIC;
-  config.checksum = checksum(&config, sizeof config - sizeof config.checksum);
-
-  // write to flash
-  flash_program_half_word_buffer((uint16_t*)SAVE_CONFIG_ADDR, (uint16_t*)&config, sizeof(config_t));
-  return 0;
-}
-
-int config_recall(void) {
-  const config_t *src = (const config_t*)SAVE_CONFIG_ADDR;
-
-  if (src->magic != CONFIG_MAGIC || checksum(src, sizeof *src - sizeof src->checksum) != src->checksum)
-    return -1;
-  // duplicated saved data onto sram to be able to modify marker/trace
-  memcpy(&config, src, sizeof(config_t));
-  return 0;
-}
+// config_save() and config_recall(): storage/settings.c, the GVC1 settings record (T042)
 
 int caldata_save(uint32_t id) {
   if (id >= SAVEAREA_MAX)

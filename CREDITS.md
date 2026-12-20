@@ -57,8 +57,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/spi.h` | DS `spi.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/drivers/buttons.c`, `buttons.h` | DS `ui.c` (its button part) | Moved, split from `ui.c` (T020): button events, debounce, `btn_check`, `btn_wait_release`, the press-edge interrupt set-up; the unused ChibiOS EXT branch removed; quirk notes and one-line GrimoireVNA note at the top |
 | `firmware/drivers/touch.c`, `touch.h` | DS `ui.c` (its touch part) | Moved, split from `ui.c` (T020): panel reading, the ADC watchdog arm/disarm, `touch_check`, remote touch; the unused ChibiOS GPT branch removed; quirk notes and one-line GrimoireVNA note at the top |
-| `firmware/drivers/flash.c` | DS `NANOVNA_STM32_F303/flash.c` | Moved from `platform/`, compiled on its own instead of `#include`d into `hardware.c` (T021); one-line GrimoireVNA note at the top |
-| `firmware/drivers/rtc.c` | DS `NANOVNA_STM32_F303/rtc_v2.c` | Moved from `platform/rtc_v2.c`, compiled on its own instead of `#include`d into `hardware.c` (T021); one-line GrimoireVNA note at the top |
+| `firmware/drivers/flash.c` | DS `NANOVNA_STM32_F303/flash.c` | Moved from `platform/`, compiled on its own instead of `#include`d into `hardware.c` (T021); `flash_program_half_words` added, programming without an erase (T042); one-line GrimoireVNA note at the top |
+| `firmware/drivers/rtc.c` | DS `NANOVNA_STM32_F303/rtc_v2.c` | Moved from `platform/rtc_v2.c`, compiled on its own instead of `#include`d into `hardware.c` (T021); `flash_program_half_words` added, programming without an erase (T042); one-line GrimoireVNA note at the top |
 | `firmware/drivers/battery.c` | DS `NANOVNA_STM32_F303/adc_v3.c` (its battery part) | Moved, split from `adc_v3.c` (T021): `adc_vbat_read`, with the three ADC sequence macros it uses copied; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; the non-H4 product string removed (T022); one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.h` | DS `usbcfg.h` | Moved; `serusbcfg` declared `const`, as defined (T022); one-line GrimoireVNA note at the top |
@@ -72,7 +72,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/measure/dsp.h` | DS `dsp.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/vna_math.c` | DS `vna_math.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/vna_math.h` | DS `vna_math.h` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/storage/data_storage.c` | DS `data_storage.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/storage/data_storage.c` | DS `data_storage.c` | Moved; `config_save` and `config_recall` moved to `settings.c` (T042); one-line GrimoireVNA note at the top |
 | `firmware/analysis/dt_analyzer.c` | DS `vna_modules/dt_analyzer.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/ui/ui.c` | DS `ui.c` | Include paths flattened; the button and touch code moved to `drivers/buttons.c` and `drivers/touch.c` (T020); cut to the message box, touch calibration and test, update mode, the part B check, the VNA mode flags and input when the DipStick screens were retired; the input glue moved to `ui/input_hw.c` (T035); one-line GrimoireVNA note at the top |
 | `firmware/ui/input_hw.c`, `input_hw.h` | DS `ui.c` (via `firmware/ui/ui.c`) | Split from `ui.c` (T035): `touch_position`, the input glue of `ui/input.c`, `ui_process` and the button and touch interrupt handlers, so the simulator builds them; one-line GrimoireVNA note at the top |
@@ -108,7 +108,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/lib/chprintf_vna.c` | DS `chprintf.c` | Renamed (ChibiOS has a file of the same name); one-line GrimoireVNA note at the top |
 | `firmware/platform/h4.ld` | DS `NANOVNA_STM32_F303/STM32F303xC.ld` | Renamed |
 | `tools/dfuse_pack.py` | DS `tools/dfuse_pack.py` | Moved |
-| `tools/sim/storage_test.c` | DS `tools/sim/storage_test.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `tools/sim/storage_test.c` | DS `tools/sim/storage_test.c` | Include paths flattened; config through the settings record (T042); one-line GrimoireVNA note at the top |
 | `tools/sim/sim.c`, `sim.h` | DS `tools/sim/dt_sim.c` (harness parts) | Ported (T034): the stand-ins, LCD capture and scripted jog and touch, now through the firmware's `ui/input.c` and screen registry; the DipStick screen code and its world model not carried; one-line GrimoireVNA note at the top |
 | `tools/sim/golden.h` | DS `tools/sim/golden.h` | Back from retirement (T034): the 32-bit FNV-1a of `golden.txt` kept instead of DS's 64-bit, so the hashes stay valid; one-line GrimoireVNA note at the top |
 | `tools/sim/sim_gfx.c` | GrimoireVNA (T034) | New: `ui/gfx.c` built with a display-list hash for the coverage walk |
@@ -130,6 +130,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `modules/.gitignore` | DS `modules/.gitignore` | Moved |
 | `firmware/storage/gvc1.h`, `gvc1.c` | GrimoireVNA (T037, T041) | New: GVC1 records (interface written with its tests first, T037; code T041) |
 | `tools/host_tests/test_storage.c` | GrimoireVNA (T037) | New: GVC1 records, on a strict model of the F303 flash |
+| `firmware/storage/settings.h`, `settings.c` | GrimoireVNA (T042) | New: the settings record (GVC1), DipStick's five settings carried over once; `config_save` and `config_recall` moved here from `data_storage.c` |
+| `tools/host_tests/test_settings.c`, `flash_model.h` | GrimoireVNA (T042) | New: the settings record's tests; the strict flash model, shared with `test_storage.c` |
 | `firmware/measure/calsel.h`, `calsel.c` | GrimoireVNA (T038, T044) | New: choosing a calibration and interpolating its error terms (interface written with its tests first, T038; code T044) |
 | `tools/host_tests/test_calsel.c` | GrimoireVNA (T038) | New: choosing a calibration, and interpolation that never crosses a band-table change |
 | `tools/host_tests/test_chprintf.c` | DS `tools/test_chprintf.c` | Include paths flattened; one-line GrimoireVNA note at the top |

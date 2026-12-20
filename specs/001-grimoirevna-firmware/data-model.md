@@ -23,6 +23,18 @@ Stored once in flash, in the settings record.
 | coax_type | an index, or custom with a velocity factor of 0.30–0.99 | Used by Cable Check. |
 | menu_style | icons and labels, labels only | Default icons and labels. How the main menu draws its tiles (FR-026). |
 
+The settings record also keeps the NanoVNA-D values that its kept shell commands change and save
+(`threshold`, `tcxo`, `vbat_offset`, `bandwidth`, IF, serial speed, ...), as DipStick kept them in
+the same flash page; without them a value set over USB would not survive a power cycle
+(`firmware/storage/settings.h`). A later firmware adds fields at the end of the body; fields past a
+stored body's length take their defaults.
+
+**First start over DipStick DT-2.0** (owner's decision, 2026-12-20): when the page holds no valid
+settings record but a valid DipStick config, five settings are carried over once: the touch
+calibration, the clock chip, the brightness, the screen flip and the jog direction. Everything else
+starts from its default (the harmonic threshold from the chip). Calibrations are not carried over
+(FR-007).
+
 ## Calibration
 
 Files on the SD card, never in flash (FR-009, research R15). As many as the card holds.

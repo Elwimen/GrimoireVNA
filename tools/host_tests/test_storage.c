@@ -19,45 +19,7 @@
 static int fails, checks;
 #define CHECK(cond, ...) do { int ok_ = (cond); checks++; printf("  %s ", ok_ ? "ok  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
 
-//------------------------------------------------------------------------------
-// The flash: 2 KB pages; every half-word is programmed at most once after its page is erased
-//------------------------------------------------------------------------------
-#define BASE   0x0803F000u
-#define AREA   0x1000u                        // two pages
-#define PAGE   0x800u
-static uint8_t mem[AREA];
-static uint8_t programmed[AREA / 2];
-static int faults;                            // a program the chip would refuse
-static long budget = -1;                      // steps left before the power goes (-1: no cut)
-static long steps;
-
-static bool power(void) { steps++; if (budget < 0) return true; if (budget == 0) return false; budget--; return true; }
-
-static void f_erase(uint32_t addr, uint32_t size) {
-  if (addr < BASE || addr + size > BASE + AREA || (addr - BASE) % PAGE || size % PAGE) { faults++; return; }
-  for (uint32_t p = addr - BASE; p < addr - BASE + size; p += PAGE) {
-    if (!power()) {                           // cut part way through this page
-      memset(&mem[p], 0xFF, PAGE / 2);
-      return;
-    }
-    memset(&mem[p], 0xFF, PAGE);
-    memset(&programmed[p / 2], 0, PAGE / 2);
-  }
-}
-static void f_program(uint32_t addr, const uint16_t *data, uint32_t n) {
-  if (addr < BASE || addr + 2 * n > BASE + AREA || (addr & 1)) { faults++; return; }
-  for (uint32_t i = 0; i < n; i++) {
-    uint32_t o = addr - BASE + 2 * i;
-    if (programmed[o / 2]) { faults++; continue; }
-    if (!power()) return;
-    programmed[o / 2] = 1;
-    mem[o] &= (uint8_t)data[i]; mem[o + 1] &= (uint8_t)(data[i] >> 8);   // bits only go 1 -> 0
-  }
-}
-static const uint8_t *f_map(uint32_t addr) { return &mem[addr - BASE]; }
-static const gvc1_flash_t fl = { f_erase, f_program, f_map };
-
-static void wipe(void) { memset(mem, 0xFF, sizeof mem); memset(programmed, 0, sizeof programmed); faults = 0; budget = -1; }
+#include "flash_model.h"
 
 //------------------------------------------------------------------------------
 static uint8_t body_a[300], body_b[300];

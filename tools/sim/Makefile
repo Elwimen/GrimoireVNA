@@ -29,7 +29,7 @@ $(OUT)/sim: $(SIMSRC) $(FWSRC) $(FW)/ui/gfx.c $(FW)/drivers/si5351.c $(HEADERS) 
 	$(CC) $(CFLAGS) $(INC) -o $@ $(SIMSRC) $(FWSRC) -lm
 
 HEADERS = $(wildcard $(FW)/*.h $(FW)/*/*.h $(FW)/*/*/*.h stub/*.h)
-$(OUT)/storage_test: storage_test.c $(HEADERS) | $(OUT)
+$(OUT)/storage_test: storage_test.c $(FW)/storage/data_storage.c $(FW)/storage/settings.c $(FW)/storage/gvc1.c $(HEADERS) | $(OUT)
 	$(CC) -O1 -g -w $(SAN) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 
 $(OUT):

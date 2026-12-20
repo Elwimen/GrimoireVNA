@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick tools/sim/storage_test.c (ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick tools/sim/storage_test.c (ae8c9b8); include paths flattened; config through the GVC1 settings record (settings.c, T042). See CREDITS.md. */
 /*
  * PC test for data_storage.c (calibration slots and config in flash).
  * The real data_storage.c is compiled against a fake flash mapped at the
@@ -30,7 +30,23 @@ void flash_program_half_word_buffer(uint16_t *dst, uint16_t *data, uint16_t size
   writes++;
 }
 
+void flash_program_half_words(uint32_t addr, const uint16_t *data, uint32_t n) {
+  memcpy((void *)(uintptr_t)addr, data, 2 * n);
+  writes++;
+}
+
 #include "data_storage.c"
+// The settings record (GrimoireVNA T042): config_save() and config_recall() moved to settings.c
+bool i2c_transfer(uint8_t addr, const uint8_t *w, size_t wn) { (void)addr; (void)w; (void)wn; return true; }
+bool i2c_receive(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn) { (void)addr; (void)w; (void)wn; memset(r, 0, rn); return true; }
+void tlv320aic3204_set_gain(uint8_t lgain, uint8_t rgain) { (void)lgain; (void)rgain; }
+void generate_DSP_Table(int offset) { (void)offset; }
+#define chThdSleepMicroseconds(us) ((void)(us))
+#define US2ST(us) (us)
+#include "si5351.c"
+#include "crc32.c"
+#include "gvc1.c"
+#include "settings.c"
 
 static int fails;
 static void expect(const char *what, int ok) { printf("  %s %s\n", ok ? "ok  " : "FAIL", what); if (!ok) fails++; }
