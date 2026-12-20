@@ -93,6 +93,7 @@ $(OUT):
 
 check: $(addprefix $(OUT)/,$(TESTS))
 	@python3 ../textgen/textgen.py --check
+	@python3 ../icongen/icongen.py --check
 	@fails=0; for t in $(TESTS); do echo "== $$t"; arg=; [ $$t = calfiles -o $$t = results ] && arg=$(OUT)/card.img; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t $$arg | tail -n 2 || fails=1; done; \
 	 if [ $$fails = 0 ]; then echo "ALL PASSED"; else echo "FAILED"; exit 1; fi
 	@$(if $(strip $(PENDING)),echo "(pending, written before their code: $(PENDING); see make pending)",true)

@@ -118,6 +118,7 @@ SECTIONS
         __dt_partb_start = .;
         KEEP(*(.dt_partb_head))
         *fallback.o(.rodata .rodata.*)
+        *icons.o(.rodata .rodata.*)
         . = ALIGN(4);
         KEEP(*(.dt_partb_tail))
         __dt_partb_end = .;
