@@ -1,6 +1,6 @@
 /* GrimoireVNA: About, the version, hardware, clock chip and credits (T074). GPL v3 or later. */
 // spec.md Story 3, scenario 4; contracts/ui-screens.md "About": BACK alone. The clock chip is the
-// one chosen in Settings (the firmware cannot tell the chips apart). The credits name the projects
+// one chosen in Settings (whether the firmware could detect it is open). The credits name the projects
 // GrimoireVNA is built from; CREDITS.md in the source has the full list.
 // Jog: a turn puts the frame on the help mark and off it again; a push goes back (or opens help
 // from the mark), a long push goes back. Touch: BACK; the title for help.
