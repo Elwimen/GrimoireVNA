@@ -32,6 +32,7 @@
 #include "sweep.h"
 #include "measure.h"
 #include "cal_apply.h"
+#include "calstore.h"
 
 // current sweep point (used for continue sweep if user break)
 uint16_t p_sweep = 0;
@@ -276,6 +277,7 @@ update_frequencies(void)
 #ifdef __DT_UI__
   dt_sweep_fresh = false;              // measured[] no longer matches the frequencies
 #endif
+  calstore_changed();                  // the next sweep chooses its calibration (T043)
   freq_t start = get_sweep_frequency(ST_START);
   freq_t stop  = get_sweep_frequency(ST_STOP);
   // Settings restored from backup registers or flash may come from a build with more points
@@ -382,6 +384,7 @@ int measure_sweep(freq_t lo, freq_t hi, uint16_t points) {
   set_sweep_points(points);
   set_sweep_frequency(ST_START, lo);
   set_sweep_frequency(ST_STOP, hi);
+  calstore_prepare();
   return sweep(false, get_sweep_mask()) ? sweep_points : 0;
 }
 
@@ -410,19 +413,14 @@ void measure_s21(int i, float *re, float *im) {
   *im = measured[1][i][1];
 }
 
-// The rule DipStick's screens use: applied or not, and its built-in starter is approximate
-measure_cal_t measure_cal_state(void) {
-  if (!(cal_status & CALSTAT_APPLY)) return MEASURE_CAL_NONE;
-  return current_props._reserved == DT_CAL_STARTER ? MEASURE_CAL_ROUGH : MEASURE_CAL_OK;
-}
+// The calibration in use (measure/calstore.c): from the card, or made in RAM by `cal done`
+measure_cal_t measure_cal_state(void) { return (measure_cal_t)calstore_state(); }
 
 bool measure_cal_covers(freq_t lo, freq_t hi) {
   return (cal_status & CALSTAT_APPLY) && lo >= cal_frequency0 && hi <= cal_frequency1;
 }
 
-int measure_cal_slot(void) {
-  return (cal_status & CALSTAT_APPLY) && lastsaveid != NO_SAVE_SLOT ? (int)lastsaveid : -1;
-}
+int measure_cal_slot(void) { return calstore_slot(); }
 
 int measure_harmonic_from(void) {
   freq_t limit = config._harmonic_freq_threshold;

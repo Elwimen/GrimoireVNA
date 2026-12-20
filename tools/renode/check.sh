@@ -35,8 +35,13 @@ STEPS=(
   "|i2c1.codec Port1 \"thru\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal thru\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
   "|i2c1.codec Port1 \"none\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal isoln\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
   "|usb HostSerialWrite \"cal done\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
+  # GrimoireVNA T043: that calibration as a file on the card, GRIMOIRE/CAL/SLOT0.GVC
+  "|usb HostSerialWrite \"save 0\\r\"; emulation RunFor \"3\"; usb HostSerialDiscard"
   "meas.z25_calibrated|i2c1.codec Port0 \"z 25 0\"; emulation RunFor \"2\"; emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "meas.z25_uncalibrated|usb HostSerialWrite \"cal off\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard; emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  # ... read back from the card: the same corrected data as before it went there
+  "|usb HostSerialWrite \"recall 0\\r\"; emulation RunFor \"3\"; usb HostSerialDiscard"
+  "meas.z25_recalled|emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "touch_up_key.screen|adc2 TouchPixel 40 462; emulation RunFor \"0.2\"; adc2 TouchRelease; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )

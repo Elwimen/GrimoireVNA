@@ -25,6 +25,7 @@
 #include "usbcfg.h"
 #include "si5351.h"
 #include "nanovna.h"
+#include "calstore.h"
 #include "sweep.h"
 #include "cal_apply.h"
 
@@ -262,6 +263,7 @@ static THD_FUNCTION(Thread1, arg)
     bool completed = false;
     uint16_t mask = get_sweep_mask();
     if (sweep_mode&(SWEEP_ENABLE|SWEEP_ONCE)) {
+      calstore_prepare();          // GrimoireVNA: the calibration from the card, when the settings changed (T043)
       completed = sweep(true, mask);
       sweep_mode&=~SWEEP_ONCE;
     } else {
@@ -1018,27 +1020,23 @@ static void load_settings(void) {
   if (config_recall() == 0 && VNA_MODE(VNA_MODE_BACKUP)) {       // Config loaded ok and need restore backup if enabled
     backup_0 bk = {.v = get_backup_data32(0)};
     if (bk.v != 0) {                                             // if backup data valid
-      if (bk.id < SAVEAREA_MAX && caldata_recall(bk.id) == 0) {  // Slot valid and Load ok
-        sweep_points = bk.points;                                // Restore settings depend from calibration data
-        frequency0 = get_backup_data32(1);
-        frequency1 = get_backup_data32(2);
-        var_freq   = get_backup_data32(3);
-      } else
-        caldata_recall(0);
+      // GrimoireVNA (T043): the sweep comes back; its calibration is chosen from the card
+      sweep_points = bk.points;
+      frequency0 = get_backup_data32(1);
+      frequency1 = get_backup_data32(2);
+      var_freq   = get_backup_data32(3);
       // Here need restore settings not depend from cal data
       config._brightness = bk.brightness;
       lever_mode         = bk.leveler;
       config._vna_mode   = get_backup_data32(4) | (1<<VNA_MODE_BACKUP); // refresh backup settings
       set_bandwidth(bk.bw);
-    } else
-      caldata_recall(0);   // Try load 0 slot
-  } else
-    caldata_recall(0);   // Try load 0 slot
+    }
+  }
   update_frequencies();
 #ifdef __VNA_MEASURE_MODULE__
   plot_set_measure_mode(current_props._measure);
 #endif
-  DT_LOG("boot: slot %d pts %d cal %u-%u st %x", lastsaveid, sweep_points, cal_frequency0, cal_frequency1, cal_status);
+  DT_LOG("boot: pts %d", sweep_points);
 }
 #else
 static void load_settings(void) {
@@ -1353,12 +1351,16 @@ VNA_SHELL_FUNCTION(cmd_cal)
       return;
     case 6:
       cal_status |= CALSTAT_APPLY;
+      calstore_user_off(false);
       return;
     case 7:
-      cal_status &= ~CALSTAT_APPLY;
+      calstore_user_off(true);     // and it stays off when the calibration is chosen again
       return;
     case 8:
       cal_status = 0;
+      cal_steps = 0;
+      calstore_user_off(false);
+      cal_status &= ~CALSTAT_APPLY;
       return;
     default:
       break;
@@ -1366,26 +1368,31 @@ VNA_SHELL_FUNCTION(cmd_cal)
   shell_printf("usage: cal [%s]" VNA_SHELL_NEWLINE_STR, cmd_cal_list);
 }
 
+// GrimoireVNA (T043): calibrations are files on the SD card, GRIMOIRE/CAL/SLOTn.GVC
+static void cal_file_error(int r) {
+  if (r == CALFILES_NO_CARD) shell_printf("err: no card" VNA_SHELL_NEWLINE_STR);
+  else if (r != CALFILES_OK) shell_printf("err: no such calibration, or the card failed" VNA_SHELL_NEWLINE_STR);
+}
+
 VNA_SHELL_FUNCTION(cmd_save)
 {
   uint32_t id;
-  if (argc == 1 && (id = my_atoui(argv[0])) < SAVEAREA_MAX) {
-    caldata_save(id);
+  if (argc == 1 && (id = my_atoui(argv[0])) < 10) {
+    cal_file_error(calstore_save_slot((int)id));
     request_to_redraw(REDRAW_CAL_STATUS);
     return;
   }
-  shell_printf("usage: %s 0..%d" VNA_SHELL_NEWLINE_STR, SAVEAREA_MAX-1, "save");
+  shell_printf("usage: %s 0..%d" VNA_SHELL_NEWLINE_STR, "save", 9);
 }
 
 VNA_SHELL_FUNCTION(cmd_recall)
 {
   uint32_t id;
-  if (argc == 1 && (id = my_atoui(argv[0])) < SAVEAREA_MAX) {
-    if (load_properties(id))  // Check for success
-      shell_printf("Err, default load" VNA_SHELL_NEWLINE_STR);
+  if (argc == 1 && (id = my_atoui(argv[0])) < 10) {
+    cal_file_error(calstore_recall_slot((int)id));
     return;
   }
-  shell_printf("usage: %s 0..%d" VNA_SHELL_NEWLINE_STR, SAVEAREA_MAX-1, "recall");
+  shell_printf("usage: %s 0..%d" VNA_SHELL_NEWLINE_STR, "recall", 9);
 }
 
 static const char * const trc_channel_name[] = {
@@ -2278,7 +2285,7 @@ static const VNAShellCommand commands[] =
     {"msg"         , cmd_msg         , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_LOAD},
 #endif
     {"cal"         , cmd_cal         , CMD_WAIT_MUTEX},
-    {"save"        , cmd_save        , CMD_RUN_IN_LOAD},
+    {"save"        , cmd_save        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS|CMD_RUN_IN_LOAD},   // GrimoireVNA: writes the SD card (T043)
     {"recall"      , cmd_recall      , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
     {"trace"       , cmd_trace       , CMD_RUN_IN_LOAD},
     {"marker"      , cmd_marker      , CMD_RUN_IN_LOAD},
@@ -2724,6 +2731,7 @@ int main(void)
  */
 #ifdef __USE_SD_CARD__
   disk_initialize(0);
+  calstore_scan(true);             // GrimoireVNA: the calibrations on the card, after a cut save is settled (T043)
 #endif
 
 /*

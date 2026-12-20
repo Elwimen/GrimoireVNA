@@ -30,6 +30,7 @@
 #include "si5351.h"
 #include "sweep.h"
 #include "cal_apply.h"
+#include "calstore.h"
 #include <string.h>
 
 static void
@@ -191,6 +192,7 @@ cal_collect(uint16_t type)
   // reset old calibration if frequency range/points not some
   if (needInterpolate(frequency0, frequency1, sweep_points)){
     cal_status = 0;
+    cal_steps = 0;
     cal_frequency0 = frequency0;
     cal_frequency1 = frequency1;
     cal_sweep_points = sweep_points;
@@ -199,6 +201,9 @@ cal_collect(uint16_t type)
 
   cal_status&=calibration_set[type].clr_flag;
   cal_status|=calibration_set[type].set_flag;
+  static const uint8_t step_of[] = { [CAL_LOAD] = CAL_STEP_LOAD, [CAL_OPEN] = CAL_STEP_OPEN, [CAL_SHORT] = CAL_STEP_SHORT,
+                                     [CAL_THRU] = CAL_STEP_THRU, [CAL_ISOLN] = 0 };
+  cal_steps|= step_of[type];          // GrimoireVNA: what the calibration file records (T043)
   dst = calibration_set[type].dst;
   src = calibration_set[type].src;
 
@@ -277,6 +282,7 @@ cal_done(void)
 
   cal_status|= CALSTAT_APPLY;
   lastsaveid = NO_SAVE_SLOT;
+  calstore_ram();                     // GrimoireVNA: in use until the sweep settings change (T043)
   request_to_redraw(REDRAW_BACKUP | REDRAW_CAL_STATUS);
 }
 

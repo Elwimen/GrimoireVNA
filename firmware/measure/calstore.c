@@ -1,0 +1,159 @@
+/* GrimoireVNA: the sweep's calibration, from the files on the SD card (T043). GPL v3 or later. */
+// See calstore.h.
+#include <string.h>
+#include "calstore.h"
+
+//------------------------------------------------------------------------------
+// The core: interpolated terms for the sweep points, reading the calibration through a window
+//------------------------------------------------------------------------------
+#define WINDOW 16
+static calfile_point_t win[WINDOW];
+
+bool calstore_fill(const calfile_head_t *h, int n, uint32_t (*freq)(int i), calsel_level_fn level,
+                   calstore_read_fn read, calstore_put_fn put, void *ctx) {
+  int first = -1, count = 0;                 // the points in the window
+  for (int i = 0; i < n; i++) {
+    calsel_interp_t p = calsel_interp(h->lo, h->hi, h->points, freq(i), level);
+    int lo = p.i0 < p.i1 ? p.i0 : p.i1, hi = p.i0 < p.i1 ? p.i1 : p.i0;
+    if (first < 0 || lo < first || hi >= first + count) {
+      first = lo;
+      count = h->points - first < WINDOW ? h->points - first : WINDOW;
+      if (read((uint16_t)first, (uint16_t)count, win, ctx) != 0) return false;
+    }
+    const float *a = &win[p.i0 - first][0][0], *b = &win[p.i1 - first][0][0];
+    calfile_point_t v;
+    float *o = &v[0][0];
+    for (int k = 0; k < CALFILE_TERMS * 2; k++) o[k] = a[k] + p.t * (b[k] - a[k]);
+    put(i, v, ctx);
+  }
+  return true;
+}
+
+#ifndef CALSTORE_CORE_ONLY
+#include "ch.h"
+#include "hal.h"
+#include "nanovna.h"
+#include "si5351.h"
+
+uint8_t cal_steps;
+
+static calfile_entry_t list[CALSTORE_MAX];
+static int listed;                          // or CALFILES_NO_CARD
+static bool changed = true, user_off;
+static uint8_t state = CALSEL_NONE;
+static int in_use = -1;                     // index into list
+static char forced[CALFILE_NAME_MAX];       // `recall n`: this file, until the settings change
+
+void calstore_scan(bool cleanup) {
+  if (cleanup) calfiles_cleanup();
+  listed = calfiles_list(list, CALSTORE_MAX);
+  in_use = -1;
+  changed = true;
+}
+
+void calstore_changed(void) { changed = true; forced[0] = 0; }
+void calstore_user_off(bool off) { user_off = off; if (off) cal_status &= ~CALSTAT_APPLY; else changed = true; }
+uint8_t calstore_state(void) { return (cal_status & CALSTAT_APPLY) ? state : CALSEL_NONE; }
+
+int calstore_slot(void) {
+  if (in_use < 0 || !(cal_status & CALSTAT_APPLY)) return -1;
+  const char *n = list[in_use].name;
+  return !strncmp(n, "SLOT", 4) && n[4] >= '0' && n[4] <= '9' && n[5] == '.' ? n[4] - '0' : -1;
+}
+
+void calstore_ram(void) {
+  user_off = false;
+  state = CALSEL_OK;
+  in_use = -1;
+  changed = false;                          // it is for these settings; a change replaces it
+}
+
+static int read_points(uint16_t first, uint16_t n, calfile_point_t *out, void *ctx) {
+  return calfiles_read_points((const char *)ctx, first, n, out);
+}
+static void put_point(int i, const calfile_point_t v, void *ctx) {
+  (void)ctx;
+  for (int t = 0; t < CALFILE_TERMS; t++) { cal_data[t][i][0] = v[t][0]; cal_data[t][i][1] = v[t][1]; }
+}
+static uint32_t sweep_freq(int i) { return getFrequency((uint16_t)i); }
+static uint32_t level(uint32_t f) { return si5351_get_harmonic_lvl(f); }
+
+void calstore_prepare(void) {
+  if (!changed) return;
+  changed = false;
+  freq_t lo = getFrequency(0), hi = getFrequency(sweep_points - 1);
+  in_use = -1;
+  state = CALSEL_NONE;
+  // Choose: the file `recall n` asked for, or the narrowest of this unit that covers the sweep
+  calsel_cal_t c[CALSTORE_MAX];
+  calsel_unit_t u;
+  memset(&u, 0, sizeof u);
+  u.card = listed >= 0;
+  calfiles_unit_id(u.unit_id);
+  u.clock_chip = config._band_mode;
+  int n = listed > 0 ? listed : 0;
+  for (int i = 0; i < n; i++) {
+    const calfile_head_t *h = &list[i].head;
+    c[i].lo = h->lo; c[i].hi = h->hi; c[i].points = h->points; c[i].steps = h->steps; c[i].kind = h->kind;
+    c[i].clock_chip = h->clock_chip; memcpy(c[i].unit_id, h->unit_id, 12); c[i].readable = list[i].readable;
+    if (forced[0] && strcmp(list[i].name, forced)) c[i].readable = false;
+  }
+  calsel_choice_t r = calsel_choose(c, n, lo, hi, &u);
+  forced[0] = 0;                            // used once
+  // Read it in, or sweep uncalibrated
+  if (r.index >= 0 && calstore_fill(&list[r.index].head, sweep_points, sweep_freq, level, read_points, put_point,
+                                    list[r.index].name)) {
+    in_use = r.index;
+    state = r.state;
+    cal_frequency0 = lo;
+    cal_frequency1 = hi;
+    cal_sweep_points = sweep_points;
+    cal_steps = list[r.index].head.steps;
+    cal_status = (cal_status & CALSTAT_ENHANCED_RESPONSE) | CALSTAT_ED | CALSTAT_ES | CALSTAT_ER |
+                 ((cal_steps & CAL_STEP_THRU) ? CALSTAT_ET : 0) | (user_off ? 0 : CALSTAT_APPLY);
+  } else {
+    cal_status &= ~(CALSTAT_APPLY | CALSTAT_INTERPOLATED);
+  }
+  request_to_redraw(REDRAW_CAL_STATUS);
+}
+
+static void put_ram(uint16_t k, calfile_point_t out, void *ctx) {
+  (void)ctx;
+  for (int t = 0; t < CALFILE_TERMS; t++) { out[t][0] = cal_data[t][k][0]; out[t][1] = cal_data[t][k][1]; }
+}
+
+int calstore_save_slot(int slot) {
+  calfile_head_t h;
+  memset(&h, 0, sizeof h);
+  h.lo = cal_frequency0; h.hi = cal_frequency1; h.points = cal_sweep_points;
+  h.steps = cal_steps;
+  h.kind = h.lo <= 1500000 && h.hi >= 1000000000 ? CAL_KIND_WIDE : CAL_KIND_BAND;
+  calfiles_unit_id(h.unit_id);
+  h.clock_chip = config._band_mode;
+  h.made_at = get_fattime();
+  char name[CALFILE_NAME_MAX];
+  int r = calfiles_save(&h, put_ram, NULL, NULL, slot, name);
+  calstore_scan(false);
+  changed = false;                          // the RAM calibration stays in use
+  for (int i = 0; i < listed; i++) if (!strcmp(list[i].name, name)) in_use = i;
+  return r;
+}
+
+int calstore_recall_slot(int slot) {
+  char name[CALFILE_NAME_MAX];
+  plot_printf(name, sizeof name, "SLOT%d.GVC", slot);
+  for (int i = 0; i < listed; i++)
+    if (!strcmp(list[i].name, name) && list[i].readable) {
+      const calfile_head_t *h = &list[i].head;
+      uint16_t pts = h->points > SWEEP_POINTS_MAX ? SWEEP_POINTS_MAX : h->points;
+      user_off = false;
+      set_sweep_points(pts);
+      set_sweep_frequency(ST_START, h->lo);
+      set_sweep_frequency(ST_STOP, h->hi);
+      strcpy(forced, name);
+      changed = true;
+      return CALFILES_OK;
+    }
+  return listed < 0 ? CALFILES_NO_CARD : CALFILES_BAD;
+}
+#endif
