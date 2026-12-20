@@ -23,6 +23,7 @@ static const uint32_t steps[] = { 1000, 10000, 100000, 1000000, 10000000 };
 #define N_STEPS     (sizeof steps / sizeof steps[0])
 
 static freq_t f;
+static freq_t last;              // the frequency last shown (0: none since the start)
 static uint8_t step;
 // The last reading, and the frequency it was made at (0: none yet for this frequency)
 static struct { freq_t at; int32_t swr_x100, r_x10, x_x10; } reading;
@@ -30,18 +31,21 @@ static struct { freq_t at; int32_t swr_x100, r_x10, x_x10; } reading;
 static void tune(freq_t to) {
   if (to < FREQUENCY_MIN) to = FREQUENCY_MIN;
   if (to > FREQUENCY_MAX) to = FREQUENCY_MAX;
-  f = to;
+  f = last = to;
   measure_set_range(f, 0, POINTS);
 }
 
+void readout_forget(void) { last = 0; }
+
 static void enter(void) {
-  // Carry on at the frequency being swept, if it is one frequency; else a common one
+  // Carry on at the frequency being swept, if it is one frequency (the readout's own, or a shell
+  // `sweep`); else at the one shown last (owner, 2026-12-20); else a common one
   int n = measure_points();
   freq_t lo = measure_freq(0), hi = measure_freq(n - 1);
   step = 1;
   reading.at = 0;
-  if (n == POINTS && lo == hi && lo >= FREQUENCY_MIN) f = lo;
-  else tune(DEFAULT_F);
+  if (n == POINTS && lo == hi && lo >= FREQUENCY_MIN) f = last = lo;
+  else tune(last ? last : DEFAULT_F);
 }
 
 // The reading from a completed sweep: S11 averaged over the points

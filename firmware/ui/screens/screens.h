@@ -10,6 +10,7 @@
 
 extern const screen_t screen_menu;           // menu.c: the main menu (minimal for M0, T047)
 extern const screen_t screen_readout;        // m0_readout.c: SWR, R and X at one frequency (M0 only)
+void readout_forget(void);                    // m0_readout.c: back to the first frequency (the simulator's fresh unit)
 extern const screen_t screen_placeholder;    // ../placeholder.c: About for now (version, sweep, calibration)
 extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their calibrations, CLEAR and START (T046)
 extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps and its end (T046)

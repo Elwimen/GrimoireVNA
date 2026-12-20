@@ -83,6 +83,15 @@ static void readout_checks(void) {
   SIM_CHECK(frequency0 == 432000000 && sim_text_shown("none") && sim_text_shown("UNCALIBRATED") &&
             sim_text_shown("Harmonic: lower accuracy"), "outside the calibration's range: uncalibrated; above 290 MHz: harmonic");
   shot("m0_readout_harmonic");
+
+  // Something else sweeps a range (Calibrate does): the readout comes back at its last frequency
+  sim_back();
+  measure_set_range(1500000, 31000000, 201);
+  sim_loop(0);
+  screen_open(&screen_readout);
+  sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_readout && frequency0 == 432000000 && frequency1 == 432000000 && sweep_points == 21 &&
+            sim_text_shown("432.000.000"), "after a sweep of a range, the readout opens at its last frequency (%u)", (unsigned)frequency0);
 }
 
 void scenario_m0(void) {

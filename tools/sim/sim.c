@@ -17,6 +17,7 @@
 #include "touch.h"
 #include "measure.h"
 #include "screens/registry.h"
+#include "screens/screens.h"
 #include "input_hw.h"
 #include "buttons.h"
 #include "hw_quirks.h"
@@ -52,6 +53,7 @@ void sim_world_reset(void) {
   config._touch_cal[0] = 380; config._touch_cal[1] = 560; config._touch_cal[2] = 3700; config._touch_cal[3] = 3450;
   hwq_set_chip(1);                         // the MS5351 of the H4 4.3_MS
   hwq_reset();
+  readout_forget();
 }
 
 //------------------------------------------------------------------------------
