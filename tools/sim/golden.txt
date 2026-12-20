@@ -1,6 +1,6 @@
-placeholder_uncalibrated 9f379546
-placeholder_calibrated d8b8982b
-placeholder_rough 8f37bcac
+about_si5351 a3c6d7e8
+about_swc5351 bdb294e5
+about_unit a70245c7
 layout_check 1d58cac6
 layout_check_uncal bd9f0265
 layout_settings 4e5fc2c1
@@ -39,6 +39,6 @@ saved_no_card 8764f703
 saved_many 5b7f9622
 menu_nocal 0d4d1318
 menu 5f74f598
-about d2287518
+about f9e35073
 menu_unit 648bfaef
 menu_labels 4968284b

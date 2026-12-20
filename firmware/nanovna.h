@@ -1175,8 +1175,8 @@ void  dt_point(int i, float *gr, float *gi, float *r, float *x);
 // SWR and impedance R + jX at the sweep point nearest f
 void  dt_at_freq(freq_t f, float *swr, float *r, float *x);
 float dt_swr_at_freq(freq_t f);
-// The full-screen portrait interface: the DipStick screens are retired, the placeholder screen
-// (ui/placeholder.c) shows until the new screens. __DT_UI__ still selects the sweep thread's
+// The full-screen portrait interface: the DipStick screens are retired, the GrimoireVNA screens
+// (ui/screens/) draw everything. __DT_UI__ still selects the sweep thread's
 // screen hooks (dt_sweep_fresh, dt_sweep_now) that the new screens keep.
 #define __DT_UI__
 extern bool dt_sweep_fresh;         // main.c: a completed sweep of the current frequencies

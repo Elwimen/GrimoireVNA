@@ -68,7 +68,7 @@ void scenario_menu(void) {
   // About, the last tile; BACK there returns
   for (int i = 0; i < 14; i++) sim_turn(+1);
   sim_push(); sim_loop(0);
-  SIM_CHECK(screen_current() == &screen_placeholder, "the last tile, by the jog: About");
+  SIM_CHECK(screen_current() == &screen_about, "the last tile, by the jog: About");
   shot("about");
   sim_back(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_menu, "BACK: the menu again");

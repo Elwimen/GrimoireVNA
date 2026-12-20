@@ -38,7 +38,7 @@ const char *screens_cal_text(int cal);
 // current one builds its rows (each time it draws or hit-tests), never two at once
 #define SCREENS_ROWS 20
 extern scr_row_t screens_rows[SCREENS_ROWS];
-extern const screen_t screen_placeholder;    // ../placeholder.c: About for now (version, sweep, calibration)
+extern const screen_t screen_about;          // about.c: version, hardware, clock chip, credits (T074)
 extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their calibrations, CLEAR and START (T046)
 extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps and its end (T046)
 extern const screen_t screen_settings;       // settings_screen.c: the clock chip, update mode (T048, T050)

@@ -14,7 +14,6 @@
 #include "fontset.h"
 #include "settings.h"
 #include "calstore.h"
-#include "placeholder.h"
 #include "icons.h"
 #include "screen.h"
 #include "screens.h"
@@ -43,7 +42,7 @@ static const tile_t tiles[ICON_COUNT] = {
   { ICON_CALIBRATE, T_MENU_CALIBRATE, &screen_calibrate,   "open.calibrate" },
   { ICON_SETTINGS,  T_MENU_SETTINGS,  &screen_settings,    "open.settings" },
   { ICON_USBDRIVE,  T_MENU_USBDRIVE,  NULL,                NULL },          // Story 6
-  { ICON_ABOUT,     T_MENU_ABOUT,     &screen_placeholder, "open.about" },
+  { ICON_ABOUT,     T_MENU_ABOUT,     &screen_about,       "open.about" },
 };
 #define T_CALIBRATE 11
 static const struct { uint8_t first, count; uint16_t name; } groups[3] = {

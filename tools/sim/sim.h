@@ -64,7 +64,7 @@ extern int sim_fails;
 #define SIM_CHECK(cond, ...) do { if (!(cond)) { printf("  FAIL "); printf(__VA_ARGS__); printf("\n"); sim_fails++; } } while (0)
 
 // The scenarios, in the order main.c runs them
-void scenario_placeholder(void);
+void scenario_about(void);
 void scenario_layouts(void);
 void scenario_input(void);
 void scenario_calibrate(void);

@@ -80,7 +80,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/ui/gfx.c`, `gfx.h` | DS `vna_modules/dt_gfx.c`, `dt_gfx.h` | Copied and changed (T027): renamed `dt_` to `gfx_`; width, height and orientation at run time (portrait 320×480, landscape 480×320); the panel scaling (`DT_SCALE2`) removed; text decoded as UTF-8 and found through font ranges; one-line GrimoireVNA note at the top |
 | `firmware/ui/font.h` | DS `vna_modules/dt_fonts.h` (its two types) | Copied and changed (T027): `font_t` finds glyphs by Unicode ranges instead of one 8-bit range; one-line GrimoireVNA note at the top |
 | `firmware/ui/theme.c`, `theme.h` | GrimoireVNA (T029) | New: the constitution's nine colour tokens and the dark theme's roles |
-| `firmware/ui/placeholder.c`, `placeholder.h` | GrimoireVNA | New: the one screen shown while the new screens are built; About in the M0 menu, with a BACK key (T047) |
+| `firmware/ui/placeholder.c`, `placeholder.h` | GrimoireVNA | New: the one screen shown while the new screens are built; About in the M0 menu, with a BACK key (T047). Since T074 only the portrait panel and the display list memory the screens share; About is `screens/about.c` |
 | `firmware/ui/screens/screens.h`, `screens.c` | GrimoireVNA (T047) | New: the screens' list and shared helpers (the M0 readout, `m0_readout.c`, removed with T064: Tune Mode does its work) |
 | `firmware/ui/screens/keypad.c` | GrimoireVNA (T060); the keypad rules (digits, one decimal point, then a unit) from DS `vna_modules/dt_ui.c` `dt_kp_press`/`dt_kp_enter` | New: the design canvas's Frequency keypad board, with the jog walking the keys and the key bar; opened from the M0 readout (owner, 2026-12-20) |
 | `firmware/ui/screens/check.c` | GrimoireVNA (T058); the band stepping from DS `vna_modules/dt_ui.c` `dt_band_step_target`, the view of half a band each side from DS `vna_modules/dt_analyzer.c` `dt_select_band` | New: Antenna Check on the design canvas's board, over `analysis/antenna.c` and `analysis/bands.c` |
@@ -126,7 +126,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/sim.c`, `sim.h` | DS `tools/sim/dt_sim.c` (harness parts) | Ported (T034): the stand-ins, LCD capture and scripted jog and touch, now through the firmware's `ui/input.c` and screen registry; the DipStick screen code and its world model not carried; one-line GrimoireVNA note at the top |
 | `tools/sim/golden.h` | DS `tools/sim/golden.h` | Back from retirement (T034): the 32-bit FNV-1a of `golden.txt` kept instead of DS's 64-bit, so the hashes stay valid; one-line GrimoireVNA note at the top |
 | `tools/sim/sim_gfx.c` | GrimoireVNA (T034) | New: `ui/gfx.c` built with a display-list hash for the coverage walk |
-| `tools/sim/scenarios/placeholder.c`, `layouts.c` | GrimoireVNA | Split from the former `tools/sim/screens.c` (T034) |
+| `tools/sim/scenarios/about.c`, `layouts.c` | GrimoireVNA | Split from the former `tools/sim/screens.c` (T034); `about.c` was `placeholder.c` and tests About since T074 |
 | `tools/sim/scenarios/input.c`, `coverage.c` | GrimoireVNA (T034) | New: scripted input through the registry; the jog-only and touch-only coverage walk of every registered screen |
 | `tools/sim/hw_quirks.c`, `hw_quirks.h` | GrimoireVNA (T035) | New: models of the H4 behaviours that cause bugs (press-only button interrupts, the touch watchdog, the shared SPI bus, CCM without DMA, the clock chips' band tables) under the real drivers |
 | `tools/sim/sim_si5351.c` | GrimoireVNA (T035) | New: `drivers/si5351.c` built with nothing on the I2C bus, and a copy of `measure/sweep.c`'s `getFrequency()` and `measure_harmonic_from()` |
@@ -154,6 +154,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/measure/calstore.h`, `calstore.c` | GrimoireVNA (T043) | New: the sweep's calibration chosen and read from the card; NanoVNA-D's `save`/`recall`/`cal off` on top |
 | `tools/host_tests/test_calstore.c` | GrimoireVNA (T043) | New: filling a sweep's terms from a calibration through the read window |
 | `firmware/ui/screens/settings_screen.c` | GrimoireVNA (T048, T050) | New: Settings for M0, the clock chip and update mode |
+| `firmware/ui/screens/about.c` | GrimoireVNA (T074) | New: About, the version, hardware, clock chip and credits (Story 3, scenario 4) |
 | `firmware/platform/dfu.c`, `dfu.h` | GrimoireVNA (T050) | New: update mode from Settings and `reset dfu`, into the ROM bootloader (replaces DS `ui.c` `ui_enter_dfu`) |
 | `tools/sim/scenarios/settings.c` | GrimoireVNA (T048, T050) | New: the clock chip and update mode in the simulator |
 | `firmware/ui/screens/calibrate.c` | GrimoireVNA (T046) | New: Calibrate (the ranges, CLEAR, START) and the wizard's steps, as the design canvas draws them |

@@ -249,7 +249,7 @@ static const char *const about_fns[] = { "back", NULL };
 static const char *const settings_fns[] = { "move", "chip", "dfu", "menu", NULL };
 static const cov_screen_t registered[] = {
   { &screen_menu, menu_fns, cal_one },       // T064: the tiles (calibrated: every tile in reach)
-  { &screen_placeholder, about_fns, NULL },  // About
+  { &screen_about, about_fns, NULL },             // T074
   { &screen_calibrate, calibrate_fns, cal_one },   // T046: a calibration to CLEAR
   { &screen_cal_step, cal_step_fns, cal_begun },   // T046: the wizard begun on HF
   { &screen_settings, settings_fns, NULL },        // T048, T050

@@ -294,19 +294,23 @@ settings.not_saved = Not saved: the battery is too low.
 dfu.title = Update mode
 dfu.text = Flash the firmware from a computer now. To leave without flashing, switch the unit off and on.
 
-# The placeholder shown while the new screens are built (the DipStick screens are retired)
-placeholder.name = GrimoireVNA
-placeholder.firmware = Firmware
-placeholder.built = Built
-placeholder.sweep = Sweep
-placeholder.points = points
-placeholder.cal = Calibration
-placeholder.calibrated = applied
-placeholder.uncalibrated = none
-placeholder.rough = rough
-placeholder.line1 = The screens are being rebuilt.
-placeholder.line2 = Measure and calibrate over USB:
-placeholder.line3 = NanoVNA-Saver, NanoVNA-App or a terminal.
+# About (Story 3, scenario 4)
+about.title = About
+about.name = GrimoireVNA
+about.firmware = Firmware
+about.built = Built
+about.hardware = Hardware
+about.board = NanoVNA-H4
+about.processor = Processor
+about.mcu = STM32F303
+about.credits = Built on the work of
+about.credit.edy555 = edy555: the first NanoVNA
+about.credit.hugen79 = hugen79: NanoVNA-H and H4
+about.credit.dislord = DiSlord: NanoVNA-D
+about.credit.dipstick = HamRadioDude and contributors: DipStick
+about.credit.eu1ky = EU1KY and DH1AKF: ideas from their analyzer
+about.fonts = Fonts: Bricolage Grotesque, Inter, JetBrains Mono (SIL OFL 1.1).
+about.license = Free software: GPL v3 or later. The full credits are in CREDITS.md with the source.
 
 # Help (FR-024)
 help.title = HELP

@@ -146,7 +146,7 @@ int sim_fails;
 
 int main(int argc, char **argv) {
   sim_world_reset();
-  scenario_placeholder();
+  scenario_about();
   scenario_layouts();
   scenario_input();
   scenario_calibrate();
