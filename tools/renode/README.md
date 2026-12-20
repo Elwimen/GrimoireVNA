@@ -49,6 +49,12 @@ screen hash (FNV-1a over the picture) after each step, the codec frame rate and 
 Renode runs in virtual time, so the same firmware gives the same results on every run; a picture
 of each step is saved in `tools/renode/out/`.
 
+Two more sessions check the font store (T141): a fresh flash with a card holding `BASE.GVF`
+(packed by `tools/fontgen`, put on the card image with mtools) installs it; the font area's first
+word must read `GVF1`, and the menu, readout and keypad are recorded in the full fonts. The same
+flash with a blank card must draw the very same menu. These need `tools/requirements.txt` and
+mtools (`mmd`, `mcopy`).
+
 In the Renode monitor:
 
 | Command | Does |

@@ -58,33 +58,78 @@ STEPS=(
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
 
-# Every check starts like a freshly flashed unit with a new card: erased storage, blank FAT32.
-rm -f out/check_flash.bin out/check_sd.img
-./make_sd.sh out/check_sd.img > /dev/null
-script="\$flashImage=@$(pwd)/out/check_flash.bin; \$sdImage=@$(pwd)/out/check_sd.img; i @$(pwd)/scripts/h4.resc; logLevel 3"
-labels=()
-for s in "${STEPS[@]}"; do
-  label=${s%%|*}; cmds=${s#*|}
-  script="$script; $cmds"
-  [ -n "$label" ] && labels+=("$label")
-  # a picture of every screen step, for people: tools/renode/out/<label>.png
-  case "$label" in *.screen) script="$script; spi1.bus.lcd SaveScreenshot @$(pwd)/out/${label%.screen}.png";; esac
-done
-script="$script; spi1.bus.lcd SaveScreenshot @$(pwd)/out/check_end.png; q"
+# A tap at portrait pixel x, y (ports on top) through the USB shell's touch and release
+tap() {
+  local lx=$2 ly=$((319 - $1))
+  echo "usb HostSerialWrite \"touch $lx $ly\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"release $lx $ly\\r\"; emulation RunFor \"1.5\""
+}
 
-timeout ${TMO:-600} "$RENODE" --console --plain --disable-xwt -e "$script" > out/check.log 2>&1
-# command results are the lines that are not log lines, the echoed command, or Renode's own messages
-mapfile -t values < <(tr -d '\r' < out/check.log | grep -vE '^[0-9]{2}:[0-9]{2}:[0-9]{2}\.|^\(monitor\)|^Renode|^$|^\s+at ' )
-
-if [ ${#values[@]} -lt ${#labels[@]} ]; then
-  echo "FAILED: expected ${#labels[@]} values, got ${#values[@]} (see tools/renode/out/check.log)"
-  printf '  %s\n' "${values[@]}"
-  exit 1
-fi
+# GrimoireVNA T141: the fonts installed from a card with BASE.GVF, then used with a blank card
+FONT_STEPS=(
+  "|emulation RunFor \"6\""
+  "fonts.area_magic|sysbus ReadDoubleWord 0x08035800"
+  "fonts.menu.screen|spi1.bus.lcd ScreenHash"
+  "|usb HostEnumerate; emulation RunFor \"1\"; $(tap 160 45); $(tap 160 45); emulation RunFor \"3\""
+  "fonts.readout.screen|spi1.bus.lcd ScreenHash"
+  "fonts.keypad.screen|$(tap 100 60); spi1.bus.lcd ScreenHash"
+)
+KEPT_STEPS=(
+  "|emulation RunFor \"6\""
+  "fonts.kept_area_magic|sysbus ReadDoubleWord 0x08035800"
+  "fonts.kept_menu.screen|spi1.bus.lcd ScreenHash"
+)
 
 result=out/check_result.txt
 : > $result
-for i in "${!labels[@]}"; do echo "${labels[$i]} ${values[$i]}" >> $result; done
+n_checks=0
+
+# One Renode session: flash and card images, a log name, then the steps. Appends "label value"
+# to $result for each labelled step.
+session() {
+  local flash=$1 sd=$2 log=$3; shift 3
+  local script="\$flashImage=@$(pwd)/$flash; \$sdImage=@$(pwd)/$sd; i @$(pwd)/scripts/h4.resc; logLevel 3"
+  local labels=() s label cmds values i
+  for s in "$@"; do
+    label=${s%%|*}; cmds=${s#*|}
+    script="$script; $cmds"
+    [ -n "$label" ] && labels+=("$label")
+    # a picture of every screen step, for people: tools/renode/out/<label>.png
+    case "$label" in *.screen) script="$script; spi1.bus.lcd SaveScreenshot @$(pwd)/out/${label%.screen}.png";; esac
+  done
+  script="$script; spi1.bus.lcd SaveScreenshot @$(pwd)/out/${log}_end.png; q"
+  timeout ${TMO:-600} "$RENODE" --console --plain --disable-xwt -e "$script" > out/$log.log 2>&1
+  # command results are the lines that are not log lines, the echoed command or script, or Renode's
+  # own messages (at times Renode echoes the whole script, a line starting with $flashImage=)
+  mapfile -t values < <(tr -d '\r' < out/$log.log | grep -vE '^[0-9]{2}:[0-9]{2}:[0-9]{2}\.|^\(monitor\)|^Renode|^$|^\s+at |^\$flashImage=' )
+  if [ ${#values[@]} -lt ${#labels[@]} ]; then
+    echo "FAILED: expected ${#labels[@]} values, got ${#values[@]} (see tools/renode/out/$log.log)"
+    printf '  %s\n' "${values[@]}"
+    exit 1
+  fi
+  for i in "${!labels[@]}"; do echo "${labels[$i]} ${values[$i]}" >> $result; done
+  n_checks=$((n_checks + ${#labels[@]}))
+}
+
+# Every session starts like a freshly flashed unit with a new card: erased storage, blank FAT32.
+rm -f out/check_flash.bin out/check_sd.img out/fonts_flash.bin out/fonts_sd.img out/fonts_blank_sd.img
+./make_sd.sh out/check_sd.img > /dev/null
+session out/check_flash.bin out/check_sd.img check "${STEPS[@]}"
+
+# The font sessions: a card with the font file tools/fontgen packs (needs tools/requirements.txt
+# and mtools), then the same flash with a blank card
+python3 ../fontgen/fontgen.py --pack out/BASE.GVF > out/fontgen.log 2>&1 || { echo "FAILED: tools/fontgen (see tools/renode/out/fontgen.log)"; exit 1; }
+./make_sd.sh out/fonts_sd.img > /dev/null
+mmd -i out/fonts_sd.img ::/GRIMOIRE ::/GRIMOIRE/FONTS && mcopy -i out/fonts_sd.img out/BASE.GVF ::/GRIMOIRE/FONTS/BASE.GVF \
+  || { echo "FAILED: could not put BASE.GVF on the card image (mtools)"; exit 1; }
+session out/fonts_flash.bin out/fonts_sd.img fonts "${FONT_STEPS[@]}"
+./make_sd.sh out/fonts_blank_sd.img > /dev/null
+session out/fonts_flash.bin out/fonts_blank_sd.img fonts_kept "${KEPT_STEPS[@]}"
+
+# The fonts drawn with a blank card are the ones installed: the same menu, pixel for pixel
+menu=$(grep '^fonts.menu.screen ' $result | cut -d' ' -f2); kept=$(grep '^fonts.kept_menu.screen ' $result | cut -d' ' -f2)
+if [ -z "$menu" ] || [ "$menu" != "$kept" ]; then
+  echo "FAILED: the menu with a blank card ($kept) is not the one drawn after the install ($menu)"; exit 1
+fi
 
 if [ "$1" = "--update" ]; then
   cp $result $GOLDEN
@@ -93,7 +138,7 @@ if [ "$1" = "--update" ]; then
 fi
 
 if diff -u $GOLDEN $result > out/check.diff; then
-  echo "ALL PASSED (${#labels[@]} checks)"
+  echo "ALL PASSED ($n_checks checks)"
 else
   echo "FAILED:"; cat out/check.diff
   exit 1
