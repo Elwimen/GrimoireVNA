@@ -73,7 +73,6 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/measure/vna_math.c` | DS `vna_math.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/vna_math.h` | DS `vna_math.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/storage/data_storage.c` | DS `data_storage.c` | Moved; `config_save` and `config_recall` moved to `settings.c` (T042); one-line GrimoireVNA note at the top |
-| `firmware/analysis/dt_analyzer.c` | DS `vna_modules/dt_analyzer.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/ui/ui.c` | DS `ui.c` | Include paths flattened; the button and touch code moved to `drivers/buttons.c` and `drivers/touch.c` (T020); cut to the message box, touch calibration and test, update mode, the part B check, the VNA mode flags and input when the DipStick screens were retired; the input glue moved to `ui/input_hw.c` (T035); one-line GrimoireVNA note at the top |
 | `firmware/ui/input_hw.c`, `input_hw.h` | DS `ui.c` (via `firmware/ui/ui.c`) | Split from `ui.c` (T035): `touch_position`, the input glue of `ui/input.c`, `ui_process` and the button and touch interrupt handlers, so the simulator builds them; one-line GrimoireVNA note at the top |
 | `firmware/ui/plot.c` | DS `plot.c` and `vna_modules/dt_plot.c` | What the H4 build kept of the graph engine (DS `dt_plot.c`: redraw requests, S11 helpers, trace names), drawing to the current screen (the placeholder until the new screens) since the DipStick screens were retired; one-line GrimoireVNA note at the top |
@@ -151,3 +150,9 @@ simulator built on them (`tools/sim/dt_sim.c`, `golden.h` (back in T034), `dt_go
 sources remain in DipStick (DT-2.0 test 7 and `overlay-poc` ae8c9b8), which the tasks that port
 them cite.
 
+## Retired on 2026-12-20
+
+DipStick's analyzer, `firmware/analysis/dt_analyzer.c` (DS `vna_modules/dt_analyzer.c`): no screen
+or command called it once the DipStick screens were retired, and it kept calibrations in the flash
+slots that T043 frees. Its source remains in DipStick (DT-2.0 test 7), which the US2 analysis tasks
+cite. The S11 helpers `plot.c` kept for it went with it.

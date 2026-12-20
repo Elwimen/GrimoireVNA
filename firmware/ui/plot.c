@@ -45,38 +45,6 @@ void plot_set_measure_mode(uint8_t mode) {
 uint16_t plot_get_measure_channels(void) { return 1; }
 #endif
 
-//------------------------------------------------------------------------------
-// S11 values (same maths as plot.c)
-//------------------------------------------------------------------------------
-static float get_l(float re, float im) { return re * re + im * im; }
-static float linear(int i, const float *v) { (void)i; return vna_sqrtf(get_l(v[0], v[1])); }
-// In dt_analyzer.c: reflection re-referenced to 50 or 75 ohm (Settings > Reference)
-static void dt_rereference(const float *v, float *o);
-
-static float swr(int i, const float *v) {
-  float g[2];
-  dt_rereference(v, g);
-  float x = linear(i, g);
-  if (x > 0.99f) return INFINITY;
-  return (1.0f + x) / (1.0f - x);
-}
-
-// Impedance is the same whatever the reference: always from the 50 ohm data
-static float resistance(int i, const float *v) {
-  (void)i;
-  float dr = 1.0f - v[0], di = -v[1];
-  return vna_fabsf(2.0f * 50.0f * dr / get_l(dr, di) - 50.0f);
-}
-
-static float reactance(int i, const float *v) {
-  (void)i;
-  float dr = 1.0f - v[0], di = -v[1];
-  return -2.0f * 50.0f * di / get_l(dr, di);
-}
-
-//------------------------------------------------------------------------------
-// Trace names and default scales, for the USB shell's trace command
-//------------------------------------------------------------------------------
 const trace_info_t trace_info_list[MAX_TRACE_TYPE] = {
 [TRC_LOGMAG] = {"LOGMAG",  NULL, NULL, S_dB,      NGRIDY-1,  10.0f, NULL},
 [TRC_PHASE]  = {"PHASE",   NULL, NULL, S_DEGREE,  NGRIDY/2,  90.0f, NULL},
@@ -116,11 +84,9 @@ const char *get_trace_typename(int t, int marker_smith_format) {
 }
 
 //------------------------------------------------------------------------------
-// The analyzer (kept until analysis/ replaces it; no screen calls it now), then drawing: the
-// current screen (ui/screens/registry.c), the placeholder until the new screens
+// Drawing: the current screen (ui/screens/registry.c). DipStick's analyzer is retired; analysis/
+// gets the new one with the screens that use it (US2).
 //------------------------------------------------------------------------------
-#define MEASURE_UPD_SWEEP  (1<<0)
-#include "dt_analyzer.c"
 
 void draw_all(void) {
   screen_draw(redraw_request);
