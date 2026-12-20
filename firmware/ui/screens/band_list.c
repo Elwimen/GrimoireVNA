@@ -30,14 +30,14 @@
 
 static int8_t group;                        // -1: the groups; else the bands of this group
 static uint8_t sel, first;
-static bool typing, bad;                    // the keypad is open for the custom range; its edges were wrong
+static bool bad;                            // the custom range's edges were wrong
 static freq_t new_lo;
 
 static int region(void) { return settings.itu_region; }
 static int n_rows(void) { return group < 0 ? GROUP_ROWS : band_group_count(group); }
 
 static void enter(void) {
-  if (typing) { typing = false; return; }   // back from the keypad: as it was
+  if (screen_returning()) return;           // back from the keypad: as it was
   bad = false;
   int b = settings.last_band;
   first = 0;
@@ -134,7 +134,6 @@ static void typed_hi(freq_t f) {
 }
 static void typed_lo(freq_t f) {
   new_lo = f;
-  typing = true;
   keypad_open(T_BANDS_HIGH, settings.custom_hi > f ? settings.custom_hi : f, T_BANDS_CUSTOM_NOTE, typed_hi);
 }
 
@@ -142,7 +141,6 @@ static void open(void) {
   if (group < 0 && sel == ROW_CUSTOM) {
     UI_DID("custom");
     bad = false;
-    typing = true;
     keypad_open(T_BANDS_LOW, settings.custom_lo ? settings.custom_lo : 14000000, T_BANDS_CUSTOM_NOTE, typed_lo);
   } else if (group < 0) {
     UI_DID("open.group");

@@ -6,6 +6,7 @@
 static const screen_t *stack[SCREEN_STACK];
 static int depth;
 static bool fresh;                               // the current screen has not been drawn yet
+static bool returning;                           // enter() runs because screen_back() came back to it
 
 static void enter_top(void) {
   const screen_t *s = stack[depth - 1];
@@ -31,8 +32,12 @@ void screen_open(const screen_t *s) {
 void screen_back(void) {
   if (depth <= 1) return;
   depth--;
+  returning = true;
   enter_top();
+  returning = false;
 }
+
+bool screen_returning(void) { return returning; }
 
 const screen_t *screen_current(void) { return depth ? stack[depth - 1] : NULL; }
 int screen_depth(void) { return depth; }

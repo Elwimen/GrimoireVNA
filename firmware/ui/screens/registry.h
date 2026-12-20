@@ -27,6 +27,9 @@ typedef struct screen {
 void screen_reset(const screen_t *s);          // s alone on the stack (power-on, the main menu)
 void screen_open(const screen_t *s);           // on top of the current one (a full stack drops its oldest)
 void screen_back(void);                        // to the one below; nothing at the bottom
+// In enter(): true when screen_back() came back to this screen (from the keypad, say), false
+// when it is opened or reset afresh. A screen that keeps its state across a screen on top checks it.
+bool screen_returning(void);
 const screen_t *screen_current(void);
 int  screen_depth(void);
 void screen_draw(uint16_t redraw);             // draw_all(): the current screen
