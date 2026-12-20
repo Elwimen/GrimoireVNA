@@ -14,6 +14,8 @@
 
 extern const screen_t screen_menu;           // menu.c: the main menu (minimal for M0, T047)
 extern const screen_t screen_check;          // check.c: Antenna Check (T058)
+extern const screen_t screen_tiles;          // menu_tiles.c: the tile menu (T130 mock-up; the main menu with T064)
+int tiles_bottom(void);                      // menu_tiles.c: where its last tile ends (the mock-up's question: does it scroll)
 extern const screen_t screen_saved;          // saved.c: Saved Results (T063)
 // saved.c: Saved Results after Antenna Check's SAVE, saying what it did (RESULTS_*, and the new number)
 void saved_open(int result, uint32_t seq);

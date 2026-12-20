@@ -9,7 +9,7 @@
 #   make update-golden  rewrite golden.txt (only when a screen is meant to change)
 #   make run            run the scenarios without comparing; pictures in out/ (PPM)
 FW      = ../../firmware
-INC     = -I. -Istub -I$(FW) -I$(FW)/ui -I$(FW)/analysis -I$(FW)/modules -I$(FW)/drivers/usb \
+INC     = -I. -Istub -I$(FW) -I$(FW)/ui -I$(FW)/ui/icons -I$(FW)/analysis -I$(FW)/modules -I$(FW)/drivers/usb \
           -I$(FW)/storage -I$(FW)/platform -I$(FW)/measure -I$(FW)/drivers -I$(FW)/lib \
           -I../../third_party/FatFs
 SAN     = -fsanitize=address,undefined -fno-sanitize=object-size -fno-sanitize-recover=undefined
@@ -22,7 +22,7 @@ export ASAN_OPTIONS = detect_leaks=0
 # the simulator's own
 FWSRC   = $(addprefix $(FW)/ui/, placeholder.c theme.c text.c text_table.c fonts/fallback.c fontset.c \
             input.c input_hw.c screens/layouts.c screens/registry.c screens/screens.c screens/menu.c \
-            screens/m0_readout.c screens/calibrate.c screens/settings_screen.c screens/keypad.c screens/check.c screens/band_list.c screens/tune.c screens/multi.c screens/saved.c) $(FW)/analysis/antenna.c $(FW)/analysis/bands.c $(FW)/measure/calwizard.c $(FW)/measure/calsel.c $(FW)/drivers/buttons.c $(FW)/drivers/touch.c
+            screens/m0_readout.c screens/calibrate.c screens/settings_screen.c screens/keypad.c screens/check.c screens/band_list.c screens/tune.c screens/multi.c screens/saved.c screens/menu_tiles.c icons/icons.c) $(FW)/analysis/antenna.c $(FW)/analysis/bands.c $(FW)/measure/calwizard.c $(FW)/measure/calsel.c $(FW)/drivers/buttons.c $(FW)/drivers/touch.c
 SIMSRC  = sim.c sim_gfx.c sim_si5351.c sim_measure.c hw_quirks.c fonts.c $(wildcard scenarios/*.c)
 
 $(OUT)/sim: $(SIMSRC) $(FWSRC) $(FW)/ui/gfx.c $(FW)/drivers/si5351.c $(HEADERS) golden.h sim.h hw_quirks.h | $(OUT)

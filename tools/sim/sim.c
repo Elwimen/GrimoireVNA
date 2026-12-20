@@ -158,6 +158,7 @@ int main(int argc, char **argv) {
   scenario_tune();
   scenario_multi();
   scenario_saved();
+  scenario_tiles();
   scenario_coverage();
   scenario_hw_quirks();
   SIM_CHECK(!hwq_faults.adc_while_armed && !hwq_faults.bus_clash && !hwq_faults.dma_ccm,
