@@ -112,8 +112,9 @@ void calstore_prepare(void) {
     cal_steps = list[r.index].head.steps;
     cal_status = (cal_status & CALSTAT_ENHANCED_RESPONSE) | CALSTAT_ED | CALSTAT_ES | CALSTAT_ER |
                  ((cal_steps & CAL_STEP_THRU) ? CALSTAT_ET : 0) | (user_off ? 0 : CALSTAT_APPLY);
-  } else {
-    cal_status &= ~(CALSTAT_APPLY | CALSTAT_INTERPOLATED);
+  } else {                                  // uncalibrated: no term of an earlier calibration stays flagged
+    cal_status &= CALSTAT_ENHANCED_RESPONSE;
+    cal_steps = 0;
   }
   request_to_redraw(REDRAW_CAL_STATUS);
 }
