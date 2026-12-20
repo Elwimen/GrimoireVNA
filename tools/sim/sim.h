@@ -29,6 +29,19 @@ extern bool sim_list_only;
 extern uint32_t sim_list_hash;
 bool sim_text_shown(const char *s);         // the last frame drew this text (exactly)
 bool sim_text_contains(const char *s);      // ... a text with this in it (a line of wrapped text)
+// The look check (sim_gfx.c, FR-020, T066): every frame's colours are tokens, every text has at
+// least 4.5:1 contrast with what is under it. Findings are kept once per pair of colours.
+enum { SIM_LOOK_COLOUR, SIM_LOOK_CONTRAST };
+#define SIM_LOOK_MAX 32
+typedef struct { int kind; uint16_t fg, bg; char screen[16]; char text[40]; } sim_look_finding_t;
+typedef struct {
+  sim_look_finding_t f[SIM_LOOK_MAX];
+  int n, more;
+  long frames, texts;
+  double min;                              // the lowest contrast seen
+} sim_look_t;
+extern sim_look_t sim_look;
+double sim_contrast(uint16_t a, uint16_t b);
 
 // The unit around the screens; sim_world_reset() puts it back as it starts
 extern int sim_cal, sim_vbat, sim_rotation;   // sim_cal: -1 chosen from the card (sim_measure.c), else forced
@@ -79,5 +92,6 @@ void scenario_menu(void);
 void sim_settings_reset(void);
 void scenario_coverage(void);
 void scenario_hw_quirks(void);
+void scenario_look(void);                  // last: reports the look check of every frame drawn
 
 #endif

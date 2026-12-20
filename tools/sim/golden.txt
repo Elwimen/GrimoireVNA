@@ -6,14 +6,14 @@ layout_check_uncal bd9f0265
 layout_settings 4e5fc2c1
 layout_calibrate_no_card 5947711e
 cal_list_empty 93be2773
-cal_step_open d60b18dd
-cal_step_wrong ce6315ef
+cal_step_open a356a961
+cal_step_wrong 8e603bf3
 cal_step_thru 92806f35
 cal_done 3ed1a81c
 cal_list_hf 20bad706
 cal_list_states 809c9f5d
 cal_list_no_card 1c625316
-cal_step_open_unit 607eab39
+cal_step_open_unit 1a8ffb29
 settings 4958e98d
 settings_dfu_again e04acb01
 dfu_notice 3cab88a3

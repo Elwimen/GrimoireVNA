@@ -160,6 +160,7 @@ int main(int argc, char **argv) {
   scenario_menu();
   scenario_coverage();
   scenario_hw_quirks();
+  scenario_look();
   SIM_CHECK(!hwq_faults.adc_while_armed && !hwq_faults.bus_clash && !hwq_faults.dma_ccm,
             "hardware faults outside the quirk tests: ADC read while the touch watchdog ran %d, drawing while a file was open %d, a CCM buffer to DMA %d",
             hwq_faults.adc_while_armed, hwq_faults.bus_clash, hwq_faults.dma_ccm);

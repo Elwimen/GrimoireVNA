@@ -125,7 +125,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/dfuse_pack.py` | DS `tools/dfuse_pack.py` | Moved |
 | `tools/sim/sim.c`, `sim.h` | DS `tools/sim/dt_sim.c` (harness parts) | Ported (T034): the stand-ins, LCD capture and scripted jog and touch, now through the firmware's `ui/input.c` and screen registry; the DipStick screen code and its world model not carried; one-line GrimoireVNA note at the top |
 | `tools/sim/golden.h` | DS `tools/sim/golden.h` | Back from retirement (T034): the 32-bit FNV-1a of `golden.txt` kept instead of DS's 64-bit, so the hashes stay valid; one-line GrimoireVNA note at the top |
-| `tools/sim/sim_gfx.c` | GrimoireVNA (T034) | New: `ui/gfx.c` built with a display-list hash for the coverage walk |
+| `tools/sim/sim_gfx.c` | GrimoireVNA (T034, T066) | New: `ui/gfx.c` built with a display-list hash for the coverage walk, and the look check (tokens, 4.5:1 contrast) on every frame |
+| `tools/sim/scenarios/look.c` | GrimoireVNA (T066) | New: reports the look check of every frame the scenarios drew, after a self-test on a frame made to fail it |
 | `tools/sim/scenarios/about.c`, `layouts.c` | GrimoireVNA | Split from the former `tools/sim/screens.c` (T034); `about.c` was `placeholder.c` and tests About since T074 |
 | `tools/sim/scenarios/input.c`, `coverage.c` | GrimoireVNA (T034) | New: scripted input through the registry; the jog-only and touch-only coverage walk of every registered screen |
 | `tools/sim/hw_quirks.c`, `hw_quirks.h` | GrimoireVNA (T035) | New: models of the H4 behaviours that cause bugs (press-only button interrupts, the touch watchdog, the shared SPI bus, CCM without DMA, the clock chips' band tables) under the real drivers |

@@ -202,7 +202,7 @@ fitting; on the unit, readability in daylight and in the dark.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T066 [P] [US3] Simulator `tools/sim/scenarios/look.c`: the draw hook asserts every colour is a token, and that every text pair has at least 4.5:1 contrast (FR-020)
+- [x] T066 [P] [US3] Simulator `tools/sim/scenarios/look.c`: the draw hook asserts every colour is a token, and that every text pair has at least 4.5:1 contrast (FR-020). Done as: the hook is in `tools/sim/sim_gfx.c` and checks every frame of every scenario, the coverage walk included (about 84,000 frames); a text's background is the last rectangle drawn under its centre, or the frame's; `look.c` runs last, self-tests the check, and reports. It found one pair: the unused PORT 2 labels on the calibration step (line_2 on ink_2, 1.6:1), now text_dim (5.2:1); the connector stays line_2
 - [ ] T067 [P] [US3] Simulator `tools/sim/scenarios/settings.c`: every help page fits
 
 ### Implementation for User Story 3

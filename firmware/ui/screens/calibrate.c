@@ -235,14 +235,16 @@ static const scr_keys_t *step_keys(void) {
 #define K(v) ((v) * 173 / 200)
 static void ports(int bx, int by, uint8_t s) {
   bool thru = s == CALW_THRU;
-  gfx_color_t p1 = theme->text, p2 = thru ? theme->text : theme->line_2, a = theme->accent;
+  // The port not in use is greyed: its connector in line_2, its labels in text_dim (4.5:1, FR-020)
+  gfx_color_t p1 = theme->text, p2 = thru ? theme->text : theme->line_2, p2t = thru ? theme->text : theme->text_dim;
+  gfx_color_t a = theme->accent;
   const font_t *m = font(F_MONO_10);
   gfx_frame(bx + K(10), by + K(56), K(180), K(60), 1, theme->line_2);         // the unit
   gfx_frame(bx + K(72), by + K(64), K(56), K(44), 1, theme->line);            // its screen
   gfx_frame(bx + K(24), by + K(44), K(26), K(12), 1, p2);                     // PORT 2
   int ly = by + K(60), ly2 = ly + m->height - 3;                              // the labels under the connectors
-  gfx_text(bx + K(37), ly, m, p2, GFX_CENTER, text(T_CAL_PORT2));
-  gfx_text(bx + K(37), ly2, m, p2, GFX_CENTER, "S21");
+  gfx_text(bx + K(37), ly, m, p2t, GFX_CENTER, text(T_CAL_PORT2));
+  gfx_text(bx + K(37), ly2, m, p2t, GFX_CENTER, "S21");
   gfx_frame(bx + K(150), by + K(44), K(26), K(12), 1, p1);                    // PORT 1
   gfx_text(bx + K(163), ly, m, p1, GFX_CENTER, text(T_CAL_PORT1));
   gfx_text(bx + K(163), ly2, m, p1, GFX_CENTER, "S11");
