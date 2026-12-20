@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+# GrimoireVNA: look at and tap the unit's screen over USB, for on-unit tests. GPL v3 or later.
+"""See and tap the screen of a unit running GrimoireVNA, over its USB shell.
+
+  unit.py shot OUT.png|OUT.ppm [--port /dev/ttyACM0] [--alt]
+      The screen as it is now, upright (portrait). `capture` reads the panel in landscape
+      (firmware/main.c cmd_capture); this turns it back. PNG needs Pillow; .ppm needs nothing.
+
+  unit.py tap X Y [--port ...] [--alt] [--hold 1.0]
+      A tap at portrait pixel X, Y (0..319, 0..479, as the screens and the simulator count them),
+      sent as `touch` and `release` (drivers/touch.c remote_touch_set). Those take landscape panel
+      pixels, which ui/input.c input_to_portrait turns as the screen is turned: --alt for a unit
+      set to the other way up (ports at the bottom). The press is held --hold seconds, because both
+      commands run between sweeps and a shorter press can end before the screen sees it.
+
+Only `capture`, `touch` and `release` are sent: nothing is saved on the unit.
+The unit is found by USB id 0483:5740 unless --port is given.
+"""
+import argparse
+import sys
+import time
+
+W, H = 480, 320                      # the panel in landscape, as `capture` reads it
+
+
+def find_port():
+    from serial.tools import list_ports
+    for p in list_ports.comports():
+        if p.vid == 0x0483 and p.pid == 0x5740:
+            return p.device
+    sys.exit("no unit (USB 0483:5740) found; give --port")
+
+
+def command(s, line):
+    s.reset_input_buffer()
+    s.write((line + "\r").encode())
+    out, t = b"", time.time()
+    while b"ch>" not in out and time.time() - t < 5:
+        out += s.read(1)
+
+
+def shot(s, path, alt):
+    s.reset_input_buffer()
+    s.write(b"capture\r")
+    echo = b""
+    while not echo.endswith(b"\n"):
+        c = s.read(1)
+        if not c:
+            sys.exit("no answer to capture")
+        echo += c
+    n, data = W * H * 2, b""
+    while len(data) < n:
+        c = s.read(n - len(data))
+        if not c:
+            sys.exit("capture stopped after %d of %d bytes" % (len(data), n))
+        data += c
+    # Landscape pixel (lx, ly) is portrait (319 - ly, lx), ports on top; (ly, 479 - lx) with --alt
+    rgb = bytearray(W * H * 3)
+    for py in range(W):
+        for px in range(H):
+            lx, ly = (py, H - 1 - px) if not alt else (W - 1 - py, px)
+            i = 2 * (ly * W + lx)
+            v = (data[i] << 8) | data[i + 1]
+            o = 3 * (py * H + px)
+            rgb[o] = (v >> 11 & 31) * 255 // 31
+            rgb[o + 1] = (v >> 5 & 63) * 255 // 63
+            rgb[o + 2] = (v & 31) * 255 // 31
+    if path.lower().endswith(".ppm"):
+        with open(path, "wb") as f:
+            f.write(b"P6 %d %d 255\n" % (H, W) + bytes(rgb))
+    else:
+        from PIL import Image
+        Image.frombytes("RGB", (H, W), bytes(rgb)).save(path)
+    print(path)
+
+
+def tap(s, x, y, alt, hold):
+    if not (0 <= x < H and 0 <= y < W):
+        sys.exit("X 0..%d, Y 0..%d" % (H - 1, W - 1))
+    lx, ly = (y, H - 1 - x) if not alt else (W - 1 - y, x)
+    command(s, "touch %d %d" % (lx, ly))
+    time.sleep(hold)
+    command(s, "release %d %d" % (lx, ly))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("shot")
+    a.add_argument("out")
+    b = sub.add_parser("tap")
+    b.add_argument("x", type=int)
+    b.add_argument("y", type=int)
+    b.add_argument("--hold", type=float, default=1.0)
+    for p in (a, b):
+        p.add_argument("--port")
+        p.add_argument("--alt", action="store_true", help="the unit is set to the other way up")
+    args = ap.parse_args()
+    import serial
+    s = serial.Serial(args.port or find_port(), 115200, timeout=3, write_timeout=2)
+    if args.cmd == "shot":
+        shot(s, args.out, args.alt)
+    else:
+        tap(s, args.x, args.y, args.alt, args.hold)
+
+
+if __name__ == "__main__":
+    main()
