@@ -93,6 +93,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/ui/uiflags.h` | DS `vna_modules/dt_ui.c` (`DT_FLAG_ROT_ALT`, `DT_FLAG_JOG_REV`) | The two screen flags in DipStick's config bits, until the settings record |
 | `firmware/drivers/buttons_events.h` | DS `ui.c` (via `drivers/buttons.h`) | The jog's event codes split from `buttons.h`, without hardware headers (T032) |
 | `firmware/ui/fontfile.c`, `fontfile.h` | GrimoireVNA (T031) | New: checking a font file and mapping its fonts |
+| `firmware/ui/fontstore.h`, `fontstore.c` | GrimoireVNA (T141) | New: font files installed from the card into the font area, power-cut safe, used at every start |
 | `firmware/lib/crc32.c`, `crc32.h` | GrimoireVNA (T031) | New: CRC-32 as zlib computes it |
 | `firmware/ui/fonts/README.md` | GrimoireVNA (T031) | New: the fonts, their roles and measured sizes |
 | `firmware/ui/text.c`, `text.h`, `text/en.txt`, `text_table.c`, `text_table.h` | GrimoireVNA (T030) | New: the text table; `text_table.*` are generated from `en.txt` |

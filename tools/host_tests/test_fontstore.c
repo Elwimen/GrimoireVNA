@@ -67,14 +67,14 @@ static int mounted(uint16_t version) { return fontstore_mount(&fl, BASE, AREA, v
 
 // Every font draws a line of text exactly as its compiled twin
 static uint8_t gmem[64 * 1024];
-static uint16_t band[320 * 40];
+static uint16_t strip[320 * 40];
 static uint32_t pix_hash;
 static void flush(int y, int h, const uint16_t *buf) { (void)y; for (int i = 0; i < 320 * h; i++) pix_hash = pix_hash * 16777619u ^ buf[i]; }
 static uint32_t draw(const font_t *f) {
   gfx_begin(0);
   gfx_text(2, 2, f, 0xFFFF, GFX_LEFT, "GrimoireVNA 14.074 MHz 1:1.25 -j50");
   pix_hash = 2166136261u;
-  gfx_render(0, f->height + 4, band, (int)(sizeof band / sizeof band[0]), flush);
+  gfx_render(0, f->height + 4, strip, (int)(sizeof strip / sizeof strip[0]), flush);
   return pix_hash;
 }
 static bool draws_as_compiled(int count) {

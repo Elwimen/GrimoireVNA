@@ -26,6 +26,7 @@
 #include "si5351.h"
 #include "nanovna.h"
 #include "calstore.h"
+#include "fontstore.h"
 #include "dfu.h"
 #include "sweep.h"
 #include "cal_apply.h"
@@ -260,6 +261,9 @@ static THD_FUNCTION(Thread1, arg)
   // sweep thread's stack, where every card access runs: main()'s 512 bytes do not hold FatFs and
   // the scan (the unit stopped there, before the screen was first drawn).
   calstore_scan(true);
+  // GrimoireVNA (T141): a new font file on the card installed, then the installed fonts used (or
+  // the fallback ones), before the first screen is drawn
+  fontstore_start();
 #endif
   //Initialize graph plotting
   plot_init();
