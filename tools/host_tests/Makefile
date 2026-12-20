@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard antenna bands fontstore
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard antenna bands fontstore results
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -67,6 +67,8 @@ $(OUT)/card.img: | $(OUT)
 # it), so this one test is built without the alignment check
 $(OUT)/calfiles: test_calfiles.c $(FW)/storage/calfiles.c $(FW)/storage/gvc1.c $(HEADERS) | $(OUT) $(OUT)/card.img
 	$(CC) $(CFLAGS) -fno-sanitize=alignment -DNANOVNA_F303 $(INC) -o $@ $< -lm
+$(OUT)/results: test_results.c $(FW)/storage/results.c $(HEADERS) | $(OUT) $(OUT)/card.img
+	$(CC) $(CFLAGS) -fno-sanitize=alignment -DNANOVNA_F303 $(INC) -o $@ $< -lm
 $(OUT)/calstore: test_calstore.c $(FW)/measure/calstore.c $(FW)/measure/calsel.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/calwizard: test_calwizard.c $(FW)/measure/calwizard.c $(HEADERS) | $(OUT)
@@ -91,7 +93,7 @@ $(OUT):
 
 check: $(addprefix $(OUT)/,$(TESTS))
 	@python3 ../textgen/textgen.py --check
-	@fails=0; for t in $(TESTS); do echo "== $$t"; arg=; [ $$t = calfiles ] && arg=$(OUT)/card.img; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t $$arg | tail -n 2 || fails=1; done; \
+	@fails=0; for t in $(TESTS); do echo "== $$t"; arg=; [ $$t = calfiles -o $$t = results ] && arg=$(OUT)/card.img; ASAN_OPTIONS=detect_leaks=0 ./$(OUT)/$$t $$arg | tail -n 2 || fails=1; done; \
 	 if [ $$fails = 0 ]; then echo "ALL PASSED"; else echo "FAILED"; exit 1; fi
 	@$(if $(strip $(PENDING)),echo "(pending, written before their code: $(PENDING); see make pending)",true)
 

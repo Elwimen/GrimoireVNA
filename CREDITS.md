@@ -98,6 +98,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/buttons_events.h` | DS `ui.c` (via `drivers/buttons.h`) | The jog's event codes split from `buttons.h`, without hardware headers (T032) |
 | `firmware/ui/fontfile.c`, `fontfile.h` | GrimoireVNA (T031) | New: checking a font file and mapping its fonts |
 | `firmware/ui/fontstore.h`, `fontstore.c` | GrimoireVNA (T141) | New: font files installed from the card into the font area, power-cut safe, used at every start |
+| `firmware/storage/results.h`, `results.c` | GrimoireVNA (T063); written as `storage/calfiles.c` writes calibrations; the record's fields after DS `dt_saved_t` | New: saved results as GVC1 files on the card |
 | `firmware/lib/crc32.c`, `crc32.h` | GrimoireVNA (T031) | New: CRC-32 as zlib computes it |
 | `firmware/ui/fonts/README.md` | GrimoireVNA (T031) | New: the fonts, their roles and measured sizes |
 | `firmware/ui/text.c`, `text.h`, `text/en.txt`, `text_table.c`, `text_table.h` | GrimoireVNA (T030) | New: the text table; `text_table.*` are generated from `en.txt` |
@@ -157,6 +158,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/host_tests/test_antenna.c` | GrimoireVNA (T053) | New: the antenna analysis against a series RLC antenna's exact SWR (dip, 2:1 bandwidth, edges, hint, rating, flat, open, no verdict uncalibrated) |
 | `tools/host_tests/test_bands.c` | GrimoireVNA (T056) | New: FR-011's bands present, edges and groups, every MODE target inside its band in its region, the MODE cycle, the band of a frequency |
 | `tools/host_tests/test_fontstore.c` | GrimoireVNA (T142) | New: installing font files into the 40 KB font area on the strict flash model: power cuts, refusals, a failing card, the text-table version |
+| `tools/host_tests/test_results.c` | GrimoireVNA (T063); the RAM-disk harness of `test_calfiles.c` | New: saved results on the real FatFs: saving, the newest-first list, refusals, power cuts |
 | `firmware/storage/calfiles.h`, `calfiles.c` | GrimoireVNA (T043) | New: calibrations as GVC1 files on the SD card (save through .TMP, list, read points, delete, start-up clean-up) |
 | `tools/host_tests/test_calfiles.c` | GrimoireVNA (T043) | New: calibration files with the real FatFs on a RAM disk, power cuts at every sector write |
 | `firmware/measure/calsel.h`, `calsel.c` | GrimoireVNA (T038, T044) | New: choosing a calibration and interpolating its error terms (interface written with its tests first, T038; code T044) |
