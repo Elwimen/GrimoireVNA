@@ -5,12 +5,12 @@ layout_check 0e022d6a
 layout_check_uncal 5b54fbb9
 layout_settings 8492f03d
 layout_calibrate_no_card c012fb96
-m0_menu 75a59c72
+m0_menu 1f66ac3b
 m0_about 4925718b
 m0_readout c2cc7fbd
 m0_readout_uncal 53d80d14
 m0_readout_harmonic a6b92f1a
-m0_menu_unit 4e34bcda
+m0_menu_unit b4a1657f
 m0_readout_unit df935de5
 cal_list_empty d89c1b3f
 cal_step_open adb7ee19
@@ -38,3 +38,5 @@ bands_vhf 687f404b
 tune 47dd6d80
 tune_keys 2e3509d6
 tune_uncal 199a6146
+multi_hf ba2ef1f9
+multi_vhf c979f6c8

@@ -93,6 +93,16 @@ check.flat = No dip: a load, or a long lossy feed line.
 check.open = Nothing connected, or a short: no reading.
 check.custom = Custom
 
+# Multi-band Scan (T062, FR-014)
+multi.title = Multi-band Scan
+multi.best_at = best at %s MHz
+multi.scanning = scanning
+multi.waiting = waiting
+multi.no_cal = no calibration: not scanned
+multi.high = SWR above 99 across the band
+key.group = GROUP
+key.scan = SCAN
+
 # The band list (T059, FR-011)
 bands.title = Bands
 bands.custom = Custom range

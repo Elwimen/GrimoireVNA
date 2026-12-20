@@ -12,6 +12,7 @@
 
 extern const screen_t screen_menu;           // menu.c: the main menu (minimal for M0, T047)
 extern const screen_t screen_check;          // check.c: Antenna Check (T058)
+extern const screen_t screen_multi;          // multi.c: Multi-band Scan (T062)
 extern const screen_t screen_tune;           // tune.c: Tune Mode (T061)
 freq_t check_tune_start(void);               // check.c: where Tune Mode starts
 void check_forget(void);                     // check.c: no sweep seen yet (the simulator's fresh unit)

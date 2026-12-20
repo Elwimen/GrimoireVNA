@@ -83,6 +83,8 @@ KEPT_STEPS=(
   "fonts.bands.screen|$(tap 160 455); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
   # T061: BACK twice (the groups, then Antenna Check), MENU, then Tune Mode (the menu's sixth row)
   "fonts.tune.screen|$(tap 40 455); $(tap 40 455); emulation RunFor \"2\"; $(tap 33 455); emulation RunFor \"1\"; $(tap 160 195); $(tap 160 195); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  # T062: MENU, then Multi-band Scan (the seventh row): a blank card, so every band NO CAL
+  "fonts.multi.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 160 225); $(tap 160 225); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
 )
 
 result=out/check_result.txt

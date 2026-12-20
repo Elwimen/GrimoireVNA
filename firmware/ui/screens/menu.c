@@ -1,6 +1,7 @@
 /* GrimoireVNA: the main menu, minimal for M0 (T047). GPL v3 or later. */
 // A list of what the firmware has so far: the readout, Calibrate, Settings, About, then Antenna
-// Check (T058) and Tune Mode (T061) last, so the rows before them keep their places. The tile menu of FR-026 replaces
+// Check (T058), Tune Mode (T061) and Multi-band Scan (T062) last, so the rows before them keep
+// their places. The tile menu of FR-026 replaces
 // it in US2 (T064). Jog: turn to move, push to open. Touch: a tap selects a row, a tap on the
 // selected row opens it; the keys move and open. It is the first screen, so BACK does nothing.
 #include <string.h>
@@ -14,10 +15,10 @@
 #include "calstore.h"
 
 static uint8_t sel;
-#define ROWS 6
+#define ROWS 7
 #define ROW_CALIBRATE 1
-static const screen_t *const opens[ROWS] = { &screen_readout, &screen_calibrate, &screen_settings, &screen_placeholder, &screen_check, &screen_tune };
-static const char *const did[ROWS] = { "open.readout", "open.calibrate", "open.settings", "open.about", "open.check", "open.tune" };
+static const screen_t *const opens[ROWS] = { &screen_readout, &screen_calibrate, &screen_settings, &screen_placeholder, &screen_check, &screen_tune, &screen_multi };
+static const char *const did[ROWS] = { "open.readout", "open.calibrate", "open.settings", "open.about", "open.check", "open.tune", "open.multi" };
 
 static const scr_keys_t *keys(void) {
   static scr_keys_t k;
@@ -35,6 +36,7 @@ static const scr_list_t *list(void) {
   rows[3] = (scr_row_t){ text(T_MENU_ABOUT), NULL, NULL, NULL, NULL, 0 };
   rows[4] = (scr_row_t){ text(T_CHECK_TITLE), NULL, NULL, NULL, NULL, 0 };
   rows[5] = (scr_row_t){ text(T_TUNE_TITLE), NULL, NULL, NULL, NULL, 0 };
+  rows[6] = (scr_row_t){ text(T_MULTI_TITLE), NULL, NULL, NULL, NULL, 0 };
   l = (scr_list_t){ rows, ROWS, sel, 0, 30, false };
   return &l;
 }
