@@ -17,6 +17,10 @@
 #include "../sim.h"
 
 static font_t full[F_COUNT];
+static void type(const char *s) {          // keys on the keypad (keypad.c's layout)
+  static const char order[] = "789M456k123H.0<E";
+  for (; *s; s++) { int i = (int)(strchr(order, *s) - order); sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
+}
 static void fonts_full(bool on) {
   const font_t *f[F_COUNT] = { &font_title_14, &font_title_20, &font_text_11, &font_text_13, &font_text_13b,
                                &font_mono_10, &font_mono_11b, &font_mono_13, &font_mono_26, &font_mono_72 };
@@ -34,7 +38,8 @@ void scenario_settings(void) {
 
   screen_reset(&screen_menu);
   sim_loop(0);
-  sim_turn(+1); sim_turn(+1); sim_push();          // Readout first (calibrated); Settings is two down
+  for (int i = 0; i < 12; i++) sim_turn(+1);      // Antenna first (calibrated); Settings is the 13th tile
+  sim_push();
   SIM_CHECK(screen_current() == &screen_settings && sim_text_shown("Clock chip") && sim_text_shown("MS5351"),
             "Settings from the menu: the clock chip, MS5351");
   shot("settings");
@@ -44,16 +49,14 @@ void scenario_settings(void) {
   sim_push(); sim_push();
   SIM_CHECK(config._band_mode == 1 && config._harmonic_freq_threshold == 290000110u && sim_config_saves == 3, "and round: Si5351, MS5351");
   sim_push();                                      // SWC5351 again
-  screen_open(&screen_readout);
+  screen_open(&screen_tune);
   sim_loop(0); sim_loop(0);
-  SIM_CHECK(sim_text_shown("rough") && !sim_text_shown("UNCALIBRATED"), "the MS5351 calibration now reads rough");
-  measure_set_range(295000000, 0, 21);
-  screen_reset(&screen_menu); screen_open(&screen_readout);
-  sim_loop(0);
-  SIM_CHECK(!sim_text_shown("Harmonic: lower accuracy"), "295 MHz: the fundamental on the SWC5351");
+  SIM_CHECK(sim_text_shown("ROUGH") && !sim_text_shown("UNCALIBRATED"), "Tune: the MS5351 calibration now reads rough (ROUGH)");
+  sim_tap(60, 50); type("295M"); sim_loop(0);
+  SIM_CHECK(frequency0 == 295000000 && !sim_text_shown("Harmonic: lower accuracy"), "295 MHz: the fundamental on the SWC5351");
   measure_set_chip(1);
-  screen_reset(&screen_menu); screen_open(&screen_readout);
-  sim_loop(0);
+  screen_reset(&screen_menu); screen_open(&screen_tune);
+  sim_tap(60, 50); type("295M"); sim_loop(0);
   SIM_CHECK(sim_text_shown("Harmonic: lower accuracy"), "295 MHz: a harmonic on the MS5351");
 
   // Update mode: only on the second push

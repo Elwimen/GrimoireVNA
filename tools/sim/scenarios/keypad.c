@@ -1,4 +1,4 @@
-/* GrimoireVNA: simulator scenario, the frequency keypad from the readout (T060, owner 2026-12-20). GPL v3 or later. */
+/* GrimoireVNA: simulator scenario, the frequency keypad, from Tune Mode (T060, owner 2026-12-20). GPL v3 or later. */
 // The design canvas's Frequency keypad board: digits and one point, then MHz, kHz or Hz; ENTER is
 // MHz. A frequency outside the unit's range is refused and the note says so; ⌫ and CLEAR; BACK
 // keeps the frequency. From the readout: a tap on the frequency, or with the jog the push cycle's
@@ -53,64 +53,61 @@ void scenario_keypad(void) {
   sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, false);
   values();
 
-  // By touch: a tap on the readout's frequency
+  // By touch: a tap on Tune Mode's frequency
   screen_reset(&screen_menu);
-  screen_open(&screen_readout);
+  screen_open(&screen_tune);
   sim_loop(0);
-  sim_tap(100, 60);
+  sim_tap(60, 50);
   SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Frequency") && sim_text_shown("NOW 14.200 MHz"),
-            "a tap on the frequency opens the keypad, with the frequency now");
+            "a tap on Tune's frequency opens the keypad, with the frequency now");
   shot("keypad_empty");
   type("14.07");
   SIM_CHECK(sim_text_shown("14.07"), "the number typed shows");
   shot("keypad_typed");
   type("4M");
   sim_loop(0);
-  SIM_CHECK(screen_current() == &screen_readout && frequency0 == 14074000 && frequency1 == 14074000 &&
-            sim_text_shown("14.074.000"), "MHz enters it: the readout at 14.074 MHz (%u)", (unsigned)frequency0);
+  SIM_CHECK(screen_current() == &screen_tune && frequency0 == 14074000 && frequency1 == 14074000 &&
+            sim_text_shown("14.074 000"), "MHz enters it: Tune at 14.074 MHz (%u)", (unsigned)frequency0);
 
-  // kHz, ENTER, and the readout keeps what was typed (its last frequency)
-  sim_tap(100, 60); type("145000k"); sim_loop(0);
+  // kHz, ENTER
+  sim_tap(60, 50); type("145000k"); sim_loop(0);
   SIM_CHECK(frequency0 == 145000000, "145000 kHz (%u)", (unsigned)frequency0);
-  sim_tap(100, 60); type("432E"); sim_loop(0);
+  sim_tap(60, 50); type("432E"); sim_loop(0);
   SIM_CHECK(frequency0 == 432000000, "ENTER is MHz: 432 MHz (%u)", (unsigned)frequency0);
 
   // Refused, delete, CLEAR, BACK
-  sim_tap(100, 60);
+  sim_tap(60, 50);
   type("3000E");
   SIM_CHECK(screen_current() == &screen_keypad && sim_text_contains("Outside what the unit measures"),
             "3000 MHz is refused, and the note says so");
   shot("keypad_refused");
   type("<<<");
-  SIM_CHECK(!sim_text_contains("Outside"), "⌫ takes the last digits away (3 left), the note is back");
+  SIM_CHECK(!sim_text_contains("Outside"), "\xE2\x8C\xAB takes the last digits away (3 left), the note is back");
   sim_tap(240, 455);                         // CLEAR
   type("8E"); sim_loop(0);
   SIM_CHECK(frequency0 == 8000000, "CLEAR emptied it: 8 typed after it is 8 MHz, not 38 (%u)", (unsigned)frequency0);
-  sim_tap(100, 60);
+  sim_tap(60, 50);
   type("..1");
   SIM_CHECK(sim_text_shown(".1"), "one point only");
   sim_tap(80, 455);                          // BACK
   sim_loop(0);
-  SIM_CHECK(screen_current() == &screen_readout && frequency0 == 8000000, "BACK keeps the frequency");
+  SIM_CHECK(screen_current() == &screen_tune && frequency0 == 8000000, "BACK keeps the frequency");
 
-  // With the jog alone: push through the steps to TYPE, push; walk to 7, push; to MHz, push
-  sim_push(); sim_push(); sim_push(); sim_push();
-  SIM_CHECK(sim_text_shown("TYPE"), "after 10 MHz the push cycle shows TYPE");
-  shot("m0_readout_type");
-  sim_push();
-  SIM_CHECK(screen_current() == &screen_keypad, "a push on TYPE opens the keypad");
+  // With the jog alone: Tune's push cycle to KEYS (the frame on FREQ), push; walk to 7, push; to MHz, push
+  for (int i = 0; i < 8 && screen_current() != &screen_keypad; i++) sim_push();
+  SIM_CHECK(screen_current() == &screen_keypad, "Tune's pushes reach KEYS, and a push on FREQ opens the keypad");
   for (int i = 0; i < 5; i++) sim_turn(-1);  // from 5 back to 7 (the first key)
   sim_push();
   sim_turn(+1); sim_turn(+1); sim_turn(+1);  // to MHz
   shot("keypad_jog");
   sim_push();
   sim_loop(0);
-  SIM_CHECK(screen_current() == &screen_readout && frequency0 == 7000000, "7, then MHz, by the jog: 7 MHz (%u)", (unsigned)frequency0);
-  sim_push(); sim_push(); sim_push(); sim_push(); sim_push();
+  SIM_CHECK(screen_current() == &screen_tune && frequency0 == 7000000, "7, then MHz, by the jog: 7 MHz (%u)", (unsigned)frequency0);
+  for (int i = 0; i < 8 && screen_current() != &screen_keypad; i++) sim_push();
   for (int i = 0; i < 6; i++) sim_turn(-1);  // from 5 back past 7 onto CLEAR, then BACK
   sim_turn(-1);
   sim_push();
   sim_loop(0);
-  SIM_CHECK(screen_current() == &screen_readout && frequency0 == 7000000 && screen_depth() == 2, "the jog reaches BACK in the key bar");
+  SIM_CHECK(screen_current() == &screen_tune && frequency0 == 7000000 && screen_depth() == 2, "the jog reaches BACK in the key bar");
   fonts_full(false);
 }

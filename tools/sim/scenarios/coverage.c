@@ -236,10 +236,9 @@ static void three_saved(void) {
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate", "open.settings", "open.about", "open.check", "open.tune", "open.multi", "open.saved", NULL };
+static const char *const menu_fns[] = { "open.check", "open.tune", "open.multi", "open.saved", "open.calibrate", "open.settings", "open.about", NULL };
 static const char *const calibrate_fns[] = { "move", "start", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "measure", "skip", "back", "ok", NULL };
-static const char *const readout_fns[] = { "freq.up", "freq.down", "step", "keypad", "menu", NULL };
 static const char *const check_fns[] = { "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
 static const char *const tune_fns[] = { "freq.up", "freq.down", "step", "freq.type", "menu", NULL };
 static const char *const multi_fns[] = { "move", "open.band", "group", "scan", "menu", NULL };
@@ -249,8 +248,7 @@ static const char *const keypad_fns[] = { "digit", "point", "delete", "clear", "
 static const char *const about_fns[] = { "back", NULL };
 static const char *const settings_fns[] = { "move", "chip", "dfu", "menu", NULL };
 static const cov_screen_t registered[] = {
-  { &screen_menu, menu_fns, NULL },          // T047, M0
-  { &screen_readout, readout_fns, NULL },    // T047, M0
+  { &screen_menu, menu_fns, cal_one },       // T064: the tiles (calibrated: every tile in reach)
   { &screen_placeholder, about_fns, NULL },  // About
   { &screen_calibrate, calibrate_fns, cal_one },   // T046: a calibration to CLEAR
   { &screen_cal_step, cal_step_fns, cal_begun },   // T046: the wizard begun on HF

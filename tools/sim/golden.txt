@@ -5,13 +5,6 @@ layout_check 0e022d6a
 layout_check_uncal 5b54fbb9
 layout_settings 8492f03d
 layout_calibrate_no_card c012fb96
-m0_menu c7f54d5f
-m0_about 4925718b
-m0_readout c2cc7fbd
-m0_readout_uncal 53d80d14
-m0_readout_harmonic a6b92f1a
-m0_menu_unit 0de12343
-m0_readout_unit df935de5
 cal_list_empty d89c1b3f
 cal_step_open adb7ee19
 cal_step_wrong 997d4dc3
@@ -27,7 +20,6 @@ dfu_notice 3cab88a3
 keypad_empty 4f014673
 keypad_typed 1e99e547
 keypad_refused 9b680375
-m0_readout_type 191840a0
 keypad_jog 3627660f
 check_cal 1e73ab9a
 check_keys 4717237d
@@ -44,6 +36,8 @@ saved_one c21ead33
 check_compare 5ef39c56
 saved_no_card 8764f703
 saved_many 8e0e582e
-tiles_nocal f2866828
-tiles 9450c0d0
-tiles_labels 4968284b
+menu_nocal f2866828
+menu 9450c0d0
+about 697ddedc
+menu_unit a657d7b7
+menu_labels 4968284b

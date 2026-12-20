@@ -1,104 +1,147 @@
-/* GrimoireVNA: the main menu, minimal for M0 (T047). GPL v3 or later. */
-// A list of what the firmware has so far: the readout, Calibrate, Settings, About, then Antenna
-// Check (T058), Tune Mode (T061), Multi-band Scan (T062) and Saved Results (T063) last, so the
-// rows before them keep their places. The tile menu of FR-026 replaces
-// it in US2 (T064). Jog: turn to move, push to open. Touch: a tap selects a row, a tap on the
-// selected row opens it; the keys move and open. It is the first screen, so BACK does nothing.
+/* GrimoireVNA: the main menu, tiles (T130, T064; the M0 list before it, T047), on the design canvas's Main board. GPL v3 or later. */
+// FR-026, contracts/ui-screens.md "Main menu": every top-level screen as a tile, 3 across, under
+// MEASURE, TOOLS and SETUP; a tile holds its icon (ui/icons, part B) above its label, or with the
+// menu style "labels only" the label alone. A screen not written yet has its tile shown dimmed and
+// not usable. Before the unit has a calibration on the card, Calibrate is highlighted (FR-007).
+// Jog: turn through the tiles in reading order, push to open, a long push back. Touch: a tap on a
+// tile opens it; a tap on a heading does nothing.
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
 #include "gfx.h"
 #include "theme.h"
 #include "text.h"
+#include "fontset.h"
+#include "settings.h"
+#include "calstore.h"
+#include "placeholder.h"
+#include "icons.h"
 #include "screen.h"
 #include "screens.h"
-#include "calstore.h"
+
+#define PAD       4
+#define TOP       (SCR_STATUS_H + 6)
+#define HEAD_H    14
+#define GAP       4
+#define TILE_H    61
+#define COLS      3
+#define TILE_W    ((SCR_W - 2 * PAD - (COLS - 1) * GAP) / COLS)
+
+typedef struct { uint8_t icon; uint16_t label; const screen_t *screen; const char *did; } tile_t;
+static const tile_t tiles[ICON_COUNT] = {
+  { ICON_ANTENNA,   T_MENU_ANTENNA,   &screen_check,       "open.check" },
+  { ICON_TUNE,      T_MENU_TUNE,      &screen_tune,        "open.tune" },
+  { ICON_MULTI,     T_MENU_MULTI,     &screen_multi,       "open.multi" },
+  { ICON_CHARTS,    T_MENU_CHARTS,    NULL,                NULL },          // Story 4
+  { ICON_SAVED,     T_MENU_SAVED,     &screen_saved,       "open.saved" },
+  { ICON_CABLE,     T_MENU_CABLE,     NULL,                NULL },          // Story 5
+  { ICON_COAX,      T_MENU_COAX,      NULL,                NULL },
+  { ICON_LOSSGAIN,  T_MENU_LOSSGAIN,  NULL,                NULL },
+  { ICON_FILTER,    T_MENU_FILTER,    NULL,                NULL },
+  { ICON_CHOKE,     T_MENU_CHOKE,     NULL,                NULL },
+  { ICON_MODULES,   T_MENU_MODULES,   NULL,                NULL },          // Story 7
+  { ICON_CALIBRATE, T_MENU_CALIBRATE, &screen_calibrate,   "open.calibrate" },
+  { ICON_SETTINGS,  T_MENU_SETTINGS,  &screen_settings,    "open.settings" },
+  { ICON_USBDRIVE,  T_MENU_USBDRIVE,  NULL,                NULL },          // Story 6
+  { ICON_ABOUT,     T_MENU_ABOUT,     &screen_placeholder, "open.about" },
+};
+#define T_CALIBRATE 11
+static const struct { uint8_t first, count; uint16_t name; } groups[3] = {
+  { 0, 5, T_MENU_GROUP_MEASURE }, { 5, 6, T_MENU_GROUP_TOOLS }, { 11, 4, T_MENU_GROUP_SETUP },
+};
 
 static uint8_t sel;
-#define ROWS 8
-#define ROW_CALIBRATE 1
-static const screen_t *const opens[ROWS] = { &screen_readout, &screen_calibrate, &screen_settings, &screen_placeholder, &screen_check, &screen_tune, &screen_multi, &screen_saved };
-static const char *const did[ROWS] = { "open.readout", "open.calibrate", "open.settings", "open.about", "open.check", "open.tune", "open.multi", "open.saved" };
 
-static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_UP), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_DOWN), NULL, 10, 0, KEY_NORMAL },
-                      { text(T_KEY_OPEN), NULL, 14, 0, KEY_MAIN } }, 3 };
-  return &k;
+// Where tile i is (and where each heading is): the board's layout, top to bottom
+static int group_y(int g) {
+  int y = TOP;
+  for (int k = 0; k < g; k++) y += HEAD_H + GAP + ((groups[k].count + COLS - 1) / COLS) * (TILE_H + GAP);
+  return y;
 }
-
-static const scr_list_t *list(void) {
-  scr_row_t *rows = screens_rows;
-  _Static_assert(ROWS <= SCREENS_ROWS, "the menu's rows fit");
-  static scr_list_t l;
-  rows[0] = (scr_row_t){ text(T_MENU_READOUT), NULL, NULL, NULL, NULL, 0 };
-  rows[1] = (scr_row_t){ text(T_MENU_CALIBRATE), NULL, NULL, NULL, NULL, 0 };
-  rows[2] = (scr_row_t){ text(T_MENU_SETTINGS), NULL, NULL, NULL, NULL, 0 };
-  rows[3] = (scr_row_t){ text(T_MENU_ABOUT), NULL, NULL, NULL, NULL, 0 };
-  rows[4] = (scr_row_t){ text(T_CHECK_TITLE), NULL, NULL, NULL, NULL, 0 };
-  rows[5] = (scr_row_t){ text(T_TUNE_TITLE), NULL, NULL, NULL, NULL, 0 };
-  rows[6] = (scr_row_t){ text(T_MULTI_TITLE), NULL, NULL, NULL, NULL, 0 };
-  rows[7] = (scr_row_t){ text(T_SAVED_TITLE), NULL, NULL, NULL, NULL, 0 };
-  l = (scr_list_t){ rows, ROWS, sel, 0, 30, false };
-  return &l;
+static void tile_box(int i, int *x, int *y) {
+  int g = i < 5 ? 0 : i < 11 ? 1 : 2, k = i - groups[g].first;
+  *x = PAD + (k % COLS) * (TILE_W + GAP);
+  *y = group_y(g) + HEAD_H + GAP + (k / COLS) * (TILE_H + GAP);
 }
-#define LIST_Y0 (SCR_STATUS_H + 5)
+int menu_bottom(void) { int x, y; tile_box(ICON_COUNT - 1, &x, &y); return y + TILE_H; }
 
-typedef struct { uint8_t sel; int16_t vbat; } shown_t;
-static shown_t shown;
-
-// Before the unit has a calibration on the card, Calibrate is highlighted (FR-007)
-static void enter(void) {
+static bool calibrated(void) {
   const calfile_entry_t *l;
   uint8_t id[12];
   int n = calstore_list(&l);
   calfiles_unit_id(id);
-  sel = ROW_CALIBRATE;
-  for (int i = 0; i < n; i++) if (l[i].readable && !memcmp(l[i].head.unit_id, id, 12)) sel = 0;
+  for (int i = 0; i < n; i++) if (l[i].readable && !memcmp(l[i].head.unit_id, id, 12)) return true;
+  return false;
 }
+
+static void enter(void) {
+  if (screen_returning()) return;            // back from a tile: the highlight stays on it
+  sel = calibrated() ? 0 : T_CALIBRATE;      // FR-007: Calibrate first until there is a calibration
+}
+
+typedef struct { uint8_t sel, style, cal; int16_t vbat; } shown_t;
+static shown_t shown;
 
 static void draw(bool fresh, uint16_t redraw) {
   (void)redraw;
   shown_t v;
   memset(&v, 0, sizeof v);
-  v.sel = sel;
-  v.vbat = (int16_t)screens_vbat();
+  v.sel = sel; v.style = settings.menu_style; v.cal = calibrated(); v.vbat = (int16_t)screens_vbat();
   if (!fresh && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_MENU_TITLE), false, NULL, -1, NULL, v.vbat };
+  scr_status_t st = { text(T_MENU_TITLE), false, NULL, (int8_t)(v.cal ? 2 : 0), screens_cal_text(v.cal ? 2 : 0), v.vbat };
   scr_status(&st);
-  scr_list(LIST_Y0, SCR_KEYS_Y, list());
-  scr_keys(keys());
+  const font_t *hf = font(F_MONO_11B), *lf = font(v.style ? F_TEXT_13 : F_TEXT_11);
+  for (int g = 0; g < 3; g++) {
+    int y = group_y(g);
+    const char *name = text((text_id_t)groups[g].name);
+    gfx_text(PAD + 2, y + (HEAD_H - hf->height) / 2, hf, theme->accent_deep, GFX_LEFT, name);
+    int x0 = PAD + 2 + gfx_text_width(hf, name) + 6;
+    gfx_hline(x0, y + HEAD_H / 2, SCR_W - PAD - 2 - x0, 1, theme->line);
+  }
+  for (int i = 0; i < ICON_COUNT; i++) {
+    int x, y;
+    tile_box(i, &x, &y);
+    bool on = i == sel, usable = tiles[i].screen != NULL;
+    gfx_rect(x, y, TILE_W, TILE_H, on ? theme->accent : theme->surface);
+    gfx_frame(x, y, TILE_W, TILE_H, 1, on ? theme->accent : theme->line);
+    gfx_color_t ink = on ? theme->on_accent : usable ? theme->accent : theme->line_2;
+    gfx_color_t lab = on ? theme->on_accent : usable ? theme->text : theme->text_dim;
+    if (!v.style) gfx_bits(x + (TILE_W - ICON_SIZE) / 2, y + 6, icons[tiles[i].icon], ICON_SIZE, ICON_STRIDE, 1, ink);
+    int ly = v.style ? y + (TILE_H - lf->height) / 2 : y + TILE_H - 5 - lf->height;
+    gfx_text(x + TILE_W / 2, ly, lf, lab, GFX_CENTER, text((text_id_t)tiles[i].label));
+  }
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
-static void move(int d) {
-  int s = sel + d;
-  if (s < 0) s = 0;
-  if (s >= ROWS) s = ROWS - 1;
-  sel = (uint8_t)s;
-  UI_DID("move");
+static void open(int i) {
+  if (!tiles[i].screen) return;              // not written yet
+  UI_DID(tiles[i].did);
+  screen_open(tiles[i].screen);
 }
 
-static void open_sel(void) {
-  UI_DID(did[sel]);
-  screen_open(opens[sel]);
+static int tile_at(int x, int y) {
+  for (int i = 0; i < ICON_COUNT; i++) {
+    int tx, ty;
+    tile_box(i, &tx, &ty);
+    if (x >= tx && x < tx + TILE_W && y >= ty && y < ty + TILE_H) return i;
+  }
+  return -1;
 }
 
 static void event(const input_event_t *ev) {
   switch (ev->kind) {
-    case INPUT_TURN: move(ev->dir); break;
-    case INPUT_PUSH: open_sel(); break;
-    case INPUT_BACK: break;                   // the first screen
+    case INPUT_TURN: {
+      int s = sel + ev->dir;
+      sel = (uint8_t)(s < 0 ? 0 : s >= ICON_COUNT ? ICON_COUNT - 1 : s);   // the jog's way to a tile (a tap opens it)
+      break;
+    }
+    case INPUT_PUSH: open(sel); break;
+    case INPUT_BACK: screen_back(); break;   // the first screen: nothing below it
     case INPUT_TAP: {
-      int k = scr_key_at(keys(), ev->x, ev->y);
-      int r = scr_row_at(list(), LIST_Y0, SCR_KEYS_Y, ev->x, ev->y);
-      if (k == 0) move(-1);
-      else if (k == 1) move(+1);
-      else if (k == 2) open_sel();
-      else if (r >= 0 && r == sel) open_sel();
-      else if (r >= 0) { sel = (uint8_t)r; UI_DID("move"); }
+      int i = tile_at(ev->x, ev->y);
+      if (i >= 0 && tiles[i].screen) { sel = (uint8_t)i; open(i); }
       break;
     }
   }

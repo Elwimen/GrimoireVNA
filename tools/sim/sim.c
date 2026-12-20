@@ -53,7 +53,6 @@ void sim_world_reset(void) {
   config._touch_cal[0] = 380; config._touch_cal[1] = 560; config._touch_cal[2] = 3700; config._touch_cal[3] = 3450;
   hwq_set_chip(1);                         // the MS5351 of the H4 4.3_MS
   hwq_reset();
-  readout_forget();
   check_forget();
   sim_settings_reset();
   { extern int sim_n_results; sim_n_results = 0; }
@@ -149,7 +148,6 @@ int main(int argc, char **argv) {
   scenario_placeholder();
   scenario_layouts();
   scenario_input();
-  scenario_m0();
   scenario_calibrate();
   scenario_first_start();
   scenario_settings();
@@ -158,7 +156,7 @@ int main(int argc, char **argv) {
   scenario_tune();
   scenario_multi();
   scenario_saved();
-  scenario_tiles();
+  scenario_menu();
   scenario_coverage();
   scenario_hw_quirks();
   SIM_CHECK(!hwq_faults.adc_while_armed && !hwq_faults.bus_clash && !hwq_faults.dma_ccm,

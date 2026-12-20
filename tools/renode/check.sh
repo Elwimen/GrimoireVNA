@@ -48,10 +48,11 @@ STEPS=(
   # ... read back from the card: the same corrected data as before it went there
   "|usb HostSerialWrite \"recall 0\\r\"; emulation RunFor \"3\"; usb HostSerialDiscard"
   "meas.z25_recalled|emulation RunFor \"2\"; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  # a touch on the tile menu's bottom-left tile, About (the panel's own touch, not the shell's)
   "touch_up_key.screen|adc2 TouchPixel 40 462; emulation RunFor \"0.2\"; adc2 TouchRelease; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
   # GrimoireVNA T046: the wizard on the screen, on HF, with the modelled parts; saved to the card, then used
-  # (Calibrate by two taps on its row, whatever the menu holds below it; the jog's push for START)
-  "|$(tap 160 75); $(tap 160 75); emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\""
+  # (a long push back to the menu, a tap on the Calibrate tile, the jog's push for START)
+  "|gpioPortA OnGPIO 2 true; emulation RunFor \"0.8\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; $(tap 54 376); emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\""
   "|i2c1.codec Port0 \"open\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
   "|i2c1.codec Port0 \"short\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
   "|i2c1.codec Port0 \"load\"; emulation RunFor \"1\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"4\""
@@ -60,7 +61,8 @@ STEPS=(
   "wizard_done.screen|spi1.bus.lcd ScreenHash"
   "wizard_list.screen|gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
   "wizard_menu.screen|gpioPortA OnGPIO 2 true; emulation RunFor \"0.8\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
-  "wizard_readout.screen|i2c1.codec Port1 \"none\"; i2c1.codec Port0 \"z 25 0\"; gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"1.5\"; emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  # T064: Tune (the M0 readout's successor) on 14.2 MHz, 21 points, with the wizard's calibration
+  "wizard_tune.screen|i2c1.codec Port1 \"none\"; i2c1.codec Port0 \"z 25 0\"; $(tap 159 80); emulation RunFor \"1.5\"; emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
   "meas.wizard_z25|usb HostSerialDiscard; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
@@ -71,24 +73,23 @@ FONT_STEPS=(
   "|emulation RunFor \"6\""
   "fonts.area_magic|sysbus ReadDoubleWord 0x08035800"
   "fonts.menu.screen|spi1.bus.lcd ScreenHash"
-  "|usb HostEnumerate; emulation RunFor \"1\"; $(tap 160 45); $(tap 160 45); emulation RunFor \"3\""
-  "fonts.readout.screen|spi1.bus.lcd ScreenHash"
-  "fonts.keypad.screen|$(tap 100 60); spi1.bus.lcd ScreenHash"
+  # T061, T060: Tune from its tile, then the keypad from its frequency; BACK, MENU
+  "fonts.tune.screen|usb HostEnumerate; emulation RunFor \"1\"; $(tap 159 80); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  "fonts.keypad.screen|$(tap 60 50); spi1.bus.lcd ScreenHash"
+  "|$(tap 80 455); emulation RunFor \"1\"; $(tap 33 455); emulation RunFor \"1\""
 )
 KEPT_STEPS=(
   "|emulation RunFor \"6\""
   "fonts.kept_area_magic|sysbus ReadDoubleWord 0x08035800"
   "fonts.kept_menu.screen|spi1.bus.lcd ScreenHash"
-  # T058: Antenna Check from the menu's last row, on the real firmware and its sweep
-  "fonts.check.screen|usb HostEnumerate; emulation RunFor \"1\"; $(tap 160 165); $(tap 160 165); emulation RunFor \"4\"; spi1.bus.lcd ScreenHash"
+  # T058: Antenna Check from its tile, on the real firmware and its sweep
+  "fonts.check.screen|usb HostEnumerate; emulation RunFor \"1\"; $(tap 54 80); emulation RunFor \"4\"; spi1.bus.lcd ScreenHash"
   # T059: BAND, the list of 20m's group, on the real firmware's formatting
   "fonts.bands.screen|$(tap 160 455); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
-  # T061: BACK twice (the groups, then Antenna Check), MENU, then Tune Mode (the menu's sixth row)
-  "fonts.tune.screen|$(tap 40 455); $(tap 40 455); emulation RunFor \"2\"; $(tap 33 455); emulation RunFor \"1\"; $(tap 160 195); $(tap 160 195); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
-  # T062: MENU, then Multi-band Scan (the seventh row): a blank card, so every band NO CAL
-  "fonts.multi.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 160 225); $(tap 160 225); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
-  # T063: MENU, then Saved Results (the eighth row): nothing saved on the blank card yet
-  "fonts.saved.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 160 255); $(tap 160 255); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
+  # T062: BACK twice (the groups, then Antenna Check), MENU, then the Multi-band tile: every band NO CAL
+  "fonts.multi.screen|$(tap 40 455); $(tap 40 455); emulation RunFor \"2\"; $(tap 33 455); emulation RunFor \"1\"; $(tap 264 80); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  # T063: MENU, then the Saved tile: nothing saved on the blank card yet
+  "fonts.saved.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 159 145); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
 )
 
 result=out/check_result.txt

@@ -12,13 +12,14 @@
 #include "screens/screens.h"
 #include "../sim.h"
 
+// Antenna Check on 20m (the band a fresh unit opens on, inside the HF calibrations below)
 static bool readout_uncalibrated(void) {
-  return sim_text_shown("UNCALIBRATED") && sim_text_shown("NO CAL") && sim_text_shown("none");
+  return sim_text_shown("UNCALIBRATED") && sim_text_shown("NO CAL") && sim_text_contains("No verdict without a calibration");
 }
 
 static void open_readout(void) {
   screen_reset(&screen_menu);
-  screen_open(&screen_readout);
+  screen_open(&screen_check);
   sim_loop(0); sim_loop(0);
 }
 
@@ -44,7 +45,7 @@ void scenario_first_start(void) {
   open_readout();
   SIM_CHECK(readout_uncalibrated(), "no card: uncalibrated");
 
-  // Only another unit's calibration (HF, covering the readout's 14.200 MHz)
+  // Only another unit's calibration (HF, covering 20m)
   sim_card = true;
   sim_add_cal("CAL00007.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, true);
   open_readout();
@@ -57,6 +58,6 @@ void scenario_first_start(void) {
   // This unit's, made with another clock chip setting: used, rough
   sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode == 0 ? 1 : 0, false);
   open_readout();
-  SIM_CHECK(!sim_text_shown("UNCALIBRATED") && sim_text_shown("rough") && sim_text_shown("CAL"), "another chip setting: used, rough");
+  SIM_CHECK(!sim_text_shown("UNCALIBRATED") && sim_text_shown("ROUGH"), "another chip setting: used, rough (ROUGH in the status bar)");
   sim_world_reset();
 }

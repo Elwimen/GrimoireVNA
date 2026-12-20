@@ -152,7 +152,7 @@ static void draw(bool fresh, uint16_t redraw) {
   bool have = v.at == f, uncal = v.cal == MEASURE_CAL_NONE;
   const char *wait = text(T_READOUT_WAIT);
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_TUNE_TITLE), false, NULL, (int8_t)v.cal, text(uncal ? T_STATUS_NO_CAL : T_STATUS_CAL), v.vbat };
+  scr_status_t st = { text(T_TUNE_TITLE), false, NULL, (int8_t)v.cal, screens_cal_text(v.cal), v.vbat };
   scr_status(&st);
 
   // FREQUENCY, the step's digit underlined, MHz, and the STEP tag
@@ -229,7 +229,9 @@ static void draw(bool fresh, uint16_t redraw) {
   stat(9, y + 2 * ch + 3, cw, ch, l ? T_TUNE_SERIES_L : T_TUNE_SERIES_C, have ? fmt("%s%d.%0*d", series, l ? 3 : 1) : wait, have ? (l ? "\xC2\xB5H" : "pF") : NULL);
   stat(9 + cw + 1, y + 2 * ch + 3, cw, ch, T_TUNE_Q, have && v.r > 1e-3f ? fmt("%s%d.%0*d", (v.x < 0 ? -v.x : v.x) / v.r, 2) : wait, NULL);
   y += 3 * ch + 4 + 6;
-  screens_wrap(8, y, SCR_W - 16, font(F_TEXT_11), theme->text_dim, text(T_TUNE_HOWTO));
+  bool harmonic = measure_harmonic_from() < measure_points();   // FR-001: on the clock chip's harmonic
+  screens_wrap(8, y, SCR_W - 16, font(harmonic ? F_TEXT_13B : F_TEXT_11), harmonic ? theme->accent_deep : theme->text_dim,
+               text(harmonic ? T_READOUT_HARMONIC : T_TUNE_HOWTO));
 
   scr_keys(keys());
   if (keys_on) {

@@ -20,6 +20,7 @@
 status.help = ?
 status.cal = CAL
 status.no_cal = NO CAL
+status.rough = ROUGH
 status.live = LIVE
 status.sd_ok = SD OK
 status.no_sd = NO SD

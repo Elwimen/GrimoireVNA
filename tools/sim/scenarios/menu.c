@@ -1,4 +1,4 @@
-/* GrimoireVNA: simulator scenario, the tile menu mock-up (T130, for the owner before T064). GPL v3 or later. */
+/* GrimoireVNA: simulator scenario, the main menu: tiles (T129, T130, T064). GPL v3 or later. */
 // contracts/ui-screens.md "Main menu", FR-026, the design canvas's Main board:
 //   - the 15 tiles and 3 headings fit 320 x 480 below the status bar without scrolling;
 //   - before a calibration the Calibrate tile is highlighted (FR-007), after it Antenna;
@@ -29,23 +29,23 @@ static void fonts_full(bool on) {
 }
 static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
 
-void scenario_tiles(void) {
-  printf("tile menu (mock-up)\n");
+void scenario_menu(void) {
+  printf("main menu\n");
   sim_world_reset();
   placeholder_init();
   fonts_full(true);
 
-  screen_reset(&screen_tiles);
+  screen_reset(&screen_menu);
   sim_loop(0);
-  SIM_CHECK(tiles_bottom() <= SCR_H, "15 tiles and 3 headings fit without scrolling (the last tile ends at y %d of %d)", tiles_bottom(), SCR_H);
+  SIM_CHECK(menu_bottom() <= SCR_H, "15 tiles and 3 headings fit without scrolling (the last tile ends at y %d of %d)", menu_bottom(), SCR_H);
   SIM_CHECK(sim_text_shown("MEASURE") && sim_text_shown("TOOLS") && sim_text_shown("SETUP") && sim_text_shown("Calibrate") && sim_text_shown("NO CAL"),
             "the three headings, the tiles' labels, NO CAL");
-  shot("tiles_nocal");
+  shot("menu_nocal");
 
   // The jog: from Calibrate, back to Saved (the last MEASURE tile) and on; push opens
   sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, false);
-  screen_reset(&screen_tiles); sim_loop(0);
-  shot("tiles");
+  screen_reset(&screen_menu); sim_loop(0);
+  shot("menu");
   sim_push(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_check, "calibrated: Antenna highlighted; a push opens Antenna Check");
   sim_back(); sim_loop(0);
@@ -63,11 +63,25 @@ void scenario_tiles(void) {
   sim_tap(266, 32 + 18 + 65 + 30); sim_loop(0);               // Charts' place... is the 5th tile's neighbour: empty
   sim_tap(53, 32 + 2 * 65 + 18 + 18 + 30); sim_loop(0);       // Cable (dimmed)
   sim_tap(160, 32 + 7); sim_loop(0);                          // the MEASURE heading
-  SIM_CHECK(screen_current() == &screen_tiles, "a tap on a dimmed tile (Cable), on an empty place or a heading: nothing");
+  SIM_CHECK(screen_current() == &screen_menu, "a tap on a dimmed tile (Cable), on an empty place or a heading: nothing");
+
+  // About, the last tile; BACK there returns
+  for (int i = 0; i < 14; i++) sim_turn(+1);
+  sim_push(); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_placeholder, "the last tile, by the jog: About");
+  shot("about");
+  sim_back(); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_menu, "BACK: the menu again");
+
+  // As a unit shows it without the font file: the fallback fonts
+  fonts_full(false);
+  screen_reset(&screen_menu); sim_loop(0);
+  shot("menu_unit");
+  fonts_full(true);
 
   settings.menu_style = 1;
-  screen_reset(&screen_tiles); sim_loop(0);
-  shot("tiles_labels");
+  screen_reset(&screen_menu); sim_loop(0);
+  shot("menu_labels");
   SIM_CHECK(sim_text_shown("Antenna") && sim_text_shown("USB drive"), "labels only: every tile in its place");
   settings.menu_style = 0;
   fonts_full(false);

@@ -291,7 +291,7 @@ static void draw(bool fresh, uint16_t redraw) {
   const char *wait = text(T_READOUT_WAIT);
   gfx_begin(theme->bg);
   scr_status_t st = { text(T_CHECK_TITLE), false, text((text_id_t)band_name(band)), (int8_t)v.cal,
-                      text(uncal ? T_STATUS_NO_CAL : T_STATUS_CAL), v.vbat };
+                      screens_cal_text(v.cal), v.vbat };
   scr_status(&st);
 
   // TARGET, and the MODE tag on the right
@@ -317,6 +317,8 @@ static void draw(bool fresh, uint16_t redraw) {
   const font_t *lf = font(F_MONO_10);
   gfx_text(8, y + 2, lf, theme->text_dim, GFX_LEFT, text(T_CHECK_IMPEDANCE));
   gfx_text(80, y, vf, theme->text, GFX_LEFT, have && !open ? fmt_z(res.r_target, res.x_target) : wait);
+  if (measure_harmonic_from() < measure_points() && target >= measure_freq(measure_harmonic_from()))   // FR-001
+    gfx_text(SCR_W - 8, y + 2, lf, theme->accent_deep, GFX_RIGHT, text(T_READOUT_HARMONIC));
   y += vf->height + 6;
 
   // The SWR across the view: the band shaded, the target and the best point
