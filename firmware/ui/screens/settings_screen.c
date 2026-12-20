@@ -6,7 +6,7 @@
 //     its band table and harmonic threshold (measure_set_chip), saved in the settings record;
 //     calibrations made with another chip read rough until redone.
 //   - Update mode (DFU): CHANGE asks again, then the unit enters the ROM bootloader (platform/dfu.c).
-// Jog: turn to move, push to CHANGE, a long push back to the menu. Touch: a tap selects a row, a tap
+// Jog: turn to move (past the last row: the help mark), push to CHANGE, a long push back to the menu. Touch: a tap selects a row, a tap
 // on the selected row changes it; MENU, ▲, ▼, CHANGE.
 #include <string.h>
 #include "ch.h"
@@ -43,7 +43,7 @@ static const scr_list_t *list(void) {
   uint8_t c = config._band_mode < 3 ? config._band_mode : 1;
   rows[ROW_CHIP] = (scr_row_t){ text(T_SETTINGS_CLOCK_CHIP), text((text_id_t)chip_name[c]), NULL, NULL, NULL, 0 };
   rows[ROW_DFU] = (scr_row_t){ text(T_SETTINGS_DFU), "\xE2\x80\xBA", NULL, NULL, NULL, 0 };
-  l = (scr_list_t){ rows, ROWS, sel, 0, 30, false };
+  l = (scr_list_t){ rows, ROWS, sel < ROWS ? sel : 255, 0, 30, false };
   return &l;
 }
 
@@ -52,7 +52,7 @@ static void enter(void) { sel = 0; armed = false; not_saved = false; }
 static void draw(bool fresh, uint16_t redraw) {
   (void)fresh; (void)redraw;
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_SETTINGS_TITLE), false, NULL, -1, NULL, (int16_t)screens_vbat() };
+  scr_status_t st = { text(T_SETTINGS_TITLE), true, NULL, -1, NULL, (int16_t)screens_vbat() };
   scr_status(&st);
   scr_list(LIST_Y0, SCR_KEYS_Y, list());
   int y = LIST_Y0 + ROWS * 30 + 10;
@@ -60,17 +60,19 @@ static void draw(bool fresh, uint16_t redraw) {
   if (hint) y += screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13), armed ? theme->accent : theme->text_dim, hint) + 6;
   if (not_saved) screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13B), theme->accent, text(T_SETTINGS_NOT_SAVED));
   scr_keys(keys());
+  if (sel == ROWS) scr_jog_frame(keys(), keys()->n);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
 static void move(int d) {
-  int s = sel + d;
-  sel = (uint8_t)(s < 0 ? 0 : s >= ROWS ? ROWS - 1 : s);
+  int s = sel + d;                          // past the last row: the help mark (sel == ROWS)
+  sel = (uint8_t)(s < 0 ? 0 : s > ROWS ? ROWS : s);
   armed = false;
   UI_DID("move");
 }
 
 static void change(void) {
+  if (sel == ROWS) { screens_help(); return; }
   if (sel == ROW_CHIP) {
     UI_DID("chip");
     measure_set_chip((uint8_t)((config._band_mode + 1) % 3));
@@ -102,4 +104,4 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_settings = { "settings", enter, draw, event };
+const screen_t screen_settings = { "settings", enter, draw, event, T_HELP_SETTINGS };

@@ -9,7 +9,7 @@
 //   - the hint: resonant, or shorten / lengthen with how far the best point is, in kHz.
 // Jog: a turn moves the target by 1/50 of the band, and past either end of the band steps to the
 // next band (owner, 2026-12-20); a push steps the MODE, and after the last one, KEYS: a frame on
-// the key bar, where a turn walks the keys, a push presses one and a long push leaves; else a
+// the key bar, where a turn walks the keys and the help mark, a push presses one and a long push leaves; else a
 // long push goes back to the menu. Touch: the keys; a tap on the target types one (keypad; a
 // frequency in no band opens a custom range around it, Story 2 scenario 3); a tap on MODE steps it.
 // BAND opens the band list (band_list.c), or with a saved curve shown reads CLEAR and takes it
@@ -136,7 +136,7 @@ static void leave(void) {
   screen_back();
 }
 
-static bool key_usable(int i) { return keys()->key[i].kind != KEY_OFF; }
+static bool key_usable(int i) { return i == K_N || keys()->key[i].kind != KEY_OFF; }   // K_N: the help mark
 
 static void cal(void) {
   UI_DID("cal");
@@ -150,14 +150,15 @@ static void press(int k) {
     case K_NEXT:   step_band(+1); break;
     case K_BAND:   if (cmp.on) { UI_DID("clear"); cmp.on = false; } else { UI_DID("bands"); screen_open(&screen_bands); } break;
     case K_ACTION: if (cal_now() == MEASURE_CAL_NONE) cal(); else if (can_save()) save(); break;
+    case K_N:      screens_help(); return;
   }
   // a key that went off (the end of the bands) does not keep the frame
   if (keys_on && !key_usable(key_sel)) keys_on = false;
 }
 
 static void keys_move(int d) {
-  for (int i = 0; i < K_N; i++) {
-    key_sel = (uint8_t)((key_sel + K_N + d) % K_N);
+  for (int i = 0; i <= K_N; i++) {           // the keys, then the help mark
+    key_sel = (uint8_t)((key_sel + K_N + 1 + d) % (K_N + 1));
     if (key_usable(key_sel)) return;
   }
 }
@@ -291,7 +292,7 @@ static void draw(bool fresh, uint16_t redraw) {
   bool uncal = v.cal == MEASURE_CAL_NONE, open = have && (res.flags & ANT_OPEN);
   const char *wait = text(T_READOUT_WAIT);
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_CHECK_TITLE), false, text((text_id_t)band_name(band)), (int8_t)v.cal,
+  scr_status_t st = { text(T_CHECK_TITLE), true, text((text_id_t)band_name(band)), (int8_t)v.cal,
                       screens_cal_text(v.cal), v.vbat };
   scr_status(&st);
 
@@ -403,11 +404,7 @@ static void draw(bool fresh, uint16_t redraw) {
   }
 
   scr_keys(keys());
-  if (keys_on) {                              // the jog's frame on the key bar
-    int kx, kw;
-    scr_key_box(keys(), key_sel, &kx, &kw);
-    gfx_frame(kx, SCR_KEYS_Y + 2, kw, SCR_KEYS_H - 5, 2, theme->text);
-  }
+  if (keys_on) scr_jog_frame(keys(), key_sel);   // the jog's frame on the key bar or the help mark
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
@@ -437,7 +434,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_check = { "check", enter, draw, event };
+const screen_t screen_check = { "check", enter, draw, event, T_HELP_CHECK };
 
 void check_forget(void) { have = false; target = 0; cmp.on = false; }
 

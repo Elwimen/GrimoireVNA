@@ -2,7 +2,8 @@
 // spec.md Story 3, scenario 4; contracts/ui-screens.md "About": BACK alone. The clock chip is the
 // one chosen in Settings (the firmware cannot tell the chips apart). The credits name the projects
 // GrimoireVNA is built from; CREDITS.md in the source has the full list.
-// Jog: a push or a long push goes back. Touch: BACK.
+// Jog: a turn puts the frame on the help mark and off it again; a push goes back (or opens help
+// from the mark), a long push goes back. Touch: BACK; the title for help.
 #include "ch.h"
 #include "nanovna.h"
 #include "gfx.h"
@@ -20,6 +21,7 @@ static const uint16_t chip_name[3] = { T_SETTINGS_CHIP_SI5351, T_SETTINGS_CHIP_M
 static const uint16_t credit[] = { T_ABOUT_CREDIT_EDY555, T_ABOUT_CREDIT_HUGEN79, T_ABOUT_CREDIT_DISLORD,
                                    T_ABOUT_CREDIT_DIPSTICK, T_ABOUT_CREDIT_EU1KY };
 static int shown_vbat;
+static bool help_on;                        // the jog on the help mark
 
 static const scr_keys_t *keys(void) {
   static scr_keys_t k;
@@ -39,14 +41,14 @@ static int rule(int y) {
   return y + 14;
 }
 
-static void enter(void) { shown_vbat = -2; }
+static void enter(void) { shown_vbat = -2; help_on = false; }
 
 static void draw(bool fresh, uint16_t redraw) {
   int vbat = screens_vbat();
   if (!fresh && !(redraw & (REDRAW_CLRSCR | REDRAW_AREA)) && vbat == shown_vbat) return;
   shown_vbat = vbat;
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_ABOUT_TITLE), false, NULL, -1, NULL, (int16_t)vbat };
+  scr_status_t st = { text(T_ABOUT_TITLE), true, NULL, -1, NULL, (int16_t)vbat };
   scr_status(&st);
 
   int y = SCR_STATUS_H + 14;
@@ -70,14 +72,17 @@ static void draw(bool fresh, uint16_t redraw) {
   screens_wrap(X0, y, W, font(F_TEXT_13), theme->text_dim, text(T_ABOUT_LICENSE));
 
   scr_keys(keys());
+  if (help_on) scr_jog_frame(keys(), keys()->n);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
 static void back(void) { UI_DID("back"); screen_back(); }
 
 static void event(const input_event_t *ev) {
-  if (ev->kind == INPUT_PUSH || ev->kind == INPUT_BACK) back();
+  if (ev->kind == INPUT_TURN) { help_on = ev->dir > 0; shown_vbat = -2; }   // drawn again
+  else if (ev->kind == INPUT_PUSH && help_on) screens_help();
+  else if (ev->kind == INPUT_PUSH || ev->kind == INPUT_BACK) back();
   else if (ev->kind == INPUT_TAP && scr_key_at(keys(), ev->x, ev->y) == 0) back();
 }
 
-const screen_t screen_about = { "about", enter, draw, event };
+const screen_t screen_about = { "about", enter, draw, event, T_HELP_ABOUT };

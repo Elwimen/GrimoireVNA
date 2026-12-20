@@ -1,0 +1,184 @@
+/* GrimoireVNA: the help screen, a page of help for every screen (T073). GPL v3 or later. */
+// FR-024, Story 3 scenario 2, contracts/ui-screens.md "Help", the design canvas's Help page board.
+// A tap on a screen's title (the "?" mark beside it, layouts.c) opens the help page its screen_t
+// names; BACK shows that screen again as it was (screen_open_over: no enter()).
+//
+// A help page is a multi-line text (ui/text/en.txt): each line a paragraph, "## " a heading, an
+// empty line a gap. It is laid out into pages that fit between the status bar and the key bar; the
+// status bar says HELP, the screen's title and "1 / 2", and a bar on the right shows where the page
+// is. The layout is worked out again for each draw (a few dozen lines), so nothing is kept in RAM
+// but the page number and the title.
+// Jog: a turn moves a page, a push or a long push goes back. Touch: a tap on the text shows the
+// next page (after the last, the first); BACK.
+#include <string.h>
+#include "ch.h"
+#include "nanovna.h"
+#include "gfx.h"
+#include "theme.h"
+#include "text.h"
+#include "fontset.h"
+#include "screen.h"
+#include "screens.h"
+
+#define X0       12
+#define TEXT_W   (SCR_W - X0 - 15)          // the bar on the right: 3 px, 6 px from the edge
+#define BAR_X    (SCR_W - 9)
+#define TOP      (SCR_STATUS_H + 10)
+#define BOTTOM   (SCR_KEYS_Y - 8)
+#define GAP      10                         // between sections
+#define HEAD_GAP 3                          // a heading to its text
+#define LEADING  2                          // added to the text font's line box (19 px in Inter 13)
+
+static const char *body;                    // the help text shown
+static char title[28];                      // its screen's title, as the status bar showed it
+static uint8_t page, pages;
+
+static const scr_keys_t *keys(void) {
+  static scr_keys_t k;
+  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
+  return &k;
+}
+
+// The longest run of s (len bytes) from its start, cut at a space, that fits w in font f; at
+// least one word. Copies it into out.
+static int fit(const font_t *f, const char *s, int len, int w, char *out, int size) {
+  int best = 0, i = 0;
+  for (;;) {
+    int e = i;
+    while (e < len && s[e] != ' ') e++;
+    if (e >= size) break;
+    memcpy(out, s, e); out[e] = 0;
+    if (best && gfx_text_width(f, out) > w) break;
+    best = e;
+    if (e >= len) break;
+    i = e + 1;
+  }
+  if (!best) best = len < size - 1 ? len : size - 1;
+  memcpy(out, s, best); out[best] = 0;
+  return best;
+}
+
+// Lays the page out; draws page `want` when draw is true. Returns the number of pages.
+static int layout(int want, bool draw) {
+  const font_t *bf = font(F_TEXT_13), *head = font(F_TITLE_14);
+  const int lh = bf->height + LEADING;
+  const char *s = body ? body : "";
+  int pg = 0, y = TOP;
+  bool gap = false;                         // a gap is due before the next text
+  char line[96];
+  while (*s) {
+    const char *e = strchr(s, '\n');
+    int len = e ? (int)(e - s) : (int)strlen(s);
+    if (len == 0) { gap = y > TOP; s += e ? 1 : 0; continue; }
+    if (len > 3 && s[0] == '#' && s[1] == '#' && s[2] == ' ') {
+      // A heading, kept on the page with the first line of its text
+      int h = (gap && y > TOP ? GAP : 0) + head->height + HEAD_GAP + lh;
+      if (y > TOP && y + h > BOTTOM) { pg++; y = TOP; }
+      else if (gap && y > TOP) y += GAP;
+      fit(head, s + 3, len - 3, TEXT_W, line, sizeof line);
+      if (draw && pg == want) gfx_text(X0, y, head, theme->accent, GFX_LEFT, gfx_strdup(line));
+      y += head->height + HEAD_GAP;
+      gap = false;
+    } else {
+      if (gap && y > TOP) y += GAP;
+      gap = false;
+      int at = 0;
+      while (at < len) {
+        if (y + lh > BOTTOM + LEADING) { pg++; y = TOP; }
+        int n = fit(bf, s + at, len - at, TEXT_W, line, sizeof line);
+        if (draw && pg == want) gfx_text(X0, y, bf, theme->text, GFX_LEFT, gfx_strdup(line));
+        y += lh;
+        at += n;
+        while (at < len && s[at] == ' ') at++;
+      }
+      gap = true;
+    }
+    s += len + (e ? 1 : 0);
+  }
+  return pg + 1;
+}
+
+bool help_filter(const input_event_t *ev) {
+  const screen_t *cur = screen_current();
+  if (ev->kind != INPUT_TAP || !cur || !cur->help || !scr_title_at(ev->x, ev->y)) return false;
+  screens_help();
+  return true;
+}
+
+void screens_help(void) {
+  const screen_t *cur = screen_current();
+  if (!cur || !cur->help) return;
+  UI_DID("help");
+  help_open(cur->help, scr_status_title());
+}
+
+void help_open(uint16_t id, const char *t) { help_open_text(text((text_id_t)id), t); }
+
+void help_open_text(const char *b, const char *t) {
+  body = b;
+  strncpy(title, t ? t : "", sizeof title - 1);
+  title[sizeof title - 1] = 0;
+  screen_open_over(&screen_help);
+}
+
+static void enter(void) { page = 0; }
+
+static void draw(bool fresh, uint16_t redraw) {
+  (void)fresh; (void)redraw;
+  pages = (uint8_t)layout(-1, false);
+  if (page >= pages) page = (uint8_t)(pages - 1);
+  gfx_begin(theme->bg);
+
+  // The status bar: HELP, the screen's title, the page
+  const font_t *mono = font(F_MONO_11B), *small = font(F_MONO_10), *t = font(F_TITLE_14);
+  gfx_rect(0, 0, SCR_W, SCR_STATUS_H, theme->surface);
+  gfx_hline(0, SCR_STATUS_H, SCR_W, 1, theme->line);
+  const char *h = text(T_HELP_TITLE);
+  gfx_text(8, gfx_text_mid(mono, 0, SCR_STATUS_H), mono, theme->accent_deep, GFX_LEFT, h);
+  gfx_text(8 + gfx_text_width(mono, h) + 8, gfx_text_mid(t, 0, SCR_STATUS_H), t, theme->text, GFX_LEFT, title);
+  if (pages > 1) {
+    char s[12];
+    plot_printf(s, sizeof s, "%u / %u", page + 1, pages);
+    gfx_text(SCR_W - 8, gfx_text_mid(small, 0, SCR_STATUS_H), small, theme->text_dim, GFX_RIGHT, gfx_strdup(s));
+  }
+
+  layout(page, true);
+
+  // Where this page is: the track, and the page's share of it
+  if (pages > 1) {
+    int th = BOTTOM - TOP;
+    gfx_vline(BAR_X, TOP, th, 3, theme->line);
+    gfx_vline(BAR_X, TOP + th * page / pages, th / pages, 3, theme->accent_deep);
+  }
+
+  scr_keys(keys());
+  gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
+}
+
+static void back(void) { UI_DID("back"); screen_back(); }
+
+static void turn(int d) {
+  int p = page + d;
+  if (p < 0 || p >= pages) return;
+  page = (uint8_t)p;
+  UI_DID("page");
+}
+
+static void event(const input_event_t *ev) {
+  switch (ev->kind) {
+    case INPUT_TURN: turn(ev->dir); break;
+    case INPUT_PUSH: case INPUT_BACK: back(); break;
+    case INPUT_TAP:
+      if (scr_key_at(keys(), ev->x, ev->y) == 0) back();
+      else if (ev->y > SCR_STATUS_H && ev->y < SCR_KEYS_Y && pages > 1) {
+        page = (uint8_t)((page + 1) % pages);
+        UI_DID("page");
+      }
+      break;
+  }
+}
+
+uint32_t help_cov_state(void) { return page; }
+int help_pages(void) { return layout(-1, false); }   // of the page shown, in the fonts in use
+
+const screen_t screen_help = { "help", enter, draw, event, 0 };

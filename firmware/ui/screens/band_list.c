@@ -6,7 +6,7 @@
 //     to Antenna Check;
 //   - OPEN on a band: Antenna Check on it. On the custom range: its low edge, then its high edge,
 //     on the keypad (data-model.md Settings.custom_range), then Antenna Check on it.
-// Jog: turn to move, push to open, a long push back a level. Touch: a tap selects a row, a tap on
+// Jog: turn to move (past the last row: the help mark), push to open, a long push back a level. Touch: a tap selects a row, a tap on
 // the selected row opens it; BACK, ▲, ▼, OPEN.
 #include <string.h>
 #include "ch.h"
@@ -87,7 +87,7 @@ static const scr_list_t *list(void) {
                              (uint8_t)(c == MEASURE_CAL_NONE ? TONE_DIM : c == MEASURE_CAL_ROUGH ? TONE_DEEP : TONE_ACCENT) };
     }
   }
-  l = (scr_list_t){ rows, (uint8_t)n, sel, first, ROW_H, false };
+  l = (scr_list_t){ rows, (uint8_t)n, sel < n ? sel : 255, first, ROW_H, false };
   return &l;
 }
 
@@ -109,18 +109,20 @@ static void draw(bool fresh, uint16_t redraw) {
   if (!fresh && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
   gfx_begin(theme->bg);
-  scr_status_t st = { text(group < 0 ? T_BANDS_TITLE : (text_id_t)band_group_name(group)), false, NULL, -1, NULL, v.vbat };
+  scr_status_t st = { text(group < 0 ? T_BANDS_TITLE : (text_id_t)band_group_name(group)), true, NULL, -1, NULL, v.vbat };
   scr_status(&st);
   int y1 = SCR_KEYS_Y - (bad ? 40 : 0);
   scr_list(LIST_Y0, y1, list());
   if (bad) screens_wrap(11, y1 + 4, SCR_W - 22, font(F_TEXT_13B), theme->accent, text(T_BANDS_CUSTOM_BAD));
   scr_keys(keys());
+  if (sel == n_rows()) scr_jog_frame(keys(), keys()->n);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
 static void move(int d) {
-  int n = n_rows(), s = sel + d;
-  sel = (uint8_t)(s < 0 ? 0 : s >= n ? n - 1 : s);
+  int n = n_rows(), s = sel + d;            // past the last row: the help mark (sel == n)
+  sel = (uint8_t)(s < 0 ? 0 : s > n ? n : s);
+  if (sel == n) { UI_DID("move"); return; }
   int vis = scr_list_visible(list(), LIST_Y0, SCR_KEYS_Y);
   if (sel < first) first = sel;
   if (sel >= first + vis) first = (uint8_t)(sel - vis + 1);
@@ -139,6 +141,7 @@ static void typed_lo(freq_t f) {
 }
 
 static void open(void) {
+  if (sel == n_rows()) { screens_help(); return; }
   if (group < 0 && sel == ROW_CUSTOM) {
     UI_DID("custom");
     bad = false;
@@ -178,4 +181,4 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_bands = { "bands", enter, draw, event };
+const screen_t screen_bands = { "bands", enter, draw, event, T_HELP_BANDS };

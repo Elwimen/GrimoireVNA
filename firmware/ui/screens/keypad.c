@@ -4,7 +4,7 @@
 //   7 8 9 MHz / 4 5 6 kHz / 1 2 3 Hz / . 0 ⌫ ENTER
 // and BACK, CLEAR in the key bar. A unit key enters the number in that unit; ENTER in MHz. A
 // frequency outside FREQUENCY_MIN..FREQUENCY_MAX is refused and the note says so.
-// Jog: a turn moves the frame from key to key and on to BACK and CLEAR (SC-006), a push presses
+// Jog: a turn moves the frame from key to key and on to BACK, CLEAR and the help mark (SC-006), a push presses
 // the framed key, a long push goes back without a frequency. Touch: the keys, BACK and CLEAR.
 // The screen that opens it gets the frequency through its callback, then is current again.
 #include <string.h>
@@ -28,7 +28,7 @@
 // The keys in reading order; units and ENTER are letters the parser knows
 static const char layout[16] = { '7', '8', '9', 'M', '4', '5', '6', 'k', '1', '2', '3', 'H', '.', '0', '<', 'E' };
 #define KEY_START  5                        // the frame starts on 5 (the board's)
-#define FOCUS_N    18                       // the 16 keys, then BACK and CLEAR in the key bar
+#define FOCUS_N    19                       // the 16 keys, then BACK and CLEAR in the key bar, then the help mark
 
 static struct {
   uint8_t title, note;                      // text ids
@@ -136,7 +136,7 @@ static void draw(bool fresh, uint16_t redraw) {
   shown = v;
 
   gfx_begin(theme->bg);
-  scr_status_t st = { text((text_id_t)req.title), false, NULL, -1, NULL, v.vbat };
+  scr_status_t st = { text((text_id_t)req.title), true, NULL, -1, NULL, v.vbat };
   scr_status(&st);
   const font_t *lf = font(F_MONO_10), *nf = font(F_MONO_26), *uf = font(F_MONO_13), *tf = font(F_TEXT_11);
   int y = SCR_STATUS_H + 10;
@@ -167,11 +167,7 @@ static void draw(bool fresh, uint16_t redraw) {
              GFX_CENTER, label(c));
   }
   scr_keys(keys());
-  if (focus >= 16) {                        // the frame on BACK or CLEAR
-    int kx, kw;
-    scr_key_box(keys(), focus - 16, &kx, &kw);
-    gfx_frame(kx, SCR_KEYS_Y + 2, kw, SCR_KEYS_H - 5, 2, theme->text);
-  }
+  if (focus >= 16) scr_jog_frame(keys(), focus - 16);   // the frame on BACK, CLEAR or the help mark
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
@@ -183,6 +179,7 @@ static void event(const input_event_t *ev) {
     case INPUT_PUSH:
       if (focus == 16) back();
       else if (focus == 17) clear();
+      else if (focus == 18) screens_help();
       else press(layout[focus]);
       break;
     case INPUT_BACK: back(); break;
@@ -197,7 +194,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_keypad = { "keypad", enter, draw, event };
+const screen_t screen_keypad = { "keypad", enter, draw, event, T_HELP_KEYPAD };
 
 #ifdef UI_COVERAGE
 // For the simulator's coverage walk: what tells this screen's states apart, without the digits

@@ -20,6 +20,7 @@ typedef struct screen {
   void (*enter)(void);                         // made current by screen_open/screen_reset: its first state
   void (*draw)(bool fresh, uint16_t redraw);   // fresh: the screen is new, draw it all; redraw: REDRAW_* flags
   void (*event)(const input_event_t *ev);
+  uint16_t help;                               // its help page's text id (FR-024), 0 for none
 } screen_t;
 
 #define SCREEN_STACK 6
@@ -27,6 +28,8 @@ typedef struct screen {
 void screen_reset(const screen_t *s);          // s alone on the stack (power-on, the main menu)
 void screen_open(const screen_t *s);           // on top of the current one (a full stack drops its oldest)
 void screen_back(void);                        // to the one below; nothing at the bottom
+// On top of the current one, which BACK then shows again as it was, without its enter() (help)
+void screen_open_over(const screen_t *s);
 // In enter(): true when screen_back() came back to this screen (from the keypad, say), false
 // when it is opened or reset afresh. A screen that keeps its state across a screen on top checks it.
 bool screen_returning(void);
@@ -34,6 +37,8 @@ const screen_t *screen_current(void);
 int  screen_depth(void);
 void screen_draw(uint16_t redraw);             // draw_all(): the current screen
 void screen_event(const input_event_t *ev);    // input_poll()'s handler: to the current screen
+// help.c: a tap on the current screen's title opens its help page; true when it took the event
+bool help_filter(const input_event_t *ev);
 
 #ifdef UI_COVERAGE
 void ui_did(const char *fn);

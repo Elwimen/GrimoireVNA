@@ -9,7 +9,7 @@
 //   - NO CAL in the status bar when no calibration covers the frequency (FR-007).
 // It opens on Antenna Check's best point when it found one, else on its target, else 14.2 MHz.
 // Jog: a turn moves the frequency by the step; a push takes the next step and, after 1 MHz, KEYS:
-// the frame on the key bar (the contract's rule), where FREQ types a frequency; a long push goes
+// the frame on the key bar (the contract's rule; its last place the help mark), where FREQ types a frequency; a long push goes
 // back. Touch: MENU, -, FREQ (the keypad), +; a tap on the STEP tag for the next step; a tap on
 // the frequency types one.
 #include <string.h>
@@ -103,6 +103,7 @@ static void press(int k) {
     case K_MINUS: move(-1); break;
     case K_FREQ:  type(); break;
     case K_PLUS:  move(+1); break;
+    case K_N:     screens_help(); break;
   }
 }
 
@@ -153,7 +154,7 @@ static void draw(bool fresh, uint16_t redraw) {
   bool have = v.at == f, uncal = v.cal == MEASURE_CAL_NONE;
   const char *wait = text(T_READOUT_WAIT);
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_TUNE_TITLE), false, NULL, (int8_t)v.cal, screens_cal_text(v.cal), v.vbat };
+  scr_status_t st = { text(T_TUNE_TITLE), true, NULL, (int8_t)v.cal, screens_cal_text(v.cal), v.vbat };
   scr_status(&st);
 
   // FREQUENCY, the step's digit underlined, MHz, and the STEP tag
@@ -236,18 +237,14 @@ static void draw(bool fresh, uint16_t redraw) {
                text(harmonic ? T_READOUT_HARMONIC : T_TUNE_HOWTO));
 
   scr_keys(keys());
-  if (keys_on) {
-    int kx, kw;
-    scr_key_box(keys(), key_sel, &kx, &kw);
-    gfx_frame(kx, SCR_KEYS_Y + 2, kw, SCR_KEYS_H - 5, 2, theme->text);
-  }
+  if (keys_on) scr_jog_frame(keys(), key_sel);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
 static void event(const input_event_t *ev) {
   switch (ev->kind) {
     case INPUT_TURN:
-      if (keys_on) key_sel = (uint8_t)((key_sel + K_N + ev->dir) % K_N);
+      if (keys_on) key_sel = (uint8_t)((key_sel + K_N + 1 + ev->dir) % (K_N + 1));   // K_N: the help mark
       else move(ev->dir);
       break;
     case INPUT_PUSH: push(); break;
@@ -267,7 +264,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_tune = { "tune", enter, draw, event };
+const screen_t screen_tune = { "tune", enter, draw, event, T_HELP_TUNE };
 
 #ifdef UI_COVERAGE
 uint32_t tune_cov_state(void) { return step | (uint32_t)keys_on << 4 | (uint32_t)keys_place << 5 | (uint32_t)key_sel << 8; }

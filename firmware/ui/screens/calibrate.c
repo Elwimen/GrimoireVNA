@@ -5,14 +5,14 @@
 // its date, CHIP CHANGED, NONE), then any calibration made on another unit (listed, never used).
 // Without a card it says so and nothing can start. Jog: turn to move, push to START. Turning past
 // the last row puts the jog on CLEAR (SC-006: the jog alone reaches every key): turning then walks
-// the rows that have a calibration, a push presses CLEAR, and turning past either end or a long push
-// goes back to the rows. CLEAR deletes the selected row's calibration when pressed twice. "This band only"
+// the rows that have a calibration, a push presses CLEAR, turning past the end goes on to the help
+// mark, and turning back past the start or a long push goes back to the rows. CLEAR deletes the selected row's calibration when pressed twice. "This band only"
 // joins the list with the bands (US2).
 //
 // The step screen follows measure/calwizard.c: the range, the four steps, what to attach and where
 // (the approved port drawing: ports on top, PORT 2 left, PORT 1 right), and a part that reads
-// wrong. Jog: push to MEASURE (on THRU a turn chooses between MEASURE and SKIP), a long push is
-// BACK. At the end it says whether the calibration was saved, and OK returns to Calibrate.
+// wrong. Jog: push to MEASURE; a turn walks MEASURE, SKIP (THRU only) and the help mark for the
+// push; a long push is BACK. At the end it says whether the calibration was saved, and OK returns to Calibrate.
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
@@ -39,6 +39,7 @@ static row_ref_t refs[ROWS_MAX];
 _Static_assert(ROWS_MAX <= SCREENS_ROWS, "Calibrate's rows fit");
 static int n_rows, sel, first, armed = -1;
 static bool card, clearing;               // clearing: the jog is on CLEAR, walking the rows that have a calibration
+static bool help_on;                        // the jog on the status bar's help mark, after CLEAR
 
 static bool mine(const calfile_head_t *h) {
   uint8_t id[12];
@@ -113,7 +114,7 @@ static int list_y0(void) { return card ? LIST_Y0 : LIST_Y0 + 92; }
 
 static void list_enter(void) {
   calstore_scan(false);                     // a card may have gone in since
-  sel = 0; first = 0; armed = -1; clearing = false;
+  sel = 0; first = 0; armed = -1; clearing = false; help_on = false;
   count_rows();
 }
 
@@ -121,7 +122,7 @@ static void list_draw(bool fresh, uint16_t redraw) {
   (void)fresh; (void)redraw;
   build();
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_CAL_TITLE), false, NULL, card ? 0 : 1, text(card ? T_STATUS_SD_OK : T_STATUS_NO_SD), (int16_t)screens_vbat() };
+  scr_status_t st = { text(T_CAL_TITLE), true, NULL, card ? 0 : 1, text(card ? T_STATUS_SD_OK : T_STATUS_NO_SD), (int16_t)screens_vbat() };
   scr_status(&st);
   if (!card) {                              // the no-card box
     int x = 6, y = LIST_Y0 - 1, w = SCR_W - 12, h = 86;
@@ -138,6 +139,7 @@ static void list_draw(bool fresh, uint16_t redraw) {
   scr_list(list_y0(), SCR_KEYS_Y, &l);
   if (armed >= 0) gfx_text(SCR_W - 8, SCR_KEYS_Y - font(F_MONO_10)->height - 4, font(F_MONO_10), theme->accent, GFX_RIGHT, text(T_CAL_CLEAR_HINT));
   scr_keys(list_keys());
+  if (help_on) scr_jog_frame(list_keys(), list_keys()->n);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
@@ -167,16 +169,18 @@ static int next_with_file(int from, int d) {
 static void list_move(int d) {
   armed = -1;
   UI_DID("move");
+  if (help_on) { if (d < 0) help_on = false; return; }   // back from the help mark to the rows
   if (clearing) {                           // on CLEAR: through the rows that have a calibration
     int r = next_with_file(sel, d);
     if (r >= 0) sel = r;
-    else clearing = false;                  // past either end: back to the rows
+    else { clearing = false; help_on = d > 0; }   // past the end: the help mark; before the start: the rows
     return;
   }
   int s = sel + d;
   if (s >= n_rows) {                        // past the last row: onto CLEAR, at the first row it can clear
     int r = card ? next_with_file(-1, 1) : -1;
     if (r >= 0) { clearing = true; sel = r; }
+    else help_on = true;                    // nothing to clear: the help mark
     return;
   }
   sel = s < 0 ? 0 : s;
@@ -187,12 +191,14 @@ static void list_event(const input_event_t *ev) {
   if (clearing && !row_has_file(sel)) clearing = false;
   switch (ev->kind) {
     case INPUT_TURN: list_move(ev->dir); break;
-    case INPUT_PUSH: if (clearing) clear(); else { armed = -1; start(); } break;
+    case INPUT_PUSH: if (help_on) screens_help(); else if (clearing) clear(); else { armed = -1; start(); } break;
     case INPUT_BACK:
+      if (help_on) { help_on = false; break; }
       if (clearing) { clearing = false; armed = -1; break; }   // off CLEAR, back to the rows
       UI_DID("menu"); screen_back(); break;
     case INPUT_TAP: {
       int k = scr_key_at(list_keys(), ev->x, ev->y);
+      help_on = false;
       scr_list_t l = { rows, (uint8_t)n_rows, 0, (uint8_t)first, 50, !card };
       int r = scr_row_at(&l, list_y0(), SCR_KEYS_Y, ev->x, ev->y);
       if (k == 0) { UI_DID("menu"); screen_back(); }
@@ -207,13 +213,17 @@ static void list_event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_calibrate = { "calibrate", list_enter, list_draw, list_event };
+const screen_t screen_calibrate = { "calibrate", list_enter, list_draw, list_event, T_HELP_CALIBRATE };
 
 //------------------------------------------------------------------------------
 // The steps
 //------------------------------------------------------------------------------
 static uint8_t last;                        // the last measurement's result
-static bool busy, skip_sel;
+static bool busy;
+// Where the jog's push acts: the main key (MEASURE, or OK at the end), SKIP (THRU only), or the
+// help mark; a turn walks them in that order
+enum { P_MAIN, P_SKIP, P_HELP };
+static uint8_t place;
 static const uint8_t part_name[4] = { T_CAL_PART_OPEN, T_CAL_PART_SHORT, T_CAL_PART_LOAD, T_CAL_PART_THRU };
 static const uint8_t step_name[4] = { T_CAL_PART_OPEN, T_CAL_PART_SHORT, T_CAL_STEP_LOAD, T_CAL_PART_THRU };
 static const uint8_t part_how[4] = { T_CAL_HOW_OPEN, T_CAL_HOW_SHORT, T_CAL_HOW_LOAD, T_CAL_HOW_THRU };
@@ -221,10 +231,10 @@ static const uint8_t part_how[4] = { T_CAL_HOW_OPEN, T_CAL_HOW_SHORT, T_CAL_HOW_
 static const scr_keys_t *step_keys(void) {
   static scr_keys_t k;
   uint8_t s = calw_step();
-  if (s == CALW_FINISHED) { k = (scr_keys_t){ { { text(T_KEY_OK), NULL, 1, 0, KEY_MAIN } }, 1 }; return &k; }
-  key_kind_t measure = busy ? KEY_OFF : (s == CALW_THRU && skip_sel) ? KEY_NORMAL : KEY_MAIN;
+  if (s == CALW_FINISHED) { k = (scr_keys_t){ { { text(T_KEY_OK), NULL, 1, 0, place == P_HELP ? KEY_NORMAL : KEY_MAIN } }, 1 }; return &k; }
+  key_kind_t measure = busy ? KEY_OFF : place != P_MAIN ? KEY_NORMAL : KEY_MAIN;
   if (s == CALW_THRU)
-    k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 0, 72, KEY_NORMAL }, { text(T_KEY_SKIP), NULL, 0, 72, skip_sel ? KEY_MAIN : KEY_NORMAL },
+    k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 0, 72, KEY_NORMAL }, { text(T_KEY_SKIP), NULL, 0, 72, place == P_SKIP ? KEY_MAIN : KEY_NORMAL },
                         { text(busy ? T_KEY_MEASURING : T_KEY_MEASURE), NULL, 1, 0, measure } }, 3 };
   else
     k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 0, 72, KEY_NORMAL }, { text(busy ? T_KEY_MEASURING : T_KEY_MEASURE), NULL, 1, 0, measure } }, 2 };
@@ -265,7 +275,7 @@ static void ports(int bx, int by, uint8_t s) {
   gfx_text(bx + K(142), by + K(29) - lf->ascent, lf, a, GFX_RIGHT, text((text_id_t)part_name[s]));
 }
 
-static void step_enter(void) { last = CALW_RIGHT; busy = false; skip_sel = false; }
+static void step_enter(void) { last = CALW_RIGHT; busy = false; place = P_MAIN; }
 
 static void step_draw(bool fresh, uint16_t redraw) {
   (void)fresh; (void)redraw;
@@ -273,7 +283,7 @@ static void step_draw(bool fresh, uint16_t redraw) {
   char t[64];
   gfx_begin(theme->bg);
   plot_printf(t, sizeof t, "%s %s", text(T_CAL_TITLE), calw_range() < CALW_BAND ? text((text_id_t)range_name[calw_range()]) : text(T_CAL_RANGE_BAND));
-  scr_status_t st = { gfx_strdup(t), false, NULL, 0, text(T_STATUS_SD_OK), (int16_t)screens_vbat() };
+  scr_status_t st = { gfx_strdup(t), true, NULL, 0, text(T_STATUS_SD_OK), (int16_t)screens_vbat() };
   scr_status(&st);
   const font_t *mono13 = font(F_MONO_13), *mono10 = font(F_MONO_10), *b11 = font(F_MONO_11B), *t20 = font(F_TITLE_20), *body = font(F_TEXT_13);
   int y = SCR_STATUS_H + 10;
@@ -330,6 +340,7 @@ static void step_draw(bool fresh, uint16_t redraw) {
     }
   }
   scr_keys(step_keys());
+  if (place == P_HELP) scr_jog_frame(step_keys(), step_keys()->n);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
@@ -350,15 +361,22 @@ static void step_back(void) {
 static void step_event(const input_event_t *ev) {
   uint8_t s = calw_step();
   switch (ev->kind) {
-    case INPUT_TURN: if (s == CALW_THRU) skip_sel = !skip_sel; break;   // MEASURE or SKIP for the push
+    case INPUT_TURN: {                      // MEASURE, SKIP (THRU only), the help mark
+      int p = place + ev->dir;
+      if (s != CALW_THRU && p == P_SKIP) p += ev->dir;
+      place = (uint8_t)(p < P_MAIN ? P_HELP : p > P_HELP ? P_MAIN : p);
+      break;
+    }
     case INPUT_PUSH:
-      if (s == CALW_FINISHED) step_back();
-      else if (s == CALW_THRU && skip_sel) skip();
+      if (place == P_HELP) screens_help();
+      else if (s == CALW_FINISHED) step_back();
+      else if (s == CALW_THRU && place == P_SKIP) skip();
       else measure();
       break;
     case INPUT_BACK: step_back(); break;
     case INPUT_TAP: {
       int k = scr_key_at(step_keys(), ev->x, ev->y);
+      if (k >= 0) place = P_MAIN;
       if (s == CALW_FINISHED) { if (k == 0) step_back(); break; }
       if (k == 0) step_back();
       else if (s == CALW_THRU && k == 1) skip();
@@ -368,4 +386,4 @@ static void step_event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_cal_step = { "cal_step", step_enter, step_draw, step_event };
+const screen_t screen_cal_step = { "cal_step", step_enter, step_draw, step_event, T_HELP_CAL_STEP };

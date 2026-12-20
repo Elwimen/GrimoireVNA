@@ -104,8 +104,8 @@ void scenario_keypad(void) {
   sim_loop(0);
   SIM_CHECK(screen_current() == &screen_tune && frequency0 == 7000000, "7, then MHz, by the jog: 7 MHz (%u)", (unsigned)frequency0);
   for (int i = 0; i < 8 && screen_current() != &screen_keypad; i++) sim_push();
-  for (int i = 0; i < 6; i++) sim_turn(-1);  // from 5 back past 7 onto CLEAR, then BACK
-  sim_turn(-1);
+  for (int i = 0; i < 6; i++) sim_turn(-1);  // from 5 back past 7 onto the help mark, then CLEAR, then BACK
+  sim_turn(-1); sim_turn(-1);
   sim_push();
   sim_loop(0);
   SIM_CHECK(screen_current() == &screen_tune && frequency0 == 7000000 && screen_depth() == 2, "the jog reaches BACK in the key bar");

@@ -4,6 +4,7 @@
 #include "registry.h"
 
 static const screen_t *stack[SCREEN_STACK];
+static bool over[SCREEN_STACK];                  // opened with screen_open_over()
 static int depth;
 static bool fresh;                               // the current screen has not been drawn yet
 static bool returning;                           // enter() runs because screen_back() came back to it
@@ -16,22 +17,28 @@ static void enter_top(void) {
 
 void screen_reset(const screen_t *s) {
   stack[0] = s;
+  over[0] = false;
   depth = 1;
   enter_top();
 }
 
-void screen_open(const screen_t *s) {
+static void push(const screen_t *s, bool o) {
   if (depth == SCREEN_STACK) {
-    for (int i = 1; i < SCREEN_STACK; i++) stack[i - 1] = stack[i];
+    for (int i = 1; i < SCREEN_STACK; i++) { stack[i - 1] = stack[i]; over[i - 1] = over[i]; }
     depth--;
   }
+  over[depth] = o;
   stack[depth++] = s;
   enter_top();
 }
 
+void screen_open(const screen_t *s) { push(s, false); }
+void screen_open_over(const screen_t *s) { push(s, true); }
+
 void screen_back(void) {
   if (depth <= 1) return;
   depth--;
+  if (over[depth]) { fresh = true; return; }   // the screen below as it was
   returning = true;
   enter_top();
   returning = false;
@@ -50,5 +57,6 @@ void screen_draw(uint16_t redraw) {
 }
 
 void screen_event(const input_event_t *ev) {
-  if (depth && stack[depth - 1]->event) stack[depth - 1]->event(ev);
+  if (!depth || help_filter(ev)) return;
+  if (stack[depth - 1]->event) stack[depth - 1]->event(ev);
 }

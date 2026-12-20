@@ -326,3 +326,82 @@ Best SWR below the target: the antenna is long, shorten it. Above the target: le
 ## Jog and keys
 Turn the jog to move the target. Push it for the next MODE segment. ◀ and ▶ step the band; tap BAND for the list. A long push goes back.
 >>
+help.menu <<
+Every measurement and tool, one tile each. A dimmed tile is not ready yet.
+
+## Calibrate first
+Until the card holds a calibration, Calibrate is marked. Readings without one show NO CAL and get no rating.
+
+## Jog and touch
+Turn the jog to move through the tiles, push it to open one. Or tap a tile. A long push on any screen goes back.
+>>
+help.bands <<
+The bands of a group, with their edges in your ITU region and the calibration a sweep of each would use: its range, ROUGH, or NO CAL.
+
+## Your own range
+The last row of the groups sets a custom range: type its low edge, then its high edge.
+
+## Jog and keys
+Turn to move, push to open. BACK goes up to the groups, then back to Antenna Check. Tap a row to select it, tap it again to open it.
+>>
+help.keypad <<
+Type a frequency. A unit key (MHz, kHz, Hz) enters the number in that unit; ENTER takes MHz. A frequency the unit cannot measure is refused.
+
+## Jog and keys
+Turn the jog to move the frame from key to key, on to BACK and CLEAR; push to press the framed key. A long push goes back without a frequency.
+>>
+help.tune <<
+One frequency, measured again and again: for adjusting an antenna while you watch.
+
+## The readings
+The SWR, large, and the best SWR since the frequency last changed, on a gauge with the 2:1 mark. Below: impedance, |Z|, phase, return loss, the series L or C, and Q.
+
+## Jog and keys
+Turn the jog to change the frequency by the step (the underlined digit). Push for the next step; after 1 MHz, the frame goes to the keys. Tap FREQ or the frequency to type one; - and + step it.
+>>
+help.multi <<
+Every band of a group, swept in turn: the best SWR on each, and where. A band no calibration covers is not swept and shows NO CAL.
+
+## Jog and keys
+Turn to move through the bands, push to open Antenna Check on one. GROUP takes the next group, SCAN sweeps again. Past the last band the jog goes on to the keys.
+>>
+help.saved <<
+The results saved on the card, newest first: band, when, best SWR and where.
+
+## Compare
+COMPARE opens Antenna Check on that band with the saved curve under the live one. BAND then reads CLEAR, to take it away.
+
+## Jog and keys
+Turn to move, push to compare. DELETE asks again before it deletes. Past the last result the jog goes on to the keys.
+>>
+help.calibrate <<
+The ranges and the calibration each has on the card. A reading is only rated with a calibration that covers it.
+
+## Calibrating
+START, then attach OPEN, SHORT and LOAD to PORT 1, and THRU from PORT 1 to PORT 2. CLEAR, pushed twice, deletes the selected calibration.
+
+## Jog and keys
+Turn to move, push to START. Past the last row the jog goes on to CLEAR.
+>>
+help.cal_step <<
+Attach the part shown to the port shown, then MEASURE. The ports are on top: PORT 2 on the left, PORT 1 on the right.
+
+## A part that reads wrong
+The screen says so: check the part and the connector, then measure again.
+
+## THRU
+A short cable from PORT 1 to PORT 2. SKIP saves the calibration without it; Antenna Check does not need it.
+>>
+help.settings <<
+## Clock chip
+Si5351, MS5351 or SWC5351: the chip on your board. Each needs its own band table. Calibrations made with another chip read rough until redone.
+
+## Update mode
+Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.
+
+## Jog and keys
+Turn to move, push to change. Or tap a row, then tap it again.
+>>
+help.about <<
+The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.
+>>

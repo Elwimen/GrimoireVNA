@@ -5,7 +5,7 @@
 // SAVE it opens on the new result and says whether it was saved; without a card it says one is
 // needed. Card reads happen in enter() and the event handlers (the sweep thread, between draws),
 // never while drawing: FatFs shares the LCD buffer.
-// Jog: a turn moves through the results and past the last one onto the key bar, a push compares
+// Jog: a turn moves through the results and past the last one onto the key bar, then the help mark, a push compares
 // (or presses the framed key), a long push goes back (from the key bar: back to the list).
 // Touch: a tap selects, a tap on the selected one compares; BACK, DELETE, COMPARE.
 #include <string.h>
@@ -121,7 +121,7 @@ static void draw(bool fresh, uint16_t redraw) {
   if (!fresh && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_SAVED_TITLE), false, NULL, -1, NULL, v.vbat };
+  scr_status_t st = { text(T_SAVED_TITLE), true, NULL, -1, NULL, v.vbat };
   scr_status(&st);
   scr_list(LIST_Y0, list_y1(), list());
   // The note: what SAVE did, or how to use the list
@@ -137,11 +137,7 @@ static void draw(bool fresh, uint16_t redraw) {
   else note = text(T_SAVED_NOTE);
   screens_wrap(11, list_y1() + 6, SCR_W - 22, font(hot ? F_TEXT_13B : F_TEXT_11), hot ? theme->accent : theme->text_dim, note);
   scr_keys(keys());
-  if (key >= 0) {
-    int kx, kw;
-    scr_key_box(keys(), key, &kx, &kw);
-    gfx_frame(kx, SCR_KEYS_Y + 2, kw, SCR_KEYS_H - 5, 2, theme->text);
-  }
+  if (key >= 0) scr_jog_frame(keys(), key);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
@@ -179,15 +175,16 @@ static void press(int k) {
   if (k == K_BACK) leave();
   else if (k == K_DELETE && usable(K_DELETE)) del();
   else if (k == K_COMPARE && usable(K_COMPARE)) compare();
+  else if (k == K_N) screens_help();
 }
 
 static void move(int d) {
   armed = false;
-  if (key >= 0) {                           // the key bar: walk it; up from its first key, back to the list
+  if (key >= 0) {                           // the key bar, then the help mark (K_N); up from the first key, back to the list
     int k = key;
     do { k += d; } while (k >= 0 && k < K_N && !usable(k));
     if (k < 0) { key = n > 0 ? -1 : K_BACK; return; }
-    if (k < K_N) key = (int8_t)k;
+    if (k <= K_N) key = (int8_t)k;
     return;
   }
   int s = sel + d;
@@ -220,7 +217,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_saved = { "saved", enter, draw, event };
+const screen_t screen_saved = { "saved", enter, draw, event, T_HELP_SAVED };
 
 #ifdef UI_COVERAGE
 uint32_t saved_cov_state(void) { return (uint32_t)(n + 2) | (uint32_t)sel << 8 | (uint32_t)(key + 1) << 16 | (uint32_t)armed << 20; }

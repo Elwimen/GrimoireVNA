@@ -38,6 +38,12 @@ const char *screens_cal_text(int cal);
 // current one builds its rows (each time it draws or hit-tests), never two at once
 #define SCREENS_ROWS 20
 extern scr_row_t screens_rows[SCREENS_ROWS];
+extern const screen_t screen_help;           // help.c: a screen's help page, opened by a tap on its title (T073)
+void help_open(uint16_t id, const char *title);   // help page `id` over the current screen
+void help_open_text(const char *body, const char *title);   // ... a help text not in the table (kept by the caller)
+uint32_t help_cov_state(void);
+int help_pages(void);
+void screens_help(void);                    // the jog on the help mark, pushed: the current screen's help
 extern const screen_t screen_about;          // about.c: version, hardware, clock chip, credits (T074)
 extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their calibrations, CLEAR and START (T046)
 extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps and its end (T046)

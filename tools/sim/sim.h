@@ -92,6 +92,7 @@ void scenario_menu(void);
 void sim_settings_reset(void);
 void scenario_coverage(void);
 void scenario_hw_quirks(void);
+void scenario_help(void);
 void scenario_look(void);                  // last: reports the look check of every frame drawn
 
 #endif

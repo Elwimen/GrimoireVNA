@@ -272,6 +272,16 @@ const char *const text_key[T_COUNT] = {
   [T_ABOUT_LICENSE] = "about.license",
   [T_HELP_TITLE] = "help.title",
   [T_HELP_CHECK] = "help.check",
+  [T_HELP_MENU] = "help.menu",
+  [T_HELP_BANDS] = "help.bands",
+  [T_HELP_KEYPAD] = "help.keypad",
+  [T_HELP_TUNE] = "help.tune",
+  [T_HELP_MULTI] = "help.multi",
+  [T_HELP_SAVED] = "help.saved",
+  [T_HELP_CALIBRATE] = "help.calibrate",
+  [T_HELP_CAL_STEP] = "help.cal_step",
+  [T_HELP_SETTINGS] = "help.settings",
+  [T_HELP_ABOUT] = "help.about",
 };
 
 const char *const text_en[T_COUNT] = {
@@ -553,4 +563,63 @@ const char *const text_en[T_COUNT] = {
     "\n"
     "## Jog and keys\n"
     "Turn the jog to move the target. Push it for the next MODE segment. \342\227\200 and \342\226\266 step the band; tap BAND for the list. A long push goes back.",
+  [T_HELP_MENU] = "Every measurement and tool, one tile each. A dimmed tile is not ready yet.\n"
+    "\n"
+    "## Calibrate first\n"
+    "Until the card holds a calibration, Calibrate is marked. Readings without one show NO CAL and get no rating.\n"
+    "\n"
+    "## Jog and touch\n"
+    "Turn the jog to move through the tiles, push it to open one. Or tap a tile. A long push on any screen goes back.",
+  [T_HELP_BANDS] = "The bands of a group, with their edges in your ITU region and the calibration a sweep of each would use: its range, ROUGH, or NO CAL.\n"
+    "\n"
+    "## Your own range\n"
+    "The last row of the groups sets a custom range: type its low edge, then its high edge.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to move, push to open. BACK goes up to the groups, then back to Antenna Check. Tap a row to select it, tap it again to open it.",
+  [T_HELP_KEYPAD] = "Type a frequency. A unit key (MHz, kHz, Hz) enters the number in that unit; ENTER takes MHz. A frequency the unit cannot measure is refused.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn the jog to move the frame from key to key, on to BACK and CLEAR; push to press the framed key. A long push goes back without a frequency.",
+  [T_HELP_TUNE] = "One frequency, measured again and again: for adjusting an antenna while you watch.\n"
+    "\n"
+    "## The readings\n"
+    "The SWR, large, and the best SWR since the frequency last changed, on a gauge with the 2:1 mark. Below: impedance, |Z|, phase, return loss, the series L or C, and Q.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn the jog to change the frequency by the step (the underlined digit). Push for the next step; after 1 MHz, the frame goes to the keys. Tap FREQ or the frequency to type one; - and + step it.",
+  [T_HELP_MULTI] = "Every band of a group, swept in turn: the best SWR on each, and where. A band no calibration covers is not swept and shows NO CAL.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to move through the bands, push to open Antenna Check on one. GROUP takes the next group, SCAN sweeps again. Past the last band the jog goes on to the keys.",
+  [T_HELP_SAVED] = "The results saved on the card, newest first: band, when, best SWR and where.\n"
+    "\n"
+    "## Compare\n"
+    "COMPARE opens Antenna Check on that band with the saved curve under the live one. BAND then reads CLEAR, to take it away.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to move, push to compare. DELETE asks again before it deletes. Past the last result the jog goes on to the keys.",
+  [T_HELP_CALIBRATE] = "The ranges and the calibration each has on the card. A reading is only rated with a calibration that covers it.\n"
+    "\n"
+    "## Calibrating\n"
+    "START, then attach OPEN, SHORT and LOAD to PORT 1, and THRU from PORT 1 to PORT 2. CLEAR, pushed twice, deletes the selected calibration.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to move, push to START. Past the last row the jog goes on to CLEAR.",
+  [T_HELP_CAL_STEP] = "Attach the part shown to the port shown, then MEASURE. The ports are on top: PORT 2 on the left, PORT 1 on the right.\n"
+    "\n"
+    "## A part that reads wrong\n"
+    "The screen says so: check the part and the connector, then measure again.\n"
+    "\n"
+    "## THRU\n"
+    "A short cable from PORT 1 to PORT 2. SKIP saves the calibration without it; Antenna Check does not need it.",
+  [T_HELP_SETTINGS] = "## Clock chip\n"
+    "Si5351, MS5351 or SWC5351: the chip on your board. Each needs its own band table. Calibrations made with another chip read rough until redone.\n"
+    "\n"
+    "## Update mode\n"
+    "Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to move, push to change. Or tap a row, then tap it again.",
+  [T_HELP_ABOUT] = "The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.",
 };

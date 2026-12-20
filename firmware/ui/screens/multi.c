@@ -4,7 +4,7 @@
 // completed sweep so the screen keeps drawing; a band no calibration covers is not swept (NO CAL).
 // Each row: the band, its best SWR and where, and its rating (none above 3:1 or with nothing
 // connected).
-// Jog: a turn moves through the bands and past the last one onto the key bar (as Calibrate's list
+// Jog: a turn moves through the bands and past the last one onto the key bar, then the help mark (as Calibrate's list
 // does), a push opens Antenna Check on the band, or presses the framed key; a long push goes back
 // (from the key bar: back to the list). Touch: a tap selects a band, a tap on the selected one opens
 // it; MENU, GROUP (the next group, scanned at once), SCAN (again).
@@ -141,15 +141,11 @@ static void draw(bool fresh, uint16_t redraw) {
   if (!fresh && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_MULTI_TITLE), false, NULL, -1, NULL, v.vbat };
+  scr_status_t st = { text(T_MULTI_TITLE), true, NULL, -1, NULL, v.vbat };
   scr_status(&st);
   scr_list(LIST_Y0, SCR_KEYS_Y, list());
   scr_keys(keys());
-  if (key >= 0) {
-    int kx, kw;
-    scr_key_box(keys(), key, &kx, &kw);
-    gfx_frame(kx, SCR_KEYS_Y + 2, kw, SCR_KEYS_H - 5, 2, theme->text);
-  }
+  if (key >= 0) scr_jog_frame(keys(), key);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
@@ -175,14 +171,15 @@ static void press(int k) {
   if (k == K_MENU) leave();
   else if (k == K_GROUP) next_group();
   else if (k == K_SCAN && usable(K_SCAN)) { UI_DID("scan"); scan(); }
+  else if (k == K_N) screens_help();
 }
 
 static void move(int d) {
-  if (key >= 0) {                           // on the key bar: walk it; up from its first key, back to the list
+  if (key >= 0) {                           // the key bar, then the help mark (K_N); up from the first key, back to the list
     int k = key;
     do { k += d; } while (k >= 0 && k < K_N && !usable(k));
     if (k < 0) { key = -1; return; }
-    if (k < K_N) key = (int8_t)k;
+    if (k <= K_N) key = (int8_t)k;
     return;
   }
   int s = sel + d;
@@ -211,7 +208,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_multi = { "multi", enter, draw, event };
+const screen_t screen_multi = { "multi", enter, draw, event, T_HELP_MULTI };
 
 #ifdef UI_COVERAGE
 uint32_t multi_cov_state(void) { return group | (uint32_t)sel << 4 | (uint32_t)(key + 1) << 8 | (uint32_t)(scanning + 1) << 12; }

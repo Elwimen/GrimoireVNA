@@ -22,6 +22,10 @@
   turn walks the usable keys, a push presses the framed one and a long press leaves the bar (not
   the screen); the next push starts the cycle again. Where the turn moves a value inside a
   range (the target in a band), turning past either end steps to the next range (the next band).
+- **Help by the jog** (owner, 2026-12-21; SC-006, FR-024): the status bar's help mark ("?" beside
+  the title) is the last place of the jog's walk: after the last key on the key bar, or after the
+  last row on a list or tile screen. A frame shows it; a push there opens the screen's help, and
+  BACK from help returns to the same place.
 - **Touch:** a tap on a row selects and opens it. A tap on a key presses it. A tap on the title
   opens help. A tap on a chart places the marker. Taps on a big number or a target open the
   related keypad or menu, as in DipStick.
@@ -58,7 +62,7 @@
 | Date and time | Settings | BACK, −, +, SET | change the field | next field | 3 |
 | Touch calibration and test | Settings | (full-screen targets) | — | — | 3 |
 | About | Settings | BACK | — | BACK | 3 |
-| Help | a tap on any title | BACK (full width) | scroll | BACK | 3 |
+| Help | a tap on any title, or the jog's push on the help mark | BACK (full width) | next / previous page | BACK | 3 |
 
 The exact key labels are fixed in the text table during M1. The golden screenshots are then their
 reference.

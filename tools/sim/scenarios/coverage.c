@@ -236,17 +236,29 @@ static void three_saved(void) {
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "open.check", "open.tune", "open.multi", "open.saved", "open.calibrate", "open.settings", "open.about", NULL };
-static const char *const calibrate_fns[] = { "move", "start", "clear", "menu", NULL };
-static const char *const cal_step_fns[] = { "measure", "skip", "back", "ok", NULL };
-static const char *const check_fns[] = { "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
-static const char *const tune_fns[] = { "freq.up", "freq.down", "step", "freq.type", "menu", NULL };
-static const char *const multi_fns[] = { "move", "open.band", "group", "scan", "menu", NULL };
-static const char *const saved_fns[] = { "move", "compare", "delete", "back", NULL };
-static const char *const bands_fns[] = { "move", "open.group", "open.band", "custom", "back", NULL };
-static const char *const keypad_fns[] = { "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
-static const char *const about_fns[] = { "back", NULL };
-static const char *const settings_fns[] = { "move", "chip", "dfu", "menu", NULL };
+static const char *const menu_fns[] = { "help", "open.check", "open.tune", "open.multi", "open.saved", "open.calibrate", "open.settings", "open.about", NULL };
+static const char *const calibrate_fns[] = { "help", "move", "start", "clear", "menu", NULL };
+static const char *const cal_step_fns[] = { "help", "measure", "skip", "back", "ok", NULL };
+static const char *const check_fns[] = { "help", "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
+static const char *const tune_fns[] = { "help", "freq.up", "freq.down", "step", "freq.type", "menu", NULL };
+static const char *const multi_fns[] = { "help", "move", "open.band", "group", "scan", "menu", NULL };
+static const char *const saved_fns[] = { "help", "move", "compare", "delete", "back", NULL };
+static const char *const bands_fns[] = { "help", "move", "open.group", "open.band", "custom", "back", NULL };
+static const char *const keypad_fns[] = { "help", "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
+static const char *const about_fns[] = { "help", "back", NULL };
+static const char *const settings_fns[] = { "help", "move", "chip", "dfu", "menu", NULL };
+static const char *const help_fns[] = { "page", "back", NULL };
+// A help text long enough for three pages, as a language file's might be
+const char long_help[] =                     // also scenarios/help.c
+  "## One\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
+  "## Two\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
+  "## Three\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
+  "## Four\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
+  "## Five\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
+  "## Six\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
+  "## Seven\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
+  "## Eight\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.";
+static void help_long(void) { help_open_text(long_help, "Long"); }
 static const cov_screen_t registered[] = {
   { &screen_menu, menu_fns, cal_one },       // T064: the tiles (calibrated: every tile in reach)
   { &screen_about, about_fns, NULL },             // T074
@@ -259,6 +271,7 @@ static const cov_screen_t registered[] = {
   { &screen_tune, tune_fns, NULL, tune_cov_state },       // T061
   { &screen_multi, multi_fns, cal_one, multi_cov_state }, // T062: an HF calibration to scan with
   { &screen_saved, saved_fns, three_saved, saved_cov_state },   // T063: three results on the card
+  { &screen_help, help_fns, help_long, help_cov_state },         // T073: a help text of several pages
 };
 
 void scenario_coverage(void) {

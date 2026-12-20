@@ -82,8 +82,8 @@ void scenario_check(void) {
   SIM_CHECK(sim_text_shown("AM") && sim_text_shown("14.286 MHz"), "DIGITAL, SSB, then AM (14.286 MHz)");
   sim_push(); settle();
   shot("check_keys");
-  // KEYS: the frame starts on the main key, SAVE; a turn walks the usable keys
-  sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_push(); settle();   // from SAVE: MENU, â, BAND, â¶
+  // KEYS: the frame starts on the main key, SAVE; a turn walks the usable keys and the help mark
+  sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_push(); settle();   // from SAVE: the help mark, MENU, ◀, BAND, ▶
   SIM_CHECK(sim_text_shown("17m") && frequency0 == 18018000, "KEYS: walked to \xE2\x96\xB6 and pushed: 17m (%u)", (unsigned)frequency0);
   sim_back(); settle();
   SIM_CHECK(screen_current() == &screen_check, "a long push leaves the key bar, the screen stays");
@@ -160,7 +160,7 @@ void scenario_check(void) {
             "OPEN on 2m: Antenna Check on it, uncalibrated (%u)", (unsigned)frequency0);
   // The custom range: low, then high, on the keypad; a high edge below the low one is refused
   key_tap(2); sim_back();
-  for (int i = 0; i < 4; i++) sim_turn(+1);
+  for (int i = 0; i < 3; i++) sim_turn(+1);  // from VHF / UHF down to the custom range (one more: the help mark)
   sim_push();
   SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Custom range: low edge"), "the custom range: the keypad for its low edge");
   type("7.1M");

@@ -30,6 +30,7 @@ typedef struct {
 
 void scr_status(const scr_status_t *s);
 bool scr_title_at(int x, int y);           // a tap on the title (help)
+const char *scr_status_title(void);        // the title the status bar last drew (for help)
 
 //------------------------------------------------------------------------------
 // Key bar: up to 5 keys along the bottom (the contract's 4, plus Antenna Check's band arrows)
@@ -50,6 +51,9 @@ typedef struct { scr_key_t key[SCR_KEYS_MAX]; uint8_t n; } scr_keys_t;
 void scr_keys(const scr_keys_t *k);
 int  scr_key_at(const scr_keys_t *k, int x, int y);   // the key under a tap, or -1 (KEY_OFF too)
 void scr_key_box(const scr_keys_t *k, int i, int *x, int *w);   // key i's left edge and width
+// The jog's frame on the key bar (contracts/ui-screens.md "Jog to the key bar"): on key sel, or
+// with sel == k->n on the status bar's help mark, the walk's last place (owner, 2026-12-21)
+void scr_jog_frame(const scr_keys_t *k, int sel);
 
 //------------------------------------------------------------------------------
 // List: rows of one line (Settings: name and value) or two (Calibrate: name and a detail, a

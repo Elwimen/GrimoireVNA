@@ -203,7 +203,7 @@ fitting; on the unit, readability in daylight and in the dark.
 ### Tests for User Story 3 ⚠️
 
 - [x] T066 [P] [US3] Simulator `tools/sim/scenarios/look.c`: the draw hook asserts every colour is a token, and that every text pair has at least 4.5:1 contrast (FR-020). Done as: the hook is in `tools/sim/sim_gfx.c` and checks every frame of every scenario, the coverage walk included (about 84,000 frames); a text's background is the last rectangle drawn under its centre, or the frame's; `look.c` runs last, self-tests the check, and reports. It found one pair: the unused PORT 2 labels on the calibration step (line_2 on ink_2, 1.6:1), now text_dim (5.2:1); the connector stays line_2
-- [ ] T067 [P] [US3] Simulator `tools/sim/scenarios/settings.c`: every help page fits
+- [x] T067 [P] [US3] Simulator `tools/sim/scenarios/settings.c`: every help page fits. Done as: `tools/sim/scenarios/help.c` (with T073): every page in the full and the fallback fonts, at most 3 pages, nothing over the key bar; paging on a long text
 
 ### Implementation for User Story 3
 
@@ -211,7 +211,7 @@ fitting; on the unit, readability in daylight and in the dark.
 - [ ] T069 [US3] Complete `firmware/ui/screens/settings.c` (FR-023) for data-model.md `Settings.brightness`, `Settings.orientation`, `Settings.jog_reverse`, `Settings.itu_region`, `Settings.z_ref`, `Settings.units`, `Settings.menu_style` and `Settings.language` (with T140)
 - [ ] T070 [P] [US3] Write `firmware/ui/screens/datetime.c`: date and time, setting the RTC, and the "time unknown" state (research R12)
 - [ ] T071 [P] [US3] Write `firmware/ui/screens/touchcal.c`: touch calibration and test (data-model.md `Settings.touch_cal`)
-- [ ] T073 [P] [US3] Write a help page for every screen in `firmware/ui/text.c`, and the help screen `firmware/ui/screens/help.c` (FR-024)
+- [x] T073 [P] [US3] Write a help page for every screen in `firmware/ui/text.c`, and the help screen `firmware/ui/screens/help.c` (FR-024). Done as: the pages are in `ui/text/en.txt` (help.<screen>); each `screen_t` names its page; a tap on the title or the jog's push on the help mark (the walk's last place, owner 2026-12-21) opens it over the screen, BACK returns to the same place. Every page fits one page today; the screen pages longer texts (languages). Settings' help names the chips without FR-002's label table: the owner asked whether the chip can be detected instead (open)
 - [x] T074 [P] [US3] Write `firmware/ui/screens/about.c`: version, hardware, clock chip, credits (Story 3, scenario 4). Done as: opened from the menu's About tile (Settings gains its About row with T069); the clock chip is the one chosen in Settings, since the firmware cannot tell the chips apart; the M0 placeholder screen and its texts are gone, `ui/placeholder.c` keeps the portrait panel and display list memory
 - [ ] T138 [US3] Write `firmware/ui/lang.c`: list `GRIMOIRE/LANG/*.TXT` by their own names, load the chosen one (UTF-8, multi-line help entries), fall back to English per id and per missing glyph, and write `EN.TXT` as the template (FR-027, research R17, data-model.md "Language file")
 - [ ] T139 [P] [US3] Host tests `tools/host_tests/test_lang.c`: parsing, multi-line entries, a missing id, a glyph the fonts lack, a damaged file, the template round trip (EN.TXT written then read back gives the built-in table)

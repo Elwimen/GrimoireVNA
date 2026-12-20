@@ -3,7 +3,7 @@
 // MEASURE, TOOLS and SETUP; a tile holds its icon (ui/icons, part B) above its label, or with the
 // menu style "labels only" the label alone. A screen not written yet has its tile shown dimmed and
 // not usable. Before the unit has a calibration on the card, Calibrate is highlighted (FR-007).
-// Jog: turn through the tiles in reading order, push to open, a long push back. Touch: a tap on a
+// Jog: turn through the tiles in reading order and on to the help mark, push to open, a long push back. Touch: a tap on a
 // tile opens it; a tap on a heading does nothing.
 #include <string.h>
 #include "ch.h"
@@ -89,7 +89,7 @@ static void draw(bool fresh, uint16_t redraw) {
   if (!fresh && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_MENU_TITLE), false, NULL, (int8_t)(v.cal ? 2 : 0), screens_cal_text(v.cal ? 2 : 0), v.vbat };
+  scr_status_t st = { text(T_MENU_TITLE), true, NULL, (int8_t)(v.cal ? 2 : 0), screens_cal_text(v.cal ? 2 : 0), v.vbat };
   scr_status(&st);
   const font_t *hf = font(F_MONO_11B), *lf = font(v.style ? F_TEXT_13 : F_TEXT_11);
   for (int g = 0; g < 3; g++) {
@@ -112,10 +112,12 @@ static void draw(bool fresh, uint16_t redraw) {
     int ly = v.style ? gfx_text_mid(lf, y, TILE_H) : gfx_text_mid(lf, y + 6 + ICON_SIZE, TILE_H - 6 - ICON_SIZE);
     gfx_text(x + TILE_W / 2, ly, lf, lab, GFX_CENTER, text((text_id_t)tiles[i].label));
   }
+  if (sel == ICON_COUNT) { static const scr_keys_t none = { .n = 0 }; scr_jog_frame(&none, 0); }   // the help mark
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
 static void open(int i) {
+  if (i == ICON_COUNT) { screens_help(); return; }
   if (!tiles[i].screen) return;              // not written yet
   UI_DID(tiles[i].did);
   screen_open(tiles[i].screen);
@@ -134,7 +136,7 @@ static void event(const input_event_t *ev) {
   switch (ev->kind) {
     case INPUT_TURN: {
       int s = sel + ev->dir;
-      sel = (uint8_t)(s < 0 ? 0 : s >= ICON_COUNT ? ICON_COUNT - 1 : s);   // the jog's way to a tile (a tap opens it)
+      sel = (uint8_t)(s < 0 ? 0 : s > ICON_COUNT ? ICON_COUNT : s);   // the jog's way to a tile (a tap opens it); after the last, the help mark
       break;
     }
     case INPUT_PUSH: open(sel); break;
@@ -147,4 +149,4 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_menu = { "menu", enter, draw, event };
+const screen_t screen_menu = { "menu", enter, draw, event, T_HELP_MENU };

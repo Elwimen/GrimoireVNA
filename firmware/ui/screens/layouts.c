@@ -31,7 +31,13 @@ static const char *volts(int mv) {
 //------------------------------------------------------------------------------
 // Status bar
 //------------------------------------------------------------------------------
+static const char *last_title;
+static int16_t mark_x, mark_w;              // where the help mark was drawn (0 wide: none)
+const char *scr_status_title(void) { return last_title; }
+
 void scr_status(const scr_status_t *s) {
+  last_title = s->title;
+  mark_w = 0;
   const font_t *title = font(F_TITLE_14), *mono = font(F_MONO_10);
   gfx_rect(0, 0, SCR_W, SCR_STATUS_H, theme->surface);
   gfx_hline(0, SCR_STATUS_H, SCR_W, 1, theme->line);
@@ -43,6 +49,7 @@ void scr_status(const scr_status_t *s) {
   if (s->help) {
     int w = gfx_text_width(mono, "?") + 6;
     gfx_frame(x, 6, w, 14, 1, theme->line_2);
+    mark_x = (int16_t)x; mark_w = (int16_t)w;
     gfx_text(x + 3, mid(6, 14, mono), mono, theme->text_dim, GFX_LEFT, "?");
   }
   // Right to left: battery, calibration, band
@@ -118,6 +125,16 @@ int scr_key_at(const scr_keys_t *k, int x, int y) {
     if (x >= kx && x < kx + kw + KEY_GAP) return k->key[i].kind == KEY_OFF ? -1 : i;
   }
   return -1;
+}
+
+void scr_jog_frame(const scr_keys_t *k, int sel) {
+  if (sel == k->n) {                          // the help mark: one place past the last key
+    if (mark_w) gfx_frame(mark_x - 3, 3, mark_w + 6, 20, 2, theme->text);
+    return;
+  }
+  int x, w;
+  scr_key_box(k, sel, &x, &w);
+  gfx_frame(x, SCR_KEYS_Y + 2, w, SCR_KEYS_H - 5, 2, theme->text);
 }
 
 //------------------------------------------------------------------------------
