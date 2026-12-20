@@ -111,7 +111,7 @@ every story needs.
   - an assertion that no DMA buffer is in CCM;
   - per-chip band tables.
 
-  Done as: the real `drivers/buttons.c`, `drivers/touch.c`, `drivers/si5351.c` and `ui/input_hw.c` run on modelled pins, EXTI, ADC and watchdog; scripted input is physical (a press, a finger, for a time). Strict model: no contact bounce, so a release is never seen by an interrupt; it found that a push after a push was lost (fixed in `ui/input.c`, f045f13). The SPI-bus check waits for the card's file stand-ins (T043), which call `hwq_file_open/close`. Faults outside the quirk tests fail the run.
+  Done as: the real `drivers/buttons.c`, `drivers/touch.c`, `drivers/si5351.c` and `ui/input_hw.c` run on modelled pins, EXTI, ADC and watchdog; scripted input is physical (a press, a finger, for a time). Strict model: no contact bounce, so a release is never seen by an interrupt; it found that a push after a push was lost (fixed in `ui/input.c`, 6e6d37b). The SPI-bus check waits for the card's file stand-ins (T043), which call `hwq_file_open/close`. Faults outside the quirk tests fail the run.
 - [x] T036 [P] Write `tools/host_tests/Makefile` and its runner, with `-Werror`, sanitizers and an `ALL PASSED` summary
 - [x] T126 Run the unmodified firmware in Renode (`tools/renode`, Renode as the submodule `third_party/renode`) with models of the H4's MCU peripherals, LCD, touch panel, clock chip and codec, and a regression check `tools/renode/check.sh` with `golden.txt` (screen hashes after scripted jog and touch input, codec frame rate, codec clock). Every refactor in this phase passes it without updating the golden file.
 

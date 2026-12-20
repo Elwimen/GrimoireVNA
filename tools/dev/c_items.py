@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # GrimoireVNA dev tool (GPL v3 or later). c_items.py FILE: list a C file's top-level items (start, end, kind, name, #if context)
-# Used to split main.c for T025; see docs/research/handoff-2026-12-19-ui.md.
+# Used to split main.c for T025 (parked; see tasks.md T025).
 import re, sys, json
 def items(path):
     L=open(path).read().split('\n')
