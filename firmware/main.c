@@ -254,6 +254,12 @@ static THD_FUNCTION(Thread1, arg)
  * UI (menu, touch, buttons) and plot initialize
  */
   ui_init();
+#ifdef __USE_SD_CARD__
+  // GrimoireVNA (T043): the calibrations on the card, after a cut save is settled. Here, on the
+  // sweep thread's stack, where every card access runs: main()'s 512 bytes do not hold FatFs and
+  // the scan (the unit stopped there, before the screen was first drawn).
+  calstore_scan(true);
+#endif
   //Initialize graph plotting
   plot_init();
 #ifdef __DT_PART_B__
@@ -2719,8 +2725,7 @@ int main(void)
  * Some card after insert work in SDIO mode and can corrupt SPI exchange (need switch it to SPI)
  */
 #ifdef __USE_SD_CARD__
-  disk_initialize(0);
-  calstore_scan(true);             // GrimoireVNA: the calibrations on the card, after a cut save is settled (T043)
+  disk_initialize(0);              // the card is scanned by the sweep thread (Thread1)
 #endif
 
 /*

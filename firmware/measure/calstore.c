@@ -86,7 +86,7 @@ void calstore_prepare(void) {
   in_use = -1;
   state = CALSEL_NONE;
   // Choose: the file `recall n` asked for, or the narrowest of this unit that covers the sweep
-  calsel_cal_t c[CALSTORE_MAX];
+  static calsel_cal_t c[CALSTORE_MAX];      // static: 450 bytes the sweep thread's stack need not hold
   calsel_unit_t u;
   memset(&u, 0, sizeof u);
   u.card = listed >= 0;
