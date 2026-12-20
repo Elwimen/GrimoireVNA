@@ -132,6 +132,18 @@ void scenario_check(void) {
   open_check();
   SIM_CHECK(sim_text_shown("17m"), "and Antenna Check opens on it");
 
+  // The band plan of each ITU region (FR-012): 40m's edges and 20m's MODE targets follow Settings
+  sim_back(); settings.itu_region = 2; settings.last_band = 3;
+  open_check();
+  SIM_CHECK(sim_text_shown("40m") && frequency0 == 6850000 && frequency1 == 7450000, "Region 2: 40m 7.0-7.3 MHz (swept %u..%u)", (unsigned)frequency0, (unsigned)frequency1);
+  settings.last_band = 5; open_check(); sim_push(); sim_push(); settle();
+  SIM_CHECK(sim_text_shown("DIGITAL") && sim_text_shown("14.083 MHz"), "Region 2: 20m DIGITAL at 14.0825 MHz (shown to the kHz)");
+  settings.itu_region = 3; settings.last_band = 5; open_check(); sim_push(); sim_push(); settle();
+  SIM_CHECK(sim_text_shown("DIGITAL") && sim_text_shown("14.090 MHz"), "Region 3: 20m DIGITAL at 14.090 MHz");
+  settings.last_band = 3; open_check();
+  SIM_CHECK(frequency1 == 7300000, "Region 3: 40m 7.0-7.2 MHz (swept to %u)", (unsigned)frequency1);
+  settings.itu_region = 1; settings.last_band = 6; open_check();
+
   // BAND: the list (T059) on 17m's group, each band with the calibration that covers it
   key_tap(2);
   SIM_CHECK(screen_current() == &screen_bands && sim_text_shown("17m") && sim_text_shown("18.068 \xE2\x80\x93 18.168 MHz") && sim_text_shown("HF"),

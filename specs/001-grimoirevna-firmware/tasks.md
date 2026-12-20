@@ -169,8 +169,8 @@ pass for every screen.
 ### Tests for User Story 2 ⚠️
 
 - [x] T053 [P] [US2] Host tests `tools/host_tests/test_antenna.c`: dip, bandwidth, edge flags, hint and rating against known answers (constitution IV). Done: a series RLC antenna's exact SWR as the known answer, its dip and 2:1 points found by bisection in the test.
-- [ ] T054 [P] [US2] Simulator scenarios `tools/sim/scenarios/antenna.c`, with golden hashes: Antenna Check, band stepping, MODE in each ITU region, a typed frequency outside every band, Tune, Multi-band, saved results and compare Started: Antenna Check, band stepping, MODE, a typed frequency outside every band in `tools/sim/scenarios/check.c` (T058).
-- [ ] T055 [P] [US2] Simulator coverage `tools/sim/scenarios/coverage_us2.c`: every US2 function reached with the jog alone and with touch alone (SC-006)
+- [x] T054 [P] [US2] Simulator scenarios `tools/sim/scenarios/antenna.c`, with golden hashes: Antenna Check, band stepping, MODE in each ITU region, a typed frequency outside every band, Tune, Multi-band, saved results and compare Done in one file per screen: `tools/sim/scenarios/check.c` (Antenna Check, band stepping, MODE in Regions 1-3, a typed frequency outside every band, the band list), `tune.c`, `multi.c`, `saved.c` (saved results and compare).
+- [x] T055 [P] [US2] Simulator coverage `tools/sim/scenarios/coverage_us2.c`: every US2 function reached with the jog alone and with touch alone (SC-006) Done in `tools/sim/scenarios/coverage.c`'s registered screens (Antenna Check, band list, Tune, Multi-band Scan, Saved Results, keypad), each walked with the jog alone and with touch alone.
 
 ### Implementation for User Story 2
 
