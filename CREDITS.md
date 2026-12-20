@@ -105,6 +105,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/lib/common.c` | DS `common.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/lib/chprintf_vna.c` | DS `chprintf.c` | Renamed (ChibiOS has a file of the same name); one-line GrimoireVNA note at the top |
 | `firmware/platform/h4.ld` | DS `NANOVNA_STM32_F303/STM32F303xC.ld` | Renamed |
+| `tools/m0_compare.py` | GrimoireVNA (T051) | New: S11 captures over USB under either firmware, compared against SC-002 |
+| `docs/hardware-tests/M0.md` | GrimoireVNA (T051) | New: the M0 on-unit procedure, from `TEMPLATE.md` |
 | `tools/dfuse_pack.py` | DS `tools/dfuse_pack.py` | Moved |
 | `tools/sim/sim.c`, `sim.h` | DS `tools/sim/dt_sim.c` (harness parts) | Ported (T034): the stand-ins, LCD capture and scripted jog and touch, now through the firmware's `ui/input.c` and screen registry; the DipStick screen code and its world model not carried; one-line GrimoireVNA note at the top |
 | `tools/sim/golden.h` | DS `tools/sim/golden.h` | Back from retirement (T034): the 32-bit FNV-1a of `golden.txt` kept instead of DS's 64-bit, so the hashes stay valid; one-line GrimoireVNA note at the top |
