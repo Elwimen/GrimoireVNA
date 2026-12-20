@@ -174,7 +174,7 @@ pass for every screen.
 
 ### Implementation for User Story 2
 
-- [ ] T056 [P] [US2] Write `firmware/analysis/bands.c`: band tables per ITU region (FR-011, FR-012) for data-model.md `Band.name`, `Band.lo`, `Band.hi`, `Band.mode_segments` and `Band.group`
+- [x] T056 [P] [US2] Write `firmware/analysis/bands.c`: band tables per ITU region (FR-011, FR-012) for data-model.md `Band.name`, `Band.lo`, `Band.hi`, `Band.mode_segments` and `Band.group`. Done: DS's 26 bands (with ADS-B 978/1090), region edges and MODE targets unchanged; names in the text table; `tools/host_tests/test_bands.c`. The custom range is T059's.
 - [x] T057 [P] [US2] Write `firmware/analysis/antenna.c`, from DS's antenna analysis: the antenna analysis result in data-model.md. Done: pure over `antenna_sweep_t` (the unit's `measure_freq`/`measure_s11`); DS's logic unchanged; no verdict when uncalibrated, a rough sweep keeps its rating and hint.
 - [ ] T058 [US2] Write `firmware/ui/screens/check.c`: Antenna Check (FR-010)
 - [ ] T059 [US2] Write `firmware/ui/screens/bands.c`: groups, bands and the custom range (data-model.md `Settings.custom_range`)

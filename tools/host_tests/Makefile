@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard antenna
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard antenna bands
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -70,6 +70,8 @@ $(OUT)/calfiles: test_calfiles.c $(FW)/storage/calfiles.c $(FW)/storage/gvc1.c $
 $(OUT)/calstore: test_calstore.c $(FW)/measure/calstore.c $(FW)/measure/calsel.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/calwizard: test_calwizard.c $(FW)/measure/calwizard.c $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+$(OUT)/bands: test_bands.c $(FW)/analysis/bands.c $(FW)/ui/text.c $(FW)/ui/text_table.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/antenna: test_antenna.c $(wildcard $(FW)/analysis/antenna.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm

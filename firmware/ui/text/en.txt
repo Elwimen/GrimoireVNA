@@ -166,6 +166,45 @@ chart.saved = SAVED
 chart.inside = INSIDE 2:1
 chart.outside = OUTSIDE
 
+# Bands (FR-011), their groups and the MODE targets (FR-012); DipStick's names
+band.160m = 160m
+band.80m = 80m
+band.60m = 60m
+band.40m = 40m
+band.30m = 30m
+band.20m = 20m
+band.17m = 17m
+band.15m = 15m
+band.12m = 12m
+band.10m = 10m
+band.6m = 6m
+band.2m = 2m
+band.1_25m = 1.25m
+band.70cm = 70cm
+band.33cm = 33cm
+band.23cm = 23cm
+band.lora433 = LoRa 433
+band.lora868 = LoRa 868
+band.lora915 = LoRa 915
+band.air = Airband
+band.murs = MURS
+band.marine = Marine
+band.gmrs = GMRS/FRS
+band.cb = CB
+band.adsb978 = ADS-B 978
+band.adsb1090 = ADS-B 1090
+band.custom = Custom
+group.hf = HF
+group.vhf_uhf = VHF / UHF
+group.lora = LoRa / ISM
+group.other = Other services
+mode.band = BAND
+mode.cw = CW
+mode.digital = DIGITAL
+mode.ssb = SSB
+mode.am = AM
+mode.fm = FM
+
 # Keypad
 keypad.title = Target frequency
 keypad.now = NOW
