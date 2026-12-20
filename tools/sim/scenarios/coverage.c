@@ -221,14 +221,16 @@ static void cal_one(void) { sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_K
 static void cal_begun(void) { calw_begin(&calw_unit_ops, CALW_HF, 0, 0); }
 uint32_t keypad_cov_state(void);
 uint32_t check_cov_state(void);
+uint32_t tune_cov_state(void);
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate", "open.settings", "open.about", "open.check", NULL };
+static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate", "open.settings", "open.about", "open.check", "open.tune", NULL };
 static const char *const calibrate_fns[] = { "move", "start", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "measure", "skip", "back", "ok", NULL };
 static const char *const readout_fns[] = { "freq.up", "freq.down", "step", "keypad", "menu", NULL };
 static const char *const check_fns[] = { "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
+static const char *const tune_fns[] = { "freq.up", "freq.down", "step", "freq.type", "menu", NULL };
 static const char *const bands_fns[] = { "move", "open.group", "open.band", "custom", "back", NULL };
 static const char *const keypad_fns[] = { "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "back", NULL };
@@ -243,6 +245,7 @@ static const cov_screen_t registered[] = {
   { &screen_keypad, keypad_fns, keypad_from_readout, keypad_cov_state },   // T060, from the readout
   { &screen_check, check_fns, NULL, check_cov_state },   // T058
   { &screen_bands, bands_fns, NULL, NULL },               // T059
+  { &screen_tune, tune_fns, NULL, tune_cov_state },       // T061
 };
 
 void scenario_coverage(void) {

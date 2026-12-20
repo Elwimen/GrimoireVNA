@@ -12,6 +12,9 @@
 
 extern const screen_t screen_menu;           // menu.c: the main menu (minimal for M0, T047)
 extern const screen_t screen_check;          // check.c: Antenna Check (T058)
+extern const screen_t screen_tune;           // tune.c: Tune Mode (T061)
+freq_t check_tune_start(void);               // check.c: where Tune Mode starts
+void check_forget(void);                     // check.c: no sweep seen yet (the simulator's fresh unit)
 extern const screen_t screen_bands;          // band_list.c: groups, bands, the custom range (T059)
 extern const screen_t screen_readout;        // m0_readout.c: SWR, R and X at one frequency (M0 only)
 // keypad.c: the frequency keypad (T060). keypad_open() shows it with a title and a note (text ids)

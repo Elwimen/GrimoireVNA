@@ -42,6 +42,8 @@ void measure_s21(int i, float *re, float *im) { (void)i; *re = *im = 0; }
 // On the unit vna_sqrtf is the FPU's vsqrt (measure/vna_math.h), correctly rounded as sqrtf is;
 // vna_math.c's software one is for units without an FPU (and shifts a negative exponent on a PC)
 float vna_sqrtf(float x) { return sqrtf(x); }
+float vna_atan2f_deg(float y, float x) { return atan2f(y, x) * (180.0f / 3.14159265358979f); }
+float vna_log10f_x_10(float x) { return 10.0f * log10f(x); }
 
 //------------------------------------------------------------------------------
 // The card's calibrations (measure/calstore.h) and the wizard's unit (calwizard.h), T046

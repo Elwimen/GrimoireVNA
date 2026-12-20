@@ -54,6 +54,7 @@ void sim_world_reset(void) {
   hwq_set_chip(1);                         // the MS5351 of the H4 4.3_MS
   hwq_reset();
   readout_forget();
+  check_forget();
   sim_settings_reset();
 }
 
@@ -153,6 +154,7 @@ int main(int argc, char **argv) {
   scenario_settings();
   scenario_keypad();
   scenario_check();
+  scenario_tune();
   scenario_coverage();
   scenario_hw_quirks();
   SIM_CHECK(!hwq_faults.adc_while_armed && !hwq_faults.bus_clash && !hwq_faults.dma_ccm,

@@ -73,6 +73,7 @@ void scenario_first_start(void);
 void scenario_settings(void);
 void scenario_keypad(void);
 void scenario_check(void);
+void scenario_tune(void);
 void sim_settings_reset(void);
 void scenario_coverage(void);
 void scenario_hw_quirks(void);

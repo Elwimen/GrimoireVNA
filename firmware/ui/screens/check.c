@@ -415,6 +415,16 @@ static void event(const input_event_t *ev) {
 
 const screen_t screen_check = { "check", enter, draw, event };
 
+void check_forget(void) { have = false; target = 0; }
+
+// Where Tune Mode starts (DipStick's): the best point of the last sweep when it found one inside
+// the view, else the target; 0 before Antenna Check has been opened. A flat sweep has no best
+// point worth tuning to (its lowest SWR is anywhere): the target then.
+freq_t check_tune_start(void) {
+  if (have && (res.flags & ANT_VALID) && !(res.flags & (ANT_OPEN | ANT_FLAT)) && res.f_dip >= s_lo && res.f_dip <= s_hi) return res.f_dip;
+  return target;
+}
+
 #ifdef UI_COVERAGE
 // For the simulator's coverage walk: the screen's place, without the target (every step of it
 // would be a state of its own)
