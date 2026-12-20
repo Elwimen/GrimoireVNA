@@ -430,6 +430,8 @@ bool measure_cal_covers(freq_t lo, freq_t hi) {
 
 int measure_cal_slot(void) { return calstore_slot(); }
 
+measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind) { return (measure_cal_t)calstore_cover(lo, hi, kind); }
+
 int measure_harmonic_from(void) {
   freq_t limit = config._harmonic_freq_threshold;
   int i;

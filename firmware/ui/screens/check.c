@@ -12,7 +12,7 @@
 // the key bar, where a turn walks the keys, a push presses one and a long push leaves; else a
 // long push goes back to the menu. Touch: the keys; a tap on the target types one (keypad; a
 // frequency in no band opens a custom range around it, Story 2 scenario 3); a tap on MODE steps it.
-// BAND (the band list, T059) and SAVE (saved results, T063) are shown and not usable yet.
+// BAND opens the band list (band_list.c); SAVE (saved results, T063) is shown and not usable yet.
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
@@ -28,7 +28,6 @@
 #include "screens.h"
 
 #define DEFAULT_BAND  5                     // 20m
-#define BAND_CUSTOM   BAND_COUNT            // settings.last_band for the custom range
 #define TARGET_Y      (SCR_STATUS_H + 8)
 #define CHART_H       96
 #define TRACE_N       101                   // points drawn: every other one of the 201 swept
@@ -115,7 +114,7 @@ static const scr_keys_t *keys(void) {
   bool uncal = cal_now() == MEASURE_CAL_NONE;
   k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL },
                       { text(T_KEY_LEFT), NULL, 0, 36, band_step_target(-1) >= 0 ? KEY_NORMAL : KEY_OFF },
-                      { text((text_id_t)band_name(band)), text(T_KEY_BAND), 1, 0, KEY_OFF },     // the band list: T059
+                      { text((text_id_t)band_name(band)), text(T_KEY_BAND), 1, 0, KEY_NORMAL },  // the band list (band_list.c)
                       { text(T_KEY_RIGHT), NULL, 0, 36, band_step_target(+1) >= 0 ? KEY_NORMAL : KEY_OFF },
                       { text(uncal ? T_KEY_CAL : T_KEY_SAVE), NULL, 0, 62, uncal ? KEY_MAIN : KEY_OFF } },  // SAVE: T063
                     K_N };
@@ -141,6 +140,7 @@ static void press(int k) {
     case K_MENU:   leave(); break;
     case K_PREV:   step_band(-1); break;
     case K_NEXT:   step_band(+1); break;
+    case K_BAND:   UI_DID("bands"); screen_open(&screen_bands); break;
     case K_ACTION: if (cal_now() == MEASURE_CAL_NONE) cal(); break;
   }
   // a key that went off (the end of the bands) does not keep the frame

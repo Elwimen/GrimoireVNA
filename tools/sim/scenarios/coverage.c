@@ -228,7 +228,8 @@ static const char *const menu_fns[] = { "move", "open.readout", "open.calibrate"
 static const char *const calibrate_fns[] = { "move", "start", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "measure", "skip", "back", "ok", NULL };
 static const char *const readout_fns[] = { "freq.up", "freq.down", "step", "keypad", "menu", NULL };
-static const char *const check_fns[] = { "target", "mode", "band.next", "band.prev", "cal", "menu", NULL };
+static const char *const check_fns[] = { "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
+static const char *const bands_fns[] = { "move", "open.group", "open.band", "custom", "back", NULL };
 static const char *const keypad_fns[] = { "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "back", NULL };
 static const char *const settings_fns[] = { "move", "chip", "dfu", "menu", NULL };
@@ -239,8 +240,9 @@ static const cov_screen_t registered[] = {
   { &screen_calibrate, calibrate_fns, cal_one },   // T046: a calibration to CLEAR
   { &screen_cal_step, cal_step_fns, cal_begun },   // T046: the wizard begun on HF
   { &screen_settings, settings_fns, NULL },        // T048, T050
-  { &screen_keypad, keypad_fns, keypad_from_readout, keypad_cov_state },
-  { &screen_check, check_fns, NULL, check_cov_state },   // T058   // T060, from the readout
+  { &screen_keypad, keypad_fns, keypad_from_readout, keypad_cov_state },   // T060, from the readout
+  { &screen_check, check_fns, NULL, check_cov_state },   // T058
+  { &screen_bands, bands_fns, NULL, NULL },               // T059
 };
 
 void scenario_coverage(void) {

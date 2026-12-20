@@ -120,6 +120,11 @@ static calsel_choice_t choose(freq_t lo, freq_t hi) {
   }
   return calsel_choose(c, sim_n_cals, lo, hi, &u);
 }
+measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind) {
+  calsel_choice_t r = choose(lo, hi);
+  if (kind) *kind = r.index >= 0 ? sim_cals[r.index].head.kind : 0;
+  return r.index >= 0 ? (measure_cal_t)r.state : MEASURE_CAL_NONE;
+}
 
 //------------------------------------------------------------------------------
 // Settings (T048, T050): the clock chip, saving the settings record, update mode

@@ -79,6 +79,8 @@ KEPT_STEPS=(
   "fonts.kept_menu.screen|spi1.bus.lcd ScreenHash"
   # T058: Antenna Check from the menu's last row, on the real firmware and its sweep
   "fonts.check.screen|usb HostEnumerate; emulation RunFor \"1\"; $(tap 160 165); $(tap 160 165); emulation RunFor \"4\"; spi1.bus.lcd ScreenHash"
+  # T059: BAND, the list of 20m's group, on the real firmware's formatting
+  "fonts.bands.screen|$(tap 160 455); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
 )
 
 result=out/check_result.txt

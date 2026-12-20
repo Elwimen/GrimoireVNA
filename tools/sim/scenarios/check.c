@@ -82,8 +82,8 @@ void scenario_check(void) {
   SIM_CHECK(sim_text_shown("AM") && sim_text_shown("14.286 MHz"), "DIGITAL, SSB, then AM (14.286 MHz)");
   sim_push(); settle();
   shot("check_keys");
-  // KEYS: the frame starts on the main key (SAVE is not usable yet: on MENU); a turn walks the keys
-  sim_turn(+1); sim_turn(+1); sim_push(); settle();
+  // KEYS: the frame starts on the main key (SAVE is not usable yet: on MENU); a turn walks the usable keys
+  sim_turn(+1); sim_turn(+1); sim_turn(+1); sim_push(); settle();   // MENU, â, BAND, â¶
   SIM_CHECK(sim_text_shown("17m") && frequency0 == 18018000, "KEYS: walked to \xE2\x96\xB6 and pushed: 17m (%u)", (unsigned)frequency0);
   sim_back(); settle();
   SIM_CHECK(screen_current() == &screen_check, "a long push leaves the key bar, the screen stays");
@@ -131,5 +131,32 @@ void scenario_check(void) {
             "MENU after \xE2\x96\xB6: back to the menu, 17m kept and saved once");
   open_check();
   SIM_CHECK(sim_text_shown("17m"), "and Antenna Check opens on it");
+
+  // BAND: the list (T059) on 17m's group, each band with the calibration that covers it
+  key_tap(2);
+  SIM_CHECK(screen_current() == &screen_bands && sim_text_shown("17m") && sim_text_shown("18.068 \xE2\x80\x93 18.168 MHz") && sim_text_shown("HF"),
+            "BAND: the HF bands, 17m with its edges, covered by the HF calibration");
+  shot("bands_hf");
+  sim_back();
+  SIM_CHECK(sim_text_shown("Bands") && sim_text_shown("VHF / UHF") && sim_text_shown("Custom range") && sim_text_shown("39.975 \xE2\x80\x93 42.025 MHz"),
+            "BACK: the groups and the custom range (the one 41 MHz made)");
+  sim_turn(+1); sim_push();
+  SIM_CHECK(sim_text_shown("2m") && sim_text_shown("NO CAL"), "VHF / UHF: 2m and the others, no calibration for them");
+  shot("bands_vhf");
+  sim_turn(+1); sim_push(); settle();
+  SIM_CHECK(screen_current() == &screen_check && sim_text_shown("2m") && sim_text_shown("NO CAL") && frequency0 == 143000000,
+            "OPEN on 2m: Antenna Check on it, uncalibrated (%u)", (unsigned)frequency0);
+  // The custom range: low, then high, on the keypad; a high edge below the low one is refused
+  key_tap(2); sim_back();
+  for (int i = 0; i < 4; i++) sim_turn(+1);
+  sim_push();
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Custom range: low edge"), "the custom range: the keypad for its low edge");
+  type("7.1M");
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Custom range: high edge"), "then for its high edge");
+  type("7M");
+  SIM_CHECK(screen_current() == &screen_bands && sim_text_contains("The high edge must be above"), "a high edge below the low one: refused, said");
+  sim_push(); type("7.1M"); type("7.3M"); settle();
+  SIM_CHECK(screen_current() == &screen_check && sim_text_shown("Custom") && frequency0 == 7000000 && frequency1 == 7400000,
+            "7.1 to 7.3 MHz: Antenna Check on it, swept 7.0-7.4 (%u..%u)", (unsigned)frequency0, (unsigned)frequency1);
   fonts_full(false);
 }

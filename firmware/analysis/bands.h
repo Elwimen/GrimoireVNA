@@ -18,6 +18,7 @@
 #include "measure.h"
 
 #define BAND_COUNT   26
+#define BAND_CUSTOM  BAND_COUNT                 // Settings.last_band for the custom range
 
 enum { BAND_GROUP_HF, BAND_GROUP_VHF_UHF, BAND_GROUP_LORA, BAND_GROUP_OTHER, BAND_GROUPS };
 enum { BAND_MODE_BAND, BAND_MODE_CW, BAND_MODE_DIGITAL, BAND_MODE_SSB, BAND_MODE_AM, BAND_MODE_FM, BAND_MODES };

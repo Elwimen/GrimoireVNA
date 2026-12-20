@@ -29,7 +29,9 @@ keypad_typed 1e99e547
 keypad_refused 9b680375
 m0_readout_type 191840a0
 keypad_jog 3627660f
-check_cal 3c03e4d6
-check_keys a0980f7d
-check_custom ec5da6be
-check_uncal cee272d6
+check_cal 91e4051a
+check_keys 2edd95cd
+check_custom 6d4fdc14
+check_uncal 13bbf7e2
+bands_hf e0fa4236
+bands_vhf 687f404b

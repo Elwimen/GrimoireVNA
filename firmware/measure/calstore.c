@@ -79,13 +79,9 @@ static void put_point(int i, const calfile_point_t v, void *ctx) {
 static uint32_t sweep_freq(int i) { return getFrequency((uint16_t)i); }
 static uint32_t level(uint32_t f) { return si5351_get_harmonic_lvl(f); }
 
-void calstore_prepare(void) {
-  if (!changed || held) return;
-  changed = false;
-  freq_t lo = getFrequency(0), hi = getFrequency(sweep_points - 1);
-  in_use = -1;
-  state = CALSEL_NONE;
-  // Choose: the file `recall n` asked for, or the narrowest of this unit that covers the sweep
+// The narrowest calibration of this unit on the card that covers lo..hi (with `forced`, only the
+// file `recall n` asked for)
+static calsel_choice_t choose(freq_t lo, freq_t hi, bool use_forced) {
   static calsel_cal_t c[CALSTORE_MAX];      // static: 450 bytes the sweep thread's stack need not hold
   calsel_unit_t u;
   memset(&u, 0, sizeof u);
@@ -97,9 +93,25 @@ void calstore_prepare(void) {
     const calfile_head_t *h = &list[i].head;
     c[i].lo = h->lo; c[i].hi = h->hi; c[i].points = h->points; c[i].steps = h->steps; c[i].kind = h->kind;
     c[i].clock_chip = h->clock_chip; memcpy(c[i].unit_id, h->unit_id, 12); c[i].readable = list[i].readable;
-    if (forced[0] && strcmp(list[i].name, forced)) c[i].readable = false;
+    if (use_forced && forced[0] && strcmp(list[i].name, forced)) c[i].readable = false;
   }
-  calsel_choice_t r = calsel_choose(c, n, lo, hi, &u);
+  return calsel_choose(c, n, lo, hi, &u);
+}
+
+uint8_t calstore_cover(freq_t lo, freq_t hi, uint8_t *kind) {
+  calsel_choice_t r = choose(lo, hi, false);
+  if (kind) *kind = r.index >= 0 ? list[r.index].head.kind : 0;
+  return r.index >= 0 ? r.state : CALSEL_NONE;
+}
+
+void calstore_prepare(void) {
+  if (!changed || held) return;
+  changed = false;
+  freq_t lo = getFrequency(0), hi = getFrequency(sweep_points - 1);
+  in_use = -1;
+  state = CALSEL_NONE;
+  // Choose: the file `recall n` asked for, or the narrowest of this unit that covers the sweep
+  calsel_choice_t r = choose(lo, hi, true);
   forced[0] = 0;                            // used once
   // Read it in, or sweep uncalibrated
   if (r.index >= 0 && calstore_fill(&list[r.index].head, sweep_points, sweep_freq, level, read_points, put_point,

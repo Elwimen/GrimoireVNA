@@ -92,6 +92,17 @@ check.lengthen = Lengthen: best is %u kHz high
 check.flat = No dip: a load, or a long lossy feed line.
 check.open = Nothing connected, or a short: no reading.
 check.custom = Custom
+
+# The band list (T059, FR-011)
+bands.title = Bands
+bands.custom = Custom range
+bands.none = none
+bands.no_cal = NO CAL
+bands.rough = rough
+bands.low = Custom range: low edge
+bands.high = Custom range: high edge
+bands.custom_note = Type the low edge, then the high edge.
+bands.custom_bad = The high edge must be above the low edge. Try again.
 rating.1 = POOR
 rating.2 = FAIR
 rating.3 = OK

@@ -67,6 +67,9 @@ int      measure_cal_slot(void);                       // the slot loaded, or -1
 // A calibration is applied and its range covers lo..hi: outside it the correction uses the edge
 // point (cal_apply.c), so such readings are uncalibrated (until the calibration store, T044)
 bool     measure_cal_covers(freq_t lo, freq_t hi);
+// The calibration a sweep of lo..hi would use, before sweeping it (the band list, FR-011): its
+// state, and its kind (CAL_KIND_*, calsel.h) when one covers the range
+measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind);
 // The clock chip setting (Settings): its band table and harmonic threshold from now on, and the
 // calibration chosen again (one made with another chip reads rough); 0 Si5351, 1 MS5351, 2 SWC5351
 void     measure_set_chip(uint8_t chip);

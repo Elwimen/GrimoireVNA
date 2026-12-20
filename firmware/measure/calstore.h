@@ -39,6 +39,8 @@ int  calstore_in_use(void);
 int  calstore_delete(int index);           // CALFILES_*; lists again
 int  calstore_recall_slot(int slot);      // `recall n`: CALFILES_*
 uint8_t calstore_state(void);             // CALSEL_* of the calibration in use
+// Which calibration a sweep of lo..hi would use: CALSEL_*, and its kind (CAL_KIND_*) when one covers it
+uint8_t calstore_cover(uint32_t lo, uint32_t hi, uint8_t *kind);
 int  calstore_slot(void);                 // n when SLOTn.GVC is in use, else -1
 extern const calw_ops_t calw_unit_ops;     // the wizard on this unit (calwizard.h)
 extern uint8_t cal_steps;                 // CAL_STEP_* measured since the last reset (cal_apply.c)
