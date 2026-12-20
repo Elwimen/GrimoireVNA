@@ -189,7 +189,11 @@ int scr_big(int y, const scr_big_t *b) {
 //------------------------------------------------------------------------------
 // Chart
 //------------------------------------------------------------------------------
-static int16_t xy[2 * (GFX_LONG + 1)];
+// The trace goes to the display list in runs of TRACE_RUN points, each starting on the last one of
+// the run before: gfx_polyline() copies the points, so a small buffer does (a whole landscape
+// chart's points would take 1.9 KB of fixed RAM)
+#define TRACE_RUN 32
+static int16_t xy[2 * TRACE_RUN];
 
 static int value_y(const scr_chart_t *c, float v) {
   if (v < c->ymin) v = c->ymin;
@@ -217,11 +221,15 @@ void scr_chart_frame(const scr_chart_t *c) {
 void scr_chart_trace(const scr_chart_t *c, const float *v, int n, gfx_color_t color, int thick) {
   if (n < 2) return;
   if (n > c->w) n = c->w;
-  for (int i = 0; i < n; i++) {
-    xy[2 * i] = (int16_t)(c->x + i * (c->w - 1) / (n - 1));
-    xy[2 * i + 1] = (int16_t)value_y(c, v[i]);
+  for (int start = 0; start < n - 1; start += TRACE_RUN - 1) {
+    int k = n - start < TRACE_RUN ? n - start : TRACE_RUN;
+    for (int j = 0; j < k; j++) {
+      int i = start + j;
+      xy[2 * j] = (int16_t)(c->x + i * (c->w - 1) / (n - 1));
+      xy[2 * j + 1] = (int16_t)value_y(c, v[i]);
+    }
+    gfx_polyline(xy, k, thick, color);
   }
-  gfx_polyline(xy, n, thick, color);
 }
 
 void scr_chart_marker(const scr_chart_t *c, int px, const char *name, bool primary) {
