@@ -68,6 +68,14 @@ void gfx_bits(int x, int y, const uint8_t *bits, int n, int stride, int scale, g
 // A character the font lacks is drawn as '?'.
 void gfx_text(int x, int y, const font_t *f, gfx_color_t c, int align, const char *s);
 int  gfx_text_width(const font_t *f, const char *s);
+// The y for text in font f whose capitals sit centred in a box (box_y, box_h high): by the
+// letters' ink, not the line box, so a font with more room above its letters (the fallback
+// fonts) is centred too
+int  gfx_text_mid(const font_t *f, int box_y, int box_h);
+// Two lines, f1 over f2 with gap pixels between their capitals, centred together in a box
+void gfx_text_mid2(const font_t *f1, const font_t *f2, int gap, int box_y, int box_h, int *y1, int *y2);
+// The y for text in font g on the same baseline as text in font f drawn at y (a unit beside a value)
+int  gfx_text_baseline(const font_t *f, int y, const font_t *g);
 // Copy a string into the frame's text pool (for strings built on the stack)
 const char *gfx_strdup(const char *s);
 

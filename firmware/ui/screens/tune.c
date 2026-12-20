@@ -130,10 +130,11 @@ static const char *fmt(const char *f_, float v, int dec) {
 static void stat(int x, int y, int w, int h, text_id_t label, const char *value, const char *unit) {
   const font_t *lf = font(F_MONO_10), *vf = font(F_MONO_13);
   gfx_rect(x, y, w, h, theme->bg);
-  gfx_text(x + 6, y + 4, lf, theme->text_dim, GFX_LEFT, text(label));
-  int vy = y + 5 + lf->height;
+  int ly, vy;
+  gfx_text_mid2(lf, vf, 6, y, h, &ly, &vy);
+  gfx_text(x + 6, ly, lf, theme->text_dim, GFX_LEFT, text(label));
   gfx_text(x + 6, vy, vf, theme->text, GFX_LEFT, value);
-  if (unit) gfx_text(x + 6 + gfx_text_width(vf, value) + 4, vy + vf->height - lf->height, lf, theme->text_dim, GFX_LEFT, unit);
+  if (unit) gfx_text(x + 6 + gfx_text_width(vf, value) + 4, gfx_text_baseline(vf, vy, lf), lf, theme->text_dim, GFX_LEFT, unit);
 }
 
 typedef struct { freq_t f, at; float swr, r, x, best; uint8_t step, keys_on, key_sel, cal; int16_t vbat; } shown_t;
@@ -169,14 +170,15 @@ static void draw(bool fresh, uint16_t redraw) {
   char dig[2] = { s[at], 0 };
   gfx_hline(8 + gfx_text_width(ff, pre), y + ff->height + 1, gfx_text_width(ff, dig), 2, theme->accent);
   int fw = gfx_text_width(ff, s);
-  gfx_text(8 + fw + 6, y + ff->height - uf->height - 2, uf, theme->text_dim, GFX_LEFT, "MHz");
+  gfx_text(8 + fw + 6, gfx_text_baseline(ff, y, uf), uf, theme->text_dim, GFX_LEFT, "MHz");
   freq_t sv = steps[step];
   if (sv >= 1000000u) plot_printf(s, sizeof s, "%s %u MHz", text(T_TUNE_STEP), (unsigned)(sv / 1000000u));
   else if (sv >= 1000u) plot_printf(s, sizeof s, "%s %u kHz", text(T_TUNE_STEP), (unsigned)(sv / 1000u));
   else plot_printf(s, sizeof s, "%s %u Hz", text(T_TUNE_STEP), (unsigned)sv);
   int tw = gfx_text_width(hf, s) + 10;
-  gfx_rect(SCR_W - 8 - tw, y + ff->height - hf->height - 4, tw, hf->height + 4, theme->accent);
-  gfx_text(SCR_W - 8 - tw / 2, y + ff->height - hf->height - 2, hf, theme->on_accent, GFX_CENTER, gfx_strdup(s));
+  int ty = gfx_text_baseline(ff, y, hf);   // the tag's text on the frequency's baseline, the tag around it
+  gfx_rect(SCR_W - 8 - tw, ty - 2, tw, hf->height + 4, theme->accent);
+  gfx_text(SCR_W - 8 - tw / 2, gfx_text_mid(hf, ty - 2, hf->height + 4), hf, theme->on_accent, GFX_CENTER, gfx_strdup(s));
   y += ff->height + 8;
 
   // SWR and BEST SEEN
@@ -186,7 +188,7 @@ static void draw(bool fresh, uint16_t redraw) {
   gfx_text(SCR_W - 8, y + 4, lf, theme->text_dim, GFX_RIGHT, text(T_TUNE_BEST_SEEN));
   int vy = y + 4 + lf->height;
   gfx_text(4, vy, big, theme->text, GFX_LEFT, have ? (v.swr < 99.99f ? fmt("%s%d.%0*d", v.swr, 2) : ">99") : wait);
-  gfx_text(SCR_W - 8, vy + big->height - ff->height - 8, ff, theme->accent, GFX_RIGHT, have && v.best ? fmt("%s%d.%0*d", v.best, 2) : wait);
+  gfx_text(SCR_W - 8, gfx_text_baseline(big, vy, ff), ff, theme->accent, GFX_RIGHT, have && v.best ? fmt("%s%d.%0*d", v.best, 2) : wait);
   if (uncal) gfx_text(SCR_W - 8, vy + 4, hf, theme->text_dim, GFX_RIGHT, text(T_CHECK_UNCALIBRATED));
   y = vy + big->height + 4;
 

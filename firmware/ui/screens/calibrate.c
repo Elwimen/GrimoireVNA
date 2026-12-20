@@ -277,7 +277,7 @@ static void step_draw(bool fresh, uint16_t redraw) {
   int y = SCR_STATUS_H + 10;
   gfx_text(8, y, mono13, theme->text, GFX_LEFT, screens_range(calw_lo(), calw_hi()));
   plot_printf(t, sizeof t, text(T_CAL_POINTS), (unsigned)SWEEP_POINTS_MAX);
-  gfx_text(SCR_W - 8, y + mono13->height - mono10->height, mono10, theme->text_dim, GFX_RIGHT, gfx_strdup(t));
+  gfx_text(SCR_W - 8, gfx_text_baseline(mono13, y, mono10), mono10, theme->text_dim, GFX_RIGHT, gfx_strdup(t));
   y += mono13->height + 10;
   // The four steps
   int cw = (SCR_W - 16 - 9) / 4;

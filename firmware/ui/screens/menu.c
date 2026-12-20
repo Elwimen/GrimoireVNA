@@ -96,7 +96,7 @@ static void draw(bool fresh, uint16_t redraw) {
   for (int g = 0; g < 3; g++) {
     int y = group_y(g);
     const char *name = text((text_id_t)groups[g].name);
-    gfx_text(PAD + 2, y + (HEAD_H - hf->height) / 2, hf, theme->accent_deep, GFX_LEFT, name);
+    gfx_text(PAD + 2, gfx_text_mid(hf, y, HEAD_H), hf, theme->accent_deep, GFX_LEFT, name);
     int x0 = PAD + 2 + gfx_text_width(hf, name) + 6;
     gfx_hline(x0, y + HEAD_H / 2, SCR_W - PAD - 2 - x0, 1, theme->line);
   }
@@ -109,7 +109,8 @@ static void draw(bool fresh, uint16_t redraw) {
     gfx_color_t ink = on ? theme->on_accent : usable ? theme->accent : theme->line_2;
     gfx_color_t lab = on ? theme->on_accent : usable ? theme->text : theme->text_dim;
     if (!v.style) gfx_bits(x + (TILE_W - ICON_SIZE) / 2, y + 6, icons[tiles[i].icon], ICON_SIZE, ICON_STRIDE, 1, ink);
-    int ly = v.style ? y + (TILE_H - lf->height) / 2 : y + TILE_H - 5 - lf->height;
+    // labels only: the label in the middle; else in the space under the icon
+    int ly = v.style ? gfx_text_mid(lf, y, TILE_H) : gfx_text_mid(lf, y + 6 + ICON_SIZE, TILE_H - 6 - ICON_SIZE);
     gfx_text(x + TILE_W / 2, ly, lf, lab, GFX_CENTER, text((text_id_t)tiles[i].label));
   }
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);

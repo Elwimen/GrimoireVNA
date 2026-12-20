@@ -176,6 +176,31 @@ static const font_glyph_t *glyph(const font_t *f, uint32_t cp) {
   return g ? g : glyph_of(f, '?');
 }
 
+// Where font f's capitals are: the top of 'H' below the line top, and its height (the ascent's
+// lower part when the font has no 'H')
+static void caps(const font_t *f, int *top, int *h) {
+  const font_glyph_t *g = glyph_of(f, 'H');
+  if (g && g->h) { *top = g->yo; *h = g->h; return; }
+  *top = f->ascent * 3 / 10; *h = f->ascent - *top;
+}
+
+int gfx_text_mid(const font_t *f, int box_y, int box_h) {
+  int t, h;
+  caps(f, &t, &h);
+  return box_y + (box_h - h + 1) / 2 - t;
+}
+
+void gfx_text_mid2(const font_t *f1, const font_t *f2, int gap, int box_y, int box_h, int *y1, int *y2) {
+  int t1, h1, t2, h2;
+  caps(f1, &t1, &h1);
+  caps(f2, &t2, &h2);
+  int top = box_y + (box_h - (h1 + gap + h2) + 1) / 2;
+  *y1 = top - t1;
+  *y2 = top + h1 + gap - t2;
+}
+
+int gfx_text_baseline(const font_t *f, int y, const font_t *g) { return y + f->ascent - g->ascent; }
+
 int gfx_text_width(const font_t *f, const char *s) {
   int w = 0;
   while (*s) {

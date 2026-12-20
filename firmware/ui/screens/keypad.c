@@ -148,7 +148,7 @@ static void draw(bool fresh, uint16_t redraw) {
   int w = gfx_text_width(nf, typed);
   if (typed[0]) gfx_text(10, y, nf, theme->text, GFX_LEFT, gfx_strdup(typed));
   gfx_rect(10 + w + 2, y - 2, 3, nf->height + 4, theme->accent);
-  gfx_text(SCR_W - 10, y + nf->height - uf->height - 2, uf, theme->accent, GFX_RIGHT, text(T_KEYPAD_MHZ));
+  gfx_text(SCR_W - 10, gfx_text_baseline(nf, y, uf), uf, theme->accent, GFX_RIGHT, text(T_KEYPAD_MHZ));
   gfx_hline(10, y + nf->height + 5, SCR_W - 20, 1, theme->accent);
   screens_wrap(10, NOTE_Y, SCR_W - 20, tf, refused ? theme->accent : theme->text_dim,
                text(refused ? T_KEYPAD_RANGE : (text_id_t)req.note));
@@ -163,7 +163,7 @@ static void draw(bool fresh, uint16_t redraw) {
     if (i == focus) gfx_frame(x, cy, CELL_W, CELL_H, 2, theme->text);
     else gfx_frame(x, cy, CELL_W, CELL_H, 1, ent ? theme->accent : theme->line_2);
     const font_t *f = unit || ent ? kf : nf;
-    gfx_text(x + CELL_W / 2, cy + (CELL_H - f->height) / 2, f, ent ? theme->on_accent : unit ? theme->accent : theme->text,
+    gfx_text(x + CELL_W / 2, gfx_text_mid(f, cy, CELL_H), f, ent ? theme->on_accent : unit ? theme->accent : theme->text,
              GFX_CENTER, label(c));
   }
   scr_keys(keys());

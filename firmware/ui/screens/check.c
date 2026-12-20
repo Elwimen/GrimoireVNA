@@ -257,10 +257,11 @@ static const char *fmt_z(float r, float x) {
 static void cell(int x, int y, int w, int h, text_id_t label, const char *value, const char *unit) {
   const font_t *lf = font(F_MONO_10), *vf = font(F_MONO_13);
   gfx_rect(x, y, w, h, theme->bg);
-  gfx_text(x + 6, y + 4, lf, theme->text_dim, GFX_LEFT, text(label));
-  int vy = y + 5 + lf->height;
+  int ly, vy;
+  gfx_text_mid2(lf, vf, 6, y, h, &ly, &vy);
+  gfx_text(x + 6, ly, lf, theme->text_dim, GFX_LEFT, text(label));
   gfx_text(x + 6, vy, vf, theme->text, GFX_LEFT, value);
-  if (unit) gfx_text(x + 6 + gfx_text_width(vf, value) + 4, vy + vf->height - lf->height, lf, theme->text_dim, GFX_LEFT, unit);
+  if (unit) gfx_text(x + 6 + gfx_text_width(vf, value) + 4, gfx_text_baseline(vf, vy, lf), lf, theme->text_dim, GFX_LEFT, unit);
 }
 
 static int px_of(const scr_chart_t *c, freq_t f) {
@@ -300,11 +301,11 @@ static void draw(bool fresh, uint16_t redraw) {
   gfx_text(8, y, hf, theme->accent_deep, GFX_LEFT, text(T_CHECK_TARGET));
   char s[40];
   plot_printf(s, sizeof s, "%s MHz", fmt_mhz(target));
-  gfx_text(80, y - 1, vf, theme->text, GFX_LEFT, gfx_strdup(s));
+  gfx_text(80, gfx_text_baseline(hf, y, vf), vf, theme->text, GFX_LEFT, gfx_strdup(s));
   const char *m = text((text_id_t)(band >= 0 ? band_mode_name(mode) : T_CHECK_CUSTOM));
   int mw = gfx_text_width(hf, m) + 10;
   gfx_rect(SCR_W - 8 - mw, y - 2, mw, hf->height + 4, theme->accent);
-  gfx_text(SCR_W - 8 - mw / 2, y, hf, theme->on_accent, GFX_CENTER, m);
+  gfx_text(SCR_W - 8 - mw / 2, gfx_text_mid(hf, y - 2, hf->height + 4), hf, theme->on_accent, GFX_CENTER, m);
   y += 20;
 
   // The SWR at the target, rated or marked
@@ -315,10 +316,10 @@ static void draw(bool fresh, uint16_t redraw) {
 
   // IMPEDANCE
   const font_t *lf = font(F_MONO_10);
-  gfx_text(8, y + 2, lf, theme->text_dim, GFX_LEFT, text(T_CHECK_IMPEDANCE));
+  gfx_text(8, gfx_text_baseline(vf, y, lf), lf, theme->text_dim, GFX_LEFT, text(T_CHECK_IMPEDANCE));
   gfx_text(80, y, vf, theme->text, GFX_LEFT, have && !open ? fmt_z(res.r_target, res.x_target) : wait);
   if (measure_harmonic_from() < measure_points() && target >= measure_freq(measure_harmonic_from()))   // FR-001
-    gfx_text(SCR_W - 8, y + 2, lf, theme->accent_deep, GFX_RIGHT, text(T_READOUT_HARMONIC));
+    gfx_text(SCR_W - 8, gfx_text_baseline(vf, y, lf), lf, theme->accent_deep, GFX_RIGHT, text(T_READOUT_HARMONIC));
   y += vf->height + 6;
 
   // The SWR across the view: the band shaded, the target and the best point
@@ -391,7 +392,7 @@ static void draw(bool fresh, uint16_t redraw) {
       int16_t pts[6] = { (int16_t)(cx - 5), (int16_t)(cy + 3 * dir), (int16_t)cx, (int16_t)(cy - 2 * dir), (int16_t)(cx + 5), (int16_t)(cy + 3 * dir) };
       gfx_polyline(pts, 3, 2, theme->accent);
     }
-    screens_wrap(tx, y + 6, SCR_W - 8 - tx - 6, tf, theme->text, hint);
+    screens_wrap(tx, lines == 1 ? gfx_text_mid(tf, y, bh) : y + 6, SCR_W - 8 - tx - 6, tf, theme->text, hint);
   }
 
   scr_keys(keys());

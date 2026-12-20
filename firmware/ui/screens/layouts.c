@@ -16,7 +16,7 @@ static gfx_color_t tone(uint8_t t) {
   }
 }
 
-static int mid(int top, int h, const font_t *f) { return top + (h - f->height) / 2; }
+static int mid(int top, int h, const font_t *f) { return gfx_text_mid(f, top, h); }   // by the letters (gfx.h)
 
 // "4.1V" from millivolts, without printf
 static const char *volts(int mv) {
@@ -99,9 +99,10 @@ void scr_keys(const scr_keys_t *k) {
     const font_t *lf = font(F_MONO_11B);
     if (key->small) {
       const font_t *sf = font(F_MONO_10), *vf = font(F_MONO_13);
-      int top = KEY_TOP + (KEY_H - sf->height - vf->height) / 2;
-      gfx_text(x + w / 2, top, sf, main ? theme->on_accent : theme->text_dim, GFX_CENTER, key->small);
-      gfx_text(x + w / 2, top + sf->height, vf, ink, GFX_CENTER, key->label);
+      int y1, y2;
+      gfx_text_mid2(sf, vf, 5, KEY_TOP, KEY_H, &y1, &y2);
+      gfx_text(x + w / 2, y1, sf, main ? theme->on_accent : theme->text_dim, GFX_CENTER, key->small);
+      gfx_text(x + w / 2, y2, vf, ink, GFX_CENTER, key->label);
     } else if (key->label) {
       gfx_text(x + w / 2, mid(KEY_TOP, KEY_H, lf), lf, ink, GFX_CENTER, key->label);
     }
@@ -143,11 +144,12 @@ void scr_list(int y0, int y1, const scr_list_t *l) {
       if (r->value) gfx_text(SCR_W - 8, mid(y, h, mono), mono, sel ? theme->text : theme->text_dim, GFX_RIGHT, r->value);
       continue;
     }
-    int top = y + (h - name_f->height - mono->height - 2) / 2;
-    gfx_text(11, top, name_f, name_c, GFX_LEFT, r->name);
-    if (r->sub) gfx_text(11, top + name_f->height + 2, mono, theme->text_dim, GFX_LEFT, r->sub);
-    if (r->state) gfx_text(SCR_W - 8, top, state_f, l->dim ? theme->text_dim : tone(r->state_tone), GFX_RIGHT, r->state);
-    if (r->note) gfx_text(SCR_W - 8, top + name_f->height + 2, mono, theme->text_dim, GFX_RIGHT, r->note);
+    int y1, y2;
+    gfx_text_mid2(name_f, mono, 8, y, h - 1, &y1, &y2);
+    gfx_text(11, y1, name_f, name_c, GFX_LEFT, r->name);
+    if (r->sub) gfx_text(11, y2, mono, theme->text_dim, GFX_LEFT, r->sub);
+    if (r->state) gfx_text(SCR_W - 8, gfx_text_baseline(name_f, y1, state_f), state_f, l->dim ? theme->text_dim : tone(r->state_tone), GFX_RIGHT, r->state);
+    if (r->note) gfx_text(SCR_W - 8, y2, mono, theme->text_dim, GFX_RIGHT, r->note);
   }
 }
 
@@ -174,7 +176,7 @@ int scr_big(int y, const scr_big_t *b) {
     const char *u = b->word;
     int w = gfx_text_width(word, u) + 10;
     gfx_rect(SCR_W - 8 - w, ry, w, word->height + 4, theme->text_dim);
-    gfx_text(SCR_W - 8 - w / 2, ry + 2, word, theme->on_accent, GFX_CENTER, u);
+    gfx_text(SCR_W - 8 - w / 2, gfx_text_mid(word, ry, word->height + 4), word, theme->on_accent, GFX_CENTER, u);
   } else if (b->rating > 0) {
     for (int i = 0; i < 5; i++) {
       int sx = SCR_W - 8 - (5 - i) * 15;

@@ -81,13 +81,13 @@ static void draw(const shown_t *v) {
   // Status bar
   gfx_rect(0, 0, GFX_SHORT, 26, theme->surface);
   gfx_hline(0, 26, GFX_SHORT, 1, theme->line);
-  gfx_text(8, (26 - title->height) / 2, title, theme->text, GFX_LEFT, text(T_PLACEHOLDER_NAME));
+  gfx_text(8, gfx_text_mid(title, 0, 26), title, theme->text, GFX_LEFT, text(T_PLACEHOLDER_NAME));
   if (v->vbat > 0) {
     plot_printf(s, sizeof s, "%d.%02dV", v->vbat / 1000, v->vbat % 1000 / 10);
-    gfx_text(312, (26 - body->height) / 2, body, theme->text, GFX_RIGHT, gfx_strdup(s));
+    gfx_text(312, gfx_text_mid(body, 0, 26), body, theme->text, GFX_RIGHT, gfx_strdup(s));
   }
   int vw = v->vbat > 0 ? gfx_text_width(body, "4.00V") + 10 : 0;
-  gfx_text(312 - vw, (26 - body->height) / 2, body, v->cal == MEASURE_CAL_NONE ? theme->text_dim : theme->accent,
+  gfx_text(312 - vw, gfx_text_mid(body, 0, 26), body, v->cal == MEASURE_CAL_NONE ? theme->text_dim : theme->accent,
            GFX_RIGHT, text(v->cal == MEASURE_CAL_NONE ? T_STATUS_NO_CAL : T_STATUS_CAL));
 
   // What this unit is
