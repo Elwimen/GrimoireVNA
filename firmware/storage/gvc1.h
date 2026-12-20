@@ -49,11 +49,13 @@ typedef struct {
   void (*erase)(uint32_t addr, uint32_t size);                          // whole pages
   void (*program)(uint32_t addr, const uint16_t *data, uint32_t halfwords);
   const uint8_t *(*map)(uint32_t addr);                                 // read it in place
+  bool (*power_ok)(void);           // NULL, or false when the battery could not finish a save (T049)
 } gvc1_flash_t;
 
 // Save a record into the area at addr (area bytes, whole pages): erase, write the header with
 // kind and state erased, write the body, read it all back, then write kind and state valid.
-// Returns false, leaving no valid record, if it does not fit or does not read back.
+// Returns false, leaving no valid record, if it does not fit or does not read back; and false,
+// touching nothing (the old record stays), when power_ok() says the battery is too low.
 bool gvc1_flash_save(const gvc1_flash_t *fl, uint32_t addr, uint32_t area, uint8_t kind,
                      const void *body, uint32_t length);
 // The body of the valid record of this kind in the area, or NULL

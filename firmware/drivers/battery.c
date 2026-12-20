@@ -23,7 +23,7 @@
 // Battery voltage: ADC1 reads VBAT (channel 17, through the chip's divide-by-2) and VREFINT
 // (channel 18), corrected with the factory VREFINT calibration. On the H4 the VBAT pin sits
 // behind a diode from the battery, so config._vbat_offset (set with the vbat_offset command) is
-// added back. The ADC itself is set up in platform/adc_v3.c.
+// added back. The ADC itself is set up in platform/adc_v3.c. battery_save_ok() guards every save.
 //
 #include "ch.h"
 #include "hal.h"
@@ -83,4 +83,13 @@ return_cached:
     return -1;
   }
   return vbat_raw + config._vbat_offset;
+}
+
+// GrimoireVNA (T049): a save (the settings in flash, a calibration on the card) starts only when the
+// battery can finish it: at NanoVNA-D's low-battery warning level or above (plot.c
+// BATTERY_WARNING_LEVEL, 3300 mV). No reading (-1: no diode on VBAT) cannot tell, so it allows it.
+#define BATTERY_SAVE_MIN_MV  3300
+bool battery_save_ok(void) {
+  int v = adc_vbat_read();
+  return v < 0 || v >= BATTERY_SAVE_MIN_MV;
 }

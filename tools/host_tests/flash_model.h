@@ -44,8 +44,10 @@ static void f_program(uint32_t addr, const uint16_t *data, uint32_t n) {
   }
 }
 static const uint8_t *f_map(uint32_t addr) { return &mem[addr - BASE]; }
-static const gvc1_flash_t fl = { f_erase, f_program, f_map };
+static bool battery_low;                      // power_ok(): the battery could not finish a save
+static bool f_power_ok(void) { return !battery_low; }
+static const gvc1_flash_t fl = { f_erase, f_program, f_map, f_power_ok };
 
-static void wipe(void) { memset(mem, 0xFF, sizeof mem); memset(programmed, 0, sizeof programmed); faults = 0; budget = -1; }
+static void wipe(void) { memset(mem, 0xFF, sizeof mem); memset(programmed, 0, sizeof programmed); faults = 0; budget = -1; battery_low = false; }
 
 #endif

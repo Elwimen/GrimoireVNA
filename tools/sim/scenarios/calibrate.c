@@ -122,6 +122,18 @@ void scenario_calibrate(void) {
   SIM_CHECK(calw_step() == CALW_FINISHED && calw_saved() != 0 && sim_text_contains("Not saved"),
             "a save that fails says so");
 
+  // A battery too low to finish the save (T049)
+  sim_card = true;
+  screen_reset(&screen_menu);
+  screen_open(&screen_calibrate);
+  sim_loop(0);
+  sim_push(); sim_push(); sim_push(); sim_push();
+  sim_vbat = 3200;
+  sim_turn(+1); sim_push();
+  SIM_CHECK(calw_step() == CALW_FINISHED && calw_saved() == CALFILES_LOW_BATTERY && sim_text_contains("battery is too low"),
+            "a battery too low: not saved, and it says why");
+  sim_vbat = 4120;
+
   // What a unit shows today, with the fallback fonts
   fonts_full(false);
   sim_world_reset();

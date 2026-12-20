@@ -62,6 +62,8 @@ DWORD get_fattime(void) { return 0x5B930000u; }   // 2025-12-19
 #include "ffunicode.c"
 #include "crc32.c"
 #include "gvc1.c"
+static bool battery_low;
+bool battery_save_ok(void) { return !battery_low; }
 #define CALFILES_UID
 void calfiles_unit_id(uint8_t id[12]) { for (int i = 0; i < 12; i++) id[i] = (uint8_t)(i + 1); }
 #include "calfiles.c"
@@ -123,6 +125,11 @@ static void basics(void) {
   CHECK(calfiles_save(&h, term, &seed, NULL, 0, name) == CALFILES_OK && !strcmp(name, "SLOT0.GVC") && seed_of("SLOT0.GVC") == 50,
         "save 0 twice: one SLOT0.GVC, the newer");
   CHECK(calfiles_delete("CAL00002.GVC") == CALFILES_OK && calfiles_list(e, 16) == 2, "delete");
+  battery_low = true;
+  long w0 = writes;
+  CHECK(calfiles_save(&h, term, &seed, NULL, -1, name) == CALFILES_LOW_BATTERY && writes == w0 && calfiles_list(e, 16) == 2,
+        "battery too low: the save is refused before anything is written (T049)");
+  battery_low = false;
 
   // Records that do not check
   FIL *f = fs_file;

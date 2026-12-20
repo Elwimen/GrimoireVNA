@@ -83,6 +83,15 @@ static void flash(void) {
   gvc1_flash_retire(&fl, BASE + PAGE, PAGE);
   CHECK(!gvc1_flash_load(&fl, BASE + PAGE, PAGE, GVC1_KIND_SETTINGS, &len), "retired: empty");
 
+  // T049: a battery too low to finish a save starts nothing
+  wipe();
+  gvc1_flash_save(&fl, BASE + PAGE, PAGE, GVC1_KIND_SETTINGS, body_a, sizeof body_a);
+  battery_low = true; steps = 0;
+  bool saved = gvc1_flash_save(&fl, BASE + PAGE, PAGE, GVC1_KIND_SETTINGS, body_b, sizeof body_b);
+  b = gvc1_flash_load(&fl, BASE + PAGE, PAGE, GVC1_KIND_SETTINGS, &len);
+  CHECK(!saved && steps == 0 && b && !memcmp(b, body_a, sizeof body_a), "battery too low: refused, nothing erased, the old record stays");
+  battery_low = false;
+
   // A power cut at every step of saving B over A
   wipe();
   gvc1_flash_save(&fl, BASE + PAGE, PAGE, GVC1_KIND_SETTINGS, body_a, sizeof body_a);

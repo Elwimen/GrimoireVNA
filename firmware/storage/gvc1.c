@@ -47,6 +47,7 @@ static void program_bytes(const gvc1_flash_t *fl, uint32_t addr, const uint8_t *
 bool gvc1_flash_save(const gvc1_flash_t *fl, uint32_t addr, uint32_t area, uint8_t kind,
                      const void *body, uint32_t length) {
   if (length > area - sizeof(gvc1_header_t)) return false;
+  if (fl->power_ok && !fl->power_ok()) return false;      // the battery could not finish it: start nothing
   gvc1_header_t h;
   gvc1_seal(&h, kind, body, length);
   const uint8_t *hb = (const uint8_t *)&h;

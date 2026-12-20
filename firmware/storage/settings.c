@@ -107,7 +107,7 @@ void settings_capture(settings_t *s) {
 static void fl_erase(uint32_t addr, uint32_t size) { flash_erase_pages(addr, size); }
 static void fl_program(uint32_t addr, const uint16_t *data, uint32_t n) { flash_program_half_words(addr, data, n); }
 static const uint8_t *fl_map(uint32_t addr) { return (const uint8_t *)addr; }
-static const gvc1_flash_t unit_flash = { fl_erase, fl_program, fl_map };
+static const gvc1_flash_t unit_flash = { fl_erase, fl_program, fl_map, battery_save_ok };
 #define SETTINGS_FLASH (&unit_flash)
 #endif
 

@@ -150,6 +150,7 @@ cal.same_pair = OPEN and SHORT read alike. Start again from OPEN.
 cal.points = %u points
 cal.done.title = Calibrated
 cal.done.saved = Saved to the card. Readings in this range are calibrated now.
+cal.done.battery = Not saved: the battery is too low. Charge it, then calibrate again.
 cal.done.failed = Not saved: the card did not take it. The old calibration stays in use.
 cal.clear_hint = CLEAR again to delete it.
 

@@ -294,7 +294,9 @@ static void step_draw(bool fresh, uint16_t redraw) {
   if (s == CALW_FINISHED) {
     gfx_text(8, y, t20, theme->text, GFX_LEFT, text(T_CAL_DONE_TITLE));
     y += t20->height + 6;
-    screens_wrap(8, y, SCR_W - 16, body, calw_saved() == 0 ? theme->text : theme->accent, text(calw_saved() == 0 ? T_CAL_DONE_SAVED : T_CAL_DONE_FAILED));
+    int r = calw_saved();
+    screens_wrap(8, y, SCR_W - 16, body, r == 0 ? theme->text : theme->accent,
+                 text(r == 0 ? T_CAL_DONE_SAVED : r == CALFILES_LOW_BATTERY ? T_CAL_DONE_BATTERY : T_CAL_DONE_FAILED));
   } else {
     plot_printf(t, sizeof t, text(T_CAL_STEP), (unsigned)(s + 1));
     gfx_text(8, y, b11, theme->accent_deep, GFX_LEFT, gfx_strdup(t));

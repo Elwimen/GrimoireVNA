@@ -96,6 +96,7 @@ static const float (*w_raw(uint8_t step))[2] { return (const float (*)[2])raw[st
 static int w_points(void) { return SWEEP_POINTS_MAX; }
 static void w_compute(void) {}
 static int w_save(uint8_t kind) {
+  if (sim_vbat > 0 && sim_vbat < 3300) return CALFILES_LOW_BATTERY;   // as drivers/battery.c battery_save_ok()
   if (!sim_card) return CALFILES_NO_CARD;
   for (int i = 0; i < sim_n_cals; i++)
     if (sim_cals[i].head.kind == kind && sim_cals[i].head.lo == w_lo && sim_cals[i].head.hi == w_hi && sim_cals[i].head.unit_id[0] == 1) calstore_delete(i);

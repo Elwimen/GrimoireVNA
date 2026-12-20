@@ -41,6 +41,7 @@ uint16_t adc_single_read(uint32_t chsel);  // Read ADC channel (ADC_TOUCH_X for 
 void adc_start_analog_watchdog(void);      // Start touch interrupt handler
 void adc_stop_analog_watchdog(void);       // Stop touch interrupt handler
 int16_t adc_vbat_read(void);               // Read battery voltage (drivers/battery.c)
+bool battery_save_ok(void);                // GrimoireVNA: the battery can finish a save (drivers/battery.c, T049)
 void adcStartMeasure(ADC_TypeDef *adc, uint32_t sqr0, uint16_t *samples); // Convert the sequence in sqr0, average 16 times
 
 /*

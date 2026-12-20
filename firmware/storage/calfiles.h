@@ -47,6 +47,7 @@ typedef struct {
 #define CALFILES_NO_CARD   -1
 #define CALFILES_IO        -2             // a read or write failed, or read back wrong
 #define CALFILES_BAD       -3             // not a valid calibration record, or no such point
+#define CALFILES_LOW_BATTERY -4           // a save not started: the battery could not finish it (T049)
 
 // The unit's MCU unique ID (96 bits)
 void calfiles_unit_id(uint8_t id[12]);

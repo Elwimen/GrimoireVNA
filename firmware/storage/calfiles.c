@@ -125,6 +125,7 @@ static unsigned next_number(void) {
 int calfiles_save(const calfile_head_t *head, calfile_point_fn get, void *ctx, const char *replace, int slot,
                   char name_out[CALFILE_NAME_MAX]) {
   if (head->points < 2) return CALFILES_BAD;
+  if (!battery_save_ok()) return CALFILES_LOW_BATTERY;
   if (!mount()) return CALFILES_NO_CARD;
   if (!make_dirs()) return CALFILES_IO;
   char base[CALFILE_NAME_MAX], tmp[40], gvc[40];
