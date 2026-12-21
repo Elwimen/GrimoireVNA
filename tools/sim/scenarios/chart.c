@@ -112,6 +112,18 @@ void scenario_chart(void) {
   SIM_CHECK(fabsf(s - s50) > 0.005f && fabsf(r - r50) < 0.01f, "75 ohm: the SWR follows (%.3f -> %.3f), R does not", s50, s);
   config._reserved[1] &= (uint8_t)~DT_FLAG_Z75;
 
+  // A 500 ohm load: SWR 10 everywhere: the scale 1 to 9 in whole numbers, R read as 500
+  { extern double sim_load_r; sim_load_r = 500; }
+  sim_loop(0); settle(); settle();
+  chart_cov_marker(0, &j, &f, &s, &r, &x);
+  SIM_CHECK(sim_text_shown("9") && sim_text_shown("7") && sim_text_shown("5") && sim_text_shown("3") && !sim_text_shown("7.8"),
+            "SWR 10: the scale 1 to 9 by 2");
+  SIM_CHECK(fabsf(r - 500) < 5 && fabsf(s - 10) < 0.2f, "a 500 ohm load reads R %.1f, SWR %.2f", r, s);
+  SIM_CHECK(sim_text_shown("10.00") && !sim_text_shown("9.00"), "its rows show SWR 10.00 (rounded once, not 9.00)");
+  shot("chart_swr_high");
+  { extern double sim_load_r; sim_load_r = 0; }
+  settle();
+
   fonts_full(false);
   shot("chart_unit");
   fonts_full(true);

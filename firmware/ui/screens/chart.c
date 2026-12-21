@@ -2,7 +2,7 @@
 // FR-030, FR-031, Story 4, contracts/ui-screens.md "Chart", the design canvas's Chart board. The
 // band Antenna Check last showed (settings.last_band, or the custom range), swept as it sweeps it:
 // half a band beside it on each side. Each completed sweep is drawn:
-//   - SWR against Settings' reference (1 to 3, 5 or 10, the smallest that holds the sweep's lowest
+//   - SWR against Settings' reference (1 to 3, 5 or 9, the smallest that holds the sweep's lowest
 //     part), return loss (0 to 40 or 60 dB), or R and X (R gold, X amber; a scale that holds both);
 //   - the band shaded; M1 (gold) and M2 (dashed); under the chart the sweep's edges and centre;
 //   - Smith (T079, Story 4 scenario 4): the reflection against Settings' reference on the unit
@@ -77,7 +77,7 @@ static reading_t read_at(int i) {
   float g = v.swr >= ANT_SWR_OPEN ? 1.0f : (v.swr - 1) / (v.swr + 1);
   v.rl = g > 1e-5f ? -vna_log10f_x_10(g * g) : 99.0f;   // -20 log10 g, without libm's log10f
   float dr = 1 - re, l = dr * dr + im * im;
-  v.r = l > 1e-9f ? 50 * (1 - re * re - im * im) / l : 1e6f;
+  v.r = l > 1e-9f ? fabsf(50 * (1 - re * re - im * im) / l) : 1e6f;   // |R|, as NanoVNA-D and antenna.c (|G| > 1 uncalibrated)
   v.x = l > 1e-9f ? 50 * 2 * im / l : 0;
   return v;
 }
@@ -131,7 +131,7 @@ static void scale(int n, float *ymin, float *ymax) {
     if (a > hi_v) hi_v = a;
     if (b > hi_v) hi_v = b;
   }
-  if (kind == C_SWR) { *ymin = 1; *ymax = lo_v < 3 ? 3 : lo_v < 5 ? 5 : 10; return; }
+  if (kind == C_SWR) { *ymin = 1; *ymax = lo_v < 3 ? 3 : lo_v < 5 ? 5 : 9; return; }   // grid steps of 0.5, 1, 2
   if (kind == C_RL)  { *ymin = 0; *ymax = hi_v <= 40 ? 40 : 60; return; }
   // R and X: steps of 10, 20, 50, 100 ... so that four grid steps hold both, R clamped at 1000
   if (hi_v > 1000) hi_v = 1000;
@@ -303,7 +303,8 @@ static void draw(bool fresh, uint16_t redraw) {
   const char *labs[5];                      // in the frame's text pool, so no RAM is kept for them
   for (int g = 0; g < 5; g++) {
     float v = ymin + (ymax - ymin) * g / 4;
-    if (kind == C_SWR) plot_printf(s, sizeof s, "%d.%d", (int)v, (int)(v * 10 + 0.5f) % 10);
+    if (kind == C_SWR && ymax > 3) plot_printf(s, sizeof s, "%d", (int)(v + 0.5f));
+    else if (kind == C_SWR) { int t = (int)(v * 10 + 0.5f); plot_printf(s, sizeof s, "%d.%d", t / 10, t % 10); }   // rounded once
     else plot_printf(s, sizeof s, "%d", (int)(v + (v < 0 ? -0.5f : 0.5f)));
     labs[g] = gfx_strdup(s);
   }
@@ -342,7 +343,8 @@ rows:
     reading_t v = read_at(i);
     int ty = gfx_text_mid(m13, y, ROW_H);
     gfx_text(CHT_X + 34, ty, m13, theme->text, GFX_LEFT, mhz(measure_freq(i)));
-    if (v.swr < 99.99f) plot_printf(s, sizeof s, "%d.%02d", (int)v.swr, (int)(v.swr * 100 + 0.5f) % 100);
+    int c100 = (int)(v.swr * 100 + 0.5f);       // rounded once, then split (9.999 is 10.00, not 9.00)
+    if (v.swr < 99.99f) plot_printf(s, sizeof s, "%d.%02d", c100 / 100, c100 % 100);
     else plot_printf(s, sizeof s, ">99");
     gfx_text(CHT_X + 112, ty, m13, theme->text, GFX_LEFT, gfx_strdup(s));
     int r = (int)(v.r + 0.5f), x = (int)(v.x < 0 ? -v.x + 0.5f : v.x + 0.5f);
@@ -350,7 +352,8 @@ rows:
     if (x > 9999) x = 9999;
     plot_printf(s, sizeof s, "%d%sj%d\xCE\xA9", r, v.x < 0 ? "\xE2\x88\x92" : "+", x);
     gfx_text(CHT_X + 160, gfx_text_baseline(m13, ty, m10), m10, theme->text, GFX_LEFT, gfx_strdup(s));
-    plot_printf(s, sizeof s, "%d.%ddB", (int)v.rl, (int)(v.rl * 10) % 10);
+    int c10 = (int)(v.rl * 10 + 0.5f);
+    plot_printf(s, sizeof s, "%d.%ddB", c10 / 10, c10 % 10);
     gfx_text(CHT_X + CHT_W - 4, gfx_text_baseline(m13, ty, m10), m10, theme->text_dim, GFX_RIGHT, gfx_strdup(s));
   }
 
