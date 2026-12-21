@@ -15,13 +15,20 @@ static float swr_of(float re, float im) {
   return (1.0f + x) / (1.0f - x);
 }
 
-float antenna_swr(float re, float im, float z0) {
-  if (z0 <= 0.0f || z0 == 50.0f) return swr_of(re, im);
+void antenna_gamma(float re, float im, float z0, float *gr, float *gi) {
+  *gr = re; *gi = im;
+  if (z0 <= 0.0f || z0 == 50.0f) return;
   float dr = 1.0f - re, di = -im, l = dr * dr + di * di;
-  if (l < 1e-12f) return ANT_SWR_OPEN;
+  if (l < 1e-12f) { *gr = 1.0f; *gi = 0.0f; return; }   // an open is an open against any reference
   float zr = 50.0f * (2.0f * dr / l - 1.0f), zi = 50.0f * (2.0f * im / l);
   float nr = zr - z0, mr = zr + z0, ml = mr * mr + zi * zi;
-  return swr_of((nr * mr + zi * zi) / ml, (zi * mr - nr * zi) / ml);
+  *gr = (nr * mr + zi * zi) / ml; *gi = (zi * mr - nr * zi) / ml;
+}
+
+float antenna_swr(float re, float im, float z0) {
+  float gr, gi;
+  antenna_gamma(re, im, z0, &gr, &gi);
+  return swr_of(gr, gi);
 }
 static void z_of(float re, float im, float *r, float *x) {
   float dr = 1.0f - re, di = -im, l = dr * dr + di * di;     // get_s11_r/x(1 - re, -im, 50)

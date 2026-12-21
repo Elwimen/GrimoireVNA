@@ -1,16 +1,19 @@
-/* GrimoireVNA: the charts, SWR, return loss, R and X, with two markers (T078). GPL v3 or later. */
+/* GrimoireVNA: the charts, SWR, return loss, R and X, Smith, with two markers (T078, T079). GPL v3 or later. */
 // FR-030, FR-031, Story 4, contracts/ui-screens.md "Chart", the design canvas's Chart board. The
 // band Antenna Check last showed (settings.last_band, or the custom range), swept as it sweeps it:
 // half a band beside it on each side. Each completed sweep is drawn:
 //   - SWR against Settings' reference (1 to 3, 5 or 10, the smallest that holds the sweep's lowest
 //     part), return loss (0 to 40 or 60 dB), or R and X (R gold, X amber; a scale that holds both);
 //   - the band shaded; M1 (gold) and M2 (dashed); under the chart the sweep's edges and centre;
+//   - Smith (T079, Story 4 scenario 4): the reflection against Settings' reference on the unit
+//     circle, with constant-R circles and X arcs, the 2:1 circle dashed, the trace thin and amber
+//     outside it and thick and gold inside it, the markers as squares;
 //   - a row per marker: its frequency, SWR, impedance and return loss, read from the same point.
 // Jog: a turn moves the selected marker by a point; a push shows the next chart, and after the
 // last, KEYS: the frame on the key bar (the contract's rule), whose walk ends on the help mark; a
 // long push leaves the key bar, or the screen. Touch: a tap on the chart puts the selected
 // marker there; CHART the next chart; MARKER the other marker; BACK.
-// The Smith chart, the landscape view and compare join with T079, T080 and T081.
+// The landscape view and compare join with T080 and T081.
 #include <string.h>
 #include <math.h>
 #include "ch.h"
@@ -23,10 +26,11 @@
 #include "settings.h"
 #include "bands.h"
 #include "antenna.h"
+#include "vna_math.h"
 #include "screen.h"
 #include "screens.h"
 
-enum { C_SWR, C_RL, C_RX, C_N };
+enum { C_SWR, C_RL, C_RX, C_SMITH, C_N };
 enum { K_BACK, K_CHART, K_MARKER, K_N };
 #define DEFAULT_BAND 5                       // 20m, as Antenna Check
 #define CHT_X   7
@@ -34,6 +38,9 @@ enum { K_BACK, K_CHART, K_MARKER, K_N };
 #define CHT_W   (SCR_W - 14)
 #define CHT_H   250
 #define ROWS_Y (CHT_Y + CHT_H + 20)
+#define SM_R   131                           // the Smith chart: the unit circle's radius, in the chart's
+#define SM_CX  (SCR_W / 2)                   // area and its frequency row (it has no frequency axis)
+#define SM_CY  (CHT_Y + (ROWS_Y - 4 - CHT_Y) / 2)
 #define ROW_H  24
 
 static uint8_t kind, msel, key_sel;
@@ -42,8 +49,8 @@ static int16_t mk[2];                        // the markers' points
 static int band;
 static freq_t lo, hi, s_lo, s_hi;
 
-static const uint16_t kind_title[C_N] = { T_CHART_SWR, T_CHART_RL, T_CHART_RX };
-static const char *const kind_short[C_N] = { "SWR", "RL", "R+jX" };
+static const uint16_t kind_title[C_N] = { T_CHART_SWR, T_CHART_RL, T_CHART_RX, T_CHART_SMITH };
+static const char *const kind_short[C_N] = { "SWR", "RL", "R+jX", "SMITH" };
 
 static int region(void) { return settings.itu_region; }
 
@@ -68,7 +75,7 @@ static reading_t read_at(int i) {
   reading_t v;
   v.swr = antenna_swr(re, im, screens_z0());
   float g = v.swr >= ANT_SWR_OPEN ? 1.0f : (v.swr - 1) / (v.swr + 1);
-  v.rl = g > 1e-5f ? -20.0f * log10f(g) : 99.0f;
+  v.rl = g > 1e-5f ? -vna_log10f_x_10(g * g) : 99.0f;   // -20 log10 g, without libm's log10f
   float dr = 1 - re, l = dr * dr + im * im;
   v.r = l > 1e-9f ? 50 * (1 - re * re - im * im) / l : 1e6f;
   v.x = l > 1e-9f ? 50 * 2 * im / l : 0;
@@ -143,6 +150,109 @@ static int band_px(freq_t f) {
   return (int)((uint64_t)(f - s_lo) * (uint64_t)(CHT_W - 1) / (s_hi - s_lo));
 }
 
+//------------------------------------------------------------------------------
+// The Smith chart: circles as short polylines (the drawing layer has no circle). The display list
+// holds GFX_MAX_POINTS / 2 = 600 points a frame: the grid takes about 360, the trace up to 101
+// and its part inside 2:1 as much again (the simulator checks it fits).
+//------------------------------------------------------------------------------
+static void gamma_at(int i, float *gr, float *gi) {
+  float re, im;
+  measure_s11(i, &re, &im);
+  antenna_gamma(re, im, screens_z0(), gr, gi);
+}
+static int16_t sx(float g) { return (int16_t)(SM_CX + g * SM_R + (g < 0 ? -0.5f : 0.5f)); }
+static int16_t sy(float g) { return (int16_t)(SM_CY - g * SM_R + (g < 0 ? 0.5f : -0.5f)); }
+
+// A circle (centre cx, cy, radius r, in reflection units) inside the unit circle, as runs of
+// points; dash: every other run of `seg` points left out
+// The rotation by one segment for the segment counts used, so no sine or cosine is linked in
+static const struct { int16_t n; float c, s; } turn[] = {
+    { 24, 0.965925826f, 0.258819045f },
+    { 36, 0.984807753f, 0.173648178f },
+    { 48, 0.991444861f, 0.130526192f },
+};
+
+static void smith_circle(float cx, float cy, float r, int seg_n, bool dash, gfx_color_t c) {
+  int16_t xy[2 * 66];
+  int k = 0, run = 0;
+  float tc = 1, ts = 0, ux = 1, uy = 0;     // the step, and the point on the unit circle
+  for (unsigned t = 0; t < sizeof turn / sizeof turn[0]; t++) if (turn[t].n == seg_n) { tc = turn[t].c; ts = turn[t].s; }
+  for (int i = 0; i <= seg_n; i++) {
+    if (i) { float nx = ux * tc - uy * ts; uy = ux * ts + uy * tc; ux = nx; }
+    float gx = cx + r * ux, gy = cy + r * uy;
+    bool in = gx * gx + gy * gy <= 1.0001f && (!dash || (i / 2) % 2 == 0);
+    if (in && k < 66) { xy[2 * k] = sx(gx); xy[2 * k + 1] = sy(gy); k++; }
+    if ((!in || i == seg_n) && k) { if (k > 1) gfx_polyline(xy, k, 1, c); k = 0; run++; }
+  }
+  (void)run;
+}
+
+// The arc of constant reactance x (normalised) inside the unit circle: z = rn + jx with rn from 0
+// to infinity, rn = t / (N - t), denser where the arc bends
+static void smith_x_arc(float x, gfx_color_t c) {
+  enum { N = 16 };
+  int16_t xy[2 * (N + 1)];
+  for (int t = 0; t <= N; t++) {
+    float rn = t < N ? (float)t / (N - t) : 1e6f;
+    float nr = rn - 1, dr = rn + 1, d = dr * dr + x * x;   // (rn - 1 + jx) / (rn + 1 + jx)
+    xy[2 * t] = sx((nr * dr + x * x) / d);
+    xy[2 * t + 1] = sy((x * dr - nr * x) / d);
+  }
+  gfx_polyline(xy, N + 1, 1, c);
+}
+
+static void draw_smith(int n) {
+  const font_t *m10 = font(F_MONO_10);
+  int top = CHT_Y, h = ROWS_Y - 4 - CHT_Y;
+  gfx_rect(CHT_X - 1, top, CHT_W + 2, h, theme->surface);
+  gfx_frame(CHT_X - 1, top, CHT_W + 2, h, 1, theme->line);
+  static const float grid[5] = { 0.2f, 0.5f, 1, 2, 5 };
+  for (int k = 0; k < 5; k++) {
+    float r = grid[k];
+    smith_circle(r / (1 + r), 0, 1 / (1 + r), 24, false, theme->line);       // constant R
+    smith_x_arc(r, theme->line);                                             // constant X, above
+    smith_x_arc(-r, theme->line);                                            // and below
+  }
+  gfx_hline(SM_CX - SM_R, SM_CY, 2 * SM_R + 1, 1, theme->line);
+  smith_circle(0, 0, 1, 48, false, theme->line_2);                            // the unit circle
+  smith_circle(0, 0, 1.0f / 3, 36, true, theme->accent_deep);                 // 2:1
+  gfx_text(sx(0.36f), sy(0.30f), m10, theme->accent_deep, GFX_LEFT, "2:1");
+  gfx_text(sx(-0.04f), sy(-0.02f), m10, theme->text_dim, GFX_RIGHT, text(screens_z0() > 60 ? T_SETTINGS_REFERENCE_75 : T_SETTINGS_REFERENCE_50));
+  if (n < 2) return;
+  // The trace: all of it thin, then the runs inside 2:1 thick
+  int16_t xy[2 * 64];
+  int step = (n + SCREENS_TRACE - 1) / SCREENS_TRACE, k = 0;
+  for (int i = 0; i < n; i += step) {
+    float gr, gi; gamma_at(i, &gr, &gi);
+    xy[2 * k] = sx(gr); xy[2 * k + 1] = sy(gi);
+    if (++k == 64 || i + step >= n) { if (k > 1) gfx_polyline(xy, k, 1, theme->accent_deep); xy[0] = xy[2 * k - 2]; xy[1] = xy[2 * k - 1]; k = 1; }
+  }
+  k = 0;
+  for (int i = 0; i < n; i += step) {
+    float gr, gi; gamma_at(i, &gr, &gi);
+    bool in = gr * gr + gi * gi <= 1.0f / 9;
+    if (in) { xy[2 * k] = sx(gr); xy[2 * k + 1] = sy(gi); k++; }
+    if ((!in || i + step >= n || k == 64) && k) { if (k > 1) gfx_polyline(xy, k, 3, theme->accent); k = 0; }
+  }
+  for (int m = 1; m >= 0; m--) {                                              // M2 under M1
+    float gr, gi; gamma_at(mk[m] < n ? mk[m] : n - 1, &gr, &gi);
+    gfx_rect(sx(gr) - 4, sy(gi) - 4, 9, 9, theme->bg);
+    gfx_rect(sx(gr) - 3, sy(gi) - 3, 7, 7, m ? theme->text : theme->accent);
+  }
+}
+
+// The point nearest a tap on the Smith chart
+static int smith_point_at(int x, int y, int n) {
+  int best = 0;
+  long bd = 0x7FFFFFFF;
+  for (int i = 0; i < n; i++) {
+    float gr, gi; gamma_at(i, &gr, &gi);
+    long dx = sx(gr) - x, dy = sy(gi) - y, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+
 // What the screen shows besides the sweep; a new sweep (REDRAW_PLOT) draws it again too
 typedef struct { uint8_t kind, msel, keys_on, key_sel, cal, ok; int16_t mk0, mk1, vbat; } shown_t;
 static shown_t shown;
@@ -164,8 +274,19 @@ static void draw(bool fresh, uint16_t redraw) {
                       screens_cal_text(cal), (int16_t)screens_vbat() };
   scr_status(&st);
 
-  // The legend: LIVE, and the scale's name on the right
   int ly = SCR_STATUS_H + 6;
+  if (kind == C_SMITH) {                     // the legend: inside 2:1, outside, the sweep
+    gfx_hline(CHT_X, ly + m10->height / 2 - 1, 14, 3, theme->accent);
+    gfx_text(CHT_X + 18, ly, m10, theme->text_dim, GFX_LEFT, text(T_CHART_INSIDE));
+    int x2 = CHT_X + 24 + gfx_text_width(m10, text(T_CHART_INSIDE));
+    gfx_hline(x2, ly + m10->height / 2, 14, 1, theme->accent_deep);
+    gfx_text(x2 + 18, ly, m10, theme->text_dim, GFX_LEFT, text(T_CHART_OUTSIDE));
+    plot_printf(s, sizeof s, "%s \xE2\x80\x93 %s MHz", mhz(s_lo), mhz(s_hi));
+    gfx_text(CHT_X + CHT_W, ly, m10, theme->text_dim, GFX_RIGHT, gfx_strdup(s));
+    draw_smith(n);
+    goto rows;
+  }
+  // The legend: LIVE, and the scale's name on the right
   gfx_hline(CHT_X, ly + m10->height / 2, 14, 2, theme->accent);
   gfx_text(CHT_X + 18, ly, m10, theme->text_dim, GFX_LEFT, text(T_CHART_LIVE));
   if (kind == C_RX) {
@@ -207,6 +328,7 @@ static void draw(bool fresh, uint16_t redraw) {
   gfx_text(CHT_X + CHT_W, fy, m10, theme->text_dim, GFX_RIGHT, gfx_strdup(s));
 
   // The markers' rows
+rows:
   for (int m = 0; m < 2; m++) {
     int y = ROWS_Y + m * ROW_H;
     gfx_frame(CHT_X - 1, y, CHT_W + 2, ROW_H + 1, 1, theme->line);
@@ -254,7 +376,10 @@ static void event(const input_event_t *ev) {
     case INPUT_TAP: {
       int k = scr_key_at(keys(), ev->x, ev->y);
       if (k >= 0) { keys_on = false; press(k); break; }
-      if (ev->x >= CHT_X && ev->x < CHT_X + CHT_W && ev->y >= CHT_Y && ev->y < CHT_Y + CHT_H) {
+      if (kind == C_SMITH && have() && ev->y >= CHT_Y && ev->y < ROWS_Y - 4) {
+        mk[msel] = (int16_t)smith_point_at(ev->x, ev->y, measure_points());
+        UI_DID("move");
+      } else if (kind != C_SMITH && ev->x >= CHT_X && ev->x < CHT_X + CHT_W && ev->y >= CHT_Y && ev->y < CHT_Y + CHT_H) {
         int n = measure_points();
         mk[msel] = (int16_t)(n > 1 ? ((ev->x - CHT_X) * (n - 1) + (CHT_W - 1) / 2) / (CHT_W - 1) : 0);
         UI_DID("move");                      // placed: the marker moved

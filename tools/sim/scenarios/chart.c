@@ -74,6 +74,18 @@ void scenario_chart(void) {
   SIM_CHECK(sim_text_shown("R and X") && sim_text_shown("X"), "the jog's push: R and X");
   shot("chart_rx");
   sim_push(); settle();
+  SIM_CHECK(sim_text_shown("Smith") && sim_text_shown("INSIDE 2:1") && sim_text_shown("2:1"), "the next: Smith, the 2:1 circle");
+  SIM_CHECK(!gfx_overflow(), "the Smith chart fits the display list (%d primitives)", gfx_prim_count());
+  shot("chart_smith");
+  {                                            // a tap on the Smith chart: the nearest point
+    int i0; uint32_t f0; float s0, r0, x0;
+    chart_cov_marker(0, &i0, &f0, &s0, &r0, &x0);
+    sim_tap(160, 26 + 22 + 140); settle();     // the chart's centre: the point nearest 50 ohm
+    int i1; chart_cov_marker(0, &i1, &f0, &s0, &r0, &x0);
+    SIM_CHECK(s0 < 1.25f, "a tap at the Smith chart's centre puts M1 on the best match (point %d, SWR %.2f)", i1, s0);
+    (void)i0;
+  }
+  sim_push(); settle();
   SIM_CHECK(chart_cov_state() >> 3 & 1, "after the last chart the jog goes to the key bar");
   sim_back(); settle();
   sim_push(); settle();

@@ -36,6 +36,8 @@ typedef struct {
 // Z = 50 (1 + G) / (1 - G), then G' = (Z - z0) / (Z + z0) (DipStick's dt_rereference). z0 0 or 50
 // gives the plain SWR. ANT_SWR_OPEN for total reflection.
 float antenna_swr(float re, float im, float z0);
+// The reflection itself seen against z0 (the Smith chart, drawn against Settings' reference)
+void antenna_gamma(float re, float im, float z0, float *gr, float *gi);
 
 // flags (DipStick's DT_* values)
 #define ANT_DIP_BELOW   0x01      // lowest SWR at the first point: the real dip is below the sweep

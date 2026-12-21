@@ -705,7 +705,10 @@ const char *const text_en[T_COUNT] = {
     "\n"
     "## Without touch\n"
     "The jog reaches every function, so a panel that reads wrong never locks you out. A long push leaves a calibration half done.",
-  [T_HELP_CHART] = "The band Antenna Check last showed, with half a band each side, measured again and again: SWR, return loss, or R and X. The band is shaded.\n"
+  [T_HELP_CHART] = "The band Antenna Check last showed, with half a band each side, measured again and again: SWR, return loss, R and X, or the Smith chart. The band is shaded.\n"
+    "\n"
+    "## Smith\n"
+    "The reflection on the chart of impedances, against the reference in Settings. Inside the dashed circle the SWR is under 2: that part of the trace is thick and gold.\n"
     "\n"
     "## Markers\n"
     "M1 (gold) and M2 (dashed) read the same point as their row below: frequency, SWR, impedance and return loss. Turn the jog to move the selected marker, or tap the chart to put it there. MARKER, or a tap on a row, selects the other.\n"

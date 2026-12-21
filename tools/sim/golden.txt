@@ -49,8 +49,9 @@ menu_labels daeb61c9
 chart_swr 01093f2b
 chart_rl dd9adb38
 chart_rx b51f05fb
-chart_markers 7efd33c0
-chart_unit 1deb96b8
+chart_smith 3f3ea379
+chart_markers 26e22635
+chart_unit cadc839e
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487
@@ -76,6 +77,8 @@ help_settings_2 12cf10b5
 help_about b3b68caf
 help_datetime 4bb5b2b5
 help_touchcal c5efcceb
+help_chart_1 a1692adf
+help_chart_2 173db590
 help_long_1 edaf18bd
 help_long_2 57c317b7
 help_mark_jog e3f0d2a3
