@@ -33,6 +33,10 @@ STEPS=(
   "usb.banner|usb HostSerialReadLine"
   "usb.shell_version|usb HostSerialWrite \"version\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "usb.sd_list|usb HostSerialWrite \"sd_list\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  # sd_write (tools/unit.py put): kept when the CRC matches, into folders it makes; refused when not
+  "usb.sd_write|usb HostSerialWrite \"sd_write GRIMOIRE/MODULES/T.TXT 5 0x3610a686\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"hello\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  "usb.sd_write_bad_crc|usb HostSerialWrite \"sd_write GRIMOIRE/MODULES/T.TXT 5 0x3610a686\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"hellX\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  "usb.sd_list_after|usb HostSerialWrite \"sd_list\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   # a calibration through the shell, then a 25-ohm load (true reflection -1/3)
   "|usb HostSerialWrite \"sweep 1000000 30000000 21\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard; usb HostSerialWrite \"cal reset\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
   "|i2c1.codec Port0 \"open\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal open\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"

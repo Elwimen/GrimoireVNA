@@ -30,6 +30,7 @@
 #include "dfu.h"
 #include "sweep.h"
 #include "cal_apply.h"
+#include "crc32.h"
 
 #include <chprintf.h>
 #include <string.h>
@@ -2188,6 +2189,61 @@ VNA_SHELL_FUNCTION(cmd_sd_read)
   return;
 }
 
+// GrimoireVNA: put a file on the card over USB (tools/unit.py put), until USB drive mode (T098).
+// "sd_write PATH SIZE CRC32HEX": answers "ready", reads SIZE raw bytes (giving up after 2 s with
+// none), writes them to GRIMOIRE/UPLOAD.TMP, and only when the CRC-32 (zlib) matches puts the file
+// in place of PATH (folders made as needed); else the old file stays and the answer says why.
+#define SD_WRITE_TMP  "GRIMOIRE/UPLOAD.TMP"
+#define SD_WRITE_MAX  (1024u * 1024u)
+static void sd_write_dirs(const char *path) {
+  char d[64];
+  for (int i = 0; path[i] && i < (int)sizeof d - 1; i++) {
+    if (path[i] == '/') { d[i] = 0; f_mkdir(d); }   // FR_EXIST when there already
+    d[i] = path[i];
+  }
+}
+VNA_SHELL_FUNCTION(cmd_sd_write)
+{
+  if (argc != 3) {
+    shell_printf("usage: sd_write {path} {size} {crc32 hex}" VNA_SHELL_NEWLINE_STR);
+    return;
+  }
+  const char *path = argv[0];
+  uint32_t size = my_atoui(argv[1]), want = (uint32_t)my_atoui(argv[2]);   // my_atoui reads 0x.. too
+  if (strlen(path) >= 60 || size > SD_WRITE_MAX) { shell_printf("err: bad path or size" VNA_SHELL_NEWLINE_STR); return; }
+  if (shell_stream != (BaseSequentialStream *)&SDU1) { shell_printf("err: USB only" VNA_SHELL_NEWLINE_STR); return; }
+  if (cmd_sd_card_mount() != FR_OK) return;
+  f_mkdir("GRIMOIRE");
+  if (f_open(fs_file, SD_WRITE_TMP, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) {
+    shell_printf("err: cannot write" VNA_SHELL_NEWLINE_STR);
+    return;
+  }
+  shell_printf("ready" VNA_SHELL_NEWLINE_STR);
+  uint8_t *buf = (uint8_t *)spi_buffer;
+  uint32_t got = 0, crc = 0;
+  bool ok = true;
+  while (got < size) {
+    uint32_t n = size - got < 512 ? size - got : 512;
+    // the USB queue's own timed read: the driver's readt is compiled out (DISABLE_TIME_FUNCTIONS)
+    size_t r = ibqReadTimeout(&SDU1.ibqueue, buf, n, MS2ST(2000));
+    if (r == 0) { ok = false; break; }
+    UINT put = 0;
+    if (f_write(fs_file, buf, r, &put) != FR_OK || put != r) { ok = false; break; }
+    crc = crc32_update(crc, buf, r);
+    got += r;
+  }
+  f_close(fs_file);
+  if (!ok || crc != want) {
+    f_unlink(SD_WRITE_TMP);
+    shell_printf("err: %s" VNA_SHELL_NEWLINE_STR, !ok ? "transfer stopped" : "crc");
+    return;
+  }
+  sd_write_dirs(path);
+  f_unlink(path);
+  if (f_rename(SD_WRITE_TMP, path) != FR_OK) { f_unlink(SD_WRITE_TMP); shell_printf("err: rename" VNA_SHELL_NEWLINE_STR); return; }
+  shell_printf("OK %u" VNA_SHELL_NEWLINE_STR, (unsigned)got);
+}
+
 VNA_SHELL_FUNCTION(cmd_sd_delete)
 {
   FRESULT res;
@@ -2276,6 +2332,7 @@ static const VNAShellCommand commands[] =
     {"sd_list"     , cmd_sd_list     , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},
     {"sd_read"     , cmd_sd_read     , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},
     {"sd_delete"   , cmd_sd_delete   , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},
+    {"sd_write"    , cmd_sd_write    , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},   // GrimoireVNA: tools/unit.py put
 #endif
 #ifdef __VNA_ENABLE_DAC__
     {"dac"         , cmd_dac         , CMD_RUN_IN_LOAD},

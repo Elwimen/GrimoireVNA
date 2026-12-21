@@ -13,7 +13,12 @@
       set to the other way up (ports at the bottom). The press is held --hold seconds, because both
       commands run between sweeps and a shorter press can end before the screen sees it.
 
-Only `capture`, `touch` and `release` are sent: nothing is saved on the unit.
+  unit.py put LOCAL PATH [--port ...]
+      Copy a file onto the unit's SD card as PATH (e.g. GRIMOIRE/MODULES/DIPS.GVM), with the shell's
+      sd_write (firmware/main.c): sent with its size and CRC-32; the unit keeps it only when the
+      CRC matches, and the old file stays otherwise.
+
+`shot` and `tap` send only `capture`, `touch` and `release`: they save nothing on the unit.
 The unit is found by USB id 0483:5740 unless --port is given.
 """
 import argparse
@@ -101,6 +106,27 @@ def tap(s, x, y, alt, hold):
     command(s, "release %d %d" % (lx, ly))
 
 
+def put(s, local, path):
+    import zlib
+    data = open(local, "rb").read()
+    settle(s)
+    s.write(("sd_write %s %d 0x%08x\r" % (path, len(data), zlib.crc32(data))).encode())
+    out, t = b"", time.time()
+    while b"ready" not in out and b"err" not in out and time.time() - t < 5:
+        out += s.read(1)
+    if b"ready" not in out:
+        sys.exit("refused: " + out.decode(errors="replace").strip())
+    time.sleep(0.05)
+    s.write(data)
+    out, t = b"", time.time()
+    while b"ch>" not in out and time.time() - t < 15:
+        out += s.read(1)
+    reply = out.decode(errors="replace").replace("ch>", "").strip()
+    print(reply)
+    if not reply.startswith("OK"):
+        sys.exit(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -113,10 +139,16 @@ def main():
     for p in (a, b):
         p.add_argument("--port")
         p.add_argument("--alt", action="store_true", help="the unit is set to the other way up")
+    c = sub.add_parser("put")
+    c.add_argument("local")
+    c.add_argument("path")
+    c.add_argument("--port")
     args = ap.parse_args()
     import serial
     s = serial.Serial(args.port or find_port(), 115200, timeout=3, write_timeout=2)
-    if args.cmd == "shot":
+    if args.cmd == "put":
+        put(s, args.local, args.path)
+    elif args.cmd == "shot":
         shot(s, args.out, args.alt)
     else:
         tap(s, args.x, args.y, args.alt, args.hold)
