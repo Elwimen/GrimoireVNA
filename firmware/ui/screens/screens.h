@@ -69,6 +69,7 @@ extern const screen_t screen_cal_bands;      // calbands.c: bulk calibration's b
 void cal_step_open_bulk(uint32_t mask);      // calibrate.c: the step screen running bulk calibration on these bands
 extern const screen_t screen_modules;        // modules.c: the module list, OPEN (T097)
 extern const screen_t screen_module;         // module_view.c: the running module's view (T096)
+void modules_open_id(const char *id);        // modules.c: a module by its id, from a menu tile (Coax Test, the PORT 2 tools)
 extern const screen_t screen_settings;       // settings_screen.c: the clock chip, update mode (T048, T050)
 
 // The reference SWR is read against (Settings): 50 or 75 ohm

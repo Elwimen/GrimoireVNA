@@ -429,6 +429,7 @@ bool measure_cal_covers(freq_t lo, freq_t hi) {
 }
 
 int measure_cal_slot(void) { return calstore_slot(); }
+uint8_t measure_cal_steps(void) { return (cal_status & CALSTAT_APPLY) ? cal_steps : 0; }
 
 measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind) { return (measure_cal_t)calstore_cover(lo, hi, kind); }
 

@@ -66,7 +66,28 @@ void measure_s11(int i, float *re, float *im) {
   double complex z = sim_antenna_z(f), g = (z - 50) / (z + 50);
   *re = (float)creal(g); *im = (float)cimag(g);
 }
-void measure_s21(int i, float *re, float *im) { (void)i; *re = *im = 0; }
+// What is between PORT 1 and PORT 2 (Loss/Gain, Filter Check, Choke Check): SIM_P2_* and its values
+int sim_port2;                              // SIM_P2_NONE: nothing connected
+double sim_p2_db = 6, sim_p2_f = 14e6, sim_p2_bw = 1e6, sim_p2_z = 3000;
+void measure_s21(int i, float *re, float *im) {
+  if ((uint32_t)i >= sweep_points) { *re = *im = 0; return; }
+  double f = getFrequency((uint16_t)i), ph = -2 * M_PI * f * 2e-9;   // a short cable's delay
+  double complex t;
+  switch (sim_port2) {
+    case SIM_P2_THRU:  t = 0.99; break;
+    case SIM_P2_ATTEN: t = pow(10, -sim_p2_db / 20); break;
+    case SIM_P2_LOWPASS: {                  // a 5-pole Butterworth low-pass, cut-off sim_p2_f
+      double x = f / sim_p2_f; t = 1 / sqrt(1 + pow(x, 10)); break; }
+    case SIM_P2_BANDPASS: {                 // a 3-pole band-pass at sim_p2_f, sim_p2_bw wide (3 dB)
+      double x = (f / sim_p2_f - sim_p2_f / f) * sim_p2_f / sim_p2_bw; t = 0.9 / sqrt(1 + pow(x, 6)); break; }
+    case SIM_P2_CHOKE: {                    // a choke between the centre pins: Z in series in a 100 ohm loop,
+      double complex z = sim_p2_z * (f / 7e6 < 1 ? f / 7e6 : 1) + I * 300.0;   // rising to sim_p2_z from 7 MHz
+      t = 100 / (100 + z); break; }
+    default:           t = 1e-5;            // nothing: the leakage between the ports
+  }
+  t *= cexp(I * ph);
+  *re = (float)creal(t); *im = (float)cimag(t);
+}
 
 // On the unit vna_sqrtf is the FPU's vsqrt (measure/vna_math.h), correctly rounded as sqrtf is;
 // vna_math.c's software one is for units without an FPU (and shifts a negative exponent on a PC)
@@ -213,6 +234,9 @@ static calsel_choice_t choose(freq_t lo, freq_t hi) {
   if (best >= 0 && r.index == n - 1) sim_band_chosen = best;
   return r;
 }
+bool sim_cal_thru;                          // the calibrations were made with the THRU step
+uint8_t measure_cal_steps(void) { return measure_cal_state() == MEASURE_CAL_NONE ? 0 : sim_cal_thru ? 0x0F : 0x07; }
+
 measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind) {
   calsel_choice_t r = choose(lo, hi);
   if (kind) *kind = sim_band_chosen >= 0 ? CAL_KIND_BAND : r.index >= 0 ? sim_cals[r.index].head.kind : 0;

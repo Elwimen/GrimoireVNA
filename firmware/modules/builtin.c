@@ -17,12 +17,20 @@ __attribute__((section(".gv_partc_tail"), used)) static const gv_partc_mark_t pa
 
 // Each built-in module: its header and entry point, and its data image's place (the linker's
 // __load_start_/__load_stop_ symbols of its overlay section, h4.ld)
-extern const gv_hdr_t dips_header;
-const gv_mod_t *dips_header_init(const gv_api_t *a);
-extern const uint8_t __load_start_gvb_dips[], __load_stop_gvb_dips[];
+#define BUILTIN(obj, var) \
+  extern const gv_hdr_t var##_header; \
+  const gv_mod_t *var##_header_init(const gv_api_t *a); \
+  extern const uint8_t __load_start_gvb_##obj[], __load_stop_gvb_##obj[];
+BUILTIN(dips, dips)
+BUILTIN(lossgain, lossgain)
+BUILTIN(filtercheck, filter)
+BUILTIN(chokecheck, choke)
+BUILTIN(coaxtest, coax)
+#define ENTRY(obj, var) { &var##_header, var##_header_init, __load_start_gvb_##obj, __load_stop_gvb_##obj }
 
+// In the module list's order; the PORT 2 tools and Coax Test also have their own menu tiles
 const modrun_builtin_t modrun_builtins[] = {
-  { &dips_header, dips_header_init, __load_start_gvb_dips, __load_stop_gvb_dips },
+  ENTRY(dips, dips), ENTRY(coaxtest, coax), ENTRY(lossgain, lossgain), ENTRY(filtercheck, filter), ENTRY(chokecheck, choke),
 };
 #define BUILTINS (int)(sizeof modrun_builtins / sizeof modrun_builtins[0])
 

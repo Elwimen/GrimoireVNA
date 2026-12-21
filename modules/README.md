@@ -18,6 +18,15 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Module | Id | Version | Part C: code and constants, data image | Module RAM (data) |
 |---|---|---|---|---|
 | Dip Finder (`dips.c`) | DIPS | 1 | 1,664 + 316 bytes | 316 bytes |
+| Coax Test (`coaxtest.c`), built in only | COAX | 1 | see below | 1.7 KB |
+| Loss/Gain (`lossgain.c`), built in only | LOSS | 1 | see below | 0.6 KB |
+| Filter Check (`filtercheck.c`), built in only | FILT | 1 | see below | 0.3 KB |
+| Choke Check (`chokecheck.c`), built in only | CHOK | 1 | see below | 0.3 KB |
+
+"Built in only": the module calls the firmware's analysis code (`analysis/cable.c`, `port2.c`,
+the band tables) directly, so it is not built as a card file (`modules/Makefile` CARD). The four
+tools and `port2.c` take 10.8 KB of part C together with their data images; their menu tiles open
+them (`ui/screens/menu.c`).
 
 Part C holds 32 KB, with 16 bytes of marks; `make -C firmware size-check` reports it.
 

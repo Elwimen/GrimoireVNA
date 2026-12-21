@@ -157,6 +157,16 @@ static void event(const input_event_t *ev) {
   }
 }
 
+// A module by its id, straight from a menu tile: listed (its own refusal shown on the list when it
+// cannot start), started, and its screen opened
+void modules_open_id(const char *id) {
+  int c;
+  int rows = modrun_scan(&c);
+  for (int r = 0; r < rows; r++)
+    if (!memcmp(modrun_row(r)->e.id, id, 4) && modrun_start(r) == GV_OK) { screen_open(&screen_module); return; }
+  screen_open(&screen_modules);             // not there, or refused: the list says why
+}
+
 const screen_t screen_modules = { "modules", enter, draw, event, T_HELP_MODULES };
 
 #ifdef UI_COVERAGE

@@ -19,7 +19,7 @@
 // Views: what a module shows, drawn by the firmware
 //------------------------------------------------------------------------------
 enum { GV_VIEW_LIST, GV_VIEW_BIG, GV_VIEW_CHART };
-#define GV_ROWS        8             // list rows; the big view uses the first 4 as its detail rows
+#define GV_ROWS        10            // list rows (Choke Check: the 10 HF bands); the big view uses the first 4 as its detail rows
 #define GV_CHART_MAX   101           // points of a chart trace
 
 typedef struct {
@@ -86,6 +86,7 @@ typedef struct {
   int      (*now)(gv_time_t *t);                  // 0 when the clock has not been set
   void     (*set_tick)(uint32_t ms);              // tick() every ms (at least 1000; 0 stops)
   int      (*copy_sweep)(gv_point_t *dst, int max);   // the last sweep's frequencies and S11
+  int      (*cal_steps)(void);   // the last sweep's calibration: bit 0 OPEN, 1 SHORT, 2 LOAD, 3 THRU (PORT 2 needs THRU)
 } gv_api_t;
 
 //------------------------------------------------------------------------------

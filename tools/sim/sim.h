@@ -55,6 +55,11 @@ double complex sim_antenna_z(freq_t f);
 // The card's calibrations and the part on PORT 1 for the wizard (sim_measure.c)
 #include "calfiles.h"
 extern bool sim_card;
+// PORT 2 (sim_measure.c): what joins the ports, and its values; and whether calibrations have THRU
+enum { SIM_P2_NONE, SIM_P2_THRU, SIM_P2_ATTEN, SIM_P2_LOWPASS, SIM_P2_BANDPASS, SIM_P2_CHOKE };
+extern int sim_port2;
+extern double sim_p2_db, sim_p2_f, sim_p2_bw, sim_p2_z;
+extern bool sim_cal_thru;
 extern uint32_t sim_bands;                  // band calibration files on the card (bulk calibration)
 extern int sim_spool_fail;                  // > 0: this many spool writes, then one fails; 0: the next fails
 extern int sim_n_cals, sim_saves, sim_holds, sim_part, sim_config_saves, sim_dfu;
@@ -87,6 +92,9 @@ extern int sim_fails;
 // The scenarios, in the order main.c runs them
 void scenario_about(void);
 void scenario_modules(void);
+void scenario_tools(void);
+extern double sim_cable_m, sim_cable_vf, sim_cable_db100, sim_cable_z0;
+extern int sim_cable_end;
 void scenario_calbulk(void);
 void scenario_layouts(void);
 void scenario_input(void);

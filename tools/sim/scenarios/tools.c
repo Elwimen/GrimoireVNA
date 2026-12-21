@@ -1,0 +1,110 @@
+/* GrimoireVNA: simulator scenario, Coax Test and the PORT 2 tools as built-in modules (Story 5). GPL v3 or later. */
+// Story 5 scenarios 2 to 5, on the simulator's cable (PORT 1) and what joins the ports (PORT 2):
+//   - Coax Test: OPEN then SHORT on a 75 ohm line gives Z0 75; its real length typed gives its VF;
+//   - Loss/Gain: a 6 dB attenuator reads 6 dB of loss on the band in use, as a chart;
+//   - Filter Check: a low-pass is named, its cut-off placed, the 2nd and 3rd harmonics shown blocked;
+//   - Choke Check: every HF band's blocking in dB and ohms, rated;
+//   - without the THRU step the PORT 2 tools say it is needed (scenario 5); each opens from its tile.
+#include <string.h>
+#include "ch.h"
+#include "nanovna.h"
+#include "gfx.h"
+#include "fontset.h"
+#include "calsel.h"
+#include "settings.h"
+#include "placeholder.h"
+#include "modrun.h"
+#include "screens/screen.h"
+#include "screens/screens.h"
+#include "../fonts.h"
+#include "../sim.h"
+
+static font_t full[F_COUNT];
+static void fonts_full(void) {
+  const font_t *f[F_COUNT] = { &font_title_14, &font_title_20, &font_text_11, &font_text_13, &font_text_13b,
+                               &font_mono_10, &font_mono_11b, &font_mono_13, &font_mono_26, &font_mono_72 };
+  for (int i = 0; i < F_COUNT; i++) full[i] = *f[i];
+  fontset_use(full, F_COUNT);
+}
+static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
+static void settle(void) { sim_loop(0); sim_loop(0); }
+static void action(void) { sim_tap(250, 455); settle(); }
+static void key(int i) { sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
+static void type(const char *s) {            // the number keypad: 7 8 9 . / 4 5 6 . / 1 2 3 . / . 0 < ENTER
+  static const char order[] = "789M456k123H.0<E";
+  for (; *s; s++) { key((int)(strchr(order, *s) - order)); }
+  settle();
+}
+static void open_tool(const char *id) {
+  screen_reset(&screen_menu);
+  modules_open_id(id);
+  settle();
+}
+
+void scenario_tools(void) {
+  printf("tools\n");
+  sim_world_reset();
+  placeholder_init();
+  fonts_full();
+  sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, false);
+  settings.last_band = 5;                    // 20m
+  sim_cal_thru = true;
+
+  // Coax Test: a 10 m line of 75 ohm, velocity factor 0.66
+  sim_cable_m = 10; sim_cable_vf = 0.66; sim_cable_z0 = 75; sim_cable_end = 1;
+  open_tool("COAX");
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Coax Test") && sim_text_shown("OPEN"), "Coax Test opens on OPEN");
+  action();
+  SIM_CHECK(sim_text_shown("SHORT") && sim_text_contains("Now short the far end"), "OPEN measured: SHORT next");
+  sim_cable_end = -1;
+  action();
+  SIM_CHECK(sim_text_shown("Z0") && sim_text_contains("75.0") && sim_text_shown("LENGTH"), "SHORT: Z0 75 ohm");
+  action();
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Length, cm"), "LENGTH: the keypad, in cm");
+  type("1000E");
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Velocity factor") && sim_text_shown("10.00 m") &&
+            (sim_text_shown("0.64") || sim_text_shown("0.65") || sim_text_shown("0.66") || sim_text_shown("0.67")),
+            "10 m typed: velocity factor 0.66, within the phase slope's accuracy on a 75 ohm line (0.64-0.67)");
+  shot("tool_coax");
+  sim_cable_m = 0; sim_cable_z0 = 0;
+
+  // Loss/Gain: a 6 dB attenuator
+  sim_port2 = SIM_P2_ATTEN; sim_p2_db = 6;
+  open_tool("LOSS");
+  SIM_CHECK(sim_text_shown("Loss/Gain") && sim_text_contains("between PORT 1 and PORT 2"), "Loss/Gain: what to connect");
+  action();
+  SIM_CHECK(sim_text_shown("S21 dB") && sim_text_contains("Loss on 20m: 6.00 dB") && sim_text_contains("-6.00 dB"), "a 6 dB attenuator: 6 dB of loss, the chart");
+  shot("tool_lossgain");
+
+  // Filter Check: a 5-pole low-pass at 16 MHz, for 20m; HF calibrated only, then Wide too
+  sim_port2 = SIM_P2_LOWPASS; sim_p2_f = 16e6;
+  open_tool("FILT");
+  action();
+  shot("tool_filter_hf");
+  SIM_CHECK(sim_text_shown("Low-pass") && (sim_text_contains("below 16.0") || sim_text_contains("below 15.9")) && sim_text_contains("inside the passband"), "HF only: a low-pass, its cut-off, 20m inside");
+  SIM_CHECK(sim_text_shown("Half") && !sim_text_shown("2nd harmonic") && sim_text_contains("The harmonics need"), "HF only: no harmonics, and it says why");
+  sim_add_cal("CAL00002.GVC", 1500000, 1000000000, CAL_KIND_WIDE, config._band_mode, false);
+  action();
+  SIM_CHECK(sim_text_shown("Low-pass") && sim_text_shown("2nd harmonic") && sim_text_shown("3rd harmonic") && sim_text_shown("0 dB"),
+            "with Wide: the 2nd and 3rd harmonics; half in the passband reads 0 dB, not -0");
+  shot("tool_filter");
+
+  // Choke Check: a choke of 3 k ohm from 7 MHz
+  sim_port2 = SIM_P2_CHOKE; sim_p2_z = 3000;
+  open_tool("CHOK");
+  action();
+  SIM_CHECK(sim_text_shown("160m") && sim_text_shown("10m") && sim_text_contains("dB") && sim_text_contains("k\xCE\xA9"), "every HF band: dB and ohms");
+  shot("tool_choke");
+
+  // Without the THRU step (scenario 5)
+  sim_cal_thru = false;
+  open_tool("LOSS");
+  action();
+  SIM_CHECK(sim_text_contains("needs a calibration with the THRU step"), "Loss/Gain without THRU: says it is needed");
+  open_tool("CHOK");
+  action();
+  SIM_CHECK(sim_text_contains("needs a calibration with the THRU step"), "Choke Check without THRU: the same");
+  shot("tool_nothru");
+  sim_back(); settle();
+  SIM_CHECK(screen_current() == &screen_menu && modrun_current() == NULL, "BACK: the menu, the module stopped");
+}

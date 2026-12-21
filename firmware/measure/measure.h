@@ -64,6 +64,7 @@ void     measure_s11(int i, float *re, float *im);     // corrected S11 (reflect
 void     measure_s21(int i, float *re, float *im);     // corrected S21 (transmission) of point i
 measure_cal_t measure_cal_state(void);                 // of the current sweep settings
 int      measure_cal_slot(void);                       // the slot loaded, or -1 (none, or not from a slot)
+uint8_t  measure_cal_steps(void);                      // CAL_STEP_* of the calibration in use (calsel.h); 0 none
 // A calibration is applied and its range covers lo..hi: outside it the correction uses the edge
 // point (cal_apply.c), so such readings are uncalibrated (until the calibration store, T044)
 bool     measure_cal_covers(freq_t lo, freq_t hi);

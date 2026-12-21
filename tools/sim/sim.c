@@ -56,6 +56,7 @@ void sim_world_reset(void) {
   frequency0 = 50000; frequency1 = 900000000; sweep_points = 201;   // a unit as it starts
   sim_cal = -1; sim_vbat = 4120; sim_fresh = false;
   sim_bands = 0; sim_spool_fail = -1;
+  sim_port2 = SIM_P2_NONE; sim_p2_db = 6; sim_p2_f = 14e6; sim_p2_bw = 1e6; sim_p2_z = 3000; sim_cal_thru = false;
   sim_card = true; sim_n_cals = 0; sim_saves = 0; sim_holds = 0; sim_part = -1; sim_config_saves = 0; sim_dfu = 0;
   sim_rtc_dr = 0; sim_rtc_tr = 0;           // a clock never set
   gfx_set_orientation(GFX_PORTRAIT); input_set_landscape(false);   // the chart's landscape view left behind
@@ -179,6 +180,7 @@ int main(int argc, char **argv) {
   scenario_chart();
   scenario_cable();
   scenario_modules();
+  scenario_tools();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();

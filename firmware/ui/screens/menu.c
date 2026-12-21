@@ -26,23 +26,23 @@
 #define COLS      3
 #define TILE_W    ((SCR_W - 2 * PAD - (COLS - 1) * GAP) / COLS)
 
-typedef struct { uint8_t icon; uint16_t label; const screen_t *screen; const char *did; } tile_t;
+typedef struct { uint8_t icon; uint16_t label; const screen_t *screen; const char *did; const char *mod; } tile_t;   // mod: a built-in module's id, opened directly
 static const tile_t tiles[ICON_COUNT] = {
-  { ICON_ANTENNA,   T_MENU_ANTENNA,   &screen_check,       "open.check" },
-  { ICON_TUNE,      T_MENU_TUNE,      &screen_tune,        "open.tune" },
-  { ICON_MULTI,     T_MENU_MULTI,     &screen_multi,       "open.multi" },
-  { ICON_CHARTS,    T_MENU_CHARTS,    &screen_chart,       "open.charts" },  // Story 4 (T078, T082)
-  { ICON_SAVED,     T_MENU_SAVED,     &screen_saved,       "open.saved" },
-  { ICON_CABLE,     T_MENU_CABLE,     &screen_cable,       "open.cable" },   // Story 5 (T087)
-  { ICON_COAX,      T_MENU_COAX,      NULL,                NULL },
-  { ICON_LOSSGAIN,  T_MENU_LOSSGAIN,  NULL,                NULL },
-  { ICON_FILTER,    T_MENU_FILTER,    NULL,                NULL },
-  { ICON_CHOKE,     T_MENU_CHOKE,     NULL,                NULL },
-  { ICON_MODULES,   T_MENU_MODULES,   &screen_modules,     "open.modules" }, // Story 6 (T097)
-  { ICON_CALIBRATE, T_MENU_CALIBRATE, &screen_calibrate,   "open.calibrate" },
-  { ICON_SETTINGS,  T_MENU_SETTINGS,  &screen_settings,    "open.settings" },
-  { ICON_USBDRIVE,  T_MENU_USBDRIVE,  NULL,                NULL },          // Story 6
-  { ICON_ABOUT,     T_MENU_ABOUT,     &screen_about,       "open.about" },
+  { ICON_ANTENNA,   T_MENU_ANTENNA,   &screen_check,       "open.check", NULL },
+  { ICON_TUNE,      T_MENU_TUNE,      &screen_tune,        "open.tune", NULL },
+  { ICON_MULTI,     T_MENU_MULTI,     &screen_multi,       "open.multi", NULL },
+  { ICON_CHARTS,    T_MENU_CHARTS,    &screen_chart,       "open.charts", NULL },  // Story 4 (T078, T082)
+  { ICON_SAVED,     T_MENU_SAVED,     &screen_saved,       "open.saved", NULL },
+  { ICON_CABLE,     T_MENU_CABLE,     &screen_cable,       "open.cable", NULL },   // Story 5 (T087)
+  { ICON_COAX,      T_MENU_COAX,      NULL,                "open.coax",   "COAX" },   // Story 5, built-in modules (part C)
+  { ICON_LOSSGAIN,  T_MENU_LOSSGAIN,  NULL,                "open.loss",   "LOSS" },
+  { ICON_FILTER,    T_MENU_FILTER,    NULL,                "open.filter", "FILT" },
+  { ICON_CHOKE,     T_MENU_CHOKE,     NULL,                "open.choke",  "CHOK" },
+  { ICON_MODULES,   T_MENU_MODULES,   &screen_modules,     "open.modules", NULL }, // Story 6 (T097)
+  { ICON_CALIBRATE, T_MENU_CALIBRATE, &screen_calibrate,   "open.calibrate", NULL },
+  { ICON_SETTINGS,  T_MENU_SETTINGS,  &screen_settings,    "open.settings", NULL },
+  { ICON_USBDRIVE,  T_MENU_USBDRIVE,  NULL,                NULL, NULL },          // Story 6
+  { ICON_ABOUT,     T_MENU_ABOUT,     &screen_about,       "open.about", NULL },
 };
 #define T_CALIBRATE 11
 static const struct { uint8_t first, count; uint16_t name; } groups[3] = {
@@ -102,7 +102,7 @@ static void draw(bool fresh, uint16_t redraw) {
   for (int i = 0; i < ICON_COUNT; i++) {
     int x, y;
     tile_box(i, &x, &y);
-    bool on = i == sel, usable = tiles[i].screen != NULL;
+    bool on = i == sel, usable = tiles[i].screen != NULL || tiles[i].mod != NULL;
     gfx_rect(x, y, TILE_W, TILE_H, on ? theme->accent : theme->surface);
     gfx_frame(x, y, TILE_W, TILE_H, 1, on ? theme->accent : theme->line);
     gfx_color_t ink = on ? theme->on_accent : usable ? theme->accent : theme->line_2;
@@ -118,6 +118,7 @@ static void draw(bool fresh, uint16_t redraw) {
 
 static void open(int i) {
   if (i == ICON_COUNT) { screens_help(); return; }
+  if (tiles[i].mod) { UI_DID(tiles[i].did); modules_open_id(tiles[i].mod); return; }
   if (!tiles[i].screen) return;              // not written yet
   UI_DID(tiles[i].did);
   screen_open(tiles[i].screen);
@@ -143,7 +144,7 @@ static void event(const input_event_t *ev) {
     case INPUT_BACK: screen_back(); break;   // the first screen: nothing below it
     case INPUT_TAP: {
       int i = tile_at(ev->x, ev->y);
-      if (i >= 0 && tiles[i].screen) { sel = (uint8_t)i; open(i); }
+      if (i >= 0 && (tiles[i].screen || tiles[i].mod)) { sel = (uint8_t)i; open(i); }
       break;
     }
   }

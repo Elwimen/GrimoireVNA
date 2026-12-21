@@ -149,6 +149,11 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/stub/ch.h` | DS `tools/sim/stub/ch.h` | Moved; `ADC_TypeDef` declared for `hardware.h`; one-line GrimoireVNA note at the top |
 | `tools/sim/stub/hal.h` | DS `tools/sim/stub/hal.h` | Moved; with `SIM_HW`, the ports, touch timer and clock the drivers reach, answered by `hw_quirks.c` (T035); one-line GrimoireVNA note at the top |
 | `modules/dips.c` | DS `modules/dips.c` | Ported to Module API v1 (T101): gv_ names, the list view, id DIPS version 1 |
+| `modules/coaxtest.c` | DS `vna_modules/dt_ui.c` Coax Test (`dt_cx_open`, `dt_cx_short`), `dt_analyzer.c` `dt_coaxtest_z0` | New as a built-in module (T088): OPEN, SHORT, the length on the keypad, on `analysis/cable.c` |
+| `modules/lossgain.c` | DS overlay-poc `vna_modules/dt_ui.c` Loss / Gain (`dt_s21_setup`) | New as a built-in module (T089): the chart of S21 over Antenna Check's range, the band's mean |
+| `modules/filtercheck.c` | DS overlay-poc `vna_modules/dt_ui.c` `dt_filter_measure` | New as a built-in module (T089): as wide as a calibration reaches, the closer second sweep, the harmonics |
+| `modules/chokecheck.c` | DS overlay-poc `vna_modules/dt_ui.c` `dt_choke_measure` | New as a built-in module (T089): every HF band in dB and ohms, rated |
+| `tools/sim/scenarios/tools.c` | GrimoireVNA (T084) | New: Coax Test, Loss/Gain, Filter Check, Choke Check on the simulator's cable and PORT 2 models, and without THRU |
 | `modules/gv_mod.h` | DS `modules/dt_mod.h` | The module's header macro (`GV_MODULE_HEADER`, section `.gvm_hdr`) for the GVM1 header; gv_ names; the `GV_MOD_HOST` PC variant |
 | `modules/mod.ld` | DS `modules/mod.ld` | Sections and symbols renamed for GVM1 (`.gvm_hdr`, `__gvm_load_end`, `__gvm_mem_end`) |
 | `modules/crt.c` | DS `modules/crt.c` | Moved; one-line GrimoireVNA note at the top |

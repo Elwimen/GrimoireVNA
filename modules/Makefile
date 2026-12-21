@@ -1,7 +1,9 @@
 # GrimoireVNA modules (T100), from DipStick's overlay-poc modules/Makefile. GPL v3 or later.
 #   make              every module: build/<NAME>.GVM, ready for the card's GRIMOIRE/MODULES folder
 #   make clean
-# One .c file per module, named after it (dips.c gives DIPS.GVM), plus crt.c.
+# One .c file per module, named after it (dips.c gives DIPS.GVM), plus crt.c. Only the modules in
+# CARD build as card files: the others are built in only (they use the firmware's analysis code;
+# README.md lists which are which).
 
 CC      = arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
@@ -12,7 +14,8 @@ CFLAGS  = $(ARCH) -I. -Os -std=c11 -Wall -Wextra -ffreestanding -fno-common -ffu
           -fdata-sections -ffast-math -fsingle-precision-constant
 LDFLAGS = $(ARCH) -nostdlib -nostartfiles -T mod.ld -Wl,--gc-sections,--no-warn-rwx-segments,-Map=$(basename $@).map
 
-MODS := $(filter-out crt,$(basename $(wildcard *.c)))
+CARD := dips
+MODS := $(CARD)
 OUT  := $(foreach m,$(MODS),build/$(shell echo $(m) | tr a-z A-Z).GVM)
 
 all: $(OUT)

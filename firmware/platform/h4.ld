@@ -143,13 +143,22 @@ SECTIONS
         __gv_partc_start = .;
         KEEP(*(.gv_partc_head))
         *dips.o(.text .text.* .rodata .rodata.*)
+        *lossgain.o(.text .text.* .rodata .rodata.*)
+        *filtercheck.o(.text .text.* .rodata .rodata.*)
+        *chokecheck.o(.text .text.* .rodata .rodata.*)
+        *coaxtest.o(.text .text.* .rodata .rodata.*)
+        *port2.o(.text .text.* .rodata .rodata.*)     /* the PORT 2 analysis, used only by the modules */
         . = ALIGN(4);
     } > flash2
     OVERLAY 0x20006800 : NOCROSSREFS AT (LOADADDR(.gv_partc) + SIZEOF(.gv_partc))
     {
         .gvb_dips { *dips.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
+        .gvb_lossgain { *lossgain.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
+        .gvb_filtercheck { *filtercheck.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
+        .gvb_chokecheck { *chokecheck.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
+        .gvb_coaxtest { *coaxtest.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
     }
-    .gv_partc_end __load_stop_gvb_dips : ALIGN(4)
+    .gv_partc_end __load_stop_gvb_coaxtest : ALIGN(4)
     {
         KEEP(*(.gv_partc_tail))
         __gv_partc_end = .;
@@ -196,6 +205,14 @@ ASSERT(__gv_partc_start == __mm_part_c_base && __gv_partc_end <= __mm_part_c_bas
        "GrimoireVNA: part C does not fit between part B and the font area")
 ASSERT(__load_stop_gvb_dips - __load_start_gvb_dips <= 0x1800,
        "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (dips)")
+ASSERT(__load_stop_gvb_lossgain - __load_start_gvb_lossgain <= 0x1800,
+       "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (lossgain)")
+ASSERT(__load_stop_gvb_filtercheck - __load_start_gvb_filtercheck <= 0x1800,
+       "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (filtercheck)")
+ASSERT(__load_stop_gvb_chokecheck - __load_start_gvb_chokecheck <= 0x1800,
+       "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (chokecheck)")
+ASSERT(__load_stop_gvb_coaxtest - __load_start_gvb_coaxtest <= 0x1800,
+       "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (coaxtest)")
 ASSERT(__dt_partb_end - __dt_partb_start >= 16,
        "GrimoireVNA: part B has lost its marks (.dt_partb_head, .dt_partb_tail in ui.c)")
 

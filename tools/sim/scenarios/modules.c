@@ -73,22 +73,23 @@ void scenario_modules(void) {
   SIM_CHECK(modrun_current() == NULL, "nothing runs at power-on (FR-052)");
   sim_mod_add("NOPE.GVM", not_module, sizeof not_module);
   open_list();
-  SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == 3, "three rows: two built in, one file on the card");
+  SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == 7, "seven rows: six built in, one file on the card");
   SIM_CHECK(sim_text_shown("Dip Finder") && sim_text_shown("Every dip around the band in use") && sim_text_shown("BUILT IN") && sim_text_shown("v1"),
             "a row: name, what it does, version, built in");
-  SIM_CHECK(sim_text_shown("NOPE.GVM") && sim_text_shown("Not a GrimoireVNA module.") && sim_text_shown("REFUSED"),
-            "a file that is not a module: refused on its row, with the reason");
   SIM_CHECK(sim_text_contains("Only load modules you trust"), "the note: only load modules you trust");
   SIM_CHECK(modrun_current() == NULL, "listing runs nothing");
   shot("modules_list");
-  row_tap(2); key_tap(MAIN_X);
+  for (int i = 0; i < 6; i++) { sim_turn(+1); settle(); }   // down to the card's file (the list scrolls)
+  SIM_CHECK(sim_text_shown("NOPE.GVM") && sim_text_shown("Not a GrimoireVNA module.") && sim_text_shown("REFUSED"),
+            "a file that is not a module: refused on its row, with the reason");
+  key_tap(MAIN_X);
   SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL, "OPEN on the refused row does nothing");
 
   // No card: the built-in modules still listed
   sim_world_reset(); fonts_full();
   sim_card = false;
   open_list();
-  SIM_CHECK(modrun_rows() == 2 && sim_text_shown("Dip Finder") && sim_text_contains("No SD card"), "no card: the built-in modules listed, the note says so");
+  SIM_CHECK(modrun_rows() == 6 && sim_text_shown("Dip Finder") && sim_text_contains("No SD card"), "no card: the built-in modules listed, the note says so");
   shot("modules_nocard");
   key_tap(MAIN_X);
   SIM_CHECK(screen_current() == &screen_module && modrun_current() != NULL, "no card: a built-in module opens");
@@ -97,7 +98,7 @@ void scenario_modules(void) {
   sim_world_reset(); fonts_full();
   sim_mod_add("DIPS2.GVM", make_gvm(0, "DIPS", 2, true), sizeof gvm[0]);
   open_list();
-  SIM_CHECK(modrun_rows() == 2 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
+  SIM_CHECK(modrun_rows() == 6 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
             "a damaged newer card copy: the built-in row, and why the card's was refused");
   shot("modules_card_refused");
 
@@ -121,7 +122,7 @@ void scenario_modules(void) {
   SIM_CHECK(sim_text_contains("14.0") && sim_text_contains("Swept 3x the band."), "SCAN: the dip near 14.07 MHz, the band swept three times over");
   shot("module_dips");
   key_tap(BACK_X);
-  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL && modrun_rows() == 2, "BACK: the module stopped, the list again");
+  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL && modrun_rows() == 6, "BACK: the module stopped, the list again");
 
   // No band in use: Dip Finder says what to do
   settings.last_band = 0xFF;

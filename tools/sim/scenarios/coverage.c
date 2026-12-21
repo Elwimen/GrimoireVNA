@@ -254,7 +254,7 @@ static void three_saved(void) {
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.cable", "open.tune", "open.multi", "open.saved", "open.modules", "open.calibrate", "open.settings", "open.about", NULL };
+static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.cable", "open.tune", "open.multi", "open.saved", "open.coax", "open.loss", "open.filter", "open.choke", "open.modules", "open.calibrate", "open.settings", "open.about", NULL };
 static const char *const calibrate_fns[] = { "help", "move", "start", "open.bands", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "help", "measure", "skip", "back", "ok", NULL };
 static const char *const check_fns[] = { "help", "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
