@@ -134,6 +134,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/scenarios/cable.c` | GrimoireVNA (T084, part) | New: Cable Check on the simulator's cable (open, shorted, loaded, feet, coax types, Custom) |
 | `tools/host_tests/test_cable.c` | GrimoireVNA (T083, part) | New: the cable and coax analysis on made-up lines: length, open or shorted, loss, too long for the sweep, a load, Z0, velocity factor |
 | `tools/host_tests/test_port2.c` | GrimoireVNA (T083, part) | New: the PORT 2 analysis on made-up filters (low, high, band-pass, notch, attenuator, nothing) and chokes |
+| `tools/host_tests/test_loader.c` | GrimoireVNA (T091) | New: the loader's checks in order, each fault, and the choice between built-in and card modules |
 | `tools/sim/scenarios/about.c`, `layouts.c` | GrimoireVNA | Split from the former `tools/sim/screens.c` (T034); `about.c` was `placeholder.c` and tests About since T074 |
 | `tools/sim/scenarios/input.c`, `coverage.c` | GrimoireVNA (T034) | New: scripted input through the registry; the jog-only and touch-only coverage walk of every registered screen |
 | `tools/sim/hw_quirks.c`, `hw_quirks.h` | GrimoireVNA (T035) | New: models of the H4 behaviours that cause bugs (press-only button interrupts, the touch watchdog, the shared SPI bus, CCM without DMA, the clock chips' band tables) under the real drivers |
@@ -170,6 +171,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/ui/screens/cable_screen.c` | GrimoireVNA (T087); the screen's content from DS `vna_modules/dt_ui.c` Cable Check | New: Cable Check |
 | `firmware/analysis/cable.h`, `cable.c` | DS `vna_modules/dt_analyzer.c` (`dt_cable_analyze`, `dt_loss_at`, `dt_coaxtest_z0`, `dt_g2z`) and `dt_ui.c` (the coax types) | The cable and coax analysis made pure over a sweep (antenna_sweep_t), for host tests; the coax table and Z0 from kept open readings |
 | `firmware/analysis/port2.h`, `port2.c` | DS overlay-poc `vna_modules/dt_analyzer.c` (`dt_s21_db`, `dt_s21_db_at`, `dt_s21_cross`, `dt_filter_analyze`) and `dt_ui.c` (`dt_choke_measure`'s impedance) | Made pure over an S21 sweep (port2_sweep_t), for host tests; the choke's 1/S21 imaginary part with its sign corrected (|Z| unchanged) |
+| `modules/grimoire_module.h` | DS overlay-poc `vna_modules/dt_mod_api.h` | Module API v1 as contracts/module-api.md: GVM1 96-byte header with id, version and flags, gv_ names, three views (list, big, chart), the v1 API table |
+| `firmware/modules/loader.h`, `loader.c` | DS overlay-poc `vna_modules/dt_mods.c` (its checks) | The loader's checks in the contract's order and the one-row-per-id choice, pure for the host tests |
 | `firmware/platform/dfu.c`, `dfu.h` | GrimoireVNA (T050) | New: update mode from Settings and `reset dfu`, into the ROM bootloader (replaces DS `ui.c` `ui_enter_dfu`) |
 | `tools/sim/scenarios/settings.c` | GrimoireVNA (T048, T050) | New: the clock chip and update mode in the simulator |
 | `firmware/ui/screens/calibrate.c` | GrimoireVNA (T046) | New: Calibrate (the ranges, CLEAR, START) and the wizard's steps, as the design canvas draws them |

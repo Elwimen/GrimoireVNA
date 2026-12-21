@@ -1,0 +1,120 @@
+/* GrimoireVNA: the module contract in C, Module API v1 (T094), grown from DipStick's overlay-poc dt_mod_api.h (DT-2.0 test 7 + overlay-poc ae8c9b8). GPL v3 or later. See CREDITS.md. */
+// specs/001-grimoirevna-firmware/contracts/module-api.md. Shared by the firmware (modules/api.c,
+// loader.c, the view drawing) and every module, card or built in. A module draws nothing itself: it
+// fills a gv_view_t, and the firmware draws it in its own look. Change the structs only by adding
+// to their ends, and raise GV_MOD_API when a change would break a module built for the old one.
+#ifndef GRIMOIRE_MODULE_H
+#define GRIMOIRE_MODULE_H
+
+#include <stdint.h>
+
+#define GV_MOD_MAGIC 0x314D5647u     // "GVM1" at the start of the file
+#define GV_MOD_API   1               // the firmware runs only modules built for this version
+#define GV_MOD_BASE  0x20006800u     // where a card module runs, and a built-in one keeps its data
+#define GV_MOD_SIZE  0x1800u         // 6 KB: code, data and zeroed data (a built-in module: data only)
+#define GV_MOD_DIR   "GRIMOIRE/MODULES"
+#define GV_FLAG_BUILTIN 0x0001u      // header flags bit 0: built into part C
+
+//------------------------------------------------------------------------------
+// Views: what a module shows, drawn by the firmware
+//------------------------------------------------------------------------------
+enum { GV_VIEW_LIST, GV_VIEW_BIG, GV_VIEW_CHART };
+#define GV_ROWS        8             // list rows; the big view uses the first 4 as its detail rows
+#define GV_CHART_MAX   101           // points of a chart trace
+
+typedef struct {
+  const char *label;                 // left-hand text
+  const char *value;                 // right-hand text, may be NULL
+  uint8_t good, warn;                // the value in the good / warn colour
+  uint8_t rating;                    // 1-5: five squares beside the value; 0 none
+} gv_row_t;
+
+typedef struct {
+  uint8_t kind;                      // GV_VIEW_*
+  const char *title;                 // the status bar, e.g. "Dip Finder"
+  const char *note;                  // a line or two at the bottom, may be NULL
+  const char *action;                // the main key (BACK and moving are the firmware's), NULL none
+  // GV_VIEW_LIST, and the big view's detail rows
+  gv_row_t rows[GV_ROWS];
+  uint8_t n_rows;
+  uint8_t sel;                       // the highlighted row (set by the firmware before build())
+  // GV_VIEW_BIG
+  const char *big_label;             // over the big value, e.g. "Z0"
+  const char *big_value;             // e.g. "50.3"
+  const char *big_unit;              // after it, e.g. "ohm"; may be NULL
+  uint8_t big_rating;                // 1-5, 0 none
+  // GV_VIEW_CHART: n_traces traces of `points` values each, evenly from x_lo to x_hi (Hz)
+  const float *trace[2];
+  uint8_t n_traces;
+  uint16_t points;                   // up to GV_CHART_MAX
+  float ymin, ymax;                  // the scale
+  const char *ylabel;                // e.g. "dB"
+  uint32_t x_lo, x_hi;
+  int16_t marker;                    // the marker's point, -1 none; the jog moves it
+  const char *marker_text;           // its reading, in the marker row
+} gv_view_t;
+
+//------------------------------------------------------------------------------
+// The firmware's side: gv_api_t, version 1. Check api->size before using an entry added after v1.
+//------------------------------------------------------------------------------
+typedef struct { uint16_t year; uint8_t month, day, hour, minute, second; } gv_time_t;
+typedef struct { uint32_t f; float re, im; } gv_point_t;
+
+typedef struct {
+  uint16_t version;                  // GV_MOD_API
+  uint16_t size;                     // sizeof this struct in the firmware
+  // Sweep lo..hi on both ports with the calibration that covers it: the points swept, 0 if none
+  // covers the range. The data stays until the next sweep.
+  int      (*sweep)(uint32_t lo, uint32_t hi, uint16_t points);
+  void     (*s11)(int i, float *re, float *im);   // calibrated reflection at point i
+  void     (*s21)(int i, float *re, float *im);   // calibrated transmission (PORT 2)
+  uint32_t (*freq)(int i);
+  int      (*cal_state)(void);                    // 0 none, 1 rough, 2 calibrated: the last sweep's
+  int      (*band)(uint32_t *lo, uint32_t *hi, const char **name);   // the band in use: 1, or 0
+  float    (*z_ref)(void);                        // 50 or 75 ohm (Settings)
+  char    *(*fmt_uint)(char *p, uint32_t v);      // digits at p, returns the end (terminated)
+  char    *(*fmt_fixed)(char *p, float v, int decimals);
+  void     (*redraw)(void);                       // draw the view now ("Measuring..." before a sweep)
+  int      (*keypad)(const char *prompt, float *value, const char *unit);   // 1 entered, 0 BACK
+  int      (*file_open)(const char *name, int append);   // inside GRIMOIRE/ only; < 0 no card
+  int      (*file_write)(const void *p, uint32_t n);
+  void     (*file_close)(void);
+  int      (*now)(gv_time_t *t);                  // 0 when the clock has not been set
+  void     (*set_tick)(uint32_t ms);              // tick() every ms (at least 1000; 0 stops)
+  int      (*copy_sweep)(gv_point_t *dst, int max);   // the last sweep's frequencies and S11
+} gv_api_t;
+
+//------------------------------------------------------------------------------
+// The module's side
+//------------------------------------------------------------------------------
+typedef struct {
+  void (*build)(gv_view_t *v);       // fill the view: called before every draw, v starts zeroed
+  void (*action)(void);              // the action key
+  void (*select)(int row);           // jog push or a tap on a row (list views)
+  void (*tick)(void);                // with api->set_tick (may be NULL)
+  void (*leave)(void);               // BACK: about to be dropped (may be NULL)
+} gv_mod_t;
+
+typedef const gv_mod_t *(*gv_init_t)(const gv_api_t *api);
+
+// The first 96 bytes of a module, in the file and in memory. Fixed-width fields only (init is an
+// address, not a pointer), so the PC build (GV_MOD_HOST) reads the same layout.
+typedef struct {
+  uint32_t magic;                    // GV_MOD_MAGIC
+  uint16_t api;                      // GV_MOD_API it was built for
+  uint16_t hdr_size;                 // 96
+  uint32_t base;                     // GV_MOD_BASE
+  uint32_t load_size;                // the file's size
+  uint32_t mem_size;                 // load_size plus the zeroed data: at most GV_MOD_SIZE
+  uint32_t crc32;                    // CRC-32 (zlib) of the file with this field 0 (gvm_pack.py)
+  uint32_t init;                     // the entry point's address (Thumb bit set), past the header
+  char     name[20];                 // shown in the list
+  char     info[40];                 // shown under the list
+  char     id[4];                    // four ASCII characters, the same in every version, e.g. "DIPS"
+  uint16_t version;                  // increases with each release of the module
+  uint16_t flags;                    // GV_FLAG_*
+} gv_hdr_t;
+
+_Static_assert(sizeof(gv_hdr_t) == 96, "the module header is part of the file format (96 bytes)");
+
+#endif

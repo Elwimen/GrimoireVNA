@@ -283,7 +283,7 @@ and check the refusal cases (contracts/usb-drive.md, contracts/module-api.md).
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T091 [P] [US6] Host tests `tools/host_tests/test_loader.c`: the loader's checks in contract order, with each message; built-in and card modules with the same id (newer card runs, same version keeps the built-in, a refused card module leaves the built-in usable) (data-model.md `Module.name`, `Module.description`, `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
+- [x] T091 [P] [US6] Host tests `tools/host_tests/test_loader.c`: the loader's checks in contract order, with each message; built-in and card modules with the same id (newer card runs, same version keeps the built-in, a refused card module leaves the built-in usable) (data-model.md `Module.name`, `Module.description`, `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`). Done: 22 checks (the checks in order, each with its fault; the choice: newer card, same version, refused card on its row, nothing usable)
 - [ ] T092 [P] [US6] Host tests `tools/host_tests/test_msc.c`: port DS `tools/test_msc.c` (28 checks), and add the Bulk-Only Mass Storage Reset case (research R9)
 - [ ] T093 [P] [US6] Simulator `tools/sim/scenarios/modules.c`:
   - the module list, opening, refusals, and nothing loaded at power-on;

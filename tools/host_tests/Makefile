@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard antenna cable port2 bands fontstore results
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard antenna cable port2 loader bands fontstore results
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -83,6 +83,8 @@ $(OUT)/cable: test_cable.c $(wildcard $(FW)/analysis/cable.c) $(HEADERS) | $(OUT
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/port2: test_port2.c $(wildcard $(FW)/analysis/port2.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+$(OUT)/loader: test_loader.c $(wildcard $(FW)/modules/loader.c) $(FW)/lib/crc32.c ../../modules/grimoire_module.h $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/calsel: test_calsel.c $(wildcard $(FW)/measure/calsel.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
