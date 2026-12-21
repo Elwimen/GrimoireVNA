@@ -1,10 +1,10 @@
-boot.screen 5229f692
+boot.screen 4de573b9
 boot.codec_fs 0x000000000002EE00
 boot.mclk 0x00000000007A1200
 jog_push.screen 98af0f0c
-jog_long_back.screen 5229f692
-jog_down.screen afd269f4
-touch_tap.screen afd269f4
+jog_long_back.screen 4de573b9
+jog_down.screen c543222b
+touch_tap.screen c543222b
 backlight_percent 73.5042735042735
 usb.enumerate device descriptor: ok (18 bytes); set address: ok (0 bytes); configuration (head): ok (9 bytes); configuration: ok (67 bytes); set configuration: ok (0 bytes); set line coding: ok (0 bytes); set control line state: ok (0 bytes)
 usb.banner  | NanoVNA Shell | ch> 
@@ -17,16 +17,16 @@ touch_up_key.screen 23b3fbb1
 wizard_thru.screen 9e73f351
 wizard_done.screen 135cbe77
 wizard_list.screen 9f424cc3
-wizard_menu.screen 45907663
+wizard_menu.screen c6339ccc
 wizard_tune.screen 9580ec8e
 meas.wizard_z25 data 0 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | ch> 
 end.pixels 0x0000000000EA7FFE
 fonts.area_magic 0x31465647
-fonts.menu.screen 64945d45
+fonts.menu.screen f3e11892
 fonts.tune.screen 730e692d
 fonts.keypad.screen 7142a450
 fonts.kept_area_magic 0x31465647
-fonts.kept_menu.screen 64945d45
+fonts.kept_menu.screen f3e11892
 fonts.check.screen dcb9032d
 fonts.bands.screen 03fd6f2a
 fonts.multi.screen bd4751a6

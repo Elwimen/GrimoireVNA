@@ -56,6 +56,7 @@ uint32_t help_cov_state(void);
 int help_pages(void);
 void screens_help(void);                    // the jog on the help mark, pushed: the current screen's help
 void lcd_setBrightness(uint16_t percent);   // ui.c: the backlight, 0..100 %, at once
+extern const screen_t screen_cable;          // cable.c: Cable Check (T087)
 extern const screen_t screen_chart;          // chart.c: SWR, return loss, R and X, markers (T078)
 extern const screen_t screen_touchcal;       // touchcal.c: touch calibration and test (T071)
 extern const screen_t screen_datetime;       // datetime.c: the clock, setting it (T070)

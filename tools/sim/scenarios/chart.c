@@ -142,9 +142,9 @@ void scenario_chart(void) {
   int k0b; chart_cov_marker(1, &k0b, &fq, &sw, &rr, &xx);
   SIM_CHECK(gfx_orientation() == GFX_PORTRAIT && sim_rotation == 3 && screen_current() == &screen_chart && k0b == k1,
             "BACK in landscape: portrait again (rotation %d), on the chart, M2 kept", sim_rotation);
-  sim_tap(30, 455); settle();                                 // and the screen's own BACK: the menu
 
   fonts_full(false);
+  SIM_CHECK(screen_current() == &screen_chart, "the fallback-font shot is of the chart");
   shot("chart_unit");
   fonts_full(true);
   key_tap(0);

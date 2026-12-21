@@ -61,9 +61,9 @@ void scenario_menu(void) {
   SIM_CHECK(screen_current() == &screen_check, "a tap on Antenna opens Antenna Check");
   sim_back(); sim_loop(0);
   sim_tap(266, 32 + 18 + 65 + 30); sim_loop(0);               // Charts' place... is the 5th tile's neighbour: empty
-  sim_tap(53, 32 + 2 * 65 + 18 + 18 + 30); sim_loop(0);       // Cable (dimmed)
+  sim_tap(160, 32 + 2 * 65 + 18 + 18 + 30); sim_loop(0);      // Coax test (dimmed)
   sim_tap(160, 32 + 7); sim_loop(0);                          // the MEASURE heading
-  SIM_CHECK(screen_current() == &screen_menu, "a tap on a dimmed tile (Cable), on an empty place or a heading: nothing");
+  SIM_CHECK(screen_current() == &screen_menu, "a tap on a dimmed tile (Coax test), on an empty place or a heading: nothing");
 
   // About, the last tile; BACK there returns
   for (int i = 0; i < 14; i++) sim_turn(+1);

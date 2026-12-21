@@ -43,11 +43,11 @@ check_compare 7523aa15
 chart_compare 5ce55031
 saved_no_card 5b9da763
 saved_many b02be942
-menu_nocal c23a669e
-menu 7775e766
+menu_nocal 948768a1
+menu 2cb4d5f9
 about 43d896bb
-menu_unit 64eccb57
-menu_labels daeb61c9
+menu_unit 795a9d9c
+menu_labels 51cbf7bf
 chart_swr 1c10a3e5
 chart_rl 79eafea1
 chart_rx 37a4aed5
@@ -56,7 +56,11 @@ chart_markers 434f93a0
 chart_swr_high 75a9d85a
 chart_landscape 06d1c261
 chart_landscape_rl 0229a072
-chart_unit 8bf44b34
+chart_unit 30845037
+cable_open a5f875dc
+cable_loaded eacbcc52
+cable_custom 4dfb176d
+cable_unit 2ed5277a
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487
@@ -84,6 +88,7 @@ help_datetime 4bb5b2b5
 help_touchcal c5efcceb
 help_chart_1 a1692adf
 help_chart_2 55e26555
+help_cable ca163b2b
 help_long_1 edaf18bd
 help_long_2 57c317b7
 help_mark_jog 69f086d9

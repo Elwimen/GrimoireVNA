@@ -56,6 +56,7 @@ key.set = SET
 key.calibrate = CALIBRATE
 key.wide = WIDE
 key.view = VIEW
+key.coax = COAX
 
 # Main menu (FR-026)
 menu.title = GrimoireVNA
@@ -330,6 +331,21 @@ touchcal.too_close = Those taps were too close together: again.
 touchcal.new = New calibration in use: SAVE keeps it, BACK drops it.
 touchcal.saved = Saved.
 
+# Cable Check (T087, FR-040)
+cable.title = Cable Check
+cable.coax = COAX
+cable.custom = Custom
+cable.vf = VF 0.%u
+cable.length = LENGTH
+cable.open = Far end open.
+cable.short = Shorted: a short %s from here.
+cable.loaded = Something is on the far end, an antenna or a load: take it off to read the length.
+cable.alias = Too long for this sweep (more than about 250 m).
+cable.loss_band = LOSS ON %s
+cable.table = LOSS ONE WAY, HF BANDS
+cable.vf_title = Velocity factor
+cable.setting = Turn the jog to set the velocity factor; push when done.
+
 # About (Story 3, scenario 4)
 about.title = About
 about.name = GrimoireVNA
@@ -476,4 +492,16 @@ M1 (gold) and M2 (dashed) read the same point as their row below: frequency, SWR
 
 ## Jog and keys
 Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. WIDE turns the chart across the screen; BACK there turns it back, the markers kept. A long push goes back.
+>>
+help.cable <<
+A coax cable on PORT 1, its far end open or shorted: its length, and how much it loses on each band.
+
+## Length
+From the time a signal takes to go down the cable and back, and the cable's velocity factor: pick the coax type, or Custom to set it. A shorted far end gives the distance to the short.
+
+## Loss
+Half the return loss, one way, at each HF band's middle. It is only right with nothing on the far end.
+
+## Jog and keys
+Turn to choose the coax type. On Custom push, then turn to set the velocity factor. COAX steps the type; on Custom it opens the keypad.
 >>

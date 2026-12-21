@@ -40,6 +40,7 @@ const char *const text_key[T_COUNT] = {
   [T_KEY_CALIBRATE] = "key.calibrate",
   [T_KEY_WIDE] = "key.wide",
   [T_KEY_VIEW] = "key.view",
+  [T_KEY_COAX] = "key.coax",
   [T_MENU_TITLE] = "menu.title",
   [T_MENU_GROUP_MEASURE] = "menu.group.measure",
   [T_MENU_GROUP_TOOLS] = "menu.group.tools",
@@ -286,6 +287,19 @@ const char *const text_key[T_COUNT] = {
   [T_TOUCHCAL_TOO_CLOSE] = "touchcal.too_close",
   [T_TOUCHCAL_NEW] = "touchcal.new",
   [T_TOUCHCAL_SAVED] = "touchcal.saved",
+  [T_CABLE_TITLE] = "cable.title",
+  [T_CABLE_COAX] = "cable.coax",
+  [T_CABLE_CUSTOM] = "cable.custom",
+  [T_CABLE_VF] = "cable.vf",
+  [T_CABLE_LENGTH] = "cable.length",
+  [T_CABLE_OPEN] = "cable.open",
+  [T_CABLE_SHORT] = "cable.short",
+  [T_CABLE_LOADED] = "cable.loaded",
+  [T_CABLE_ALIAS] = "cable.alias",
+  [T_CABLE_LOSS_BAND] = "cable.loss_band",
+  [T_CABLE_TABLE] = "cable.table",
+  [T_CABLE_VF_TITLE] = "cable.vf_title",
+  [T_CABLE_SETTING] = "cable.setting",
   [T_ABOUT_TITLE] = "about.title",
   [T_ABOUT_NAME] = "about.name",
   [T_ABOUT_FIRMWARE] = "about.firmware",
@@ -317,6 +331,7 @@ const char *const text_key[T_COUNT] = {
   [T_HELP_DATETIME] = "help.datetime",
   [T_HELP_TOUCHCAL] = "help.touchcal",
   [T_HELP_CHART] = "help.chart",
+  [T_HELP_CABLE] = "help.cable",
 };
 
 const char *const text_en[T_COUNT] = {
@@ -357,6 +372,7 @@ const char *const text_en[T_COUNT] = {
   [T_KEY_CALIBRATE] = "CALIBRATE",
   [T_KEY_WIDE] = "WIDE",
   [T_KEY_VIEW] = "VIEW",
+  [T_KEY_COAX] = "COAX",
   [T_MENU_TITLE] = "GrimoireVNA",
   [T_MENU_GROUP_MEASURE] = "MEASURE",
   [T_MENU_GROUP_TOOLS] = "TOOLS",
@@ -603,6 +619,19 @@ const char *const text_en[T_COUNT] = {
   [T_TOUCHCAL_TOO_CLOSE] = "Those taps were too close together: again.",
   [T_TOUCHCAL_NEW] = "New calibration in use: SAVE keeps it, BACK drops it.",
   [T_TOUCHCAL_SAVED] = "Saved.",
+  [T_CABLE_TITLE] = "Cable Check",
+  [T_CABLE_COAX] = "COAX",
+  [T_CABLE_CUSTOM] = "Custom",
+  [T_CABLE_VF] = "VF 0.%u",
+  [T_CABLE_LENGTH] = "LENGTH",
+  [T_CABLE_OPEN] = "Far end open.",
+  [T_CABLE_SHORT] = "Shorted: a short %s from here.",
+  [T_CABLE_LOADED] = "Something is on the far end, an antenna or a load: take it off to read the length.",
+  [T_CABLE_ALIAS] = "Too long for this sweep (more than about 250 m).",
+  [T_CABLE_LOSS_BAND] = "LOSS ON %s",
+  [T_CABLE_TABLE] = "LOSS ONE WAY, HF BANDS",
+  [T_CABLE_VF_TITLE] = "Velocity factor",
+  [T_CABLE_SETTING] = "Turn the jog to set the velocity factor; push when done.",
   [T_ABOUT_TITLE] = "About",
   [T_ABOUT_NAME] = "GrimoireVNA",
   [T_ABOUT_FIRMWARE] = "Firmware",
@@ -719,4 +748,14 @@ const char *const text_en[T_COUNT] = {
     "\n"
     "## Jog and keys\n"
     "Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. WIDE turns the chart across the screen; BACK there turns it back, the markers kept. A long push goes back.",
+  [T_HELP_CABLE] = "A coax cable on PORT 1, its far end open or shorted: its length, and how much it loses on each band.\n"
+    "\n"
+    "## Length\n"
+    "From the time a signal takes to go down the cable and back, and the cable's velocity factor: pick the coax type, or Custom to set it. A shorted far end gives the distance to the short.\n"
+    "\n"
+    "## Loss\n"
+    "Half the return loss, one way, at each HF band's middle. It is only right with nothing on the far end.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to choose the coax type. On Custom push, then turn to set the velocity factor. COAX steps the type; on Custom it opens the keypad.",
 };

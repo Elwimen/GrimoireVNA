@@ -33,9 +33,29 @@ freq_t measure_freq(int i) { return (uint32_t)i < sweep_points ? getFrequency((u
 double sim_load_r;                         // > 0: a plain resistance on the port (a dummy load) instead of the antenna
 double complex sim_antenna_z(freq_t f) { return sim_load_r > 0 ? sim_load_r : 59.0 + I * 140.0 * (f / 1e6 - 14.074); }
 
+// A coax cable on PORT 1 in place of the antenna (Cable Check, Coax Test): its length (m, > 0: on),
+// velocity factor, loss (dB per 100 m at 10 MHz, rising as sqrt f) and far end (+1 open, -1 short,
+// 0 matched); or, with sim_cable_z0 > 0, a loss-free line of that Z0 (Coax Test's Z0)
+double sim_cable_m, sim_cable_vf = 0.66, sim_cable_db100 = 4.6, sim_cable_z0;
+int sim_cable_end = 1;
+
 void measure_s11(int i, float *re, float *im) {
   if ((uint32_t)i >= sweep_points) { *re = *im = 0; return; }
-  double complex z = sim_antenna_z(getFrequency((uint16_t)i)), g = (z - 50) / (z + 50);
+  double f = getFrequency((uint16_t)i);
+  if (sim_cable_m > 0) {
+    double beta = 2 * M_PI * f / (sim_cable_vf * 299792458.0);
+    if (sim_cable_z0 > 0) {                     // loss-free line of Z0: Zin = -j Z0 cot(bl) open, j Z0 tan(bl) shorted
+      double bl = beta * sim_cable_m, zi = sim_cable_end > 0 ? -sim_cable_z0 / tan(bl) : sim_cable_z0 * tan(bl);
+      double complex g = (I * zi - 50) / (I * zi + 50);
+      *re = (float)creal(g); *im = (float)cimag(g);
+      return;
+    }
+    double alpha = sim_cable_db100 * sqrt(f / 10e6) / 100.0 / 8.685889638;
+    double complex g = sim_cable_end * cexp(-2 * (alpha + I * beta) * sim_cable_m);
+    *re = (float)creal(g); *im = (float)cimag(g);
+    return;
+  }
+  double complex z = sim_antenna_z(f), g = (z - 50) / (z + 50);
   *re = (float)creal(g); *im = (float)cimag(g);
 }
 void measure_s21(int i, float *re, float *im) { (void)i; *re = *im = 0; }
@@ -45,6 +65,7 @@ void measure_s21(int i, float *re, float *im) { (void)i; *re = *im = 0; }
 float vna_sqrtf(float x) { return sqrtf(x); }
 float vna_atan2f_deg(float y, float x) { return atan2f(y, x) * (180.0f / 3.14159265358979f); }
 float vna_log10f_x_10(float x) { return 10.0f * log10f(x); }
+float vna_atan2f(float y, float x) { return atan2f(y, x); }
 
 //------------------------------------------------------------------------------
 // The card's calibrations (measure/calstore.h) and the wizard's unit (calwizard.h), T046

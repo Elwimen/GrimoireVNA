@@ -131,6 +131,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/scenarios/datetime.c` | GrimoireVNA (T070) | New: the date and time screen on the simulator's RTC: unknown, set by the jog and by touch, the day within its month |
 | `tools/sim/scenarios/touchcal.c` | GrimoireVNA (T071) | New: touch calibration on the simulator's panel: a wrong calibration put right, the test, SAVE and BACK, too close, flipped |
 | `tools/sim/scenarios/chart.c` | GrimoireVNA (T077, for T078) | New: the charts on the simulated antenna: the tile, each chart, the markers against Antenna Check, the reference |
+| `tools/sim/scenarios/cable.c` | GrimoireVNA (T084, part) | New: Cable Check on the simulator's cable (open, shorted, loaded, feet, coax types, Custom) |
 | `tools/host_tests/test_cable.c` | GrimoireVNA (T083, part) | New: the cable and coax analysis on made-up lines: length, open or shorted, loss, too long for the sweep, a load, Z0, velocity factor |
 | `tools/host_tests/test_port2.c` | GrimoireVNA (T083, part) | New: the PORT 2 analysis on made-up filters (low, high, band-pass, notch, attenuator, nothing) and chokes |
 | `tools/sim/scenarios/about.c`, `layouts.c` | GrimoireVNA | Split from the former `tools/sim/screens.c` (T034); `about.c` was `placeholder.c` and tests About since T074 |
@@ -166,6 +167,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/ui/screens/datetime.c` | GrimoireVNA (T070) | New: Date and time: the clock, "time unknown", setting the RTC |
 | `firmware/ui/screens/touchcal.c` | GrimoireVNA (T071); the two calibration points from DS `ui.c` `ui_touch_cal_exec` | New: touch calibration and test in portrait |
 | `firmware/ui/screens/chart.c` | GrimoireVNA (T078) | New: the charts (SWR, return loss, R and X) with two markers |
+| `firmware/ui/screens/cable_screen.c` | GrimoireVNA (T087); the screen's content from DS `vna_modules/dt_ui.c` Cable Check | New: Cable Check |
 | `firmware/analysis/cable.h`, `cable.c` | DS `vna_modules/dt_analyzer.c` (`dt_cable_analyze`, `dt_loss_at`, `dt_coaxtest_z0`, `dt_g2z`) and `dt_ui.c` (the coax types) | The cable and coax analysis made pure over a sweep (antenna_sweep_t), for host tests; the coax table and Z0 from kept open readings |
 | `firmware/analysis/port2.h`, `port2.c` | DS overlay-poc `vna_modules/dt_analyzer.c` (`dt_s21_db`, `dt_s21_db_at`, `dt_s21_cross`, `dt_filter_analyze`) and `dt_ui.c` (`dt_choke_measure`'s impedance) | Made pure over an S21 sweep (port2_sweep_t), for host tests; the choke's 1/S21 imaginary part with its sign corrected (|Z| unchanged) |
 | `firmware/platform/dfu.c`, `dfu.h` | GrimoireVNA (T050) | New: update mode from Settings and `reset dfu`, into the ROM bootloader (replaces DS `ui.c` `ui_enter_dfu`) |

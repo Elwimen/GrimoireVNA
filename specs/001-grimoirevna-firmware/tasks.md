@@ -265,7 +265,7 @@ calculation or NanoVNA-D.
 
 - [x] T085 [P] [US5] Write `firmware/analysis/cable.c`: cable and coax analysis (data-model.md `Settings.coax_type`). Done: pure over a sweep (antenna_sweep_t), with the coax types
 - [x] T086 [P] [US5] Write `firmware/analysis/port2.c`: filter and choke analysis. Done: pure over an S21 sweep (port2_sweep_t)
-- [ ] T087 [US5] Write `firmware/ui/screens/cable.c`: Cable Check and the loss table (FR-040)
+- [x] T087 [US5] Write `firmware/ui/screens/cable.c`: Cable Check and the loss table (FR-040). Done as (in `cable_screen.c`: the build names objects by file name): HF range swept continuously; coax type (Settings.coax_type, Custom coax_vf by jog or keypad); length in m or ft; far end open, shorted (distance), loaded, too long; loss on the band in use and an HF table; the Cable tile. Short cables on a VHF sweep (DipStick) not yet
 - [ ] T088 [US5] Write `firmware/ui/screens/coaxtest.c`: Coax Test (FR-041)
 - [ ] T089 [US5] Write `firmware/ui/screens/port2.c`: Loss/Gain, Filter Check, Choke Check, and the THRU step offer (FR-042)
 - [ ] T090 [US5] Write and run `docs/hardware-tests/M2.md` (charts against Antenna Check, RG-58, filter, choke). Release M2 (`docs/releases/M2.md`).
