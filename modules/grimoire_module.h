@@ -43,9 +43,9 @@ typedef struct {
   const char *big_value;             // e.g. "50.3"
   const char *big_unit;              // after it, e.g. "ohm"; may be NULL
   uint8_t big_rating;                // 1-5, 0 none
-  // GV_VIEW_CHART: n_traces traces of `points` values each, evenly from x_lo to x_hi (Hz)
-  const float *trace[2];
-  uint8_t n_traces;
+  // GV_VIEW_CHART: n_series series of `points` values each, evenly from x_lo to x_hi (Hz)
+  const float *series[2];
+  uint8_t n_series;
   uint16_t points;                   // up to GV_CHART_MAX
   float ymin, ymax;                  // the scale
   const char *ylabel;                // e.g. "dB"
@@ -75,7 +75,10 @@ typedef struct {
   char    *(*fmt_uint)(char *p, uint32_t v);      // digits at p, returns the end (terminated)
   char    *(*fmt_fixed)(char *p, float v, int decimals);
   void     (*redraw)(void);                       // draw the view now ("Measuring..." before a sweep)
-  int      (*keypad)(const char *prompt, float *value, const char *unit);   // 1 entered, 0 BACK
+  // The number keypad for a whole number lo..hi, `now` shown: done(v) runs once a number is entered
+  // and this module's view is current again; nothing on BACK. prompt: up to 23 bytes (copied).
+  void     (*keypad)(const char *prompt, uint32_t now, uint32_t lo, uint32_t hi, const char *unit,
+                     void (*done)(uint32_t v));
   int      (*file_open)(const char *name, int append);   // inside GRIMOIRE/ only; < 0 no card
   int      (*file_write)(const void *p, uint32_t n);
   void     (*file_close)(void);
@@ -97,6 +100,12 @@ typedef struct {
 
 typedef const gv_mod_t *(*gv_init_t)(const gv_api_t *api);
 
+#if defined(__GNUC__) && !defined(__clang__)
+#define GV_NONSTRING __attribute__((nonstring))
+#else
+#define GV_NONSTRING
+#endif
+
 // The first 96 bytes of a module, in the file and in memory. Fixed-width fields only (init is an
 // address, not a pointer), so the PC build (GV_MOD_HOST) reads the same layout.
 typedef struct {
@@ -110,7 +119,7 @@ typedef struct {
   uint32_t init;                     // the entry point's address (Thumb bit set), past the header
   char     name[20];                 // shown in the list
   char     info[40];                 // shown under the list
-  char     id[4];                    // four ASCII characters, the same in every version, e.g. "DIPS"
+  char     id[4] GV_NONSTRING;       // four ASCII characters, no terminator, the same in every version ("DIPS")
   uint16_t version;                  // increases with each release of the module
   uint16_t flags;                    // GV_FLAG_*
 } gv_hdr_t;

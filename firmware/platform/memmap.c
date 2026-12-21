@@ -3,7 +3,7 @@
  * Copyright (C) 2026 GrimoireVNA contributors. GPLv3 or later, see LICENSE.
  *
  * Compile time: the map is consistent with itself, and the addresses the C code computes (the
- * storage in hardware.h, the module RAM in dt_mod_api.h) are the map's.
+ * storage in hardware.h, the module RAM in modules/grimoire_module.h) are the map's.
  * Link time: every value becomes an absolute symbol __mm_*, which h4.ld compares with its memory
  * regions. This file holds no code or data.
  */
@@ -11,7 +11,7 @@
 #include "ch.h"
 #include "hal.h"
 #include "nanovna.h"          /* hardware.h, with the build's settings */
-#include "dt_mod_api.h"
+#include "grimoire_module.h"
 
 /* ---- the map is consistent with itself ---------------------------------------------------- */
 _Static_assert(MM_PART_A_BASE == MM_FLASH_BASE, "part A starts the flash");
@@ -32,7 +32,7 @@ _Static_assert(MM_MODULE_RAM_BASE + MM_MODULE_RAM_SIZE == MM_RAM_BASE + MM_RAM_G
 _Static_assert(FLASH_START_ADDRESS == MM_FLASH_BASE && FLASH_TOTAL_SIZE == MM_FLASH_SIZE, "hardware.h: flash");
 _Static_assert(FLASH_PAGESIZE == MM_FLASH_PAGE, "hardware.h: page size");
 _Static_assert(SAVE_CONFIG_ADDR == MM_SETTINGS_BASE && SAVE_CONFIG_SIZE == MM_SETTINGS_SIZE, "hardware.h: settings");
-_Static_assert(DT_MOD_BASE == MM_MODULE_RAM_BASE && DT_MOD_SIZE == MM_MODULE_RAM_SIZE, "dt_mod_api.h: module RAM");
+_Static_assert(GV_MOD_BASE == MM_MODULE_RAM_BASE && GV_MOD_SIZE == MM_MODULE_RAM_SIZE, "grimoire_module.h: module RAM");
 
 /* ---- the map for the linker --------------------------------------------------------------- */
 #define MM_STR_(x) #x

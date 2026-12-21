@@ -45,7 +45,7 @@ LDSCRIPT = platform/h4.ld
 
 # Firmware layers (plan.md). Several files still #include others from the DipStick layout;
 # those are split into separately compiled files story by story.
-FWDIRS = . platform drivers drivers/usb measure analysis storage ui ui/fonts ui/icons modules lib shell
+FWDIRS = . platform drivers drivers/usb measure analysis storage ui ui/fonts ui/icons modules lib shell ../modules
 
 # NanoVNA-D's own chprintf (lib/chprintf_vna.c) replaces ChibiOS's. DipStick got it by the order of
 # its source folders; here a unique file name makes it explicit.

@@ -97,9 +97,23 @@ static void choice(void) {
   CHECK(rows == 1 && e[0].shown && e[0].status == GV_ERR_TOO_BIG, "nothing usable for an id: one row, the card's message (%d rows)", rows);
 }
 
-int main(void) {
+// A module built by modules/Makefile and packed by gvm_pack.py (modules/build/DIPS.GVM, when given)
+static void real_file(const char *path) {
+  printf("a real module file: %s\n", path);
+  static uint8_t buf[GV_MOD_SIZE + 16];
+  FILE *f = fopen(path, "rb");
+  if (!f) { CHECK(0, "%s can be read", path); return; }
+  uint32_t n = (uint32_t)fread(buf, 1, sizeof buf, f);
+  fclose(f);
+  gv_hdr_t h; memcpy(&h, buf, sizeof h);
+  CHECK(gv_check(buf, n, GV_MOD_SIZE) == GV_OK && !memcmp(h.id, "DIPS", 4),
+        "%.20s (%.4s v%u, %u bytes, %u of RAM) passes every check", h.name, h.id, h.version, h.load_size, h.mem_size);
+}
+
+int main(int argc, char **argv) {
   checks_in_order();
   choice();
+  if (argc > 1) real_file(argv[1]);
   printf("%d checks, %d failed\n%s\n", checks, fails, fails ? "FAILED" : "ALL PASSED");
   return fails != 0;
 }

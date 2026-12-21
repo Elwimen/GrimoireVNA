@@ -298,8 +298,8 @@ and check the refusal cases (contracts/usb-drive.md, contracts/module-api.md).
 - [ ] T097 [US6] Write `firmware/ui/screens/modules.c`: the module list, with the USB drive row and per-row messages (data-model.md `Module.name`, `Module.description`)
 - [ ] T098 [US6] Write `firmware/drivers/usb/msc.c` (from DS's prototype `dt_msc.c`) and `firmware/drivers/usb/usbdrive.c` (from its `dt_usbdrive.c`): the BOT-reset fix, and the flag that keeps the shell quiet (contracts/usb-drive.md)
 - [ ] T099 [US6] Write `firmware/ui/screens/usbdrive.c`: DONE only, the session states, re-arming touch, and forgetting the opening push (contracts/usb-drive.md, session rule 5)
-- [ ] T100 [P] [US6] Write the module kit: `modules/mod.ld`, `modules/crt.c`, `modules/Makefile`, `modules/gvm_pack.py` (from the DS prototype), with the `GV_MOD_HOST` PC build
-- [ ] T101 [US6] Port Dip Finder to `modules/dips.c`, from DS's prototype `modules/dips.c`, using the list view
+- [x] T100 [P] [US6] Write the module kit: `modules/mod.ld`, `modules/crt.c`, `modules/Makefile`, `modules/gvm_pack.py` (from the DS prototype), with the `GV_MOD_HOST` PC build
+- [x] T101 [US6] Port Dip Finder to `modules/dips.c`, from DS's prototype `modules/dips.c`, using the list view
 - [ ] T102 [P] [US6] Write `docs/user/modules.md`: installing modules through USB drive mode, and the warning to trust their source
 - [ ] T136 [US6] Add part C to `firmware/platform/h4.ld`, `memmap.h` and the `.dfu`/`.hex` packing: built-in modules linked with code in flash and data at 0x20006800, a build mark at each end checked by part A, and the header fields for a built-in module's data (contracts/module-api.md "Built-in modules", research R16)
 - [ ] T137 [US6] Build switch in `modules/Makefile` and the firmware Makefile: the same module source built as a card file (`.GVM`) or into part C; the choice per module is recorded in `modules/README.md` with its sizes (FR-055)

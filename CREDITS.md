@@ -115,7 +115,6 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/ui/fonts/Font7x11b.c` | DS `fonts/Font7x11b.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/ui/fonts/Font11x14.c` | DS `fonts/Font11x14.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/ui/fonts/numfont16x22.c` | DS `fonts/numfont16x22.c` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/modules/dt_mod_api.h` | DS `vna_modules/dt_mod_api.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/lib/common.c` | DS `common.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/lib/chprintf_vna.c` | DS `chprintf.c` | Renamed (ChibiOS has a file of the same name); one-line GrimoireVNA note at the top |
 | `firmware/platform/h4.ld` | DS `NANOVNA_STM32_F303/STM32F303xC.ld` | Renamed |
@@ -149,12 +148,12 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/scenarios/menu.c` | GrimoireVNA (T047, T129, T130, T064) | New: the main menu: the fit, the highlight before and after a calibration, the jog and taps, About, the fallback fonts, labels only (T047's M0 scenario, `m0.c`, removed with it) |
 | `tools/sim/stub/ch.h` | DS `tools/sim/stub/ch.h` | Moved; `ADC_TypeDef` declared for `hardware.h`; one-line GrimoireVNA note at the top |
 | `tools/sim/stub/hal.h` | DS `tools/sim/stub/hal.h` | Moved; with `SIM_HW`, the ports, touch timer and clock the drivers reach, answered by `hw_quirks.c` (T035); one-line GrimoireVNA note at the top |
-| `modules/dips.c` | DS `modules/dips.c` | Moved; one-line GrimoireVNA note at the top |
-| `modules/dt_mod.h` | DS `modules/dt_mod.h` | Include paths flattened; one-line GrimoireVNA note at the top |
-| `modules/mod.ld` | DS `modules/mod.ld` | Moved |
+| `modules/dips.c` | DS `modules/dips.c` | Ported to Module API v1 (T101): gv_ names, the list view, id DIPS version 1 |
+| `modules/gv_mod.h` | DS `modules/dt_mod.h` | The module's header macro (`GV_MODULE_HEADER`, section `.gvm_hdr`) for the GVM1 header; gv_ names; the `GV_MOD_HOST` PC variant |
+| `modules/mod.ld` | DS `modules/mod.ld` | Sections and symbols renamed for GVM1 (`.gvm_hdr`, `__gvm_load_end`, `__gvm_mem_end`) |
 | `modules/crt.c` | DS `modules/crt.c` | Moved; one-line GrimoireVNA note at the top |
-| `modules/Makefile` | DS `modules/Makefile` | Moved |
-| `modules/dsm_pack.py` | DS `modules/dsm_pack.py` | Moved |
+| `modules/Makefile` | DS `modules/Makefile` | Builds `.GVM` files through `gvm_pack.py` |
+| `modules/gvm_pack.py` | DS `modules/dsm_pack.py` | Checks the 96-byte GVM1 header and writes the CRC-32 |
 | `modules/.gitignore` | DS `modules/.gitignore` | Moved |
 | `firmware/storage/gvc1.h`, `gvc1.c` | GrimoireVNA (T037, T041) | New: GVC1 records (interface written with its tests first, T037; code T041) |
 | `tools/host_tests/test_storage.c` | GrimoireVNA (T037) | New: GVC1 records, on a strict model of the F303 flash |

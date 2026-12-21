@@ -1,4 +1,4 @@
-/* Modified for GrimoireVNA: moved from DipStick modules/crt.c (ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick modules/crt.c (ae8c9b8); include paths flattened; for GrimoireVNA modules (T100). See CREDITS.md. */
 /*
  * The little a module needs from a C library: the compiler may call these for struct copies and
  * zeroing. Nothing else of libc is linked; libgcc supplies 64-bit division.

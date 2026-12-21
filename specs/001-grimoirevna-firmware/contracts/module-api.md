@@ -104,7 +104,7 @@ checks `size` before using an entry added after the version it was built for.
 | `float z_ref(void)` | 50 or 75 ohm, from Settings. |
 | `char *fmt_uint(char *p, uint32_t v)` / `char *fmt_fixed(char *p, float v, int dec)` | Number to text. Returns the end of the text. |
 | `void redraw(void)` | Draws the view now, for example "Measuring..." before a sweep. |
-| `int keypad(const char *prompt, float *value, const char *unit)` | Opens the number keypad. Returns 1 when the user entered a value, 0 on BACK. |
+| `void keypad(const char *prompt, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, void (*done)(uint32_t v))` | Opens the number keypad for a whole number from lo to hi. `done(v)` runs once a number is entered and the module's view is current again; nothing happens on BACK. It does not block: the keypad is a screen of its own (changed 2026-12-21 from a blocking call, before API v1 shipped). |
 | `int file_open(const char *name, int append)` / `int file_write(const void *p, uint32_t n)` / `void file_close(void)` | One file at a time, inside `GRIMOIRE/` only. Returns < 0 with no card. The screen is not drawn while a file is open. |
 | `int now(gv_time_t *t)` | Date and time. Returns 0 when the clock has not been set. |
 | `void set_tick(uint32_t ms)` | Calls `tick()` every ms (minimum 1000; 0 to stop), for the logger. |

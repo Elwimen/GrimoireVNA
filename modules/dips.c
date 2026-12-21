@@ -1,17 +1,17 @@
-/* Modified for GrimoireVNA: moved from DipStick modules/dips.c (ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick modules/dips.c (ae8c9b8); ported to Module API v1 (gv_, the list view, id DIPS) for T101. See CREDITS.md. */
 /*
  * Dip Finder: every dip in and around the band in use, deepest first, as a list. For antennas
  * with more than one resonance (multiband, traps), and with a small loop on PORT 1 as a
  * dip meter for coils, traps and tuned circuits.
  * GPL v3 or later, same as NanoVNA-D.
  */
-#include "dt_mod.h"
+#include "gv_mod.h"
 
 #define POINTS  201
 #define MAX_DIP 6
 #define MIN_RL  0.5f        // |gamma| under this (return loss over 6 dB) counts as a dip
 
-static const dt_mod_api_t *api;
+static const gv_api_t *api;
 static struct { uint32_t f; float g, re, im; } dip[MAX_DIP];
 static uint8_t n_dip, busy, scanned, wide;
 static const char *why;     // why there is nothing to show
@@ -33,8 +33,8 @@ static void add_dip(uint32_t f, float g, float re, float im) {
 
 static void scan(void) {
   uint32_t lo, hi;
-  n_dip = 0; scanned = 0; why = NULL;
-  if (!api->band(&lo, &hi, NULL)) { why = "Pick a band in Antenna Check first."; return; }
+  n_dip = 0; scanned = 0; why = 0;
+  if (!api->band(&lo, &hi, 0)) { why = "Pick a band in Antenna Check first."; return; }
   busy = 1;
   api->redraw();                                   // "Measuring..."
   uint32_t span = hi - lo;
@@ -55,11 +55,12 @@ static void scan(void) {
   if (!n_dip) why = "No dip: nothing resonates in this range.";
 }
 
-static void build(dt_mod_view_t *v) {
-  const char *band = NULL;
-  api->band(NULL, NULL, &band);
-  v->title = "DIP FINDER";
-  v->action = busy ? NULL : "SCAN";
+static void build(gv_view_t *v) {
+  const char *band = 0;
+  api->band(0, 0, &band);
+  v->kind = GV_VIEW_LIST;
+  v->title = "Dip Finder";
+  v->action = busy ? 0 : "SCAN";
   for (int i = 0; i < n_dip; i++) {
     cat(mhz(row_l[i], dip[i].f), " MHz");
     float s = swr(dip[i].g);
@@ -68,7 +69,7 @@ static void build(dt_mod_view_t *v) {
     v->rows[i].value = row_v[i];
     v->rows[i].good = s <= 1.5f;
     v->rows[i].warn = s > 3.0f;
-    v->rows[i].stars = s <= 1.2f ? 5 : s <= 1.5f ? 4 : s <= 2.0f ? 3 : s <= 3.0f ? 2 : 1;
+    v->rows[i].rating = s <= 1.2f ? 5 : s <= 1.5f ? 4 : s <= 2.0f ? 3 : s <= 3.0f ? 2 : 1;
   }
   v->n_rows = n_dip;
   if (busy) { v->note = "Measuring..."; return; }
@@ -87,19 +88,19 @@ static void build(dt_mod_view_t *v) {
   char *p = cat(mhz(note, dip[k].f), " MHz: Z ");
   p = api->fmt_fixed(p, r, 0);
   p = cat(p, x < 0 ? " -j" : " +j");
-  p = cat(api->fmt_fixed(p, x < 0 ? -x : x, 0), " " DT_MOD_OHM);
+  p = cat(api->fmt_fixed(p, x < 0 ? -x : x, 0), " " GV_OHM);
   cat(p, wide ? ". Swept 3x the band." : ".");
   v->note = note;
 }
 
 static void action(void) { scan(); }
 
-static const dt_mod_t mod = { build, action, NULL, NULL };
+static const gv_mod_t mod = { build, action, 0, 0, 0 };
 
-static const dt_mod_t *init(const dt_mod_api_t *a) {
+static const gv_mod_t *init(const gv_api_t *a) {
   api = a;
-  n_dip = busy = scanned = 0; why = NULL;
+  n_dip = busy = scanned = 0; why = 0;
   return &mod;
 }
 
-DT_MOD_HEADER(dips_header, "Dip Finder", "Every dip around the band in use", init);
+GV_MODULE_HEADER(dips_header, "Dip Finder", "Every dip around the band in use", "DIPS", 1, init);
