@@ -54,7 +54,8 @@ sim_look_t sim_look;
 
 static void look_add(int kind, gfx_color_t fg, gfx_color_t bg, const char *s) {
   for (int i = 0; i < sim_look.n; i++)
-    if (sim_look.f[i].kind == kind && sim_look.f[i].fg == fg && sim_look.f[i].bg == bg) return;
+    if (sim_look.f[i].kind == kind && (kind == SIM_LOOK_OVERLAP ? !strncmp(sim_look.f[i].text, s, sizeof sim_look.f[i].text - 1)
+                                                               : sim_look.f[i].fg == fg && sim_look.f[i].bg == bg)) return;
   if (sim_look.n >= SIM_LOOK_MAX) { sim_look.more = 1; return; }
   sim_look_finding_t *f = &sim_look.f[sim_look.n++];
   f->kind = kind; f->fg = fg; f->bg = bg;
@@ -63,8 +64,42 @@ static void look_add(int kind, gfx_color_t fg, gfx_color_t bg, const char *s) {
   snprintf(f->text, sizeof f->text, "%s", s ? s : "");
 }
 
+// A text's ink: from its glyphs, not its line box (the fallback fonts' boxes have room above)
+static void ink_box(const prim_t *p, int *x0, int *y0, int *x1, int *y1) {
+  int top = 999, bot = -999;
+  const char *t = p->u.t.s;
+  while (*t) {
+    const font_glyph_t *g = glyph(p->u.t.f, gfx_utf8_next(&t));
+    if (!g || !g->h) continue;
+    if (g->yo < top) top = g->yo;
+    if (g->yo + g->h > bot) bot = g->yo + g->h;
+  }
+  if (top > bot) { top = 0; bot = 0; }
+  *x0 = p->x; *x1 = p->x + p->w; *y0 = p->y + top; *y1 = p->y + bot;
+}
+
+// Texts whose ink overlaps another's (owner, 2026-12-21: overlapping strings are a problem)
+static void overlap_check(void) {
+  for (int i = 0; i < n_prims; i++) {
+    if (prims[i].type != P_TEXT) continue;
+    int a0, b0, a1, b1;
+    ink_box(&prims[i], &a0, &b0, &a1, &b1);
+    for (int j = i + 1; j < n_prims; j++) {
+      if (prims[j].type != P_TEXT) continue;
+      int c0, d0, c1, d1;
+      ink_box(&prims[j], &c0, &d0, &c1, &d1);
+      if (a0 < c1 && c0 < a1 && b0 < d1 && d0 < b1) {      // any ink in common
+        char s[64];
+        snprintf(s, sizeof s, "\"%.24s\" / \"%.24s\"", prims[i].u.t.s, prims[j].u.t.s);
+        look_add(SIM_LOOK_OVERLAP, 0, 0, s);
+      }
+    }
+  }
+}
+
 static void look_check(void) {
   sim_look.frames++;
+  overlap_check();
   if (!theme_is_token(bg_color)) look_add(SIM_LOOK_COLOUR, bg_color, bg_color, "(background)");
   for (int i = 0; i < n_prims; i++) {
     const prim_t *p = &prims[i];

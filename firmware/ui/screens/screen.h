@@ -111,5 +111,7 @@ void scr_chart_frame(const scr_chart_t *c);
 void scr_chart_trace(const scr_chart_t *c, const float *v, int n, gfx_color_t color, int thick);
 // A marker at plot pixel px: a line, and a badge with its name (primary: gold, else paper)
 void scr_chart_marker(const scr_chart_t *c, int px, const char *name, bool primary);
+// The same, its tag one row down (two markers close together: the tags would overlap)
+void scr_chart_marker_row(const scr_chart_t *c, int px, const char *name, bool primary, int row);
 
 #endif

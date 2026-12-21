@@ -80,7 +80,7 @@ void scenario_chart(void) {
   {                                            // a tap on the Smith chart: the nearest point
     int i0; uint32_t f0; float s0, r0, x0;
     chart_cov_marker(0, &i0, &f0, &s0, &r0, &x0);
-    sim_tap(160, 26 + 22 + 140); settle();     // the chart's centre: the point nearest 50 ohm
+    sim_tap(160, 48 + (432 - 6 - 48 - 4 - 48) / 2); settle();   // the Smith chart's centre: the point nearest 50 ohm
     int i1; chart_cov_marker(0, &i1, &f0, &s0, &r0, &x0);
     SIM_CHECK(s0 < 1.25f, "a tap at the Smith chart's centre puts M1 on the best match (point %d, SWR %.2f)", i1, s0);
     (void)i0;
@@ -100,7 +100,7 @@ void scenario_chart(void) {
   sim_turn(+1); settle();
   int j; chart_cov_marker(1, &j, &f, &s, &r, &x);
   SIM_CHECK(j == i + 1, "a turn moves M2 one point");
-  sim_tap(100, 26 + 22 + 250 + 20 + 10); settle();             // M1's row
+  sim_tap(100, 432 - 6 - 48 + 10); settle();                  // M1's row (the rows sit over the keys)
   SIM_CHECK((chart_cov_state() >> 2 & 1) == 0, "a tap on M1's row: M1 selected");
   shot("chart_markers");
 

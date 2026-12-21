@@ -31,9 +31,9 @@ bool sim_text_shown(const char *s);         // the last frame drew this text (ex
 bool sim_text_contains(const char *s);      // ... a text with this in it (a line of wrapped text)
 // The look check (sim_gfx.c, FR-020, T066): every frame's colours are tokens, every text has at
 // least 4.5:1 contrast with what is under it. Findings are kept once per pair of colours.
-enum { SIM_LOOK_COLOUR, SIM_LOOK_CONTRAST };
-#define SIM_LOOK_MAX 32
-typedef struct { int kind; uint16_t fg, bg; char screen[16]; char text[40]; } sim_look_finding_t;
+enum { SIM_LOOK_COLOUR, SIM_LOOK_CONTRAST, SIM_LOOK_OVERLAP };
+#define SIM_LOOK_MAX 64
+typedef struct { int kind; uint16_t fg, bg; char screen[16]; char text[64]; } sim_look_finding_t;
 typedef struct {
   sim_look_finding_t f[SIM_LOOK_MAX];
   int n, more;

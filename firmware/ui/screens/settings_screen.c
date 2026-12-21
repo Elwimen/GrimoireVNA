@@ -36,7 +36,7 @@
 
 enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNITS, ROW_REF, ROW_DATETIME, ROW_TOUCH, ROW_DFU, ROW_ABOUT, ROWS };
 #define LIST_Y0  (SCR_STATUS_H + 5)
-#define ROW_H    30
+#define ROW_H    28                         // 12 rows, and room under them for one message
 
 static const uint16_t chip_name[3] = { T_SETTINGS_CHIP_SI5351, T_SETTINGS_CHIP_MS5351, T_SETTINGS_CHIP_SWC5351 };
 static uint8_t sel;
@@ -96,10 +96,10 @@ static void draw(bool fresh, uint16_t redraw) {
   scr_status(&st);
   scr_list(LIST_Y0, SCR_KEYS_Y, list());
   int y = LIST_Y0 + ROWS * ROW_H + 10;
-  const char *hint = armed ? text(T_SETTINGS_DFU_AGAIN) : editing ? text(T_SETTINGS_EDITING) : sel == ROW_CHIP ? text(T_SETTINGS_CHIP_HINT)
-                   : sel == ROW_REF ? text(T_SETTINGS_REFERENCE_HINT) : NULL;
-  if (hint) y += screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13), armed || editing ? theme->accent : theme->text_dim, hint) + 6;
-  if (not_saved) screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13B), theme->accent, text(T_SETTINGS_NOT_SAVED));
+  // One message under the list, the most pressing: not saved, update mode's again, setting, the row's
+  const char *hint = not_saved ? text(T_SETTINGS_NOT_SAVED) : armed ? text(T_SETTINGS_DFU_AGAIN) : editing ? text(T_SETTINGS_EDITING)
+                   : sel == ROW_CHIP ? text(T_SETTINGS_CHIP_HINT) : sel == ROW_REF ? text(T_SETTINGS_REFERENCE_HINT) : NULL;
+  if (hint) screens_wrap(11, y, SCR_W - 22, font(not_saved ? F_TEXT_13B : F_TEXT_13), not_saved || armed || editing ? theme->accent : theme->text_dim, hint);
   scr_keys(keys());
   if (sel == ROWS) scr_jog_frame(keys(), keys()->n);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);

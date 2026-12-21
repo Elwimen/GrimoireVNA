@@ -328,7 +328,11 @@ static void draw(bool fresh, uint16_t redraw) {
 
   // The SWR across the view: the band shaded, the target and the best point
   static const char *const lab[5] = { "1.0", "1.5", "2.0", "2.5", "3.0" };
-  scr_chart_t c = { 9, (int16_t)y, 302, CHART_H, 1.0f, 3.0f, 4, lab, 0, 0 };
+  // The chart takes the height the figures and a two-line hint leave (at least CHART_H): with the
+  // fallback fonts the big number is small, and the space goes to the chart (owner, 2026-12-21)
+  int chart_h = SCR_KEYS_Y - 4 - y - 6 - (2 * 34 + 3) - 6 - (2 * font(F_TEXT_13B)->height + 12);
+  if (chart_h < CHART_H) chart_h = CHART_H;
+  scr_chart_t c = { 9, (int16_t)y, 302, (int16_t)chart_h, 1.0f, 3.0f, 4, lab, 0, 0 };
   c.band_x0 = (int16_t)px_of(&c, lo); c.band_x1 = (int16_t)px_of(&c, hi);
   scr_chart_frame(&c);
   if (cmp.on && cmp.lo == s_lo && cmp.hi == s_hi) {   // the saved curve, under the live one
@@ -353,7 +357,7 @@ static void draw(bool fresh, uint16_t redraw) {
       gfx_rect(c.x + px_of(&c, res.f_dip) - 2, by - 2, 5, 5, theme->accent);
     }
   }
-  y += CHART_H + 6;
+  y += chart_h + 6;
 
   // BEST, 2:1 WIDTH, LOW EDGE, HIGH EDGE
   int cw = (SCR_W - 16 - 1) / 2, ch = 34;

@@ -192,9 +192,15 @@ static void draw(bool fresh, uint16_t redraw) {
   gfx_text(SCR_W - 8, y + 4, lf, theme->text_dim, GFX_RIGHT, text(T_TUNE_BEST_SEEN));
   int vy = y + 4 + lf->height;
   gfx_text(4, vy, big, theme->text, GFX_LEFT, have ? (v.swr < 99.99f ? fmt("%s%d.%0*d", v.swr, 2) : ">99") : wait);
-  gfx_text(SCR_W - 8, gfx_text_baseline(big, vy, ff), ff, theme->accent, GFX_RIGHT, have && v.best ? fmt("%s%d.%0*d", v.best, 2) : wait);
-  if (uncal) gfx_text(SCR_W - 8, vy + 4, hf, theme->text_dim, GFX_RIGHT, text(T_CHECK_UNCALIBRATED));
-  y = vy + big->height + 4;
+  // BEST SEEN's value on the big number's baseline, but always under UNCALIBRATED: with the
+  // fallback fonts (no font file) the big number is small and the two would meet
+  int by = gfx_text_baseline(big, vy, ff);
+  if (uncal) {
+    gfx_text(SCR_W - 8, vy + 4, hf, theme->text_dim, GFX_RIGHT, text(T_CHECK_UNCALIBRATED));
+    if (by < vy + 4 + hf->height + 2) by = vy + 4 + hf->height + 2;
+  }
+  gfx_text(SCR_W - 8, by, ff, theme->accent, GFX_RIGHT, have && v.best ? fmt("%s%d.%0*d", v.best, 2) : wait);
+  y = (vy + big->height > by + ff->height ? vy + big->height : by + ff->height) + 4;
 
   // The gauge: 1.0 to 3.0, the 2:1 mark, the best seen
   int gx = 9, gw = SCR_W - 18;
@@ -218,8 +224,15 @@ static void draw(bool fresh, uint16_t redraw) {
   gfx_text(gx + gw, y, lf, theme->text_dim, GFX_RIGHT, "3.0");
   y += lf->height + 6;
 
-  // The figures, 2 x 3
-  int cw = (SCR_W - 16 - 1) / 2, ch = 34;
+  // The figures, 2 x 3: their cells take the height the note under them leaves (owner, 2026-12-21:
+  // use the vertical space), 34 to 60 px each
+  bool harmonic = measure_harmonic_from() < measure_points();   // FR-001: on the clock chip's harmonic
+  const font_t *nf = font(harmonic ? F_TEXT_13B : F_TEXT_11);
+  const char *note = text(harmonic ? T_READOUT_HARMONIC : T_TUNE_HOWTO);
+  int free_h = SCR_KEYS_Y - 8 - y - 4 - 6 - screens_wrap_height(SCR_W - 16, nf, note);
+  int cw = (SCR_W - 16 - 1) / 2, ch = free_h / 3;
+  if (ch < 34) ch = 34;
+  if (ch > 60) ch = 60;
   gfx_rect(8, y, SCR_W - 16, 3 * ch + 4, theme->line);
   float mag = vna_sqrtf(v.r * v.r + v.x * v.x), w = 2 * VNA_PI * (float)f;
   char zs[32];
@@ -235,9 +248,7 @@ static void draw(bool fresh, uint16_t redraw) {
   stat(9, y + 2 * ch + 3, cw, ch, l ? T_TUNE_SERIES_L : T_TUNE_SERIES_C, have ? fmt("%s%d.%0*d", series, l ? 3 : 1) : wait, have ? (l ? "\xC2\xB5H" : "pF") : NULL);
   stat(9 + cw + 1, y + 2 * ch + 3, cw, ch, T_TUNE_Q, have && v.r > 1e-3f ? fmt("%s%d.%0*d", (v.x < 0 ? -v.x : v.x) / v.r, 2) : wait, NULL);
   y += 3 * ch + 4 + 6;
-  bool harmonic = measure_harmonic_from() < measure_points();   // FR-001: on the clock chip's harmonic
-  screens_wrap(8, y, SCR_W - 16, font(harmonic ? F_TEXT_13B : F_TEXT_11), harmonic ? theme->accent_deep : theme->text_dim,
-               text(harmonic ? T_READOUT_HARMONIC : T_TUNE_HOWTO));
+  screens_wrap(8, y, SCR_W - 16, nf, harmonic ? theme->accent_deep : theme->text_dim, note);
 
   scr_keys(keys());
   if (keys_on) scr_jog_frame(keys(), key_sel);

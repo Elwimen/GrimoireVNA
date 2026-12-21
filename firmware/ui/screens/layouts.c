@@ -229,9 +229,13 @@ void scr_chart_frame(const scr_chart_t *c) {
   for (int g = 0; g <= c->grid; g++) {
     int y = c->y + c->h - 1 - g * (c->h - 1) / (c->grid ? c->grid : 1);
     if (g > 0 && g < c->grid) gfx_hline(c->x, y, c->w, 1, theme->line);
-    if (c->grid_label && c->grid_label[g]) {
+    int step = (c->h - 1) / (c->grid ? c->grid : 1);
+    // Every grid line labelled where a label and a gap fit a step, else every other one
+    if (c->grid_label && c->grid_label[g] && (step >= mono->height + 4 || g % 2 == 0)) {
       int ty = y - mono->height + 2;
-      if (ty < c->y) ty = c->y;
+      // The top label under the markers' tags, where the step leaves room for it below them
+      int room = step >= 3 * mono->height + 2;
+      if (ty < c->y + (room ? mono->height + 2 : 0)) ty = c->y + (room ? mono->height + 2 : 0);
       gfx_text(c->x + c->w - 3, ty, mono, theme->text_dim, GFX_RIGHT, c->grid_label[g]);
     }
   }
@@ -251,7 +255,9 @@ void scr_chart_trace(const scr_chart_t *c, const float *v, int n, gfx_color_t co
   }
 }
 
-void scr_chart_marker(const scr_chart_t *c, int px, const char *name, bool primary) {
+void scr_chart_marker(const scr_chart_t *c, int px, const char *name, bool primary) { scr_chart_marker_row(c, px, name, primary, 0); }
+
+void scr_chart_marker_row(const scr_chart_t *c, int px, const char *name, bool primary, int row) {
   const font_t *mono = font(F_MONO_10);
   gfx_color_t col = primary ? theme->accent : theme->text;
   if (primary) gfx_vline(c->x + px, c->y, c->h, 1, col);
@@ -259,6 +265,7 @@ void scr_chart_marker(const scr_chart_t *c, int px, const char *name, bool prima
   int w = gfx_text_width(mono, name) + 6, bx = c->x + px - w / 2;
   if (bx < c->x) bx = c->x;
   if (bx + w > c->x + c->w) bx = c->x + c->w - w;
-  gfx_rect(bx, c->y, w, mono->height + 1, col);
-  gfx_text(bx + w / 2, c->y, mono, theme->on_accent, GFX_CENTER, name);
+  int ty = c->y + row * (mono->height + 2);
+  gfx_rect(bx, ty, w, mono->height + 1, col);
+  gfx_text(bx + w / 2, ty, mono, theme->on_accent, GFX_CENTER, name);
 }

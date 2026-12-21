@@ -36,9 +36,9 @@ enum { K_BACK, K_CHART, K_MARKER, K_N };
 #define CHT_X   7
 #define CHT_Y   (SCR_STATUS_H + 22)
 #define CHT_W   (SCR_W - 14)
-#define CHT_H   250
+#define CHT_H   (SCR_KEYS_Y - 6 - 2 * ROW_H - 20 - CHT_Y)   // down to the marker rows over the keys
 #define ROWS_Y (CHT_Y + CHT_H + 20)
-#define SM_R   131                           // the Smith chart: the unit circle's radius, in the chart's
+#define SM_R   ((CHT_W - 6) / 2)             // the Smith chart: the unit circle's radius, in the chart's
 #define SM_CX  (SCR_W / 2)                   // area and its frequency row (it has no frequency axis)
 #define SM_CY  (CHT_Y + (ROWS_Y - 4 - CHT_Y) / 2)
 #define ROW_H  24
@@ -318,8 +318,10 @@ static void draw(bool fresh, uint16_t redraw) {
       }
       scr_chart_trace(&c, screens_trace, k, pass ? theme->accent_deep : theme->accent, 2);
     }
-    scr_chart_marker(&c, px_of(mk[1] < n ? mk[1] : n - 1, n), "M2", false);
-    scr_chart_marker(&c, px_of(mk[0] < n ? mk[0] : n - 1, n), "M1", true);
+    int p1 = px_of(mk[0] < n ? mk[0] : n - 1, n), p2 = px_of(mk[1] < n ? mk[1] : n - 1, n);
+    int apart = p1 > p2 ? p1 - p2 : p2 - p1;
+    scr_chart_marker_row(&c, p2, "M2", false, apart < 30 ? 1 : 0);   // close together: M2's tag a row down
+    scr_chart_marker(&c, p1, "M1", true);
   }
   int fy = CHT_Y + CHT_H + 3;
   gfx_text(CHT_X, fy, m10, theme->text_dim, GFX_LEFT, mhz(s_lo));

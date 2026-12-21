@@ -21,7 +21,7 @@ void screens_flush(int y, int h, const uint16_t *buf) {
   lcd_bulk(0, y, gfx_width(), h);
 }
 
-int screens_wrap(int x, int y, int w, const font_t *f, gfx_color_t c, const char *s) {
+static int wrap(int x, int y, int w, const font_t *f, gfx_color_t c, const char *s, bool draw) {
   char line[96];
   int top = y;
   while (*s) {
@@ -38,13 +38,16 @@ int screens_wrap(int x, int y, int w, const font_t *f, gfx_color_t c, const char
     }
     if (!best) { best = (int)strlen(s); if (best > (int)sizeof line - 1) best = (int)sizeof line - 1; }
     memcpy(line, s, best); line[best] = 0;
-    gfx_text(x, y, f, c, GFX_LEFT, gfx_strdup(line));
+    if (draw) gfx_text(x, y, f, c, GFX_LEFT, gfx_strdup(line));
     y += f->height;
     s += best;
     while (*s == ' ') s++;
   }
   return y - top;
 }
+
+int screens_wrap(int x, int y, int w, const font_t *f, gfx_color_t c, const char *s) { return wrap(x, y, w, f, c, s, true); }
+int screens_wrap_height(int w, const font_t *f, const char *s) { return wrap(0, 0, w, f, 0, s, false); }
 
 static int mhz(char *o, int size, uint32_t f) {
   unsigned whole = f / 1000000u, frac = f / 100000u % 10u;

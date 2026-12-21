@@ -89,4 +89,5 @@ void scenario_tune(void) {
   SIM_CHECK(sim_text_shown("NO CAL") && sim_text_shown("UNCALIBRATED"), "no calibration: NO CAL, and the reading marked");
   shot("tune_uncal");
   fonts_full(false);
+  shot("tune_uncal_unit");                  // as the owner's unit showed it (no font file): nothing overlaps
 }

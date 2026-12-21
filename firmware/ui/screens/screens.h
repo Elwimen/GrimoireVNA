@@ -70,6 +70,8 @@ void screens_flush(int y, int h, const uint16_t *buf);
 #include "gfx.h"
 // Text wrapped at spaces into width w from (x, y); returns the height it took
 int screens_wrap(int x, int y, int w, const font_t *f, gfx_color_t c, const char *s);
+// The height the same text would take, without drawing it (to share out the free space)
+int screens_wrap_height(int w, const font_t *f, const char *s);
 // "1.5 – 31 MHz" for a range in Hz (in the frame's text pool)
 const char *screens_range(uint32_t lo, uint32_t hi);
 // "2026-12-19 20:40" from a FAT date and time, or "" when unknown
