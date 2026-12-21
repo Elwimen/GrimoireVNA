@@ -257,6 +257,8 @@ const char *const text_key[T_COUNT] = {
   [T_SETTINGS_CHIP_HINT] = "settings.chip_hint",
   [T_SETTINGS_DFU_AGAIN] = "settings.dfu_again",
   [T_SETTINGS_NOT_SAVED] = "settings.not_saved",
+  [T_SETTINGS_EDITING] = "settings.editing",
+  [T_SETTINGS_EDIT_VALUE] = "settings.edit_value",
   [T_DFU_TITLE] = "dfu.title",
   [T_DFU_TEXT] = "dfu.text",
   [T_DATETIME_NOW] = "datetime.now",
@@ -562,6 +564,8 @@ const char *const text_en[T_COUNT] = {
   [T_SETTINGS_CHIP_HINT] = "The chip on your board. Calibrations made with another read rough until redone.",
   [T_SETTINGS_DFU_AGAIN] = "Push again: update mode, to flash a firmware.",
   [T_SETTINGS_NOT_SAVED] = "Not saved: the battery is too low.",
+  [T_SETTINGS_EDITING] = "Turn the jog to change it; push when done.",
+  [T_SETTINGS_EDIT_VALUE] = "\342\227\200 %s \342\226\266",
   [T_DFU_TITLE] = "Update mode",
   [T_DFU_TEXT] = "Flash the firmware from a computer now. To leave without flashing, switch the unit off and on.",
   [T_DATETIME_NOW] = "NOW",
@@ -670,7 +674,7 @@ const char *const text_en[T_COUNT] = {
     "Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.\n"
     "\n"
     "## Jog and keys\n"
-    "Turn to move, push to change. Or tap a row, then tap it again.",
+    "Turn to move. Push to change the row: then turn to set it, and push again when done. Or tap a row, then tap it again for its next value.",
   [T_HELP_ABOUT] = "The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.",
   [T_HELP_DATETIME] = "The unit's clock, for saved results and logs. It keeps running on the battery while the unit is off. Until it is set, they say \"time unknown\".\n"
     "\n"

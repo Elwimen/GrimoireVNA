@@ -32,6 +32,9 @@ static void fonts_full(bool on) {
 }
 uint32_t settings_cov_state(void);
 void check_cov_reading(float *swr, float *r, float *x);
+// The jog sets a value row: a push starts, a turn steps, a push finishes (and saves once)
+static void jog_set(int d) { sim_push(); sim_turn(d); sim_push(); }
+static void key_tap(int k) { sim_tap(k == 0 ? 35 : k == 1 ? 110 : k == 2 ? 185 : 285, 455); sim_loop(0); }   // MENU, up, down, CHANGE
 static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
 
 void scenario_settings(void) {
@@ -49,11 +52,19 @@ void scenario_settings(void) {
             "Settings from the menu: the clock chip, MS5351");
   shot("settings");
   sim_push();
-  SIM_CHECK(config._band_mode == 2 && config._harmonic_freq_threshold == 300000110u && sim_config_saves == 1 && sim_text_shown("SWC5351"),
-            "CHANGE: SWC5351 at once, with its 300 MHz threshold, saved");
-  sim_push(); sim_push();
+  SIM_CHECK(sim_text_contains("Turn the jog to change it") && config._band_mode == 1 && sim_config_saves == 0,
+            "a push on the clock chip: setting it, nothing changed yet");
+  shot("settings_editing");
+  sim_turn(+1);
+  SIM_CHECK(config._band_mode == 2 && config._harmonic_freq_threshold == 300000110u && sim_text_contains("SWC5351") && sim_config_saves == 0,
+            "a turn: SWC5351 at once, with its 300 MHz threshold, not saved yet");
+  sim_push();
+  SIM_CHECK(sim_config_saves == 1 && !sim_text_contains("Turn the jog to change it"), "the push after: done, saved once");
+  jog_set(+1); jog_set(+1);
   SIM_CHECK(config._band_mode == 1 && config._harmonic_freq_threshold == 290000110u && sim_config_saves == 3, "and round: Si5351, MS5351");
-  sim_push();                                      // SWC5351 again
+  sim_push(); sim_turn(-1); sim_turn(+1); sim_turn(+1); sim_back();   // turned back and forth, a long push to finish
+  SIM_CHECK(config._band_mode == 2 && sim_config_saves == 4 && screen_current() == &screen_settings,
+            "turns either way, a long push finishes (SWC5351 again, saved), the screen stays");
   screen_open(&screen_tune);
   sim_loop(0); sim_loop(0);
   SIM_CHECK(sim_text_shown("ROUGH") && !sim_text_shown("UNCALIBRATED"), "Tune: the MS5351 calibration now reads rough (ROUGH)");
@@ -80,8 +91,8 @@ void scenario_settings(void) {
   // A battery too low to save
   for (int i = 0; i < 9; i++) sim_turn(-1);      // back up to the clock chip
   sim_vbat = 3200;
-  sim_push();
-  SIM_CHECK(sim_text_contains("battery is too low") && sim_config_saves == 4, "a chip change with the battery too low: in use, not saved, said");
+  jog_set(+1);
+  SIM_CHECK(sim_text_contains("battery is too low") && sim_config_saves == 4, "a chip change with the battery too low: in use, not saved, said (saves %d)", sim_config_saves);
   sim_vbat = 4120;
 
   // T069: the other rows, each changed at once and saved
@@ -90,43 +101,56 @@ void scenario_settings(void) {
   sim_loop(0);
   int saves = sim_config_saves;
   sim_turn(+1);
-  uint8_t b0 = config._brightness;
+  uint8_t b0 = config._brightness;            // 70
+  jog_set(+1);
+  SIM_CHECK(config._brightness == 80 && sim_brightness == 80 && sim_config_saves == saves + 1,
+            "Brightness: %u -> %u at once (backlight %d), saved", b0, config._brightness, sim_brightness);
   sim_push();
-  SIM_CHECK(config._brightness == (b0 >= 100 ? 10 : (b0 + 10) / 10 * 10) && sim_brightness == config._brightness && sim_config_saves == saves + 1,
-            "Brightness: 10 %% more at once (%u -> %u, backlight %d), saved", b0, config._brightness, sim_brightness);
-  for (int i = 0; i < 10; i++) sim_push();
-  SIM_CHECK(config._brightness == (b0 >= 100 ? 10 : (b0 + 10) / 10 * 10), "ten more: round again, 10 to 100 %%");
+  for (int i = 0; i < 5; i++) sim_turn(+1);
+  SIM_CHECK(config._brightness == 100 && sim_config_saves == saves + 1, "turning up: it stops at 100 %%, saved only when done");
   shot("settings_all");
-  sim_turn(+1); sim_push();
+  for (int i = 0; i < 12; i++) sim_turn(-1);
+  sim_push();
+  SIM_CHECK(config._brightness == 10 && sim_config_saves == saves + 2, "turning down: it stops at 10 %%; one save for the lot");
+  config._brightness = 75;
+  jog_set(-1);
+  SIM_CHECK(config._brightness == 70, "from 75 down: 70, the step of 10 below");
+  config._brightness = b0;
+  key_tap(3);
+  SIM_CHECK(config._brightness == b0 + 10, "touch's CHANGE: the next value, %u", config._brightness);
+  config._brightness = 100; key_tap(3);
+  SIM_CHECK(config._brightness == 10, "touch's CHANGE from 100: round to 10");
+  config._brightness = b0;
+  sim_turn(+1); jog_set(+1);
   SIM_CHECK((UI_FLAGS & UI_FLAG_ROT_ALT) && sim_rotation == 1 && sim_text_shown("Flipped"),
             "Orientation: flipped, the panel turned at once (rotation %d)", sim_rotation);
-  sim_push();
+  jog_set(+1);
   SIM_CHECK(!(UI_FLAGS & UI_FLAG_ROT_ALT) && sim_rotation == 3 && sim_text_shown("Ports on top"), "and back: ports on top");
-  sim_turn(+1); sim_push();
+  sim_turn(+1); jog_set(+1);
   SIM_CHECK((UI_FLAGS & UI_FLAG_JOG_REV) && sim_text_shown("Reversed"), "Jog direction: reversed");
   sim_turn(+1);                                   // reversed: this turn goes up a row, to Orientation
   SIM_CHECK((settings_cov_state() & 0x1F) == 2, "with the jog reversed a turn goes the other way (row %u)", (unsigned)(settings_cov_state() & 0x1F));
   sim_turn(-1);                                   // and this one down again
-  sim_push();
+  jog_set(+1);
   SIM_CHECK(!(UI_FLAGS & UI_FLAG_JOG_REV), "and back: normal");
-  sim_turn(+1); sim_push();
+  sim_turn(+1); jog_set(+1);
   SIM_CHECK(settings.menu_style == 1 && sim_text_shown("Labels only"), "Menu style: labels only");
-  sim_push();
+  jog_set(+1);
   sim_turn(+1);
   uint8_t r0 = settings.itu_region;
-  sim_push();
+  jog_set(+1);
   SIM_CHECK(settings.itu_region == r0 % 3 + 1, "ITU region: the next, %u -> %u", r0, settings.itu_region);
-  sim_push(); sim_push();
-  SIM_CHECK(settings.itu_region == r0, "and round to %u", r0);
-  sim_turn(+1); sim_push();
+  jog_set(-1);
+  SIM_CHECK(settings.itu_region == r0, "a turn back: %u again", r0);
+  sim_turn(+1); jog_set(+1);
   SIM_CHECK(settings.units == 1 && sim_text_shown("Feet"), "Units: feet");
-  sim_push();
+  jog_set(+1);
   sim_turn(+1);
   SIM_CHECK(sim_text_shown("50\xC2\xA0\xCE\xA9") && sim_text_contains("Calibrate with the"), "Reference: 50 ohm, and its hint");
-  sim_push();
+  jog_set(+1);
   SIM_CHECK((UI_FLAGS & DT_FLAG_Z75) && sim_text_shown("75\xC2\xA0\xCE\xA9"), "Reference: 75 ohm");
   shot("settings_reference");
-  sim_push();
+  jog_set(+1);
   SIM_CHECK(!(UI_FLAGS & DT_FLAG_Z75), "and back to 50 ohm");
   sim_turn(+1); sim_push(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_datetime, "Date and time opens its screen");

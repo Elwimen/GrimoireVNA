@@ -1,11 +1,13 @@
 /* GrimoireVNA: Settings (T048, T050, T069). GPL v3 or later. */
 // FR-023, contracts/ui-screens.md "Settings", the design canvas's Settings board, data-model.md
 // "Settings". (Named settings_screen.c: storage/settings.c holds the record, and the build names
-// objects by file name.) CHANGE takes a row's next value at once and saves the settings record
-// (config_save; refused when the battery is too low, T049, and then said):
+// objects by file name.) A value is changed at once and the settings record saved (config_save;
+// refused when the battery is too low, T049, and then said). The jog (owner, 2026-12-21): a push
+// on a value row starts changing it, a turn then sets it either way, a push (or a long push)
+// finishes and saves. Touch: a tap on the selected row, or CHANGE, takes the next value and saves.
 //   - Clock chip: Si5351, MS5351 or SWC5351 (FR-001, FR-002): its band table and harmonic
 //     threshold (measure_set_chip); calibrations made with another chip read rough until redone.
-//   - Brightness: 10 to 100 % in steps of 10, round again; the backlight changes at once.
+//   - Brightness: 10 to 100 % in steps of 10 (by touch: round again); the backlight changes at once.
 //   - Orientation: ports on top, or flipped; the panel and the touch turn at once (FR-021).
 //   - Jog direction, Menu style (FR-026), ITU region 1 to 3 (band edges and MODE segments), Units.
 //   - Reference: SWR against 50 or 75 ohm (analysis/antenna.c antenna_swr, screens_z0); the
@@ -14,7 +16,7 @@
 //   - Date and time (datetime.c, T070) and Touch calibration (touchcal.c, T071) open their
 //     screens; About opens About.
 // The language (T140) joins the list with its code.
-// Jog: turn to move (past the last row: the help mark), push to CHANGE, a long push back to the menu. Touch: a tap selects a row, a tap
+// Jog: turn to move (past the last row: the help mark), push to change the row (above), a long push back to the menu. Touch: a tap selects a row, a tap
 // on the selected row changes it; MENU, ▲, ▼, CHANGE.
 #include <string.h>
 #include "ch.h"
@@ -38,6 +40,7 @@ enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNIT
 static const uint16_t chip_name[3] = { T_SETTINGS_CHIP_SI5351, T_SETTINGS_CHIP_MS5351, T_SETTINGS_CHIP_SWC5351 };
 static uint8_t sel;
 static bool armed, not_saved;
+static bool editing;                        // the jog sets the selected row's value
 
 static const scr_keys_t *keys(void) {
   static scr_keys_t k;
@@ -70,12 +73,17 @@ static const scr_list_t *list(void) {
   rows[ROW_TOUCH]  = (scr_row_t){ text(T_SETTINGS_TOUCHCAL), more, NULL, NULL, NULL, 0 };
   rows[ROW_DFU]    = (scr_row_t){ text(T_SETTINGS_DFU), more, NULL, NULL, NULL, 0 };
   rows[ROW_ABOUT]  = (scr_row_t){ text(T_SETTINGS_ABOUT), more, NULL, NULL, NULL, 0 };
+  if (editing && sel < ROWS) {                // the value being set: between arrows
+    char e[40];
+    plot_printf(e, sizeof e, text(T_SETTINGS_EDIT_VALUE), rows[sel].value);
+    rows[sel].value = gfx_strdup(e);
+  }
   l = (scr_list_t){ rows, ROWS, sel < ROWS ? sel : 255, 0, ROW_H, false };
   return &l;
 }
 
 static void enter(void) {
-  armed = false;
+  armed = false; editing = false;
   if (screen_returning()) return;           // back from About: the same row
   sel = 0; not_saved = false;
 }
@@ -87,9 +95,9 @@ static void draw(bool fresh, uint16_t redraw) {
   scr_status(&st);
   scr_list(LIST_Y0, SCR_KEYS_Y, list());
   int y = LIST_Y0 + ROWS * ROW_H + 10;
-  const char *hint = armed ? text(T_SETTINGS_DFU_AGAIN) : sel == ROW_CHIP ? text(T_SETTINGS_CHIP_HINT)
+  const char *hint = armed ? text(T_SETTINGS_DFU_AGAIN) : editing ? text(T_SETTINGS_EDITING) : sel == ROW_CHIP ? text(T_SETTINGS_CHIP_HINT)
                    : sel == ROW_REF ? text(T_SETTINGS_REFERENCE_HINT) : NULL;
-  if (hint) y += screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13), armed ? theme->accent : theme->text_dim, hint) + 6;
+  if (hint) y += screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13), armed || editing ? theme->accent : theme->text_dim, hint) + 6;
   if (not_saved) screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13B), theme->accent, text(T_SETTINGS_NOT_SAVED));
   scr_keys(keys());
   if (sel == ROWS) scr_jog_frame(keys(), keys()->n);
@@ -105,18 +113,25 @@ static void move(int d) {
 
 static void save(void) { not_saved = config_save() != 0; }   // refused when the battery is too low (T049)
 
-static void change(void) {
-  if (sel == ROWS) { screens_help(); return; }
+static bool value_row(int r) { return r <= ROW_REF; }
+
+// The selected value row one step on (d +1) or back (-1), applied at once; not saved here.
+// round: past either end, round to the other (touch's next value); else it stops there.
+static void step(int d, bool round) {
   switch (sel) {
     case ROW_CHIP:
       UI_DID("chip");
-      measure_set_chip((uint8_t)((config._band_mode + 1) % 3));
+      measure_set_chip((uint8_t)((config._band_mode + 3 + d) % 3));
       break;
-    case ROW_BRIGHT:
+    case ROW_BRIGHT: {
       UI_DID("brightness");
-      config._brightness = (uint8_t)(config._brightness >= 100 ? 10 : (config._brightness + 10) / 10 * 10);
+      int b = d > 0 ? (config._brightness + 10) / 10 * 10 : (config._brightness + 9) / 10 * 10 - 10;   // the next step of 10 (75: 80 up, 70 down)
+      if (b > 100) b = round ? 10 : 100;
+      if (b < 10) b = round ? 100 : 10;
+      config._brightness = (uint8_t)b;
       lcd_setBrightness(config._brightness);
       break;
+    }
     case ROW_ORIENT:
       UI_DID("orientation");
       UI_FLAGS ^= UI_FLAG_ROT_ALT;
@@ -124,9 +139,15 @@ static void change(void) {
       break;
     case ROW_JOG:    UI_DID("jog"); UI_FLAGS ^= UI_FLAG_JOG_REV; break;
     case ROW_MENU:   UI_DID("menu_style"); settings.menu_style = !settings.menu_style; break;
-    case ROW_REGION: UI_DID("region"); settings.itu_region = (uint8_t)(settings.itu_region % 3 + 1); break;
+    case ROW_REGION: UI_DID("region"); settings.itu_region = (uint8_t)((settings.itu_region - 1 + 3 + d) % 3 + 1); break;
     case ROW_UNITS:  UI_DID("units"); settings.units = !settings.units; break;
     case ROW_REF:    UI_DID("reference"); UI_FLAGS ^= DT_FLAG_Z75; break;   // every SWR from the next sweep on (screens_z0)
+  }
+}
+
+// The rows that open or do something
+static void action(void) {
+  switch (sel) {
     case ROW_ABOUT:  UI_DID("open.about"); screen_open(&screen_about); return;
     case ROW_DATETIME: UI_DID("open.datetime"); screen_open(&screen_datetime); return;
     case ROW_TOUCH:  UI_DID("open.touchcal"); screen_open(&screen_touchcal); return;
@@ -137,15 +158,34 @@ static void change(void) {
       dfu_enter();
       return;
   }
+}
+
+// Touch's CHANGE (or a tap on the selected row): the next value, saved; or the row's action
+static void change(void) {
+  if (sel == ROWS) { screens_help(); return; }
+  if (!value_row(sel)) { action(); return; }
+  step(+1, true);
   save();
+}
+
+// The jog's push: start or finish setting a value row; or the row's action
+static void push(void) {
+  if (sel == ROWS) { screens_help(); return; }
+  if (!value_row(sel)) { action(); return; }
+  if (editing) { editing = false; save(); return; }
+  editing = true;
+  not_saved = false;
 }
 
 static void event(const input_event_t *ev) {
   switch (ev->kind) {
-    case INPUT_TURN: move(ev->dir); break;
-    case INPUT_PUSH: change(); break;
-    case INPUT_BACK: UI_DID("menu"); screen_back(); break;
+    case INPUT_TURN: if (editing) step(ev->dir, false); else move(ev->dir); break;
+    case INPUT_PUSH: push(); break;
+    case INPUT_BACK:
+      if (editing) { editing = false; save(); break; }   // finished, as a push
+      UI_DID("menu"); screen_back(); break;
     case INPUT_TAP: {
+      if (editing) { editing = false; save(); }          // a tap ends the jog's setting first
       int k = scr_key_at(keys(), ev->x, ev->y);
       int r = scr_row_at(list(), LIST_Y0, SCR_KEYS_Y, ev->x, ev->y);
       if (k == 0) { UI_DID("menu"); screen_back(); }
@@ -162,5 +202,5 @@ static void event(const input_event_t *ev) {
 const screen_t screen_settings = { "settings", enter, draw, event, T_HELP_SETTINGS };
 
 #ifdef UI_COVERAGE
-uint32_t settings_cov_state(void) { return sel | (uint32_t)armed << 5; }   // the place, not the values (they go round)
+uint32_t settings_cov_state(void) { return sel | (uint32_t)armed << 5 | (uint32_t)editing << 6; }   // the place, not the values
 #endif

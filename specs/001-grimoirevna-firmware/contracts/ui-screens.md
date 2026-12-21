@@ -58,7 +58,7 @@
 | Modules (list + USB drive row) | menu | BACK, UP, DOWN, OPEN | move | open | 6 |
 | A module's view (list / big / chart) | Modules | BACK, UP, DOWN, the module's action | move | the module's select | 6, 7 |
 | USB drive | menu, Modules | DONE (full width) | nothing | DONE | 6 |
-| Settings | menu | MENU, UP, DOWN, CHANGE | move | change | 3 |
+| Settings | menu | MENU, UP, DOWN, CHANGE | move; while setting a row, its value either way | set the row (then a turn sets it, a push finishes and saves; owner, 2026-12-21), or open it | 3 |
 | Date and time | Settings | BACK, −, +, SET | change the field | next field | 3 |
 | Touch calibration and test | Settings | (full-screen targets) | — | — | 3 |
 | About | Settings | BACK | — | BACK | 3 |

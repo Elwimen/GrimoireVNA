@@ -296,6 +296,8 @@ settings.chip.swc5351 = SWC5351
 settings.chip_hint = The chip on your board. Calibrations made with another read rough until redone.
 settings.dfu_again = Push again: update mode, to flash a firmware.
 settings.not_saved = Not saved: the battery is too low.
+settings.editing = Turn the jog to change it; push when done.
+settings.edit_value = ◀ %s ▶
 dfu.title = Update mode
 dfu.text = Flash the firmware from a computer now. To leave without flashing, switch the unit off and on.
 
@@ -431,7 +433,7 @@ The ITU region sets the band edges and the MODE segments. Reference: SWR against
 Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.
 
 ## Jog and keys
-Turn to move, push to change. Or tap a row, then tap it again.
+Turn to move. Push to change the row: then turn to set it, and push again when done. Or tap a row, then tap it again for its next value.
 >>
 help.about <<
 The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.
