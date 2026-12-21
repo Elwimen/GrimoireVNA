@@ -101,7 +101,7 @@ static size_t bqCopyTimeout(io_buffers_queue_t *bqp, bool dir, uint8_t *bp, size
     }
 
     if (dir) memcpy(bqp->ptr, &bp[c], size); // to buffer (write)
-    else     memcpy(bp, bqp->ptr, size);     // from buffer (read)
+    else     memcpy(&bp[c], bqp->ptr, size); // from buffer (read); GrimoireVNA: was bp, so a read over two buffers overwrote its start
     bqp->ptr += size;
     c        += size;
     /* Has the current data buffer been finished? if so then release it.*/

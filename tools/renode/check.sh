@@ -33,8 +33,10 @@ STEPS=(
   "usb.banner|usb HostSerialReadLine"
   "usb.shell_version|usb HostSerialWrite \"version\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "usb.sd_list|usb HostSerialWrite \"sd_list\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
-  # sd_write (tools/unit.py put): kept when the CRC matches, into folders it makes; refused when not
+  # sd_write (tools/unit.py put): kept when the CRC matches, into folders it makes; refused when not;
+  # 130 bytes: three USB packets, a read across buffers (the hal_buffers.c fix)
   "usb.sd_write|usb HostSerialWrite \"sd_write GRIMOIRE/MODULES/T.TXT 5 0x3610a686\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"hello\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  "usb.sd_write_130|usb HostSerialWrite \"sd_write GRIMOIRE/T130.TXT 130 0x226ca9e3\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijkl\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "usb.sd_write_bad_crc|usb HostSerialWrite \"sd_write GRIMOIRE/MODULES/T.TXT 5 0x3610a686\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"hellX\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "usb.sd_list_after|usb HostSerialWrite \"sd_list\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   # a calibration through the shell, then a 25-ohm load (true reflection -1/3)
