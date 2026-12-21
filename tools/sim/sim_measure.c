@@ -15,6 +15,7 @@
 bool sim_fresh;
 
 static calsel_choice_t choose(freq_t lo, freq_t hi);
+static int sim_band_chosen = -1;            // choose(): the band file it took, or -1
 measure_cal_t measure_cal_state(void) { return sim_cal >= 0 ? (measure_cal_t)sim_cal : (measure_cal_t)choose(frequency0, frequency1).state; }
 bool measure_cal_covers(freq_t lo, freq_t hi) { return sim_cal >= 0 ? sim_cal > 0 : choose(lo, hi).index >= 0; }
 
@@ -139,9 +140,54 @@ static int w_save(uint8_t kind) {
 static void w_hold(bool on) { sim_holds += on ? 1 : -1; }
 const calw_ops_t calw_unit_ops = { w_set_range, w_reset, w_collect, w_raw, w_points, w_compute, w_save, w_hold };
 
-// As measure/calstore.c chooses: the card's calibrations through calsel_choose()
+//------------------------------------------------------------------------------
+// Band calibrations and bulk calibration (calbulk.h), as measure/calstore.c has them: which bands
+// have a file, its range and chip; the run's readings in memory
+//------------------------------------------------------------------------------
+#include "calbulk.h"
+#include "bands.h"
+#include "settings.h"
+uint32_t sim_bands;                         // band files on the card
+static uint8_t sim_band_chip[32];
+static float spool[CALB_MAX][4][SWEEP_POINTS_MAX][2];
+static uint32_t spool_have;                 // bit k * 4 + step... the run's band k, step kept (k < 8 checked)
+int sim_spool_fail = -1;                    // > 0: this many spool writes, then the card fails one
+void (*calb_unit_progress)(void);
+uint32_t calstore_bands(void) { return sim_card ? sim_bands : 0; }
+int calstore_bands_delete(void) { sim_bands = 0; return CALFILES_OK; }
+static bool sim_band_range(int b, uint32_t *lo, uint32_t *hi) {
+  freq_t l = band_lo(b, settings.itu_region), h = band_hi(b, settings.itu_region), sl, sh;
+  if (!l || h <= l) return false;
+  band_sweep_edges(l, h, FREQUENCY_MIN, FREQUENCY_MAX, &sl, &sh);
+  *lo = sl; *hi = sh;
+  return true;
+}
+static float (*b_raw(uint8_t step))[2] { return raw[step]; }
+static int b_put(int k, uint8_t step) {
+  if (!sim_card || sim_spool_fail == 0) { sim_spool_fail = -1; return CALFILES_IO; }
+  if (sim_spool_fail > 0) sim_spool_fail--;
+  memcpy(spool[k][step], raw[step], sizeof raw[step]);
+  return CALFILES_OK;
+}
+static int b_get(int k, uint8_t step) { if (!sim_card) return CALFILES_IO; memcpy(raw[step], spool[k][step], sizeof raw[step]); return CALFILES_OK; }
+static void b_drop(void) { spool_have = 0; }
+static int b_compute_save(uint8_t b, uint32_t lo, uint32_t hi, uint8_t steps) {
+  (void)lo; (void)hi; (void)steps;
+  if (sim_vbat > 0 && sim_vbat < 3300) return CALFILES_LOW_BATTERY;
+  if (!sim_card) return CALFILES_NO_CARD;
+  sim_bands |= 1u << b;
+  sim_band_chip[b] = config._band_mode;
+  sim_saves++;
+  return CALFILES_OK;
+}
+static void b_progress(void) { if (calb_unit_progress) calb_unit_progress(); }
+const calb_ops_t calb_unit_ops = { sim_band_range, w_set_range, w_collect, b_raw, w_points, b_put, b_get, b_drop,
+                                   b_compute_save, w_hold, b_progress };
+
+// As measure/calstore.c chooses: the card's calibrations through calsel_choose(), and the band file
+// that covers the sweep as one more
 static calsel_choice_t choose(freq_t lo, freq_t hi) {
-  calsel_cal_t c[CALSTORE_MAX];
+  calsel_cal_t c[CALSTORE_MAX + 1];
   calsel_unit_t u = { sim_card, { 0 }, config._band_mode };
   calfiles_unit_id(u.unit_id);
   for (int i = 0; i < sim_n_cals; i++) {
@@ -149,11 +195,27 @@ static calsel_choice_t choose(freq_t lo, freq_t hi) {
     c[i] = (calsel_cal_t){ h->lo, h->hi, h->points, h->steps, h->kind, h->clock_chip, { 0 }, sim_cals[i].readable };
     memcpy(c[i].unit_id, h->unit_id, 12);
   }
-  return calsel_choose(c, sim_n_cals, lo, hi, &u);
+  int n = sim_n_cals, best = -1;
+  uint32_t bw = 0;
+  for (int b = 0; b < 32; b++) {
+    uint32_t l, h;
+    if (!(calstore_bands() & (1u << b)) || !sim_band_range(b, &l, &h) || l > lo || h < hi) continue;
+    if (best < 0 || h - l < bw) { best = b; bw = h - l; }
+  }
+  if (best >= 0) {
+    c[n] = (calsel_cal_t){ 0, 0, SWEEP_POINTS_MAX, CAL_STEPS_NEEDED, CAL_KIND_BAND, sim_band_chip[best], { 0 }, true };
+    sim_band_range(best, &c[n].lo, &c[n].hi);
+    memcpy(c[n].unit_id, u.unit_id, 12);
+    n++;
+  }
+  sim_band_chosen = -1;
+  calsel_choice_t r = calsel_choose(c, n, lo, hi, &u);
+  if (best >= 0 && r.index == n - 1) sim_band_chosen = best;
+  return r;
 }
 measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind) {
   calsel_choice_t r = choose(lo, hi);
-  if (kind) *kind = r.index >= 0 ? sim_cals[r.index].head.kind : 0;
+  if (kind) *kind = sim_band_chosen >= 0 ? CAL_KIND_BAND : r.index >= 0 ? sim_cals[r.index].head.kind : 0;
   return r.index >= 0 ? (measure_cal_t)r.state : MEASURE_CAL_NONE;
 }
 

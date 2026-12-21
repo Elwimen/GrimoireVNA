@@ -51,9 +51,7 @@ static int region(void) { return settings.itu_region; }
 // The band and the sweep
 //------------------------------------------------------------------------------
 static void sweep_band(void) {
-  freq_t m = (hi - lo) / 2;                 // half a band each side
-  s_lo = lo > FREQUENCY_MIN + m ? lo - m : FREQUENCY_MIN;
-  s_hi = hi + m < FREQUENCY_MAX ? hi + m : FREQUENCY_MAX;
+  band_sweep_edges(lo, hi, FREQUENCY_MIN, FREQUENCY_MAX, &s_lo, &s_hi);   // half a band each side
   measure_set_range(s_lo, s_hi, MEASURE_POINTS_MAX);
   have = false;
 }

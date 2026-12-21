@@ -26,6 +26,8 @@ static bool make_dirs(void) {
   FRESULT r = f_mkdir("GRIMOIRE");
   if (r != FR_OK && r != FR_EXIST) return false;
   r = f_mkdir(CALFILES_DIR);
+  if (r != FR_OK && r != FR_EXIST) return false;
+  r = f_mkdir(CALFILES_DIR "/" CALFILES_BANDS);
   return r == FR_OK || r == FR_EXIST;
 }
 
@@ -63,25 +65,33 @@ static bool exists(const char *p) {
   return f_stat(p, &fi) == FR_OK;
 }
 
-int calfiles_cleanup(void) {
-  if (!mount()) return CALFILES_NO_CARD;
+// In folder sub ("" or CALFILES_BANDS): finish or remove each .TMP (the spool always goes)
+static int cleanup_in(const char *sub) {
+  char dir[40];
+  strcpy(dir, CALFILES_DIR);
+  if (sub[0]) { strcat(dir, "/"); strcat(dir, sub); }
   DIR d;
   FILINFO fi;
   int touched = 0;
-  if (f_findfirst(&d, &fi, CALFILES_DIR, "*.TMP") != FR_OK) return 0;
+  if (f_findfirst(&d, &fi, dir, "*.TMP") != FR_OK) return 0;
   while (fi.fname[0]) {
-    char tmp[40], gvc[40];
+    char tmp[48], gvc[48];
     calfile_head_t h;
-    path(tmp, fi.fname);
+    strcpy(tmp, dir); strcat(tmp, "/"); strcat(tmp, fi.fname);
     strcpy(gvc, tmp);
     strcpy(gvc + strlen(gvc) - 3, "GVC");
-    if (check_file(tmp, &h) && !exists(gvc)) f_rename(tmp, gvc);   // the save was cut after its delete
+    if (strcmp(fi.fname, "SPOOL.TMP") && check_file(tmp, &h) && !exists(gvc)) f_rename(tmp, gvc);   // the save was cut after its delete
     else f_unlink(tmp);
     touched++;
     if (f_findnext(&d, &fi) != FR_OK) break;
   }
   f_closedir(&d);
   return touched;
+}
+
+int calfiles_cleanup(void) {
+  if (!mount()) return CALFILES_NO_CARD;
+  return cleanup_in("") + cleanup_in(CALFILES_BANDS);
 }
 
 int calfiles_list(calfile_entry_t *out, int max) {
@@ -122,15 +132,40 @@ static unsigned next_number(void) {
   return top + 1;
 }
 
+static int save_as(const calfile_head_t *head, calfile_point_fn get, void *ctx, const char *replace, const char *base);
+
 int calfiles_save(const calfile_head_t *head, calfile_point_fn get, void *ctx, const char *replace, int slot,
                   char name_out[CALFILE_NAME_MAX]) {
   if (head->points < 2) return CALFILES_BAD;
   if (!battery_save_ok()) return CALFILES_LOW_BATTERY;
   if (!mount()) return CALFILES_NO_CARD;
   if (!make_dirs()) return CALFILES_IO;
-  char base[CALFILE_NAME_MAX], tmp[40], gvc[40];
+  char base[CALFILE_NAME_MAX];
   if (slot >= 0) plot_printf(base, sizeof base, "SLOT%d", slot);
   else plot_printf(base, sizeof base, "CAL%05u", next_number());
+  int r = save_as(head, get, ctx, replace, base);
+  if (r == CALFILES_OK && name_out) { strcpy(name_out, base); strcat(name_out, ".GVC"); }
+  return r;
+}
+
+int calfiles_save_band(int band, const calfile_head_t *head, calfile_point_fn get, void *ctx) {
+  if (head->points < 2 || band < 0 || band > 99) return CALFILES_BAD;
+  if (!battery_save_ok()) return CALFILES_LOW_BATTERY;
+  if (!mount()) return CALFILES_NO_CARD;
+  if (!make_dirs()) return CALFILES_IO;
+  char base[16];
+  calfiles_band_name(band, base);
+  base[strlen(base) - 4] = 0;               // without .GVC
+  return save_as(head, get, ctx, NULL, base);
+}
+
+void calfiles_band_name(int band, char out[16]) {
+  plot_printf(out, 16, CALFILES_BANDS "/B%02d.GVC", band);
+}
+
+// base: a name in CALFILES_DIR without its extension (it may start with a folder)
+static int save_as(const calfile_head_t *head, calfile_point_fn get, void *ctx, const char *replace, const char *base) {
+  char tmp[48], gvc[48];
   path(tmp, base); strcat(tmp, ".TMP");
   path(gvc, base); strcat(gvc, ".GVC");
 
@@ -159,13 +194,12 @@ int calfiles_save(const calfile_head_t *head, calfile_point_fn get, void *ctx, c
   if (replace && replace[0]) { char old[40]; path(old, replace); f_unlink(old); }
   if (exists(gvc)) f_unlink(gvc);
   if (f_rename(tmp, gvc) != FR_OK) return CALFILES_IO;
-  if (name_out) { strcpy(name_out, base); strcat(name_out, ".GVC"); }
   return CALFILES_OK;
 }
 
 int calfiles_read_points(const char *name, uint16_t first, uint16_t n, calfile_point_t *out) {
   if (!mount()) return CALFILES_NO_CARD;
-  char p[40];
+  char p[48];
   path(p, name);
   FIL *f = fs_file;
   if (f_open(f, p, FA_OPEN_EXISTING | FA_READ) != FR_OK) return CALFILES_IO;
@@ -186,7 +220,78 @@ int calfiles_read_points(const char *name, uint16_t first, uint16_t n, calfile_p
 
 int calfiles_delete(const char *name) {
   if (!mount()) return CALFILES_NO_CARD;
-  char p[40];
+  char p[48];
   path(p, name);
   return f_unlink(p) == FR_OK ? CALFILES_OK : CALFILES_IO;
+}
+
+//------------------------------------------------------------------------------
+// Band calibrations (bulk calibration): CALFILES_BANDS/Bnn.GVC
+//------------------------------------------------------------------------------
+int calfiles_bands(calfile_band_fn each, void *ctx) {
+  if (!mount()) return CALFILES_NO_CARD;
+  DIR d;
+  FILINFO fi;
+  int n = 0;
+  if (f_findfirst(&d, &fi, CALFILES_DIR "/" CALFILES_BANDS, "B??.GVC") != FR_OK) return 0;
+  while (fi.fname[0]) {
+    int b = (fi.fname[1] - '0') * 10 + (fi.fname[2] - '0');
+    if (fi.fname[1] >= '0' && fi.fname[1] <= '9' && fi.fname[2] >= '0' && fi.fname[2] <= '9') {
+      char p[48];
+      calfile_head_t h;
+      path(p, CALFILES_BANDS "/");
+      strcat(p, fi.fname);
+      if (check_file(p, &h)) { each(b, &h, ctx); n++; }
+    }
+    if (f_findnext(&d, &fi) != FR_OK) break;
+  }
+  f_closedir(&d);
+  return n;
+}
+
+int calfiles_read_head(const char *name, calfile_head_t *head) {
+  if (!mount()) return CALFILES_NO_CARD;
+  char p[48];
+  path(p, name);
+  FIL *f = fs_file;
+  if (f_open(f, p, FA_OPEN_EXISTING | FA_READ) != FR_OK) return CALFILES_IO;
+  gvc1_header_t h;
+  UINT got;
+  int r = f_read(f, &h, sizeof h, &got) == FR_OK && got == sizeof h && h.magic == GVC1_MAGIC && h.kind == GVC1_KIND_CAL &&
+          h.state == GVC1_STATE_VALID && f_read(f, head, sizeof *head, &got) == FR_OK && got == sizeof *head ? CALFILES_OK : CALFILES_BAD;
+  f_close(f);
+  return r;
+}
+
+int calfiles_bands_delete(void) {
+  if (!mount()) return CALFILES_NO_CARD;
+  DIR d;
+  FILINFO fi;
+  if (f_findfirst(&d, &fi, CALFILES_DIR "/" CALFILES_BANDS, "B??.GVC") != FR_OK) return CALFILES_OK;
+  while (fi.fname[0]) {
+    char p[48];
+    path(p, CALFILES_BANDS "/");
+    strcat(p, fi.fname);
+    f_unlink(p);
+    if (f_findnext(&d, &fi) != FR_OK) break;
+  }
+  f_closedir(&d);
+  return CALFILES_OK;
+}
+
+#define SPOOL_PATH CALFILES_DIR "/" CALFILES_BANDS "/SPOOL.TMP"
+
+int calfiles_spool(bool write, uint32_t offset, void *p, uint32_t n) {
+  if (!mount()) return CALFILES_NO_CARD;
+  if (write && !make_dirs()) return CALFILES_IO;
+  FIL *f = fs_file;
+  if (f_open(f, SPOOL_PATH, write ? FA_OPEN_ALWAYS | FA_WRITE : FA_OPEN_EXISTING | FA_READ) != FR_OK) return CALFILES_IO;
+  UINT done = 0;
+  bool ok = f_lseek(f, offset) == FR_OK && (write ? f_write(f, p, n, &done) : f_read(f, p, n, &done)) == FR_OK && done == n;
+  if (f_close(f) != FR_OK) ok = false;
+  return ok ? CALFILES_OK : CALFILES_IO;
+}
+
+void calfiles_spool_drop(void) {
+  if (mount()) f_unlink(SPOOL_PATH);
 }

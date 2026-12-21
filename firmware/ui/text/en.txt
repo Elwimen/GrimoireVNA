@@ -204,6 +204,19 @@ cal.done.saved = Saved to the card. Readings in this range are calibrated now.
 cal.done.battery = Not saved: the battery is too low. Charge it, then calibrate again.
 cal.done.failed = Not saved: the card did not take it. The old calibration stays in use.
 cal.clear_hint = CLEAR again to delete it.
+cal.range.bands = Bands
+cal.bands.none = Many bands at once, each part on once
+cal.bands.count = %u bands, each over Antenna Check's range
+cal.bands.title = Calibrate bands
+cal.bands.pick = Tick the bands, then START. Each part goes on once, and every ticked band is measured on it.
+cal.bands.picked = %u of %u
+cal.bands.ticked = %u bands ticked
+cal.bands.measuring = Measuring %s, %u of %u
+cal.bands.saving = Saving %s, %u of %u
+cal.bands.at = %s: %s
+cal.bands.card = The card did not keep a reading. Measure again.
+cal.bands.done = %u bands saved to the card. Readings on them are calibrated now.
+cal.bands.done_some = %u bands saved; %u could not be saved (the card or the battery). Calibrate those again.
 
 # Charts (FR-030, FR-031)
 chart.swr = SWR
@@ -539,4 +552,16 @@ A module's own screen. The module decides what it measures and shows; its main k
 
 ## Jog and keys
 Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.
+>>
+help.cal_bands <<
+Calibrate many bands at once. Tick the bands, then START: each part goes on PORT 1 once, and every ticked band is measured on it before the next part.
+
+## Ticking
+Push or tap a band to tick it. A group's row ticks or clears all of its bands. The choice is kept for the next time.
+
+## The ranges
+Each band is calibrated over what Antenna Check sweeps for it: the band and half a band on each side. A band calibration is used wherever it covers the sweep, before a wider one.
+
+## A part that reads wrong
+The step stops at the first band where it reads wrong and names it. Check the part and the connector, then measure again.
 >>

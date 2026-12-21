@@ -18,8 +18,9 @@
 #include "calfiles.h"
 #include "calsel.h"
 #include "calwizard.h"
+#include "calbulk.h"
 
-#define CALSTORE_MAX  16                  // calibrations listed from the card
+#define CALSTORE_MAX  12                  // calibrations listed from the card (band calibrations apart: calstore_bands)
 
 void calstore_scan(bool cleanup);         // list the card (cleanup: finish or remove .TMP first)
 void calstore_changed(void);              // the sweep settings changed (update_frequencies)
@@ -43,6 +44,13 @@ uint8_t calstore_state(void);             // CALSEL_* of the calibration in use
 uint8_t calstore_cover(uint32_t lo, uint32_t hi, uint8_t *kind);
 int  calstore_slot(void);                 // n when SLOTn.GVC is in use, else -1
 extern const calw_ops_t calw_unit_ops;     // the wizard on this unit (calwizard.h)
+// Band calibrations (bulk calibration): bit b set when band b has a file of this unit for its range
+// in the region set now (calfiles.h CALFILES_BANDS); the band whose file is in use, or -1
+uint32_t calstore_bands(void);
+int  calstore_band_in_use(void);
+int  calstore_bands_delete(void);           // every band file; lists again
+extern const calb_ops_t calb_unit_ops;      // bulk calibration on this unit (calbulk.h)
+extern void (*calb_unit_progress)(void);    // called as each band is measured or saved (the screen's redraw)
 extern uint8_t cal_steps;                 // CAL_STEP_* measured since the last reset (cal_apply.c)
 
 // The core, for the host tests: n sweep points' terms (freq(i) gives point i's frequency) from a

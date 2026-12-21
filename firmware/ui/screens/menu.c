@@ -70,7 +70,7 @@ static bool calibrated(void) {
   int n = calstore_list(&l);
   calfiles_unit_id(id);
   for (int i = 0; i < n; i++) if (l[i].readable && !memcmp(l[i].head.unit_id, id, 12)) return true;
-  return false;
+  return calstore_bands() != 0;             // band calibrations (bulk)
 }
 
 static void enter(void) {

@@ -44,5 +44,8 @@ int      band_mode_next(int b, int region, int m, int dir);
 // The first band whose edges in that region hold f, or -1 (a frequency in no band: FR-011's
 // custom range, Story 2 scenario 3)
 int      band_at(freq_t f, int region);
+// What Antenna Check sweeps for edges lo..hi: half the band again on each side, kept within
+// fmin..fmax (the unit's range); a band calibration covers exactly this (owner, 2026-12-21)
+void     band_sweep_edges(freq_t lo, freq_t hi, freq_t fmin, freq_t fmax, freq_t *s_lo, freq_t *s_hi);
 
 #endif

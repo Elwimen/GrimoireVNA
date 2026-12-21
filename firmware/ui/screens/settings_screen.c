@@ -29,6 +29,7 @@
 #include "measure.h"
 #include "dfu.h"
 #include "settings.h"
+#include "calstore.h"
 #include "placeholder.h"
 #include "uiflags.h"
 #include "screen.h"
@@ -112,7 +113,11 @@ static void move(int d) {
   UI_DID("move");
 }
 
-static void save(void) { not_saved = config_save() != 0; }   // refused when the battery is too low (T049)
+static bool region_changed;
+static void save(void) {
+  not_saved = config_save() != 0;           // refused when the battery is too low (T049)
+  if (region_changed) { region_changed = false; calstore_scan(false); }   // band calibrations are per region
+}
 
 static bool value_row(int r) { return r <= ROW_REF; }
 
@@ -140,7 +145,7 @@ static void step(int d, bool round) {
       break;
     case ROW_JOG:    UI_DID("jog"); UI_FLAGS ^= UI_FLAG_JOG_REV; break;
     case ROW_MENU:   UI_DID("menu_style"); settings.menu_style = !settings.menu_style; break;
-    case ROW_REGION: UI_DID("region"); settings.itu_region = (uint8_t)((settings.itu_region - 1 + 3 + d) % 3 + 1); break;
+    case ROW_REGION: UI_DID("region"); settings.itu_region = (uint8_t)((settings.itu_region - 1 + 3 + d) % 3 + 1); region_changed = true; break;
     case ROW_UNITS:  UI_DID("units"); settings.units = !settings.units; break;
     case ROW_REF:    UI_DID("reference"); UI_FLAGS ^= DT_FLAG_Z75; break;   // every SWR from the next sweep on (screens_z0)
   }
@@ -163,7 +168,7 @@ static void action(void) {
 
 // A number typed on the keypad (owner, 2026-12-21), applied and saved as a turn and a push would
 static void typed_brightness(uint32_t v) { config._brightness = (uint8_t)v; lcd_setBrightness(config._brightness); save(); }
-static void typed_region(uint32_t v) { settings.itu_region = (uint8_t)v; save(); }
+static void typed_region(uint32_t v) { settings.itu_region = (uint8_t)v; save(); calstore_scan(false); }   // band calibrations are per region
 
 // Touch's CHANGE (or a tap on the selected row): the next value, saved; on a number, the keypad;
 // or the row's action

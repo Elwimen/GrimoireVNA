@@ -126,3 +126,13 @@ const char text_help_module[] = "A module's own screen. The module decides what 
     "\n"
     "## Jog and keys\n"
     "Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.";
+const char text_help_cal_bands[] = "Calibrate many bands at once. Tick the bands, then START: each part goes on PORT 1 once, and every ticked band is measured on it before the next part.\n"
+    "\n"
+    "## Ticking\n"
+    "Push or tap a band to tick it. A group's row ticks or clears all of its bands. The choice is kept for the next time.\n"
+    "\n"
+    "## The ranges\n"
+    "Each band is calibrated over what Antenna Check sweeps for it: the band and half a band on each side. A band calibration is used wherever it covers the sweep, before a wider one.\n"
+    "\n"
+    "## A part that reads wrong\n"
+    "The step stops at the first band where it reads wrong and names it. Check the part and the connector, then measure again.";

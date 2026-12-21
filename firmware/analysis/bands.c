@@ -207,3 +207,9 @@ int band_at(freq_t f, int region) {
     if (f >= band_lo(b, region) && f <= band_hi(b, region)) return b;
   return -1;
 }
+
+void band_sweep_edges(freq_t lo, freq_t hi, freq_t fmin, freq_t fmax, freq_t *s_lo, freq_t *s_hi) {
+  freq_t m = (hi - lo) / 2;                 // half a band each side (check.c, Antenna Check)
+  *s_lo = lo > fmin + m ? lo - m : fmin;
+  *s_hi = hi + m < fmax ? hi + m : fmax;
+}

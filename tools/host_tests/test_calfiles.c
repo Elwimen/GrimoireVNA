@@ -182,6 +182,45 @@ static void power_cuts(const char *what, const char *replace, int slot, const ch
         what, total, old_n, new_n);
 }
 
+// Band calibrations (bulk): their own folder, one a band, not in the list; the spool
+static int bands_seen, band_ids[40];
+static void seen(int b, const calfile_head_t *h, void *ctx) { (void)h; (void)ctx; band_ids[bands_seen++] = b; }
+static void bands(void) {
+  printf("band calibrations and the spool\n");
+  calfile_head_t h = head_of(13825000, 14525000, 201);
+  h.kind = 5;
+  int seed = 7;
+  calfile_entry_t e[16];
+  int listed = calfiles_list(e, 16);
+  bands_seen = 0;
+  CHECK(calfiles_bands(seen, NULL) == 0, "no band files yet");
+  CHECK(calfiles_save_band(5, &h, term, &seed) == CALFILES_OK && calfiles_save_band(12, &h, term, &seed) == CALFILES_OK,
+        "bands 5 and 12 saved");
+  CHECK(calfiles_list(e, 16) == listed, "not in the calibration list");
+  bands_seen = 0;
+  CHECK(calfiles_bands(seen, NULL) == 2 && band_ids[0] + band_ids[1] == 17, "both found, by band id");
+  char name[16];
+  calfiles_band_name(5, name);
+  calfile_head_t back;
+  CHECK(!strcmp(name, "BANDS/B05.GVC") && seed_of(name) == 7 && calfiles_read_head(name, &back) == CALFILES_OK &&
+        !memcmp(&back, &h, sizeof h), "B05.GVC: its points and head read back");
+  seed = 8;
+  CHECK(calfiles_save_band(5, &h, term, &seed) == CALFILES_OK && seed_of(name) == 8, "band 5 again: replaced, band 12 untouched");
+  bands_seen = 0;
+  CHECK(calfiles_bands(seen, NULL) == 2, "still two band files");
+  float a[8] = { 1, 2, 3, 4, 5, 6, 7, 8 }, b[8];
+  CHECK(calfiles_spool(true, 4096, a, sizeof a) == CALFILES_OK && calfiles_spool(true, 0, a, 16) == CALFILES_OK &&
+        calfiles_spool(false, 4096, b, sizeof b) == CALFILES_OK && !memcmp(a, b, sizeof a), "the spool keeps readings at their offsets");
+  reboot();
+  calfiles_cleanup();
+  CHECK(calfiles_spool(false, 0, b, 16) == CALFILES_IO, "a start removes a spool left by a cut");
+  calfiles_spool(true, 0, a, 16);
+  calfiles_spool_drop();
+  CHECK(calfiles_spool(false, 0, b, 16) == CALFILES_IO, "dropped: gone");
+  bands_seen = 0;
+  CHECK(calfiles_bands_delete() == CALFILES_OK && calfiles_bands(seen, NULL) == 0, "every band file deleted");
+}
+
 int main(int argc, char **argv) {
   if (argc != 2) { printf("usage: calfiles card.img\n"); return 2; }
   FILE *img = fopen(argv[1], "rb");
@@ -192,6 +231,7 @@ int main(int argc, char **argv) {
   fclose(img);
   memcpy(disk, pristine, disk_size);          // a blank card
   basics();
+  bands();
 
   // The card each power cut starts from: an old calibration (seed 3) in SLOT2 and CAL00001..5
   memcpy(disk, pristine, disk_size);

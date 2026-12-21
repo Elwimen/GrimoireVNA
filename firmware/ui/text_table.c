@@ -20,6 +20,7 @@ extern const char text_help_chart[];
 extern const char text_help_cable[];
 extern const char text_help_modules[];
 extern const char text_help_module[];
+extern const char text_help_cal_bands[];
 
 const char *const text_en[T_COUNT] = {
   [T_STATUS_HELP] = "?",
@@ -192,6 +193,19 @@ const char *const text_en[T_COUNT] = {
   [T_CAL_DONE_BATTERY] = "Not saved: the battery is too low. Charge it, then calibrate again.",
   [T_CAL_DONE_FAILED] = "Not saved: the card did not take it. The old calibration stays in use.",
   [T_CAL_CLEAR_HINT] = "CLEAR again to delete it.",
+  [T_CAL_RANGE_BANDS] = "Bands",
+  [T_CAL_BANDS_NONE] = "Many bands at once, each part on once",
+  [T_CAL_BANDS_COUNT] = "%u bands, each over Antenna Check's range",
+  [T_CAL_BANDS_TITLE] = "Calibrate bands",
+  [T_CAL_BANDS_PICK] = "Tick the bands, then START. Each part goes on once, and every ticked band is measured on it.",
+  [T_CAL_BANDS_PICKED] = "%u of %u",
+  [T_CAL_BANDS_TICKED] = "%u bands ticked",
+  [T_CAL_BANDS_MEASURING] = "Measuring %s, %u of %u",
+  [T_CAL_BANDS_SAVING] = "Saving %s, %u of %u",
+  [T_CAL_BANDS_AT] = "%s: %s",
+  [T_CAL_BANDS_CARD] = "The card did not keep a reading. Measure again.",
+  [T_CAL_BANDS_DONE] = "%u bands saved to the card. Readings on them are calibrated now.",
+  [T_CAL_BANDS_DONE_SOME] = "%u bands saved; %u could not be saved (the card or the battery). Calibrate those again.",
   [T_CHART_SWR] = "SWR",
   [T_CHART_RL] = "Return loss",
   [T_CHART_RX] = "R and X",
@@ -368,4 +382,5 @@ const char *const text_en[T_COUNT] = {
   [T_HELP_CABLE] = text_help_cable,
   [T_HELP_MODULES] = text_help_modules,
   [T_HELP_MODULE] = text_help_module,
+  [T_HELP_CAL_BANDS] = text_help_cal_bands,
 };

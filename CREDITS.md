@@ -103,7 +103,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/storage/results.h`, `results.c` | GrimoireVNA (T063); written as `storage/calfiles.c` writes calibrations; the record's fields after DS `dt_saved_t` | New: saved results as GVC1 files on the card |
 | `firmware/lib/crc32.c`, `crc32.h` | GrimoireVNA (T031) | New: CRC-32 as zlib computes it |
 | `firmware/ui/fonts/README.md` | GrimoireVNA (T031) | New: the fonts, their roles and measured sizes |
-| `firmware/ui/text.c`, `text.h`, `text/en.txt`, `text_table.c`, `text_table.h`, `text_keys.c` | GrimoireVNA (T030) | New: the text table; `text_table.*` and `text_keys.c` (the keys, apart since 2026-12-21 so the texts fit part B) are generated from `en.txt` |
+| `firmware/ui/text.c`, `text.h`, `text/en.txt`, `text_table.c`, `text_table.h`, `text_keys.c`, `text_help.c` | GrimoireVNA (T030) | New: the text table; `text_table.*`, `text_keys.c` and `text_help.c` (the keys and the help pages apart since 2026-12-21, so the short texts fit part B) are generated from `en.txt` |
 | `tools/textgen/textgen.py` | GrimoireVNA (T030) | New: the text table generator |
 | `tools/icongen/icongen.py` | GrimoireVNA (T128) | New: the menu icons' SVG paths flattened and drawn with Pillow, reduced to 1-bit 28 px masks |
 | `firmware/ui/icons/src/*.svg` | GrimoireVNA (T127); the paths of the design canvas's Main board | New: the 15 main-menu icons, 24 x 24 line drawings |
@@ -187,6 +187,10 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/scenarios/first_start.c` | GrimoireVNA (T040) | New: the first start without a calibration, a card, or with another unit's or chip's |
 | `firmware/measure/calwizard.h`, `calwizard.c` | GrimoireVNA (T045); `calw_check` from DS `vna_modules/dt_ui.c` `dt_cal_check` | The wizard's ranges and steps (new); the part check ported unchanged in its logic, without IGNORE (FR-003); one-line GrimoireVNA note at the top |
 | `tools/host_tests/test_calwizard.c` | GrimoireVNA (T045); the H4 readings from DS `tools/sim/dt_sim.c` | The part check on readings recorded from a real H4 and on a weak unit; the flow with a fake unit |
+| `firmware/measure/calbulk.h`, `calbulk.c` | GrimoireVNA (T143, owner 2026-12-21); the part check is the wizard's (`calw_check`) | New: bulk calibration, every ticked band on each part, the readings spooled on the card |
+| `firmware/ui/screens/calbands.c` | GrimoireVNA (T143) | New: bulk calibration's band list, ticks by band and by group |
+| `tools/host_tests/test_calbulk.c` | GrimoireVNA (T143) | New: the run with a fake unit: ranges, spool, wrong parts by band, the card, saves, BACK |
+| `tools/sim/scenarios/calbulk.c` | GrimoireVNA (T143) | New: the Bands row, the band list, a run with a wrong part and a card fault, the band calibration used by Antenna Check's sweep |
 | `tools/host_tests/test_antenna.c` | GrimoireVNA (T053) | New: the antenna analysis against a series RLC antenna's exact SWR (dip, 2:1 bandwidth, edges, hint, rating, flat, open, no verdict uncalibrated) |
 | `tools/host_tests/test_bands.c` | GrimoireVNA (T056) | New: FR-011's bands present, edges and groups, every MODE target inside its band in its region, the MODE cycle, the band of a frequency |
 | `tools/host_tests/test_fontstore.c` | GrimoireVNA (T142) | New: installing font files into the 40 KB font area on the strict flash model: power cuts, refusals, a failing card, the text-table version |

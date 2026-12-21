@@ -113,12 +113,24 @@ static void finding(void) {
   CHECK(band_at(MHZ(50), ITU_R2) == by_name("6m") && band_at(MHZ(54), ITU_R2) == by_name("6m"), "both edges belong to the band");
 }
 
+static void sweep_edges(void) {
+  printf("Antenna Check's sweep (and a band calibration's range)\n");
+  freq_t lo, hi;
+  band_sweep_edges(MHZ(14.0), MHZ(14.35), 600, 2700000000u, &lo, &hi);
+  CHECK(lo == MHZ(13.825) && hi == MHZ(14.525), "20m: half the band again on each side, 13.825 - 14.525 MHz");
+  band_sweep_edges(MHZ(1.8), MHZ(2.0), MHZ(1.75), 2700000000u, &lo, &hi);
+  CHECK(lo == MHZ(1.75) && hi == MHZ(2.1), "kept above the unit's lowest frequency");
+  band_sweep_edges(MHZ(2300), MHZ(2450), 600, MHZ(2500), &lo, &hi);
+  CHECK(lo == MHZ(2225) && hi == MHZ(2500), "kept below its highest");
+}
+
 int main(void) {
   names();
   edges_and_groups();
   targets_inside();
   mode_cycle();
   finding();
+  sweep_edges();
   printf("%d checks, %d failed\n%s\n", checks, fails, fails ? "FAILED" : "ALL PASSED");
   return fails != 0;
 }

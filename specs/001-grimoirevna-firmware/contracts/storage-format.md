@@ -81,6 +81,7 @@ outside the file, are misaligned, or refer to glyphs the font does not have.
 GRIMOIRE/
 ├── MODULES/       *.GVM                    module files (contracts/module-api.md)
 ├── CAL/          CAL00001.GVC …            calibrations: one GVC1 record each (FR-009)
+│   └── BANDS/    B05.GVC …                 band calibrations from bulk calibration: one per band id, same record
 ├── RESULTS/      RES00001.GVC …            saved results: one GVC1 record each (FR-015)
 ├── LANG/         EN.TXT, DE.TXT …          language files: text ids and their texts, UTF-8 (FR-027)
 │                 DE.GVF …                  a language's font file: the full set plus its letters (FR-028)
@@ -89,6 +90,10 @@ GRIMOIRE/
 └── SNAP/          YYYYMMDD-HHMMSS.S1P/.S2P  sweep snapshots (Touchstone)
 ```
 
+- **Band calibrations** (bulk calibration, 2026-12-21): `CAL/BANDS/Bnn.GVC`, nn the band id, the same
+  record as any calibration, kind 5 (band), over what Antenna Check sweeps for the band in the region
+  set when it was made. A new run replaces only the bands it measured. `SPOOL.TMP` there holds a
+  run's raw readings between its steps and is deleted at its end (and at start, after a cut).
 - **Calibrations** are only here. Copying `CAL/` to a PC is the backup; a file copied back is
   used if its CRC is right and it was made on this unit.
 - **CSV:** the first line is the column names. Times are ISO 8601, or `unknown`. The decimal point

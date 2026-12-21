@@ -65,6 +65,8 @@ extern const screen_t screen_datetime;       // datetime.c: the clock, setting i
 extern const screen_t screen_about;          // about.c: version, hardware, clock chip, credits (T074)
 extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their calibrations, CLEAR and START (T046)
 extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps and its end (T046)
+extern const screen_t screen_cal_bands;      // calbands.c: bulk calibration's bands, ticked (owner, 2026-12-21)
+void cal_step_open_bulk(uint32_t mask);      // calibrate.c: the step screen running bulk calibration on these bands
 extern const screen_t screen_modules;        // modules.c: the module list, OPEN (T097)
 extern const screen_t screen_module;         // module_view.c: the running module's view (T096)
 extern const screen_t screen_settings;       // settings_screen.c: the clock chip, update mode (T048, T050)

@@ -34,6 +34,9 @@ bool calstore_fill(const calfile_head_t *h, int n, uint32_t (*freq)(int i), cals
 #include "hal.h"
 #include "nanovna.h"
 #include "si5351.h"
+#include "settings.h"
+#include "bands.h"
+#include "calbulk.h"
 
 uint8_t cal_steps;
 
@@ -43,11 +46,44 @@ static bool changed = true, user_off, held, ram_made;
 static uint8_t state = CALSEL_NONE;
 static int in_use = -1;                     // index into list
 static char forced[CALFILE_NAME_MAX];       // `recall n`: this file, until the settings change
+// Band calibrations (bulk calibration, calbulk.h): which bands have a readable file of this unit for
+// the band's range in the region set now, and the clock chip each was made with. Only these 36 bytes:
+// the files themselves are read when one is chosen (fixed RAM has no room for list entries).
+static uint32_t band_files;
+static uint8_t band_chip[32];
+static int8_t band_in_use = -1;             // the band whose file is in use, or -1
+
+// Band b's range: what Antenna Check sweeps for it in the region set now
+static bool band_range(int b, uint32_t *lo, uint32_t *hi) {
+  freq_t l = band_lo(b, settings.itu_region), h = band_hi(b, settings.itu_region);
+  if (!l || h <= l) return false;
+  freq_t sl, sh;
+  band_sweep_edges(l, h, FREQUENCY_MIN, FREQUENCY_MAX, &sl, &sh);
+  *lo = sl; *hi = sh;
+  return true;
+}
+
+static void band_seen(int b, const calfile_head_t *h, void *ctx) {
+  (void)ctx;
+  uint8_t id[12];
+  uint32_t lo, hi;
+  calfiles_unit_id(id);
+  if (b < 0 || b >= 32 || b >= BAND_COUNT || !band_range(b, &lo, &hi)) return;
+  if (h->lo != lo || h->hi != hi || h->kind != CAL_KIND_BAND || memcmp(h->unit_id, id, 12)) return;   // another region's, or unit's
+  band_files |= 1u << b;
+  band_chip[b] = h->clock_chip;
+}
+
+uint32_t calstore_bands(void) { return band_files; }
+int calstore_band_in_use(void) { return (cal_status & CALSTAT_APPLY) ? band_in_use : -1; }
 
 void calstore_scan(bool cleanup) {
   if (cleanup) calfiles_cleanup();
   listed = calfiles_list(list, CALSTORE_MAX);
+  band_files = 0;
+  if (listed >= 0) calfiles_bands(band_seen, NULL);
   in_use = -1;
+  band_in_use = -1;
   changed = true;
 }
 
@@ -81,8 +117,22 @@ static uint32_t level(uint32_t f) { return si5351_get_harmonic_lvl(f); }
 
 // The narrowest calibration of this unit on the card that covers lo..hi (with `forced`, only the
 // file `recall n` asked for)
-static calsel_choice_t choose(freq_t lo, freq_t hi, bool use_forced) {
-  static calsel_cal_t c[CALSTORE_MAX];      // static: 450 bytes the sweep thread's stack need not hold
+// The narrowest band file that covers lo..hi, or -1
+static int band_for(freq_t lo, freq_t hi) {
+  int best = -1;
+  uint32_t best_w = 0;
+  for (int b = 0; b < 32; b++) {
+    uint32_t l, h;
+    if (!(band_files & (1u << b)) || !band_range(b, &l, &h) || l > lo || h < hi) continue;
+    if (best < 0 || h - l < best_w) { best = b; best_w = h - l; }
+  }
+  return best;
+}
+
+// The narrowest calibration of this unit that covers lo..hi, from the list and the band files
+// (index listed: the band file *band_out); with `forced`, only the file `recall n` asked for
+static calsel_choice_t choose(freq_t lo, freq_t hi, bool use_forced, int *band_out) {
+  static calsel_cal_t c[CALSTORE_MAX + 1];  // static: 480 bytes the sweep thread's stack need not hold
   calsel_unit_t u;
   memset(&u, 0, sizeof u);
   u.card = listed >= 0;
@@ -95,33 +145,57 @@ static calsel_choice_t choose(freq_t lo, freq_t hi, bool use_forced) {
     c[i].clock_chip = h->clock_chip; memcpy(c[i].unit_id, h->unit_id, 12); c[i].readable = list[i].readable;
     if (use_forced && forced[0] && strcmp(list[i].name, forced)) c[i].readable = false;
   }
-  return calsel_choose(c, n, lo, hi, &u);
+  int b = use_forced && forced[0] ? -1 : band_for(lo, hi);
+  if (band_out) *band_out = b;
+  if (b >= 0) {                             // the band file, as one more calibration of this unit
+    calsel_cal_t *x = &c[n];
+    band_range(b, &x->lo, &x->hi);
+    x->points = SWEEP_POINTS_MAX; x->steps = CAL_STEPS_NEEDED; x->kind = CAL_KIND_BAND;
+    x->clock_chip = band_chip[b]; memcpy(x->unit_id, u.unit_id, 12); x->readable = true;
+    n++;
+  }
+  calsel_choice_t r = calsel_choose(c, n, lo, hi, &u);
+  if (band_out && (b < 0 || r.index != n - 1)) *band_out = -1;   // a file of the list won
+  return r;
 }
 
 uint8_t calstore_cover(freq_t lo, freq_t hi, uint8_t *kind) {
-  calsel_choice_t r = choose(lo, hi, false);
-  if (kind) *kind = r.index >= 0 ? list[r.index].head.kind : 0;
+  int b;
+  calsel_choice_t r = choose(lo, hi, false, &b);
+  if (kind) *kind = b >= 0 ? CAL_KIND_BAND : r.index >= 0 ? list[r.index].head.kind : 0;
   return r.index >= 0 ? r.state : CALSEL_NONE;
 }
+
+static char band_name_buf[16];
 
 void calstore_prepare(void) {
   if (!changed || held) return;
   changed = false;
   freq_t lo = getFrequency(0), hi = getFrequency(sweep_points - 1);
   in_use = -1;
+  band_in_use = -1;
   state = CALSEL_NONE;
   // Choose: the file `recall n` asked for, or the narrowest of this unit that covers the sweep
-  calsel_choice_t r = choose(lo, hi, true);
+  int b;
+  calsel_choice_t r = choose(lo, hi, true, &b);
   forced[0] = 0;                            // used once
+  // Its head and name: a file of the list, or a band file (its head read now)
+  const calfile_head_t *h = NULL;
+  const char *name = NULL;
+  static calfile_head_t bh;
+  if (b >= 0) {
+    calfiles_band_name(b, band_name_buf);
+    if (calfiles_read_head(band_name_buf, &bh) == CALFILES_OK && bh.lo <= lo && bh.hi >= hi) { h = &bh; name = band_name_buf; }
+  } else if (r.index >= 0) { h = &list[r.index].head; name = list[r.index].name; }
   // Read it in, or sweep uncalibrated
-  if (r.index >= 0 && calstore_fill(&list[r.index].head, sweep_points, sweep_freq, level, read_points, put_point,
-                                    list[r.index].name)) {
-    in_use = r.index;
+  if (h && calstore_fill(h, sweep_points, sweep_freq, level, read_points, put_point, (void *)name)) {
+    if (b >= 0) band_in_use = (int8_t)b;
+    else in_use = r.index;
     state = r.state;
     cal_frequency0 = lo;
     cal_frequency1 = hi;
     cal_sweep_points = sweep_points;
-    cal_steps = list[r.index].head.steps;
+    cal_steps = h->steps;
     cal_status = (cal_status & CALSTAT_ENHANCED_RESPONSE) | CALSTAT_ED | CALSTAT_ES | CALSTAT_ER |
                  ((cal_steps & CAL_STEP_THRU) ? CALSTAT_ET : 0) | (user_off ? 0 : CALSTAT_APPLY);
   } else {                                  // uncalibrated: no term of an earlier calibration stays flagged
@@ -205,6 +279,47 @@ static int w_points(void) { return sweep_points; }
 static void w_compute(void) { cal_done(); }
 static int w_save(uint8_t kind) { return calstore_save_kind(kind); }
 const calw_ops_t calw_unit_ops = { w_set_range, w_reset, w_collect, w_raw, w_points, w_compute, w_save, calstore_hold };
+
+int calstore_bands_delete(void) {
+  int r = calfiles_bands_delete();
+  calstore_scan(false);
+  return r;
+}
+
+//------------------------------------------------------------------------------
+// Bulk calibration on this unit (calbulk.h): the wizard's collection, the readings spooled on the
+// card between the steps, each band's terms computed by NanoVNA-D's cal_done and saved as its file
+//------------------------------------------------------------------------------
+void (*calb_unit_progress)(void);
+static uint32_t spool_at(int k, uint8_t step) { return ((uint32_t)k * 4u + step) * SWEEP_POINTS_MAX * sizeof cal_data[0][0]; }
+static float (*b_raw(uint8_t step))[2] { return cal_data[cal_type_of[step]]; }
+static int b_spool_put(int k, uint8_t step) {
+  return calfiles_spool(true, spool_at(k, step), cal_data[cal_type_of[step]], sweep_points * sizeof cal_data[0][0]);
+}
+static int b_spool_get(int k, uint8_t step) {
+  return calfiles_spool(false, spool_at(k, step), cal_data[cal_type_of[step]], sweep_points * sizeof cal_data[0][0]);
+}
+static int b_compute_save(uint8_t b, uint32_t lo, uint32_t hi, uint8_t steps) {
+  cal_frequency0 = lo; cal_frequency1 = hi; cal_sweep_points = sweep_points;
+  cal_status = ((steps & CAL_STEP_OPEN) ? CALSTAT_OPEN : 0) | ((steps & CAL_STEP_SHORT) ? CALSTAT_SHORT : 0) |
+               ((steps & CAL_STEP_LOAD) ? CALSTAT_LOAD : 0) | ((steps & CAL_STEP_THRU) ? CALSTAT_THRU : 0);
+  cal_steps = steps;
+  cal_done();
+  calfile_head_t h;
+  memset(&h, 0, sizeof h);
+  h.lo = lo; h.hi = hi; h.points = cal_sweep_points; h.steps = steps; h.kind = CAL_KIND_BAND;
+  calfiles_unit_id(h.unit_id);
+  h.clock_chip = config._band_mode;
+  h.made_at = get_fattime();
+  return calfiles_save_band(b, &h, put_ram, NULL);
+}
+static void b_hold(bool on) {
+  calstore_hold(on);
+  if (!on) calstore_scan(false);            // the new band files, and the choice made again
+}
+static void b_progress(void) { if (calb_unit_progress) calb_unit_progress(); }
+const calb_ops_t calb_unit_ops = { band_range, w_set_range, w_collect, b_raw, w_points, b_spool_put, b_spool_get, calfiles_spool_drop,
+                                   b_compute_save, b_hold, b_progress };
 
 int calstore_recall_slot(int slot) {
   char name[CALFILE_NAME_MAX];

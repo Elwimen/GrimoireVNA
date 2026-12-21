@@ -255,7 +255,7 @@ static void keypad_from_readout(void) {   // as the readout opens it: the freque
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
 static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.cable", "open.tune", "open.multi", "open.saved", "open.modules", "open.calibrate", "open.settings", "open.about", NULL };
-static const char *const calibrate_fns[] = { "help", "move", "start", "clear", "menu", NULL };
+static const char *const calibrate_fns[] = { "help", "move", "start", "open.bands", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "help", "measure", "skip", "back", "ok", NULL };
 static const char *const check_fns[] = { "help", "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
 static const char *const tune_fns[] = { "help", "freq.up", "freq.down", "step", "freq.type", "menu", NULL };
@@ -302,11 +302,20 @@ const char long_help[] =                     // also scenarios/help.c
   "## Seven\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
   "## Eight\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.";
 static void help_long(void) { help_open_text(long_help, "Long"); }
+uint32_t cal_bands_cov_state(void);
+static const char *const cal_bands_fns[] = { "help", "move", "tick", "group", "page.down", "page.up", "start", "back", NULL };
+static void bulk_begun(void) {               // bulk calibration begun on 20m and 40m
+  sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, 0, false);
+  cal_step_open_bulk((1u << 3) | (1u << 5));
+}
+static const char *const cal_bulk_fns[] = { "help", "measure", "skip", "back", "ok", NULL };
 static const cov_screen_t registered[] = {
   { &screen_menu, menu_fns, cal_one },       // T064: the tiles (calibrated: every tile in reach)
   { &screen_about, about_fns, NULL },             // T074
   { &screen_calibrate, calibrate_fns, cal_one },   // T046: a calibration to CLEAR
   { &screen_cal_step, cal_step_fns, cal_begun },   // T046: the wizard begun on HF
+  { &screen_cal_bands, cal_bands_fns, cal_one, cal_bands_cov_state },   // bulk calibration's bands
+  { &screen_cal_step, cal_bulk_fns, bulk_begun },  // bulk calibration's steps
   { &screen_settings, settings_fns, NULL, settings_cov_state },   // T048, T050, T069
   { &screen_keypad, keypad_fns, keypad_from_readout, keypad_cov_state },   // T060, from the readout
   { &screen_check, check_fns, NULL, check_cov_state },   // T058

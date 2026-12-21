@@ -22,10 +22,13 @@
 #include "fontset.h"
 #include "calstore.h"
 #include "calwizard.h"
+#include "calbulk.h"
+#include "bands.h"
 #include "screen.h"
 #include "screens.h"
 
-#define ROWS_MAX   (CALW_BAND + CALSTORE_MAX)
+#define ROWS_MAX   SCREENS_ROWS             // the ranges, Bands, then other units' files as many as fit
+#define R_BANDS    (-2)                     // the Bands row: bulk calibration (calbulk.h, calbands.c)
 #define LIST_Y0    (SCR_STATUS_H + 7)
 
 //------------------------------------------------------------------------------
@@ -33,13 +36,14 @@
 //------------------------------------------------------------------------------
 static const uint16_t range_name[CALW_BAND] = { T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_WIDE };
 
-typedef struct { int8_t range; int8_t file; } row_ref_t;    // a preset range (and its file), or another unit's file
+typedef struct { int8_t range; int8_t file; } row_ref_t;    // a preset range (and its file), R_BANDS, or another unit's file (range -1)
 static row_ref_t refs[ROWS_MAX];
 #define rows screens_rows                   // shared by the list screens (screens.h)
 _Static_assert(ROWS_MAX <= SCREENS_ROWS, "Calibrate's rows fit");
 static int n_rows, sel, first, armed = -1;
 static bool card, clearing;               // clearing: the jog is on CLEAR, walking the rows that have a calibration
 static bool help_on;                        // the jog on the status bar's help mark, after CLEAR
+static bool bulk;                           // the step screen runs bulk calibration (calbulk.h), not the wizard
 
 static bool mine(const calfile_head_t *h) {
   uint8_t id[12];
@@ -62,6 +66,7 @@ static int count_rows(void) {
     }
     refs[n_rows++] = (row_ref_t){ (int8_t)r, (int8_t)(card ? f : -1) };
   }
+  refs[n_rows++] = (row_ref_t){ R_BANDS, -1 };
   for (int i = 0; card && i < n && n_rows < ROWS_MAX; i++)
     if (l[i].readable && !mine(&l[i].head)) refs[n_rows++] = (row_ref_t){ -1, (int8_t)i };
   if (sel >= n_rows) sel = n_rows - 1;
@@ -77,6 +82,17 @@ static void build(void) {
     scr_row_t *w = &rows[k];
     int r = refs[k].range, f = refs[k].file;
     memset(w, 0, sizeof *w);
+    if (r == R_BANDS) {                     // the band calibrations
+      int nb = 0;
+      for (uint32_t m = calstore_bands(); m; m &= m - 1) nb++;
+      char s[48];
+      plot_printf(s, sizeof s, text(T_CAL_BANDS_COUNT), (unsigned)nb);
+      w->name = text(T_CAL_RANGE_BANDS);
+      w->sub = nb ? gfx_strdup(s) : text(T_CAL_BANDS_NONE);
+      w->state = text(!card ? T_CAL_STATE_NO_CARD : nb ? T_CAL_STATE_OK : T_CAL_STATE_NONE);
+      w->state_tone = card && nb ? TONE_ACCENT : TONE_DIM;
+      continue;
+    }
     if (r < 0) {                            // another unit's
       char s[40];
       plot_printf(s, sizeof s, "%s", l[f].name);
@@ -97,7 +113,7 @@ static void build(void) {
   }
 }
 
-static bool row_has_file(int r) { return r >= 0 && r < n_rows && refs[r].file >= 0; }
+static bool row_has_file(int r) { return r >= 0 && r < n_rows && (refs[r].file >= 0 || (refs[r].range == R_BANDS && calstore_bands())); }
 
 static const scr_keys_t *list_keys(void) {
   static scr_keys_t k;
@@ -106,7 +122,7 @@ static const scr_keys_t *list_keys(void) {
   k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 10, 0, KEY_NORMAL },
                       { text(armed >= 0 ? T_KEY_CLEAR_AGAIN : T_KEY_CLEAR), NULL, 10, 0,
                         !card || !row_has_file(r) ? KEY_OFF : on_clear ? KEY_MAIN : KEY_NORMAL },
-                      { text(T_KEY_START), NULL, 14, 0, !card || on_clear || refs[r].range < 0 ? KEY_OFF : KEY_MAIN } }, 3 };
+                      { text(T_KEY_START), NULL, 14, 0, !card || on_clear || refs[r].range == -1 ? KEY_OFF : KEY_MAIN } }, 3 };
   return &k;
 }
 
@@ -144,9 +160,11 @@ static void list_draw(bool fresh, uint16_t redraw) {
 }
 
 static void start(void) {
-  if (!card || sel >= n_rows || refs[sel].range < 0) return;
+  if (!card || sel >= n_rows || refs[sel].range == -1) return;
+  if (refs[sel].range == R_BANDS) { UI_DID("open.bands"); screen_open(&screen_cal_bands); return; }
   UI_DID("start");
   calw_begin(&calw_unit_ops, (uint8_t)refs[sel].range, 0, 0);
+  bulk = false;
   screen_open(&screen_cal_step);
 }
 
@@ -155,7 +173,8 @@ static void clear(void) {
   if (!card || !row_has_file(r)) return;
   if (armed != r) { armed = r; return; }    // pressed twice
   UI_DID("clear");
-  calstore_delete(refs[r].file);
+  if (refs[r].range == R_BANDS) calstore_bands_delete();
+  else calstore_delete(refs[r].file);
   armed = -1;
   clearing = false;
 }
@@ -220,6 +239,17 @@ const screen_t screen_calibrate = { "calibrate", list_enter, list_draw, list_eve
 //------------------------------------------------------------------------------
 static uint8_t last;                        // the last measurement's result
 static bool busy;
+static int8_t last_band = -1;               // bulk: the band where a part read wrong
+static uint8_t c_step(void) { return bulk ? calb_step() : calw_step(); }
+static uint8_t c_done(void) { return bulk ? calb_done_mask() : calw_done_mask(); }
+
+static void progress(void) { screen_draw(0); }   // a band measured or saved: the screen says which
+void cal_step_open_bulk(uint32_t mask) {
+  if (!calb_begin(&calb_unit_ops, mask)) return;
+  bulk = true;
+  calb_unit_progress = progress;
+  screen_open(&screen_cal_step);
+}
 // Where the jog's push acts: the main key (MEASURE, or OK at the end), SKIP (THRU only), or the
 // help mark; a turn walks them in that order
 enum { P_MAIN, P_SKIP, P_HELP };
@@ -230,7 +260,7 @@ static const uint16_t part_how[4] = { T_CAL_HOW_OPEN, T_CAL_HOW_SHORT, T_CAL_HOW
 
 static const scr_keys_t *step_keys(void) {
   static scr_keys_t k;
-  uint8_t s = calw_step();
+  uint8_t s = c_step();
   if (s == CALW_FINISHED) { k = (scr_keys_t){ { { text(T_KEY_OK), NULL, 1, 0, place == P_HELP ? KEY_NORMAL : KEY_MAIN } }, 1 }; return &k; }
   key_kind_t measure = busy ? KEY_OFF : place != P_MAIN ? KEY_NORMAL : KEY_MAIN;
   if (s == CALW_THRU)
@@ -275,26 +305,30 @@ static void ports(int bx, int by, uint8_t s) {
   gfx_text(bx + K(142), by + K(29) - lf->ascent, lf, a, GFX_RIGHT, text((text_id_t)part_name[s]));
 }
 
-static void step_enter(void) { last = CALW_RIGHT; busy = false; place = P_MAIN; }
+static void step_enter(void) { last = CALW_RIGHT; last_band = -1; busy = false; place = P_MAIN; }
 
 static void step_draw(bool fresh, uint16_t redraw) {
   (void)fresh; (void)redraw;
-  uint8_t s = calw_step();
+  uint8_t s = c_step();
   char t[64];
   gfx_begin(theme->bg);
-  plot_printf(t, sizeof t, "%s %s", text(T_CAL_TITLE), calw_range() < CALW_BAND ? text((text_id_t)range_name[calw_range()]) : text(T_CAL_RANGE_BAND));
+  if (bulk) plot_printf(t, sizeof t, "%s", text(T_CAL_BANDS_TITLE));
+  else plot_printf(t, sizeof t, "%s %s", text(T_CAL_TITLE), calw_range() < CALW_BAND ? text((text_id_t)range_name[calw_range()]) : text(T_CAL_RANGE_BAND));
   scr_status_t st = { gfx_strdup(t), true, NULL, 0, text(T_STATUS_SD_OK), (int16_t)screens_vbat() };
   scr_status(&st);
   const font_t *mono13 = font(F_MONO_13), *mono10 = font(F_MONO_10), *b11 = font(F_MONO_11B), *t20 = font(F_TITLE_20), *body = font(F_TEXT_13);
   int y = SCR_STATUS_H + 10;
-  gfx_text(8, y, mono13, theme->text, GFX_LEFT, screens_range(calw_lo(), calw_hi()));
+  if (bulk) {
+    plot_printf(t, sizeof t, text(T_CAL_BANDS_TICKED), (unsigned)calb_bands());
+    gfx_text(8, y, mono13, theme->text, GFX_LEFT, gfx_strdup(t));
+  } else gfx_text(8, y, mono13, theme->text, GFX_LEFT, screens_range(calw_lo(), calw_hi()));
   plot_printf(t, sizeof t, text(T_CAL_POINTS), (unsigned)SWEEP_POINTS_MAX);
   gfx_text(SCR_W - 8, gfx_text_baseline(mono13, y, mono10), mono10, theme->text_dim, GFX_RIGHT, gfx_strdup(t));
   y += mono13->height + 10;
   // The four steps
   int cw = (SCR_W - 16 - 9) / 4;
   for (int i = 0; i < 4; i++) {
-    bool did = calw_done_mask() & (1 << i), now = i == s;
+    bool did = c_done() & (1 << i), now = i == s;
     gfx_color_t c = now ? theme->accent : did ? theme->accent_deep : theme->line;
     int x = 8 + i * (cw + 3);
     gfx_rect(x, y, cw, 4, c);
@@ -307,9 +341,16 @@ static void step_draw(bool fresh, uint16_t redraw) {
   if (s == CALW_FINISHED) {
     gfx_text(8, y, t20, theme->text, GFX_LEFT, text(T_CAL_DONE_TITLE));
     y += t20->height + 6;
-    int r = calw_saved();
-    screens_wrap(8, y, SCR_W - 16, body, r == 0 ? theme->text : theme->accent,
-                 text(r == 0 ? T_CAL_DONE_SAVED : r == CALFILES_LOW_BATTERY ? T_CAL_DONE_BATTERY : T_CAL_DONE_FAILED));
+    if (bulk) {
+      char a[128];
+      if (calb_unsaved()) plot_printf(a, sizeof a, text(T_CAL_BANDS_DONE_SOME), (unsigned)calb_saved(), (unsigned)calb_unsaved());
+      else plot_printf(a, sizeof a, text(T_CAL_BANDS_DONE), (unsigned)calb_saved());
+      screens_wrap(8, y, SCR_W - 16, body, calb_unsaved() ? theme->accent : theme->text, gfx_strdup(a));
+    } else {
+      int r = calw_saved();
+      screens_wrap(8, y, SCR_W - 16, body, r == 0 ? theme->text : theme->accent,
+                   text(r == 0 ? T_CAL_DONE_SAVED : r == CALFILES_LOW_BATTERY ? T_CAL_DONE_BATTERY : T_CAL_DONE_FAILED));
+    }
   } else {
     plot_printf(t, sizeof t, text(T_CAL_STEP), (unsigned)(s + 1));
     gfx_text(8, y, b11, theme->accent_deep, GFX_LEFT, gfx_strdup(t));
@@ -319,22 +360,36 @@ static void step_draw(bool fresh, uint16_t redraw) {
     y += screens_wrap(8, y, SCR_W - 16, t20, theme->text, gfx_strdup(a)) + 6;
     y += screens_wrap(8, y, SCR_W - 16, body, theme->text_dim, text((text_id_t)part_how[s])) + 10;
     // The picture, between the words and the warning (or the keys)
-    int warn_h = last ? 44 : 0, bottom = SCR_KEYS_Y - 8 - (warn_h ? warn_h + 8 : 0);
+    bool prog = bulk && calb_at() >= 0;      // a run under way: which band, in the warning's place
+    int warn_h = last || prog ? 44 : 0, bottom = SCR_KEYS_Y - 8 - (warn_h ? warn_h + 8 : 0);
     if (bottom - y >= K(120)) {
       gfx_rect(8, y, SCR_W - 16, bottom - y, theme->surface);
       gfx_frame(8, y, SCR_W - 16, bottom - y, 1, theme->line);
       ports((SCR_W - K(200)) / 2, y + (bottom - y - K(120)) / 2, s);
     }
-    if (last) {                             // the part that read wrong
+    if (prog) {
+      int wy = SCR_KEYS_Y - 8 - warn_h, b = calb_band(calb_at());
+      gfx_rect(8, wy, SCR_W - 16, warn_h, theme->surface);
+      gfx_frame(8, wy, SCR_W - 16, warn_h, 1, theme->line_2);
+      plot_printf(a, sizeof a, text(calb_saving() ? T_CAL_BANDS_SAVING : T_CAL_BANDS_MEASURING), text((text_id_t)band_name(b)),
+                  (unsigned)(calb_at() + 1), (unsigned)calb_bands());
+      screens_wrap(16, wy + 5, SCR_W - 32, font(F_TEXT_13B), theme->text, gfx_strdup(a));
+    } else if (last) {                      // the part that read wrong
       int wy = SCR_KEYS_Y - 8 - warn_h;
       gfx_rect(8, wy, SCR_W - 16, warn_h, theme->surface);
       gfx_frame(8, wy, SCR_W - 16, warn_h, 1, theme->accent);
       const char *msg;
-      if (last == CALW_OPEN_WAS_LOAD) msg = text(T_CAL_REDO_OPEN);
+      if (last == CALB_CARD) msg = text(T_CAL_BANDS_CARD);
+      else if (last == CALW_OPEN_WAS_LOAD) msg = text(T_CAL_REDO_OPEN);
       else if (last == CALW_SAME_PAIR) msg = text(T_CAL_SAME_PAIR);
       else {
         plot_printf(a, sizeof a, text(T_CAL_WRONG_PART), text(last == CALW_READS_OPEN ? T_CAL_PART_OPEN : last == CALW_READS_SHORT ? T_CAL_PART_SHORT : T_CAL_PART_LOAD));
         msg = gfx_strdup(a);
+      }
+      if (bulk && last_band >= 0 && last != CALB_CARD) {   // the band where it read wrong
+        char m[160];
+        plot_printf(m, sizeof m, text(T_CAL_BANDS_AT), text((text_id_t)band_name(last_band)), msg);
+        msg = gfx_strdup(m);
       }
       screens_wrap(16, wy + 5, SCR_W - 32, font(F_TEXT_13B), theme->text, msg);
     }
@@ -347,19 +402,32 @@ static void step_draw(bool fresh, uint16_t redraw) {
 static void measure(void) {
   UI_DID("measure");
   busy = true;
+  last = CALW_RIGHT;
   screen_draw(0);                           // MEASURING on the screen before the sweep
-  last = calw_measure();
+  if (bulk) { last = calb_measure(); last_band = (int8_t)calb_failed_band(); }
+  else last = calw_measure();
   busy = false;
 }
-static void skip(void) { UI_DID("skip"); last = CALW_RIGHT; calw_skip(); }
+static void skip(void) {
+  UI_DID("skip");
+  last = CALW_RIGHT;
+  if (!bulk) { calw_skip(); return; }
+  busy = true;
+  calb_skip();                              // the run's end: every band saved, the screen saying which
+  busy = false;
+}
 static void step_back(void) {
-  if (calw_step() == CALW_FINISHED) UI_DID("ok");
-  else { UI_DID("back"); calw_abort(); }
+  bool done = c_step() == CALW_FINISHED, from_list = bulk && done && screen_depth() > 2;
+  if (done) UI_DID("ok");
+  else { UI_DID("back"); if (bulk) calb_abort(); else calw_abort(); }
+  if (bulk) calb_unit_progress = NULL;
+  bulk = false;
   screen_back();
+  if (from_list && screen_current() == &screen_cal_bands) screen_back();   // a run done: Calibrate (BACK part way: the bands again)
 }
 
 static void step_event(const input_event_t *ev) {
-  uint8_t s = calw_step();
+  uint8_t s = c_step();
   switch (ev->kind) {
     case INPUT_TURN: {                      // MEASURE, SKIP (THRU only), the help mark
       int p = place + ev->dir;

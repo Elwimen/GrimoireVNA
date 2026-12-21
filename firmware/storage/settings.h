@@ -54,8 +54,9 @@ typedef struct {
   uint16_t bandwidth;
   uint8_t  lever;
   uint8_t  reserved[3];
+  uint32_t bulk_bands;             // bulk calibration's bands, bit b: band b (owner, 2026-12-21)
 } settings_t;
-_Static_assert(sizeof(settings_t) == 68, "settings_t: a new field goes at the end (and the size here changes)");
+_Static_assert(sizeof(settings_t) == 72, "settings_t: a new field goes at the end (and the size here changes)");
 
 extern settings_t settings;
 

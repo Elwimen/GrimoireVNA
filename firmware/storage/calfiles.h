@@ -20,6 +20,7 @@
 #include <stdint.h>
 
 #define CALFILES_DIR      "GRIMOIRE/CAL"
+#define CALFILES_BANDS    "BANDS"        // bulk calibration: one file a band, Bnn.GVC (calbulk.h)
 #define CALFILE_TERMS     5
 #define CALFILE_NAME_MAX  13              // 8.3 and its zero
 
@@ -68,5 +69,18 @@ int calfiles_save(const calfile_head_t *head, calfile_point_fn get, void *ctx, c
 int calfiles_read_points(const char *name, uint16_t first, uint16_t n, calfile_point_t *out);
 
 int calfiles_delete(const char *name);
+
+// Band calibrations (bulk calibration, measure/calbulk.h): CALFILES_BANDS/Bnn.GVC in CALFILES_DIR,
+// one a band (nn: the band id), saved as calfiles_save saves (through .TMP, read back), each
+// replacing only its band's. They are not in calfiles_list: the store keeps only which exist.
+int  calfiles_save_band(int band, const calfile_head_t *head, calfile_point_fn get, void *ctx);
+void calfiles_band_name(int band, char out[16]);          // "BANDS/Bnn.GVC", as calfiles_read_points takes it
+typedef void (*calfile_band_fn)(int band, const calfile_head_t *head, void *ctx);
+int  calfiles_bands(calfile_band_fn each, void *ctx);     // each valid band file (CRC checked): how many, or NO_CARD
+int  calfiles_read_head(const char *name, calfile_head_t *head);   // its head only (no CRC: calfiles_bands checks it)
+int  calfiles_bands_delete(void);                        // every band file
+// The bulk run's raw readings between its steps: n bytes at offset of BANDS/SPOOL.TMP (cleaned up at start)
+int  calfiles_spool(bool write, uint32_t offset, void *p, uint32_t n);
+void calfiles_spool_drop(void);
 
 #endif
