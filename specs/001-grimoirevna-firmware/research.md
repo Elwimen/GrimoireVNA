@@ -388,7 +388,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   |---|---|---|---|
   | Part A | 0x08000000 | ≤ 142 KB | start-up, code, most constants |
   | Stock factory calibration | 0x08023800 | 18 KB | **never written** (FR-006) |
-  | Part B | 0x08028000 | ≤ 22 KB | the fallback fonts and large tables, with a build mark at each end |
+  | Part B | 0x08028000 | ≤ 22 KB | the fallback fonts, the icons and the English texts (moved there 2026-12-21 when part A filled; the owner chose to keep the stock calibration), with a build mark at each end |
   | Part C | 0x0802D800 | ≤ 32 KB | built-in modules, with a build mark at each end (R16) |
   | Font area | 0x08035800 | 40 KB | the installed fonts (R18), written by the firmware, never by DFU |
   | Storage | 0x0803F800 | 2 KB | settings (as DT-2.0) |

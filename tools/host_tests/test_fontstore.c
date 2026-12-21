@@ -21,6 +21,7 @@
 #include "gfx.c"
 #include "text.c"
 #include "text_table.c"
+#include "text_keys.c"
 #include "crc32.c"
 #include "fontfile.c"
 #include "fonts.c"

@@ -9,6 +9,7 @@
 #include "gfx.c"
 #include "text.c"
 #include "text_table.c"
+#include "text_keys.c"
 #include "fonts.c"
 
 static int fails = 0;

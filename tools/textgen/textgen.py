@@ -2,11 +2,12 @@
 # GrimoireVNA: the text table generator (T030). GPL v3 or later.
 #
 # Reads firmware/ui/text/en.txt (the format of every language file, research R17) and writes
-# firmware/ui/text_table.h (the ids, the table version) and text_table.c (each id's key and
-# English text). parse() is also used by the font generator, to subset the fonts to the
+# firmware/ui/text_table.h (the ids, the table version), text_table.c (each id's English text) and
+# text_keys.c (each id's key, for language files). Apart, so the texts can go to part B (h4.ld).
+# parse() is also used by the font generator, to subset the fonts to the
 # characters the texts use (T028).
 #
-#   tools/textgen/textgen.py            write the two files
+#   tools/textgen/textgen.py            write the three files
 #   tools/textgen/textgen.py --check    fail if they are not what en.txt gives (CI, host tests)
 import os
 import re
@@ -16,6 +17,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 SRC = os.path.join(ROOT, 'firmware', 'ui', 'text', 'en.txt')
 OUT_H = os.path.join(ROOT, 'firmware', 'ui', 'text_table.h')
 OUT_C = os.path.join(ROOT, 'firmware', 'ui', 'text_table.c')
+OUT_K = os.path.join(ROOT, 'firmware', 'ui', 'text_keys.c')   # the keys apart: the texts go to part B (h4.ld)
 KEY = re.compile(r'^[a-z0-9]+(\.[a-z0-9_]+)*$')
 PLACEHOLDER = re.compile(r'%[us]')
 
@@ -100,12 +102,13 @@ def generate(header, entries):
     h += ['  T_COUNT', '} text_id_t;', '',
           'extern const char *const text_key[T_COUNT];   // the key of each id, as language files name it',
           'extern const char *const text_en[T_COUNT];    // the English text of each id', '', '#endif', '']
-    c = [note, '#include "text_table.h"', '', 'const char *const text_key[T_COUNT] = {']
-    c += ['  [%s] = "%s",' % (enum_name(k), k) for k, _ in entries]
-    c += ['};', '', 'const char *const text_en[T_COUNT] = {']
-    c += ['  [%s] = %s,' % (enum_name(k), c_string(t)) for k, t in entries]
+    k = [note, '#include "text_table.h"', '', 'const char *const text_key[T_COUNT] = {']
+    k += ['  [%s] = "%s",' % (enum_name(k_), k_) for k_, _ in entries]
+    k += ['};', '']
+    c = [note, '#include "text_table.h"', '', 'const char *const text_en[T_COUNT] = {']
+    c += ['  [%s] = %s,' % (enum_name(k_), c_string(t)) for k_, t in entries]
     c += ['};', '']
-    return '\n'.join(h), '\n'.join(c)
+    return '\n'.join(h), '\n'.join(c), '\n'.join(k)
 
 
 def main():
@@ -114,19 +117,19 @@ def main():
         header, entries = parse(SRC)
     except TextError as e:
         sys.exit('textgen: %s' % e)
-    th, tc = generate(header, entries)
+    th, tc, tk = generate(header, entries)
     if check:
-        stale = [p for p, want in ((OUT_H, th), (OUT_C, tc))
+        stale = [p for p, want in ((OUT_H, th), (OUT_C, tc), (OUT_K, tk))
                  if not os.path.exists(p) or open(p, encoding='utf-8').read() != want]
         if stale:
             sys.exit('textgen: out of date, run tools/textgen/textgen.py: ' + ', '.join(os.path.relpath(p, ROOT) for p in stale))
         print('textgen: %d texts, table version %s, up to date' % (len(entries), header['version']))
         return
-    for p, text in ((OUT_H, th), (OUT_C, tc)):
+    for p, text in ((OUT_H, th), (OUT_C, tc), (OUT_K, tk)):
         with open(p, 'w', encoding='utf-8') as f:
             f.write(text)
-    print('textgen: %d texts, table version %s -> %s, %s' % (len(entries), header['version'],
-          os.path.relpath(OUT_H, ROOT), os.path.relpath(OUT_C, ROOT)))
+    print('textgen: %d texts, table version %s -> %s, %s, %s' % (len(entries), header['version'],
+          os.path.relpath(OUT_H, ROOT), os.path.relpath(OUT_C, ROOT), os.path.relpath(OUT_K, ROOT)))
 
 
 if __name__ == '__main__':

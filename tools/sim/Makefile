@@ -20,7 +20,7 @@ export ASAN_OPTIONS = detect_leaks=0
 # The firmware's screen code and input drivers, each file built as it is for the unit (gfx.c
 # through sim_gfx.c, si5351.c through sim_si5351.c), on the hardware models of hw_quirks.c, and
 # the simulator's own
-FWSRC   = $(addprefix $(FW)/ui/, placeholder.c theme.c text.c text_table.c fonts/fallback.c fontset.c \
+FWSRC   = $(addprefix $(FW)/ui/, placeholder.c theme.c text.c text_table.c text_keys.c fonts/fallback.c fontset.c \
             input.c input_hw.c screens/layouts.c screens/registry.c screens/screens.c screens/menu.c \
             screens/calibrate.c screens/settings_screen.c screens/keypad.c screens/check.c screens/band_list.c screens/tune.c screens/multi.c screens/saved.c screens/about.c screens/help.c screens/datetime.c screens/touchcal.c screens/chart.c screens/cable_screen.c icons/icons.c) $(FW)/analysis/antenna.c $(FW)/analysis/cable.c $(FW)/analysis/bands.c $(FW)/measure/calwizard.c $(FW)/measure/calsel.c $(FW)/drivers/buttons.c $(FW)/drivers/touch.c
 SIMSRC  = sim.c sim_gfx.c sim_si5351.c sim_measure.c hw_quirks.c fonts.c $(wildcard scenarios/*.c)

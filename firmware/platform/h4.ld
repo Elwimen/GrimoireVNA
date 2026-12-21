@@ -119,6 +119,7 @@ SECTIONS
         KEEP(*(.dt_partb_head))
         *fallback.o(.rodata .rodata.*)
         *icons.o(.rodata .rodata.*)
+        *text_table.o(.rodata .rodata.*)         /* the English texts and help pages (part A was full, 2026-12-21) */
         . = ALIGN(4);
         KEEP(*(.dt_partb_tail))
         __dt_partb_end = .;
