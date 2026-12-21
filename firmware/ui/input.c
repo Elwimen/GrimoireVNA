@@ -8,7 +8,11 @@
 #define HOLD_DELAY_MS   400
 #define WAIT_UP_MS      2000
 
+static bool landscape;                          // the chart's landscape view (T080): the panel as it is
+void input_set_landscape(bool on) { landscape = on; }
+
 void input_to_portrait(uint8_t flags, int lx, int ly, int *x, int *y) {
+  if (landscape) { *x = lx; *y = ly; return; }  // the panel's own landscape pixels
   // The panel is 480 x 320 in landscape; portrait turns it a quarter turn either way
   if (flags & UI_FLAG_ROT_ALT) { *x = ly;            *y = 480 - 1 - lx; }
   else                         { *x = 320 - 1 - ly;  *y = lx; }
@@ -17,7 +21,7 @@ void input_to_portrait(uint8_t flags, int lx, int ly, int *x, int *y) {
 static int turn_dir(const input_hw_t *hw, uint16_t status) {
   int d = (status & EVT_UP) ? 1 : (status & EVT_DOWN) ? -1 : 0;
   uint8_t f = hw->flags();
-  if (f & UI_FLAG_ROT_ALT) d = -d;
+  if ((f & UI_FLAG_ROT_ALT) && !landscape) d = -d;   // landscape is one way only
   if (f & UI_FLAG_JOG_REV) d = -d;
   return d;
 }

@@ -270,7 +270,7 @@ static void keypad_for_brightness(void) { keypad_number(T_SETTINGS_BRIGHTNESS, 7
 static const char *const datetime_fns[] = { "help", "field", "plus", "minus", "set", "back", NULL };
 static const char *const touchcal_fns[] = { "help", "calibrate", "back", NULL };
 static const char *const touchcal_touch[] = { "point", "test", "save", NULL };   // the crosses need the panel
-static const char *const chart_fns[] = { "help", "move", "chart", "marker", "back", NULL };
+static const char *const chart_fns[] = { "help", "move", "chart", "marker", "landscape", "portrait", "back", NULL };
 static const char *const help_fns[] = { "page", "back", NULL };
 // A help text long enough for three pages, as a language file's might be
 const char long_help[] =                     // also scenarios/help.c

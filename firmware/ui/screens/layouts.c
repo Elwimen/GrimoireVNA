@@ -7,6 +7,16 @@
 #include "theme.h"
 #include "fontset.h"
 
+// The shared parts follow the drawing layer's orientation: portrait for every screen, landscape for
+// the chart's landscape view (T080). Only here and in chart.c is the size read at run time; the
+// other screens keep screen.h's constants (cheaper: they fold).
+#undef SCR_W
+#undef SCR_H
+#undef SCR_KEYS_Y
+#define SCR_W      gfx_width()
+#define SCR_H      gfx_height()
+#define SCR_KEYS_Y (SCR_H - SCR_KEYS_H)
+
 static gfx_color_t tone(uint8_t t) {
   switch (t) {
   case TONE_ACCENT: return theme->accent;

@@ -101,6 +101,7 @@ static int layout(int want, bool draw) {
 bool help_filter(const input_event_t *ev) {
   const screen_t *cur = screen_current();
   if (ev->kind != INPUT_TAP || !cur || !cur->help || !scr_title_at(ev->x, ev->y)) return false;
+  if (gfx_orientation() != GFX_PORTRAIT) return false;   // the chart's landscape view: help is portrait
   screens_help();
   return true;
 }

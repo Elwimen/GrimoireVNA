@@ -56,5 +56,8 @@ int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler)
 
 // Landscape panel pixels to portrait screen pixels for the rotation in flags
 void input_to_portrait(uint8_t flags, int lx, int ly, int *x, int *y);
+// The chart's landscape view (T080): taps in the panel's landscape pixels, the jog not turned round
+// by the portrait setting. Off again when the view goes back to portrait.
+void input_set_landscape(bool on);
 
 #endif

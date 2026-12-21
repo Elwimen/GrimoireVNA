@@ -38,6 +38,8 @@ const char *const text_key[T_COUNT] = {
   [T_KEY_AGAIN] = "key.again",
   [T_KEY_SET] = "key.set",
   [T_KEY_CALIBRATE] = "key.calibrate",
+  [T_KEY_WIDE] = "key.wide",
+  [T_KEY_VIEW] = "key.view",
   [T_MENU_TITLE] = "menu.title",
   [T_MENU_GROUP_MEASURE] = "menu.group.measure",
   [T_MENU_GROUP_TOOLS] = "menu.group.tools",
@@ -353,6 +355,8 @@ const char *const text_en[T_COUNT] = {
   [T_KEY_AGAIN] = "AGAIN?",
   [T_KEY_SET] = "SET",
   [T_KEY_CALIBRATE] = "CALIBRATE",
+  [T_KEY_WIDE] = "WIDE",
+  [T_KEY_VIEW] = "VIEW",
   [T_MENU_TITLE] = "GrimoireVNA",
   [T_MENU_GROUP_MEASURE] = "MEASURE",
   [T_MENU_GROUP_TOOLS] = "TOOLS",
@@ -714,5 +718,5 @@ const char *const text_en[T_COUNT] = {
     "M1 (gold) and M2 (dashed) read the same point as their row below: frequency, SWR, impedance and return loss. Turn the jog to move the selected marker, or tap the chart to put it there. MARKER, or a tap on a row, selects the other.\n"
     "\n"
     "## Jog and keys\n"
-    "Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. A long push goes back.",
+    "Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. WIDE turns the chart across the screen; BACK there turns it back, the markers kept. A long push goes back.",
 };

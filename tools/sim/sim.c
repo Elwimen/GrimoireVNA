@@ -57,6 +57,7 @@ void sim_world_reset(void) {
   sim_cal = -1; sim_vbat = 4120; sim_fresh = false;
   sim_card = true; sim_n_cals = 0; sim_saves = 0; sim_holds = 0; sim_part = -1; sim_config_saves = 0; sim_dfu = 0;
   sim_rtc_dr = 0; sim_rtc_tr = 0;           // a clock never set
+  gfx_set_orientation(GFX_PORTRAIT); input_set_landscape(false);   // the chart's landscape view left behind
   config._brightness = DEFAULT_BRIGHTNESS;    // as settings_defaults() gives a unit
   // A touch panel calibrated as a unit's typically is: raw 380..3700 across, 560..3450 down
   config._touch_cal[0] = 380; config._touch_cal[1] = 560; config._touch_cal[2] = 3700; config._touch_cal[3] = 3450;
@@ -144,8 +145,9 @@ void sim_back(void) { hwq_button(BUTTON_PUSH, 1, 800); settle(); }
 void sim_tap(int x, int y) {
   // Portrait to the landscape panel's pixels: input_to_portrait() the other way
   int lx, ly;
-  if (UI_FLAGS & UI_FLAG_ROT_ALT) { lx = 480 - 1 - y; ly = x; }
-  else                            { lx = y;           ly = 320 - 1 - x; }
+  if (gfx_orientation() == GFX_LANDSCAPE) { lx = x; ly = y; }   // the chart's landscape view: as drawn
+  else if (UI_FLAGS & UI_FLAG_ROT_ALT) { lx = 480 - 1 - y; ly = x; }
+  else                                 { lx = y;           ly = 320 - 1 - x; }
   hwq_finger(lx, ly, 1, 120);
   settle();
 }

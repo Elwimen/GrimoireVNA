@@ -33,7 +33,7 @@ static void fonts_full(bool on) {
 }
 static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
 static void settle(void) { sim_loop(0); sim_loop(0); }
-static void key_tap(int k) { sim_tap(k == 0 ? 50 : k == 1 ? 160 : 265, 455); settle(); }   // BACK, CHART, MARKER
+static void key_tap(int k) { sim_tap(k == 0 ? 35 : k == 1 ? 120 : k == 2 ? 205 : 290, 455); settle(); }   // BACK, CHART, MARKER, WIDE
 
 void scenario_chart(void) {
   printf("charts\n");
@@ -123,6 +123,26 @@ void scenario_chart(void) {
   shot("chart_swr_high");
   { extern double sim_load_r; sim_load_r = 0; }
   settle();
+
+  // The landscape view (T080): WIDE turns it, the markers kept; BACK turns it back
+  int k0, k1; uint32_t fq; float sw, rr, xx;
+  chart_cov_marker(0, &k0, &fq, &sw, &rr, &xx); chart_cov_marker(1, &k1, &fq, &sw, &rr, &xx);
+  sim_tap(290, 455); settle();                                // WIDE, the fourth key
+  SIM_CHECK(gfx_orientation() == GFX_LANDSCAPE && sim_frame_w() == 480 && sim_rotation == 0 && (chart_cov_state() >> 8 & 1),
+            "WIDE: the landscape view, 480 x 320, the panel turned (rotation %d)", sim_rotation);
+  SIM_CHECK(sim_text_shown("M1") && sim_text_shown("M2") && sim_text_shown("14.525 MHz"), "both markers, the sweep's edge");
+  shot("chart_landscape");
+  sim_tap(240, 120); settle();                                // a tap in the middle of the wide chart: M1 there
+  int km; chart_cov_marker(0, &km, &fq, &sw, &rr, &xx);
+  SIM_CHECK(km >= 97 && km <= 103, "a tap at the wide chart's middle puts M1 at its middle (point %d)", km);
+  sim_tap(160, 296); settle();                                // CHART, the middle key of three
+  SIM_CHECK(sim_text_shown("Return loss"), "CHART in landscape: return loss");
+  shot("chart_landscape_rl");
+  sim_back(); settle();                                       // a long push: back to portrait, not out
+  int k0b; chart_cov_marker(1, &k0b, &fq, &sw, &rr, &xx);
+  SIM_CHECK(gfx_orientation() == GFX_PORTRAIT && sim_rotation == 3 && screen_current() == &screen_chart && k0b == k1,
+            "BACK in landscape: portrait again (rotation %d), on the chart, M2 kept", sim_rotation);
+  sim_tap(30, 455); settle();                                 // and the screen's own BACK: the menu
 
   fonts_full(false);
   shot("chart_unit");

@@ -16,7 +16,10 @@
 //   - compare (T081, FR-032): the curve Saved Results' COMPARE put under Antenna Check's, while on its
 //     band and span, drawn under the live one on SWR and return loss (it holds the SWR only),
 //     thin and dim, with SAVED and when in the legend.
-// The landscape view joins with T080.
+//   - the landscape view (T080, FR-021, the Chart landscape board): WIDE turns the panel and the
+//     drawing to 480 x 320 (placeholder_landscape, gfx, input_set_landscape for the taps); the chart
+//     the full width, the marker rows side by side; BACK there turns it back to portrait with the
+//     markers kept. No help mark there (help is drawn in portrait).
 #include <string.h>
 #include <math.h>
 #include "ch.h"
@@ -30,18 +33,30 @@
 #include "bands.h"
 #include "antenna.h"
 #include "vna_math.h"
+#include "placeholder.h"
+#include "input.h"
 #include "screen.h"
 #include "screens.h"
 
+// The size follows the orientation here (portrait, or the landscape view): read at run time
+#undef SCR_W
+#undef SCR_H
+#undef SCR_KEYS_Y
+#define SCR_W      gfx_width()
+#define SCR_H      gfx_height()
+#define SCR_KEYS_Y (SCR_H - SCR_KEYS_H)
+#define LAND       (gfx_orientation() == GFX_LANDSCAPE)
+
 enum { C_SWR, C_RL, C_RX, C_SMITH, C_N };
-enum { K_BACK, K_CHART, K_MARKER, K_N };
+enum { K_BACK, K_CHART, K_MARKER, K_WIDE };  // WIDE in portrait only; then the help mark (KEYS' last place)
 #define DEFAULT_BAND 5                       // 20m, as Antenna Check
 #define CHT_X   7
 #define CHT_Y   (SCR_STATUS_H + 22)
 #define CHT_W   (SCR_W - 14)
-#define CHT_H   (SCR_KEYS_Y - 6 - 2 * ROW_H - 20 - CHT_Y)   // down to the marker rows over the keys
-#define ROWS_Y (CHT_Y + CHT_H + 20)
-#define SM_R   ((CHT_W - 6) / 2)             // the Smith chart: the unit circle's radius, in the chart's
+#define ROWS_N  (LAND ? 1 : 2)               // the marker rows: stacked, or side by side in landscape
+#define ROWS_Y  (SCR_KEYS_Y - (LAND ? 4 : 6) - ROWS_N * ROW_H)
+#define CHT_H   (ROWS_Y - 20 - CHT_Y)        // down to the marker rows over the keys
+#define SM_R   (CHT_W - 6 < ROWS_Y - 8 - CHT_Y ? (CHT_W - 6) / 2 : (ROWS_Y - 8 - CHT_Y) / 2)   // the Smith chart: the unit circle's radius, in the chart's
 #define SM_CX  (SCR_W / 2)                   // area and its frequency row (it has no frequency axis)
 #define SM_CY  (CHT_Y + (ROWS_Y - 4 - CHT_Y) / 2)
 #define ROW_H  24
@@ -88,18 +103,33 @@ static reading_t read_at(int i) {
 static const scr_keys_t *keys(void) {
   static scr_keys_t k;
   k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { kind_short[kind], text(T_KEY_CHART), 12, 0, KEY_MAIN },
-                      { msel ? "M2" : "M1", text(T_KEY_MARKER), 12, 0, KEY_NORMAL } }, K_N };
+                      { msel ? "M2" : "M1", text(T_KEY_MARKER), 12, 0, KEY_NORMAL },
+                      { text(T_KEY_WIDE), text(T_KEY_VIEW), 9, 0, KEY_NORMAL } }, (uint8_t)(LAND ? 3 : 4) };
   return &k;
+}
+static int places(void) { return keys()->n + (LAND ? 0 : 1); }   // the keys, and in portrait the help mark
+
+// The landscape view on or off: the panel, the drawing and the taps turned; the markers kept
+static void landscape(bool on) {
+  UI_DID(on ? "landscape" : "portrait");
+  if (on) { placeholder_landscape(true); gfx_set_orientation(GFX_LANDSCAPE); input_set_landscape(true); }
+  else { gfx_set_orientation(GFX_PORTRAIT); input_set_landscape(false); placeholder_landscape(false); }
+  keys_on = false; key_sel = K_CHART;
 }
 
 static void enter(void) {
   if (screen_returning()) return;            // back from help: as it was
+  if (LAND) { gfx_set_orientation(GFX_PORTRAIT); input_set_landscape(false); placeholder_landscape(false); }   // always opens in portrait
   range();
   kind = C_SWR; msel = 0; keys_on = keys_place = false; key_sel = K_CHART;
   mk[0] = MEASURE_POINTS_MAX * 2 / 5; mk[1] = MEASURE_POINTS_MAX * 3 / 5;
 }
 
-static void back(void) { UI_DID("back"); screen_back(); }
+static void back(void) {
+  if (LAND) { landscape(false); return; }    // BACK in landscape: portrait again
+  UI_DID("back");
+  screen_back();
+}
 static void next_chart(void) { kind = (uint8_t)((kind + 1) % C_N); UI_DID("chart"); }
 static void other_marker(void) { msel ^= 1; UI_DID("marker"); }
 static void move_marker(int d) {
@@ -113,7 +143,8 @@ static void press(int k) {
     case K_BACK:   back(); break;
     case K_CHART:  next_chart(); break;
     case K_MARKER: other_marker(); break;
-    case K_N:      screens_help(); break;
+    case K_WIDE:   if (LAND) screens_help(); else landscape(true); break;   // in landscape index 3 is past the keys
+    default:       screens_help(); break;
   }
 }
 
@@ -257,14 +288,14 @@ static int smith_point_at(int x, int y, int n) {
 }
 
 // What the screen shows besides the sweep; a new sweep (REDRAW_PLOT) draws it again too
-typedef struct { uint8_t kind, msel, keys_on, key_sel, cal, ok; int16_t mk0, mk1, vbat; } shown_t;
+typedef struct { uint8_t kind, msel, keys_on, key_sel, cal, ok, land; int16_t mk0, mk1, vbat; } shown_t;
 static shown_t shown;
 
 static void draw(bool fresh, uint16_t redraw) {
   shown_t v;
   memset(&v, 0, sizeof v);
   v.kind = kind; v.msel = msel; v.keys_on = keys_on; v.key_sel = key_sel; v.cal = (uint8_t)cal_now(); v.ok = have();
-  v.mk0 = mk[0]; v.mk1 = mk[1]; v.vbat = (int16_t)screens_vbat();
+  v.mk0 = mk[0]; v.mk1 = mk[1]; v.vbat = (int16_t)screens_vbat(); v.land = LAND;
   if (!fresh && !(v.ok && (redraw & REDRAW_PLOT)) && !(redraw & (REDRAW_CLRSCR | REDRAW_AREA)) && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
   const font_t *m10 = font(F_MONO_10), *m13 = font(F_MONO_13), *m11b = font(F_MONO_11B);
@@ -273,7 +304,7 @@ static void draw(bool fresh, uint16_t redraw) {
   int n = ok ? measure_points() : 0;
   measure_cal_t cal = cal_now();
   gfx_begin(theme->bg);
-  scr_status_t st = { text((text_id_t)kind_title[kind]), true, text((text_id_t)band_name(band)), (int8_t)cal,
+  scr_status_t st = { text((text_id_t)kind_title[kind]), !LAND, text((text_id_t)band_name(band)), (int8_t)cal,
                       screens_cal_text(cal), (int16_t)screens_vbat() };
   scr_status(&st);
 
@@ -352,28 +383,30 @@ static void draw(bool fresh, uint16_t redraw) {
   // The markers' rows
 rows:
   for (int m = 0; m < 2; m++) {
-    int y = ROWS_Y + m * ROW_H;
-    gfx_frame(CHT_X - 1, y, CHT_W + 2, ROW_H + 1, 1, theme->line);
-    gfx_rect(CHT_X + 3, y + 5, 22, ROW_H - 9, m ? theme->text : theme->accent);
-    gfx_text(CHT_X + 14, gfx_text_mid(m11b, y + 5, ROW_H - 9), m11b, theme->on_accent, GFX_CENTER, m ? "M2" : "M1");
-    if (m == msel) gfx_frame(CHT_X + 1, y + 3, 26, ROW_H - 5, 1, theme->text);
-    if (!ok) { gfx_text(CHT_X + 34, gfx_text_mid(m13, y, ROW_H), m13, theme->text_dim, GFX_LEFT, text(T_READOUT_WAIT)); continue; }
+    // stacked full width in portrait, side by side in landscape
+    int rw = LAND ? (CHT_W + 2) / 2 : CHT_W + 2, rx = CHT_X - 1 + (LAND ? m * rw : 0), y = ROWS_Y + (LAND ? 0 : m * ROW_H);
+    int ox = rx + 1, xf = LAND ? 30 : 34, xs = LAND ? 92 : 112, xz = LAND ? 132 : 160;   // the columns
+    gfx_frame(rx, y, rw, ROW_H + 1, 1, theme->line);
+    gfx_rect(ox + 3, y + 5, 22, ROW_H - 9, m ? theme->text : theme->accent);
+    gfx_text(ox + 14, gfx_text_mid(m11b, y + 5, ROW_H - 9), m11b, theme->on_accent, GFX_CENTER, m ? "M2" : "M1");
+    if (m == msel) gfx_frame(ox + 1, y + 3, 26, ROW_H - 5, 1, theme->text);
+    if (!ok) { gfx_text(ox + xf, gfx_text_mid(m13, y, ROW_H), m13, theme->text_dim, GFX_LEFT, text(T_READOUT_WAIT)); continue; }
     int i = mk[m] < n ? mk[m] : n - 1;
     reading_t v = read_at(i);
     int ty = gfx_text_mid(m13, y, ROW_H);
-    gfx_text(CHT_X + 34, ty, m13, theme->text, GFX_LEFT, mhz(measure_freq(i)));
+    gfx_text(ox + xf, ty, LAND ? m10 : m13, theme->text, GFX_LEFT, mhz(measure_freq(i)));
     int c100 = (int)(v.swr * 100 + 0.5f);       // rounded once, then split (9.999 is 10.00, not 9.00)
     if (v.swr < 99.99f) plot_printf(s, sizeof s, "%d.%02d", c100 / 100, c100 % 100);
     else plot_printf(s, sizeof s, ">99");
-    gfx_text(CHT_X + 112, ty, m13, theme->text, GFX_LEFT, gfx_strdup(s));
+    gfx_text(ox + xs, ty, LAND ? m10 : m13, theme->text, GFX_LEFT, gfx_strdup(s));
     int r = (int)(v.r + 0.5f), x = (int)(v.x < 0 ? -v.x + 0.5f : v.x + 0.5f);
     if (r > 9999) r = 9999;
     if (x > 9999) x = 9999;
     plot_printf(s, sizeof s, "%d%sj%d\xCE\xA9", r, v.x < 0 ? "\xE2\x88\x92" : "+", x);
-    gfx_text(CHT_X + 160, gfx_text_baseline(m13, ty, m10), m10, theme->text, GFX_LEFT, gfx_strdup(s));
+    gfx_text(ox + xz, gfx_text_baseline(m13, ty, m10), m10, theme->text, GFX_LEFT, gfx_strdup(s));
     int c10 = (int)(v.rl * 10 + 0.5f);
     plot_printf(s, sizeof s, "%d.%ddB", c10 / 10, c10 % 10);
-    gfx_text(CHT_X + CHT_W - 4, gfx_text_baseline(m13, ty, m10), m10, theme->text_dim, GFX_RIGHT, gfx_strdup(s));
+    gfx_text(rx + rw - 5, gfx_text_baseline(m13, ty, m10), m10, theme->text_dim, GFX_RIGHT, gfx_strdup(s));
   }
 
   scr_keys(keys());
@@ -384,7 +417,7 @@ rows:
 static void event(const input_event_t *ev) {
   switch (ev->kind) {
     case INPUT_TURN:
-      if (keys_on) key_sel = (uint8_t)((key_sel + K_N + 1 + ev->dir) % (K_N + 1));   // K_N: the help mark
+      if (keys_on) key_sel = (uint8_t)((key_sel + places() + ev->dir) % places());   // the keys, then the help mark
       else move_marker(ev->dir);
       break;
     case INPUT_PUSH:
@@ -407,8 +440,8 @@ static void event(const input_event_t *ev) {
         int n = measure_points();
         mk[msel] = (int16_t)(n > 1 ? ((ev->x - CHT_X) * (n - 1) + (CHT_W - 1) / 2) / (CHT_W - 1) : 0);
         UI_DID("move");                      // placed: the marker moved
-      } else if (ev->y >= ROWS_Y && ev->y < ROWS_Y + 2 * ROW_H) {
-        msel = (uint8_t)((ev->y - ROWS_Y) / ROW_H);   // a marker's row: that marker
+      } else if (ev->y >= ROWS_Y && ev->y < ROWS_Y + ROWS_N * ROW_H) {
+        msel = (uint8_t)(LAND ? ev->x >= SCR_W / 2 : (ev->y - ROWS_Y) / ROW_H);   // a marker's row: that marker
         UI_DID("marker");
       }
       break;
@@ -417,7 +450,7 @@ static void event(const input_event_t *ev) {
 }
 
 #ifdef UI_COVERAGE
-uint32_t chart_cov_state(void) { return kind | (uint32_t)msel << 2 | (uint32_t)keys_on << 3 | (uint32_t)key_sel << 4; }
+uint32_t chart_cov_state(void) { return kind | (uint32_t)msel << 2 | (uint32_t)keys_on << 3 | (uint32_t)key_sel << 4 | (uint32_t)LAND << 8; }
 // For the simulator's checks: marker m's point, frequency and reading
 void chart_cov_marker(int m, int *i, uint32_t *f, float *swr, float *r, float *x) {
   int n = measure_points(), k = mk[m] < n ? mk[m] : n - 1;
