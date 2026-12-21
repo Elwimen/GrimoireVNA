@@ -23,6 +23,9 @@ void check_compare(const result_t *r);
 extern const screen_t screen_multi;          // multi.c: Multi-band Scan (T062)
 extern const screen_t screen_tune;           // tune.c: Tune Mode (T061)
 freq_t check_tune_start(void);               // check.c: where Tune Mode starts
+// The saved curve Saved Results' COMPARE put under Antenna Check's, for the chart too (T081): its
+// points (SWR x 100, 65535 beyond), what they span and when it was saved; NULL when none is shown
+const uint16_t *check_compare_curve(int *n, uint32_t *lo, uint32_t *hi, uint32_t *saved_at);
 void check_forget(void);                     // check.c: no sweep seen yet (the simulator's fresh unit)
 extern const screen_t screen_bands;          // band_list.c: groups, bands, the custom range (T059)
 // keypad.c: the frequency keypad (T060). keypad_open() shows it with a title and a note (text ids)

@@ -61,6 +61,15 @@ void scenario_saved(void) {
   screen_open(&screen_saved); settle();
   key_tap(260);
   SIM_CHECK(screen_current() == &screen_check && screen_depth() == 3 && sim_text_shown("CLEAR"), "from the menu: COMPARE opens Antenna Check on it");
+  // T081: the chart shows the same saved curve under its live one, on SWR and return loss
+  screen_open(&screen_chart); settle(); settle();
+  SIM_CHECK(sim_text_shown("SAVED 12-20 13:20"), "the chart: SAVED and when, in the legend (SWR)");
+  shot("chart_compare");
+  sim_tap(160, 455); settle();                                 // CHART: return loss
+  SIM_CHECK(sim_text_shown("SAVED 12-20 13:20"), "return loss: the saved curve too");
+  sim_tap(160, 455); settle();                                 // R and X: the saved curve holds no R or X
+  SIM_CHECK(!sim_text_contains("SAVED"), "R and X: no saved curve (it holds the SWR only)");
+  sim_back(); settle();
   key_tap(236);
   SIM_CHECK(sim_text_shown("17m") && !sim_text_shown("CLEAR"), "\xE2\x96\xB6 to 17m: the saved curve goes");
   key_tap(33);

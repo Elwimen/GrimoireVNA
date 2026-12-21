@@ -13,7 +13,10 @@
 // last, KEYS: the frame on the key bar (the contract's rule), whose walk ends on the help mark; a
 // long push leaves the key bar, or the screen. Touch: a tap on the chart puts the selected
 // marker there; CHART the next chart; MARKER the other marker; BACK.
-// The landscape view and compare join with T080 and T081.
+//   - compare (T081, FR-032): the curve Saved Results' COMPARE put under Antenna Check's, while on its
+//     band and span, drawn under the live one on SWR and return loss (it holds the SWR only),
+//     thin and dim, with SAVED and when in the legend.
+// The landscape view joins with T080.
 #include <string.h>
 #include <math.h>
 #include "ch.h"
@@ -293,6 +296,15 @@ static void draw(bool fresh, uint16_t redraw) {
     gfx_hline(CHT_X + 70, ly + m10->height / 2, 14, 2, theme->accent_deep);
     gfx_text(CHT_X + 88, ly, m10, theme->text_dim, GFX_LEFT, "X");
   }
+  int cn = 0; uint32_t clo = 0, chi = 0, cat = 0;
+  const uint16_t *cmp = check_compare_curve(&cn, &clo, &chi, &cat);
+  if (cmp && (clo != s_lo || chi != s_hi || kind > C_RL)) cmp = NULL;   // its span, SWR and RL only
+  if (cmp) {                                 // the legend: SAVED and when, beside LIVE
+    gfx_hline(CHT_X + 64, ly + m10->height / 2, 14, 1, theme->text_dim);
+    const char *when = screens_fattime(cat);
+    plot_printf(s, sizeof s, "%s %s", text(T_CHART_SAVED), when[0] ? when + 5 : "");   // "12-18 21:40"
+    gfx_text(CHT_X + 82, ly, m10, theme->text_dim, GFX_LEFT, gfx_strdup(s));
+  }
   gfx_text(CHT_X + CHT_W, ly, m10, theme->text_dim, GFX_RIGHT, kind == C_SWR ? "SWR" : kind == C_RL ? "RL dB" : "R, X \xCE\xA9");
 
   // The chart
@@ -310,6 +322,13 @@ static void draw(bool fresh, uint16_t redraw) {
   }
   scr_chart_t c = { CHT_X, CHT_Y, CHT_W, CHT_H, ymin, ymax, 4, labs, (int16_t)band_px(lo), (int16_t)band_px(hi) };
   scr_chart_frame(&c);
+  if (cmp) {                                 // the saved curve first, under the live one
+    for (int i = 0; i < cn && i < SCREENS_TRACE; i++) {
+      float v = cmp[i] / 100.0f, g = (v - 1) / (v + 1);    // SWR to |G|, for return loss
+      screens_trace[i] = kind == C_SWR ? v : (g > 1e-5f ? -vna_log10f_x_10(g * g) : 99.0f);
+    }
+    scr_chart_trace(&c, screens_trace, cn, theme->text_dim, 1);
+  }
   if (ok) {
     for (int pass = 0; pass < (kind == C_RX ? 2 : 1); pass++) {
       int k = 0;

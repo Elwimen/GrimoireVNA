@@ -42,7 +42,7 @@ static uint8_t key_sel;
 static antenna_result_t res;
 static bool have;
 // A saved result's curve under the live one (Saved Results' COMPARE), while on its band
-static struct { bool on; uint8_t band, n; freq_t lo, hi; uint16_t curve[RESULT_CURVE]; } cmp;
+static struct { bool on; uint8_t band, n; freq_t lo, hi; uint32_t saved_at; uint16_t curve[RESULT_CURVE]; } cmp;
 static uint8_t band_at_enter;               // settings.last_band when the screen opened: saved on leaving if it changed
 
 static int region(void) { return settings.itu_region; }
@@ -472,10 +472,16 @@ static void save(void) {
 
 // Saved Results' COMPARE: Antenna Check on the result's band, its curve under the live one
 void check_compare(const result_t *r) {
-  cmp.on = true; cmp.band = r->band; cmp.lo = r->sweep_lo; cmp.hi = r->sweep_hi; cmp.n = r->curve_n;
+  cmp.on = true; cmp.band = r->band; cmp.lo = r->sweep_lo; cmp.hi = r->sweep_hi; cmp.n = r->curve_n; cmp.saved_at = r->saved_at;
   memcpy(cmp.curve, r->curve, sizeof cmp.curve);
   settings.last_band = r->band;
   if (r->band >= BAND_COUNT) { settings.custom_lo = r->band_lo; settings.custom_hi = r->band_hi; }
+}
+
+const uint16_t *check_compare_curve(int *n, uint32_t *lo, uint32_t *hi, uint32_t *saved_at) {
+  if (!cmp.on || cmp.band != settings.last_band) return NULL;
+  *n = cmp.n; *lo = cmp.lo; *hi = cmp.hi; *saved_at = cmp.saved_at;
+  return cmp.curve;
 }
 
 // Where Tune Mode starts (DipStick's): the best point of the last sweep when it found one inside

@@ -40,6 +40,7 @@ multi_hf e3664075
 multi_vhf 7050b004
 saved_one 8477e34b
 check_compare 7523aa15
+chart_compare fa849bb5
 saved_no_card 5b9da763
 saved_many b02be942
 menu_nocal c23a669e
