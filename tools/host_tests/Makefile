@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard antenna bands fontstore results
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard antenna cable bands fontstore results
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -78,6 +78,8 @@ $(OUT)/bands: test_bands.c $(FW)/analysis/bands.c $(FW)/ui/text.c $(FW)/ui/text_
 $(OUT)/fontstore: test_fontstore.c $(OUT)/fontgen/fonts.c $(wildcard $(FW)/ui/fontstore.c) $(FW)/ui/fontfile.c $(FW)/lib/crc32.c $(FW)/ui/gfx.c flash_model.h $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm
 $(OUT)/antenna: test_antenna.c $(wildcard $(FW)/analysis/antenna.c) $(HEADERS) | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+$(OUT)/cable: test_cable.c $(wildcard $(FW)/analysis/cable.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/calsel: test_calsel.c $(wildcard $(FW)/measure/calsel.c) $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
