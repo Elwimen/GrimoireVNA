@@ -258,13 +258,13 @@ calculation or NanoVNA-D.
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T083 [P] [US5] Host tests `tools/host_tests/test_cable_port2.c`: length, loss, Z0, velocity factor, filter type and choke ohms against known answers
+- [x] T083 [P] [US5] Host tests `tools/host_tests/test_cable_port2.c`: length, loss, Z0, velocity factor, filter type and choke ohms against known answers. Done as: `test_cable.c` (length, open/short, loss, too long, loaded, Z0, velocity factor) and `test_port2.c` (filter types and edges, harmonics, reference, choke ohms)
 - [ ] T084 [P] [US5] Simulator `tools/sim/scenarios/port2.c`: every screen, plus the missing-THRU offer (FR-042)
 
 ### Implementation for User Story 5
 
-- [ ] T085 [P] [US5] Write `firmware/analysis/cable.c`: cable and coax analysis (data-model.md `Settings.coax_type`)
-- [ ] T086 [P] [US5] Write `firmware/analysis/port2.c`: filter and choke analysis
+- [x] T085 [P] [US5] Write `firmware/analysis/cable.c`: cable and coax analysis (data-model.md `Settings.coax_type`). Done: pure over a sweep (antenna_sweep_t), with the coax types
+- [x] T086 [P] [US5] Write `firmware/analysis/port2.c`: filter and choke analysis. Done: pure over an S21 sweep (port2_sweep_t)
 - [ ] T087 [US5] Write `firmware/ui/screens/cable.c`: Cable Check and the loss table (FR-040)
 - [ ] T088 [US5] Write `firmware/ui/screens/coaxtest.c`: Coax Test (FR-041)
 - [ ] T089 [US5] Write `firmware/ui/screens/port2.c`: Loss/Gain, Filter Check, Choke Check, and the THRU step offer (FR-042)
