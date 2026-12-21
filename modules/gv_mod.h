@@ -9,10 +9,10 @@
 #include "grimoire_module.h"
 
 #ifdef GV_MOD_HOST
-// The simulator: the header without addresses; init is handed over beside it (GV_HOST_ENTRY)
+// The simulator: the header without addresses, and var_init(), the entry point beside it
 #define GV_MODULE_HEADER(var, name, info, id, version, init_fn) \
   const gv_hdr_t var = { GV_MOD_MAGIC, GV_MOD_API, sizeof(gv_hdr_t), GV_MOD_BASE, 0, 0, 0, 0, name, info, id, version, 0 }; \
-  const gv_init_t var##_init = init_fn
+  const gv_mod_t *var##_init(const gv_api_t *a) { return init_fn(a); }
 #else
 extern char __gvm_load_end[], __gvm_mem_end[];   // modules/mod.ld
 // First in the file (section .gvm_hdr): the firmware checks it before it runs anything

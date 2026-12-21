@@ -285,17 +285,17 @@ and check the refusal cases (contracts/usb-drive.md, contracts/module-api.md).
 
 - [x] T091 [P] [US6] Host tests `tools/host_tests/test_loader.c`: the loader's checks in contract order, with each message; built-in and card modules with the same id (newer card runs, same version keeps the built-in, a refused card module leaves the built-in usable) (data-model.md `Module.name`, `Module.description`, `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`). Done: 22 checks (the checks in order, each with its fault; the choice: newer card, same version, refused card on its row, nothing usable)
 - [ ] T092 [P] [US6] Host tests `tools/host_tests/test_msc.c`: port DS `tools/test_msc.c` (28 checks), and add the Bulk-Only Mass Storage Reset case (research R9)
-- [ ] T093 [P] [US6] Simulator `tools/sim/scenarios/modules.c`:
+- [ ] T093 [P] [US6] Simulator `tools/sim/scenarios/modules.c` (part done 2026-12-21: the list, refusals, no card, card copies, Dip Finder, the views; USB drive states to come with T099):
   - the module list, opening, refusals, and nothing loaded at power-on;
   - USB drive states, DONE by jog and by touch with the quirk models;
   - no card (built-in modules still listed and run).
 
 ### Implementation for User Story 6
 
-- [ ] T094 [US6] Write `modules/grimoire_module.h` and `firmware/modules/api.c`: the API v1 table (sweep, points, calibration state, band, Z reference, formatting, redraw, keypad, files, time, tick, copy_sweep) and the three view kinds (contracts/module-api.md)
-- [ ] T095 [US6] Write `firmware/modules/loader.c`, from DS's prototype `dt_mods.c`: the `GVM1` header (with id, version and flags), built-in modules from part C, `GRIMOIRE/MODULES`, one row per id with the newer version chosen, the checks in contract order, and the module RAM at 0x20006800 (data-model.md `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
-- [ ] T096 [US6] Write `firmware/ui/screens/module_view.c`: drawing the list, big-number and chart views, including landscape for charts
-- [ ] T097 [US6] Write `firmware/ui/screens/modules.c`: the module list, with the USB drive row and per-row messages (data-model.md `Module.name`, `Module.description`)
+- [x] T094 [US6] Write `modules/grimoire_module.h` and `firmware/modules/api.c`: the API v1 table (sweep, points, calibration state, band, Z reference, formatting, redraw, keypad, files, time, tick, copy_sweep) and the three view kinds (contracts/module-api.md). Done: keypad() takes a done() callback (the keypad is a screen)
+- [x] T095 [US6] Write `firmware/modules/loader.c`, from DS's prototype `dt_mods.c`: the `GVM1` header (with id, version and flags), built-in modules from part C, `GRIMOIRE/MODULES`, one row per id with the newer version chosen, the checks in contract order, and the module RAM at 0x20006800 (data-model.md `Module.api_version`, `Module.load_size`, `Module.mem_size`, `Module.crc32`)
+- [ ] T096 [US6] Write `firmware/ui/screens/module_view.c`: drawing the list, big-number and chart views, including landscape for charts. Done but landscape
+- [ ] T097 [US6] Write `firmware/ui/screens/modules.c`: the module list, with the USB drive row and per-row messages (data-model.md `Module.name`, `Module.description`). Done but the USB drive row (T099)
 - [ ] T098 [US6] Write `firmware/drivers/usb/msc.c` (from DS's prototype `dt_msc.c`) and `firmware/drivers/usb/usbdrive.c` (from its `dt_usbdrive.c`): the BOT-reset fix, and the flag that keeps the shell quiet (contracts/usb-drive.md)
 - [ ] T099 [US6] Write `firmware/ui/screens/usbdrive.c`: DONE only, the session states, re-arming touch, and forgetting the opening push (contracts/usb-drive.md, session rule 5)
 - [x] T100 [P] [US6] Write the module kit: `modules/mod.ld`, `modules/crt.c`, `modules/Makefile`, `modules/gvm_pack.py` (from the DS prototype), with the `GV_MOD_HOST` PC build

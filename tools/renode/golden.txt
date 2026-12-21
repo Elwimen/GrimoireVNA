@@ -1,8 +1,8 @@
-boot.screen 4de573b9
+boot.screen 40684f05
 boot.codec_fs 0x000000000002EE00
 boot.mclk 0x00000000007A1200
 jog_push.screen 98af0f0c
-jog_long_back.screen 4de573b9
+jog_long_back.screen 40684f05
 jog_down.screen c543222b
 touch_tap.screen c543222b
 backlight_percent 73.5042735042735
@@ -17,16 +17,16 @@ touch_up_key.screen 23b3fbb1
 wizard_thru.screen 9e73f351
 wizard_done.screen 135cbe77
 wizard_list.screen 9f424cc3
-wizard_menu.screen c6339ccc
+wizard_menu.screen 8b61ff48
 wizard_tune.screen 9580ec8e
 meas.wizard_z25 data 0 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | ch> 
 end.pixels 0x0000000000EA7FFE
 fonts.area_magic 0x31465647
-fonts.menu.screen f3e11892
+fonts.menu.screen c5978394
 fonts.tune.screen 730e692d
 fonts.keypad.screen 7142a450
 fonts.kept_area_magic 0x31465647
-fonts.kept_menu.screen f3e11892
+fonts.kept_menu.screen c5978394
 fonts.check.screen dcb9032d
 fonts.bands.screen 03fd6f2a
 fonts.multi.screen bd4751a6

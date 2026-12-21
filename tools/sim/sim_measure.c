@@ -27,6 +27,13 @@ void measure_set_range(freq_t lo, freq_t hi, uint16_t points) {
   sim_fresh = false;                       // update_frequencies()
 }
 bool measure_fresh(void) { return sim_fresh; }
+// A blocking sweep (a module's api->sweep, Multi-band Scan): the points come from the models below
+int sim_sweeps;
+int measure_sweep(freq_t lo, freq_t hi, uint16_t points) {
+  measure_set_range(lo, hi, points);
+  sim_fresh = true; sim_sweeps++;
+  return sweep_points;
+}
 uint16_t measure_points(void) { return sweep_points; }
 freq_t measure_freq(int i) { return (uint32_t)i < sweep_points ? getFrequency((uint16_t)i) : 0; }
 

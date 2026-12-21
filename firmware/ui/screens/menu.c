@@ -38,7 +38,7 @@ static const tile_t tiles[ICON_COUNT] = {
   { ICON_LOSSGAIN,  T_MENU_LOSSGAIN,  NULL,                NULL },
   { ICON_FILTER,    T_MENU_FILTER,    NULL,                NULL },
   { ICON_CHOKE,     T_MENU_CHOKE,     NULL,                NULL },
-  { ICON_MODULES,   T_MENU_MODULES,   NULL,                NULL },          // Story 7
+  { ICON_MODULES,   T_MENU_MODULES,   &screen_modules,     "open.modules" }, // Story 6 (T097)
   { ICON_CALIBRATE, T_MENU_CALIBRATE, &screen_calibrate,   "open.calibrate" },
   { ICON_SETTINGS,  T_MENU_SETTINGS,  &screen_settings,    "open.settings" },
   { ICON_USBDRIVE,  T_MENU_USBDRIVE,  NULL,                NULL },          // Story 6

@@ -254,7 +254,7 @@ static void three_saved(void) {
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.cable", "open.tune", "open.multi", "open.saved", "open.calibrate", "open.settings", "open.about", NULL };
+static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.cable", "open.tune", "open.multi", "open.saved", "open.modules", "open.calibrate", "open.settings", "open.about", NULL };
 static const char *const calibrate_fns[] = { "help", "move", "start", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "help", "measure", "skip", "back", "ok", NULL };
 static const char *const check_fns[] = { "help", "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
@@ -274,6 +274,23 @@ static const char *const touchcal_touch[] = { "point", "test", "save", NULL };  
 static const char *const chart_fns[] = { "help", "move", "chart", "marker", "landscape", "portrait", "back", NULL };
 static const char *const cable_fns[] = { "help", "coax", "vf", "menu", NULL };
 static const char *const help_fns[] = { "page", "back", NULL };
+#include "modrun.h"
+#include "settings.h"
+uint32_t modules_cov_state(void);
+uint32_t module_cov_state(void);
+static const uint8_t not_a_module[200] = { 'N', 'O', 'P', 'E' };
+static void modules_two(void) { sim_mod_add("NOPE.GVM", not_a_module, sizeof not_a_module); }   // Dip Finder, and a refused file
+static void dips_running(void) {             // Dip Finder opened on 20 m, with a calibration that covers it
+  sim_add_cal("CAL00002.GVC", 1000000, 60000000, CAL_KIND_HF, 0, false);
+  settings.last_band = 5;
+  int card;
+  modrun_scan(&card);
+  modrun_start(0);
+}
+static const char *const modules_fns[] = { "help", "move", "open", "back", NULL };
+static void test_running(void) { int card; modrun_scan(&card); modrun_start(1); }   // sim_testmod.c
+static const char *const module_dips_fns[] = { "help", "action", "back", NULL };   // one dip: no row to move to
+static const char *const module_fns[] = { "help", "move", "select", "action", "marker", "back", NULL };
 // A help text long enough for three pages, as a language file's might be
 const char long_help[] =                     // also scenarios/help.c
   "## One\nThis paragraph is long enough to take several lines on the help screen, so that a few of them fill a page and the help needs more than one.\n\n"
@@ -302,6 +319,9 @@ static const cov_screen_t registered[] = {
   { &screen_touchcal, touchcal_fns, NULL, touchcal_cov_state, touchcal_touch },   // T071
   { &screen_chart, chart_fns, cal_one, chart_cov_state },   // T078
   { &screen_cable, cable_fns, cal_one, cable_cov_state },   // T087
+  { &screen_modules, modules_fns, modules_two, modules_cov_state },   // T097
+  { &screen_module, module_dips_fns, dips_running, module_cov_state },   // T096: Dip Finder's list view
+  { &screen_module, module_fns, test_running, module_cov_state },       // T096: every view (sim_testmod.c)
   { &screen_help, help_fns, help_long, help_cov_state },         // T073: a help text of several pages
 };
 

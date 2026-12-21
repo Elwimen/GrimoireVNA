@@ -58,6 +58,10 @@ extern bool sim_card;
 extern int sim_n_cals, sim_saves, sim_holds, sim_part, sim_config_saves, sim_dfu;
 void sim_add_cal(const char *name, uint32_t lo, uint32_t hi, uint8_t kind, uint8_t chip, bool other_unit);
 void sim_world_reset(void);
+// The modules (sim_modules.c): files in GRIMOIRE/MODULES on the card, kept by the caller
+void sim_mod_reset(void);
+void sim_mod_add(const char *name, const uint8_t *data, uint32_t size);
+extern int sim_mod_written;
 
 // The clock, in ms
 uint32_t sim_now(void);
@@ -80,6 +84,7 @@ extern int sim_fails;
 
 // The scenarios, in the order main.c runs them
 void scenario_about(void);
+void scenario_modules(void);
 void scenario_layouts(void);
 void scenario_input(void);
 void scenario_calibrate(void);

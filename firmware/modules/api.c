@@ -1,0 +1,135 @@
+/* GrimoireVNA: the module API v1 table (T094), on DipStick's overlay-poc dt_mod_api.h. GPL v3 or later. See CREDITS.md. */
+// contracts/module-api.md "The firmware's side". What a module may use of the firmware, each entry
+// on the same functions the screens use: the sweep and its points (measure.h), the band in use
+// (Antenna Check's, settings.last_band), the Z reference (Settings), the keypad, the clock, and
+// one file at a time inside GRIMOIRE/ (storage/modfiles.c).
+#include <string.h>
+#include "ch.h"
+#include "nanovna.h"
+#include "measure.h"
+#include "settings.h"
+#include "bands.h"
+#include "text.h"
+#include "../ui/screens/screens.h"   // screens_z0, keypad_number_text
+#include "modrun.h"
+
+static uint32_t tick_ms;
+static uint8_t file_busy;
+static void (*keypad_done)(uint32_t v);
+
+void gv_api_reset(void) {
+  tick_ms = 0;
+  keypad_done = NULL;
+  if (file_busy) { modfile_close(); file_busy = 0; }
+}
+uint32_t gv_api_tick_ms(void) { return tick_ms; }
+int gv_api_file_busy(void) { return file_busy; }
+
+// Only a range a calibration covers is swept (the readings are rated against it)
+static int a_sweep(uint32_t lo, uint32_t hi, uint16_t points) {
+  uint8_t kind;
+  if (lo >= hi || measure_cal_for(lo, hi, &kind) == MEASURE_CAL_NONE) return 0;
+  return measure_sweep(lo, hi, points);
+}
+static void a_s11(int i, float *re, float *im) { measure_s11(i, re, im); }
+static void a_s21(int i, float *re, float *im) { measure_s21(i, re, im); }
+static uint32_t a_freq(int i) { return measure_freq(i); }
+static int a_cal_state(void) { return measure_cal_state(); }
+
+static int a_band(uint32_t *lo, uint32_t *hi, const char **name) {
+  int b = settings.last_band;
+  uint32_t l, h;
+  if (b < BAND_COUNT) { l = band_lo(b, settings.itu_region); h = band_hi(b, settings.itu_region); }
+  else if (b == BAND_CUSTOM && settings.custom_hi > settings.custom_lo) { l = settings.custom_lo; h = settings.custom_hi; }
+  else return 0;
+  if (!l || h <= l) return 0;
+  if (lo) *lo = l;
+  if (hi) *hi = h;
+  if (name) *name = text((text_id_t)band_name(b < BAND_COUNT ? b : -1));
+  return 1;
+}
+
+static float a_z_ref(void) { return screens_z0(); }
+
+static char *a_fmt_uint(char *p, uint32_t v) {
+  char d[10];
+  int n = 0;
+  do { d[n++] = (char)('0' + v % 10); v /= 10; } while (v);
+  while (n) *p++ = d[--n];
+  *p = 0;
+  return p;
+}
+
+static char *a_fmt_fixed(char *p, float v, int decimals) {
+  if (decimals < 0) decimals = 0;
+  if (decimals > 6) decimals = 6;
+  if (v != v) { memcpy(p, "--", 3); return p + 2; }   // NaN
+  uint32_t scale = 1;
+  for (int i = 0; i < decimals; i++) scale *= 10;
+  if (v < 0) { v = -v; *p++ = '-'; }
+  if (v > 4e9f / (float)scale) v = 4e9f / (float)scale;
+  uint32_t n = (uint32_t)(v * (float)scale + 0.5f);   // rounded once (FR-047)
+  p = a_fmt_uint(p, n / scale);
+  if (decimals) {
+    *p++ = '.';
+    uint32_t f = n % scale;
+    for (uint32_t s = scale / 10; s; s /= 10) { *p++ = (char)('0' + f / s); f %= s; }
+    *p = 0;
+  }
+  return p;
+}
+
+// The screen is not drawn while a file is open: FatFs shares the LCD buffer
+static void a_redraw(void) { if (!file_busy) modview_redraw(); }
+
+static void keypad_relay(uint32_t v) { if (keypad_done && modrun_current()) keypad_done(v); }
+static void a_keypad(const char *prompt, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, void (*done)(uint32_t v)) {
+  if (!done || lo > hi) return;
+  keypad_done = done;
+  keypad_number_text(prompt, now < lo ? lo : now > hi ? hi : now, lo, hi, unit, keypad_relay);
+}
+
+// A name inside GRIMOIRE/: letters, digits, '_', '-', one '.', no folders
+static bool name_ok(const char *s) {
+  int n = 0, dots = 0;
+  for (; s[n]; n++) {
+    char c = s[n];
+    if (c == '.') { if (++dots > 1 || n == 0) return false; continue; }
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return false;
+  }
+  return n > 0 && n <= 12 && s[n - 1] != '.';
+}
+static int a_file_open(const char *name, int append) {
+  if (file_busy) { modfile_close(); file_busy = 0; }
+  if (!name || !name_ok(name)) return -2;
+  int r = modfile_open(name, append);
+  file_busy = r >= 0;
+  return r;
+}
+static int a_file_write(const void *p, uint32_t n) { return file_busy ? modfile_write(p, n) : -1; }
+static void a_file_close(void) { if (file_busy) { modfile_close(); file_busy = 0; } }
+
+static int a_now(gv_time_t *t) {
+  uint32_t tr = rtc_get_tr_bin(), dr = rtc_get_dr_bin();
+  if ((dr >> 16 & 0xFF) == 0) return 0;      // year 2000: the clock has not been set (datetime.c)
+  t->year = (uint16_t)(2000 + (dr >> 16 & 0xFF)); t->month = dr >> 8 & 0xFF; t->day = dr & 0xFF;
+  t->hour = tr >> 16 & 0xFF; t->minute = tr >> 8 & 0xFF; t->second = tr & 0xFF;
+  return 1;
+}
+
+static void a_set_tick(uint32_t ms) { tick_ms = ms == 0 ? 0 : ms < 1000 ? 1000 : ms; }
+
+static int a_copy_sweep(gv_point_t *dst, int max) {
+  int n = measure_points();
+  if (n > max) n = max;
+  for (int i = 0; i < n; i++) { dst[i].f = measure_freq(i); measure_s11(i, &dst[i].re, &dst[i].im); }
+  return n;
+}
+
+static const gv_api_t table = {
+  GV_MOD_API, sizeof(gv_api_t),
+  a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
+  a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep,
+};
+
+const gv_api_t *gv_api(void) { return &table; }

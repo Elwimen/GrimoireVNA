@@ -171,7 +171,15 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/analysis/cable.h`, `cable.c` | DS `vna_modules/dt_analyzer.c` (`dt_cable_analyze`, `dt_loss_at`, `dt_coaxtest_z0`, `dt_g2z`) and `dt_ui.c` (the coax types) | The cable and coax analysis made pure over a sweep (antenna_sweep_t), for host tests; the coax table and Z0 from kept open readings |
 | `firmware/analysis/port2.h`, `port2.c` | DS overlay-poc `vna_modules/dt_analyzer.c` (`dt_s21_db`, `dt_s21_db_at`, `dt_s21_cross`, `dt_filter_analyze`) and `dt_ui.c` (`dt_choke_measure`'s impedance) | Made pure over an S21 sweep (port2_sweep_t), for host tests; the choke's 1/S21 imaginary part with its sign corrected (|Z| unchanged) |
 | `modules/grimoire_module.h` | DS overlay-poc `vna_modules/dt_mod_api.h` | Module API v1 as contracts/module-api.md: GVM1 96-byte header with id, version and flags, gv_ names, three views (list, big, chart), the v1 API table |
-| `firmware/modules/loader.h`, `loader.c` | DS overlay-poc `vna_modules/dt_mods.c` (its checks) | The loader's checks in the contract's order and the one-row-per-id choice, pure for the host tests |
+| `firmware/modules/loader.h`, `loader.c` | DS overlay-poc `vna_modules/dt_mods.c` (its checks) | The loader's checks in the contract's order and the one-row-per-id choice, pure for the host tests; the checks also on a file read in pieces (`gv_check_streamed`, `gv_crc_piece`) |
+| `firmware/modules/modrun.h`, `modrun.c` | DS overlay-poc `vna_modules/dt_mods.c` (the card scan and the start) | The module list kept in the module RAM, card files checked in pieces, the refusal at start kept, init on the module RAM |
+| `firmware/modules/api.c` | DS overlay-poc `vna_modules/dt_mod_api.h` (its table) | The v1 table on measure.h, the band in use, the Z reference, the keypad (with a callback), the clock, one file in GRIMOIRE/ |
+| `firmware/modules/builtin.c` | GrimoireVNA (T136, part) | New: the built-in module table, empty until part C |
+| `firmware/storage/modfiles.c` | GrimoireVNA (T095, T094) | New: GRIMOIRE/MODULES read one file at a time, and a module's own file, on FatFs |
+| `firmware/ui/screens/modules.c` | GrimoireVNA (T097); the list from DS overlay-poc's module list (`dt_mods.c`) | New: one row per module id, refusals on their rows, the notes |
+| `firmware/ui/screens/module_view.c` | GrimoireVNA (T096); the list view from DS overlay-poc's module screen (`dt_mods.c`) | New: the list, big-number and chart views, tick, redraw on change |
+| `tools/sim/sim_modules.c`, `sim_testmod.c` | GrimoireVNA (T093) | New: the card's GRIMOIRE/MODULES in memory, the PC-built modules as built-in ones, a module using every view |
+| `tools/sim/scenarios/modules.c` | GrimoireVNA (T093) | New: the list, refusals, no card, card copies newer than the built-in one, Dip Finder, the three views |
 | `firmware/platform/dfu.c`, `dfu.h` | GrimoireVNA (T050) | New: update mode from Settings and `reset dfu`, into the ROM bootloader (replaces DS `ui.c` `ui_enter_dfu`) |
 | `tools/sim/scenarios/settings.c` | GrimoireVNA (T048, T050) | New: the clock chip and update mode in the simulator |
 | `firmware/ui/screens/calibrate.c` | GrimoireVNA (T046) | New: Calibrate (the ranges, CLEAR, START) and the wizard's steps, as the design canvas draws them |

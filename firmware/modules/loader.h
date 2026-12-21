@@ -25,6 +25,13 @@ typedef enum {
 // after running init.
 gv_check_t gv_check(const uint8_t *file, uint32_t size, uint32_t room);
 
+// The same checks for a file read in pieces (the module list): its header, its size, and its CRC as
+// gv_crc_piece() gives it, fed every byte in order from 0 (the crc32 field's bytes count as 0)
+gv_check_t gv_check_streamed(const gv_hdr_t *h, uint32_t size, uint32_t crc, uint32_t room);
+#define GV_CRC_AT 20                         // the crc32 field's offset in the header
+uint32_t gv_crc_piece(uint32_t crc, uint32_t at, const uint8_t *p, uint32_t n);
+_Static_assert(__builtin_offsetof(gv_hdr_t, crc32) == GV_CRC_AT, "GV_CRC_AT is the crc32 field");
+
 // One per module found: built in, or a file on the card (checked, status GV_OK or why not)
 typedef struct {
   char id[4];

@@ -68,6 +68,31 @@ static void checks_in_order(void) {
   CHECK(gv_check(file, h->load_size, 1500) == GV_ERR_TOO_BIG, "more than the room given: too big");
 }
 
+// The module list reads each file in pieces: the same answer as the whole file, whatever the piece size
+static gv_check_t streamed(uint32_t size, uint32_t piece, uint32_t room) {
+  uint32_t c = 0;
+  for (uint32_t at = 0; at < size; at += piece) c = gv_crc_piece(c, at, file + at, size - at < piece ? size - at : piece);
+  return gv_check_streamed((const gv_hdr_t *)file, size, c, room);
+}
+static void streamed_same(void) {
+  printf("the checks on a file read in pieces\n");
+  gv_hdr_t *h = (gv_hdr_t *)file;
+  static const uint32_t pieces[] = { 1, 7, 19, 64, 512 };
+  int same = 1;
+  for (int k = 0; k < 4; k++) {
+    make();
+    if (k == 2) h->mem_size = GV_MOD_SIZE + 4;
+    seal();
+    if (k == 1) file[300] ^= 0x40;
+    if (k == 3) file[GV_CRC_AT + 1] ^= 1;   // the CRC field itself
+    for (unsigned p = 0; p < sizeof pieces / sizeof pieces[0]; p++)
+      if (streamed(h->load_size, pieces[p], GV_MOD_SIZE) != run()) same = 0;
+  }
+  CHECK(same, "pieces of 1, 7, 19, 64 and 512 bytes: as the whole file (good, CRC, too big, the CRC field)");
+  make(); seal();
+  CHECK(streamed(h->load_size, 7, GV_MOD_SIZE) == GV_OK, "a good module read in pieces of 7 passes");
+}
+
 static gv_entry_t E(const char *id, int v, int builtin, int status) {
   gv_entry_t e; memset(&e, 0, sizeof e);
   memcpy(e.id, id, 4); e.version = (uint16_t)v; e.builtin = (uint8_t)builtin; e.status = (uint8_t)status;
@@ -112,6 +137,7 @@ static void real_file(const char *path) {
 
 int main(int argc, char **argv) {
   checks_in_order();
+  streamed_same();
   choice();
   if (argc > 1) real_file(argv[1]);
   printf("%d checks, %d failed\n%s\n", checks, fails, fails ? "FAILED" : "ALL PASSED");

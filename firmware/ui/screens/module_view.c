@@ -1,0 +1,292 @@
+/* GrimoireVNA: a module's screen, the three views (T096), on DipStick's overlay-poc module screen (dt_mods.c). GPL v3 or later. See CREDITS.md. */
+// contracts/module-api.md "Views": a module never draws; it fills a gv_view_t in build(), called
+// before every draw, and this screen draws it in the firmware's look: a list of up to 8 rows, a
+// big value with up to 4 detail rows, or a chart of one or two series with a marker. The screen
+// redraws only when what build() gave changed (a hash of it), or when the module asks (redraw).
+// tick() runs here too, before a draw (the sweep thread, never inside one: FatFs shares the LCD
+// buffer); nothing is drawn while the module has a file open.
+// Jog: a turn moves through the rows (the chart: the marker) and on to the key bar and the help
+// mark; a push on a row calls the module's select() (the chart: goes to the keys), on a key
+// presses it; a long push goes back (from the key bar: back to the rows).
+// Touch: a tap on a row selects it, on the selected one select(); on the chart it moves the
+// marker; BACK, the module's action key.
+#include <string.h>
+#include "ch.h"
+#include "hal.h"
+#include "nanovna.h"
+#include "gfx.h"
+#include "theme.h"
+#include "text.h"
+#include "fontset.h"
+#include "screen.h"
+#include "screens.h"
+#include "modrun.h"
+
+#define LIST_Y0  (SCR_STATUS_H + 5)
+#define ROW_H    34
+#define CHT_X    7
+#define CHT_Y    (SCR_STATUS_H + 22)
+#define CHT_W    (SCR_W - 14)
+#define CHT_H    220
+
+static gv_view_t view;
+static uint8_t sel;                          // the selected row
+static int16_t mk;                           // the chart's marker point
+static int8_t key;                           // the jog's frame on the key bar (K_N: the help mark), or -1
+static bool force;                           // redraw() asked for a draw
+static uint32_t hash_shown;
+static systime_t tick_at;
+
+void modview_redraw(void) { force = true; screen_draw(0); }
+
+static const gv_mod_t *mod(void) { return modrun_current(); }
+
+static void build(void) {
+  memset(&view, 0, sizeof view);
+  view.sel = sel;
+  view.marker = mk;
+  if (mod()) mod()->build(&view);
+  if (view.n_rows > GV_ROWS) view.n_rows = GV_ROWS;
+  if (view.n_series > 2) view.n_series = 2;
+  if (view.points > GV_CHART_MAX) view.points = GV_CHART_MAX;
+  if (view.kind == GV_VIEW_CHART && view.points && mk >= view.points) {   // not placed yet: the middle
+    mk = (int16_t)(view.points / 2);
+    build();
+  }
+  if (view.kind == GV_VIEW_LIST && sel >= view.n_rows && view.n_rows) sel = (uint8_t)(view.n_rows - 1);
+}
+
+static void enter(void) {
+  if (screen_returning()) return;            // back from the keypad or help: as it was
+  sel = 0; mk = INT16_MAX; key = -1; force = true;   // the marker: placed in the middle by build()
+  tick_at = chVTGetSystemTimeX();
+}
+
+//------------------------------------------------------------------------------
+// Drawing
+//------------------------------------------------------------------------------
+enum { K_BACK, K_ACTION };
+static const scr_keys_t *keys(void) {
+  static scr_keys_t k;
+  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL } }, 1 };
+  if (view.action) { k.key[1] = (scr_key_t){ view.action, NULL, 14, 0, KEY_MAIN }; k.n = 2; }
+  return &k;
+}
+
+static uint32_t fnv(uint32_t h, const void *p, int n) {
+  const uint8_t *b = p;
+  while (n--) h = (h ^ *b++) * 16777619u;
+  return h;
+}
+static uint32_t fnv_s(uint32_t h, const char *s) { return s ? fnv(h, s, (int)strlen(s) + 1) : fnv(h, "", 1); }
+
+// What the view shows, so a draw that would change nothing is skipped
+static uint32_t view_hash(void) {
+  uint32_t h = 2166136261u;
+  h = fnv(h, &view.kind, 1);
+  h = fnv_s(h, view.title); h = fnv_s(h, view.note); h = fnv_s(h, view.action);
+  for (int i = 0; i < view.n_rows; i++) {
+    const gv_row_t *r = &view.rows[i];
+    h = fnv_s(h, r->label); h = fnv_s(h, r->value);
+    uint8_t f[3] = { r->good, r->warn, r->rating };
+    h = fnv(h, f, 3);
+  }
+  h = fnv(h, &view.n_rows, 1);
+  h = fnv_s(h, view.big_label); h = fnv_s(h, view.big_value); h = fnv_s(h, view.big_unit);
+  h = fnv(h, &view.big_rating, 1);
+  for (int s = 0; s < view.n_series; s++) if (view.series[s]) h = fnv(h, view.series[s], view.points * (int)sizeof(float));
+  h = fnv(h, &view.n_series, 1); h = fnv(h, &view.points, 2);
+  h = fnv(h, &view.ymin, 4); h = fnv(h, &view.ymax, 4); h = fnv_s(h, view.ylabel);
+  h = fnv(h, &view.x_lo, 4); h = fnv(h, &view.x_hi, 4); h = fnv(h, &view.marker, 2); h = fnv_s(h, view.marker_text);
+  uint8_t ui[2] = { sel, (uint8_t)key };
+  int16_t vb = (int16_t)screens_vbat();
+  h = fnv(h, ui, 2); h = fnv(h, &vb, 2);
+  return h;
+}
+
+static gfx_color_t value_color(const gv_row_t *r) {
+  return r->good ? theme->accent : r->warn ? theme->accent_deep : theme->text;
+}
+
+static void rating(int x_right, int y, int n) {
+  for (int i = 0; i < 5; i++) {
+    int sx = x_right - (5 - i) * 11;
+    if (i < n) gfx_rect(sx, y, 8, 8, theme->accent);
+    else gfx_frame(sx, y, 8, 8, 1, theme->accent);
+  }
+}
+
+// Rows from y0 down to y1, of the list view (selectable) or the big view's details
+static int rows_fit(int y0, int y1) { int n = (y1 - y0) / ROW_H; return n < view.n_rows ? n : view.n_rows; }
+static void draw_rows(int y0, int y1, bool selectable) {
+  const font_t *lf = font(F_TEXT_13), *vf = font(F_MONO_11B);
+  int n = rows_fit(y0, y1);
+  for (int i = 0; i < n; i++) {
+    const gv_row_t *r = &view.rows[i];
+    int y = y0 + i * ROW_H;
+    bool on = selectable && key < 0 && i == sel;
+    if (on) { gfx_rect(0, y, SCR_W, ROW_H - 1, theme->surface); gfx_rect(0, y, 3, ROW_H - 1, theme->accent); }
+    gfx_hline(0, y + ROW_H - 1, SCR_W, 1, theme->line);
+    if (r->label) gfx_text(11, gfx_text_mid(lf, y, ROW_H), lf, on ? theme->accent : theme->text, GFX_LEFT, r->label);
+    int xr = SCR_W - 8;
+    if (r->rating) { rating(xr + 3, y + (ROW_H - 8) / 2, r->rating > 5 ? 5 : r->rating); xr -= 62; }
+    if (r->value) gfx_text(xr, gfx_text_mid(vf, y, ROW_H), vf, value_color(r), GFX_RIGHT, r->value);
+  }
+}
+
+static void draw_note(int y) {
+  if (view.note && y < SCR_KEYS_Y - 14) screens_wrap(11, y, SCR_W - 22, font(F_TEXT_11), theme->text_dim, view.note);
+}
+
+static const char *num(float v) {
+  char s[16];
+  gv_api()->fmt_fixed(s, v, (v - (float)(int)v) != 0 && v < 100 && v > -100 ? 1 : 0);
+  return gfx_strdup(s);
+}
+static const char *mhz(uint32_t f) {
+  char s[16];
+  gv_api()->fmt_fixed(s, (float)f / 1e6f, f >= 100000000u ? 1 : 3);
+  return gfx_strdup(s);
+}
+
+static int chart_px(const scr_chart_t *c, int i) { return view.points > 1 ? c->w * i / (view.points - 1) : 0; }
+
+static void draw_chart(void) {
+  const font_t *m10 = font(F_MONO_10), *m13 = font(F_MONO_13);
+  if (view.ylabel) gfx_text(CHT_X + CHT_W, SCR_STATUS_H + 6, m10, theme->text_dim, GFX_RIGHT, view.ylabel);
+  float lo = view.ymin, hi = view.ymax > view.ymin ? view.ymax : view.ymin + 1;
+  const char *labs[5];
+  for (int i = 0; i < 5; i++) labs[i] = num(lo + (hi - lo) * (float)i / 4);
+  scr_chart_t c = { CHT_X, CHT_Y, CHT_W, CHT_H, lo, hi, 4, labs, 0, 0 };
+  scr_chart_frame(&c);
+  for (int s = view.n_series - 1; s >= 0; s--)
+    if (view.series[s] && view.points > 1) scr_chart_trace(&c, view.series[s], view.points, s ? theme->accent_deep : theme->accent, 2);
+  if (view.marker >= 0 && view.marker < view.points) scr_chart_marker(&c, chart_px(&c, view.marker), "M", true);
+  int fy = CHT_Y + CHT_H + 4;
+  if (view.x_hi > view.x_lo) {
+    gfx_text(CHT_X, fy, m10, theme->text_dim, GFX_LEFT, mhz(view.x_lo));
+    gfx_text(CHT_X + CHT_W, fy, m10, theme->text_dim, GFX_RIGHT, mhz(view.x_hi));
+    gfx_text(CHT_X + CHT_W / 2, fy, m10, theme->text_dim, GFX_CENTER, "MHz");
+  }
+  int ry = fy + m10->height + 8;
+  if (view.marker_text) gfx_text(11, ry, m13, theme->text, GFX_LEFT, view.marker_text);
+  draw_note(ry + m13->height + 8);
+}
+
+static void draw_big(void) {
+  scr_big_t b = { view.big_label ? view.big_label : "", view.big_value ? view.big_value : "--", 0, NULL, false };
+  // FR-007: no rating without a calibration
+  if (view.big_rating && gv_api()->cal_state() == MEASURE_CAL_NONE) { b.uncal = true; b.word = text(T_CHECK_UNCALIBRATED); }
+  else b.rating = (int8_t)(view.big_rating > 5 ? 5 : view.big_rating);
+  int y = SCR_STATUS_H + 8, h = scr_big(y, &b);
+  if (view.big_unit) {
+    const font_t *big = font(F_MONO_72), *uf = font(F_MONO_26);
+    int x = 4 + gfx_text_width(big, b.value) + 6, by = y + 4 + font(F_MONO_10)->height + big->height;
+    gfx_text(x, by - uf->height - 6, uf, theme->text_dim, GFX_LEFT, view.big_unit);
+  }
+  int y0 = y + h + 8, n = view.n_rows < 4 ? view.n_rows : 4;
+  view.n_rows = (uint8_t)n;
+  draw_rows(y0, y0 + n * ROW_H, false);
+  draw_note(y0 + n * ROW_H + 8);
+}
+
+static void draw(bool fresh, uint16_t redraw) {
+  (void)redraw;
+  if (gv_api_file_busy()) return;
+  uint32_t ms = gv_api_tick_ms();
+  if (ms && mod() && mod()->tick && ST2MS(chVTGetSystemTimeX() - tick_at) >= ms) {
+    tick_at = chVTGetSystemTimeX();
+    mod()->tick();
+    if (gv_api_file_busy()) return;
+  }
+  build();
+  uint32_t h = view_hash();
+  if (!fresh && !force && h == hash_shown) return;
+  hash_shown = h; force = false;
+  gfx_begin(theme->bg);
+  scr_status_t st = { view.title ? view.title : mod() ? modrun_current_name() : text(T_MOD_TITLE), true, NULL, -1, NULL, (int16_t)screens_vbat() };
+  scr_status(&st);
+  if (view.kind == GV_VIEW_CHART) draw_chart();
+  else if (view.kind == GV_VIEW_BIG) draw_big();
+  else {
+    int y1 = LIST_Y0 + rows_fit(LIST_Y0, SCR_KEYS_Y - 60) * ROW_H;
+    draw_rows(LIST_Y0, y1, true);
+    draw_note(y1 + 8);
+  }
+  scr_keys(keys());
+  if (key >= 0) scr_jog_frame(keys(), key);
+  gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
+}
+
+//------------------------------------------------------------------------------
+// Input
+//------------------------------------------------------------------------------
+static void leave(void) { UI_DID("back"); modrun_stop(); screen_back(); }
+
+static void press(int k) {
+  if (k == K_BACK) leave();
+  else if (k == K_ACTION && view.action && mod()->action) { UI_DID("action"); key = -1; mod()->action(); }
+  else if (k == keys()->n) screens_help();
+}
+
+static void pick(int r) {
+  if (r < 0 || r >= view.n_rows) return;
+  sel = (uint8_t)r;
+  if (mod()->select) { UI_DID("select"); mod()->select(r); }
+}
+
+static void move(int d) {
+  int kn = keys()->n;
+  if (key >= 0) {                            // the key bar, then the help mark; up from the first key, back
+    int k = key + d;
+    if (k < 0) { key = view.kind == GV_VIEW_BIG ? 0 : -1; return; }
+    if (k <= kn) key = (int8_t)k;
+    return;
+  }
+  if (view.kind == GV_VIEW_CHART) {
+    int m = mk + d;
+    if (m < 0 || m >= view.points) return;
+    mk = (int16_t)m; UI_DID("marker");
+    return;
+  }
+  if (view.kind == GV_VIEW_BIG) { key = 0; return; }
+  int s = sel + d;
+  if (s >= view.n_rows) { key = 0; return; }  // past the last row: the key bar
+  if (s < 0 || s == sel) return;
+  sel = (uint8_t)s;
+  UI_DID("move");
+}
+
+static void event(const input_event_t *ev) {
+  if (!mod()) { screen_back(); return; }
+  build();                                   // the keys and rows as the module has them now
+  switch (ev->kind) {
+    case INPUT_TURN: move(ev->dir); break;
+    case INPUT_PUSH:
+      if (key >= 0) press(key);
+      else if (view.kind == GV_VIEW_LIST && view.n_rows) pick(sel);
+      else key = (int8_t)(keys()->n > 1 ? K_ACTION : K_BACK);
+      break;
+    case INPUT_BACK: if (key >= 0 && view.kind != GV_VIEW_BIG) key = -1; else leave(); break;
+    case INPUT_TAP: {
+      int k = scr_key_at(keys(), ev->x, ev->y);
+      key = -1;
+      if (k >= 0) { press(k); break; }
+      if (view.kind == GV_VIEW_LIST && ev->y >= LIST_Y0) {
+        int r = (ev->y - LIST_Y0) / ROW_H;
+        if (r < rows_fit(LIST_Y0, SCR_KEYS_Y - 60)) { if (r == sel) pick(r); else { sel = (uint8_t)r; UI_DID("move"); } }
+      } else if (view.kind == GV_VIEW_CHART && ev->y >= CHT_Y && ev->y < CHT_Y + CHT_H && view.points > 1) {
+        int m = ((ev->x - CHT_X) * (view.points - 1) + CHT_W / 2) / CHT_W;
+        mk = (int16_t)(m < 0 ? 0 : m >= view.points ? view.points - 1 : m);
+        UI_DID("marker");
+      }
+      break;
+    }
+  }
+}
+
+const screen_t screen_module = { "module", enter, draw, event, T_HELP_MODULE };
+
+#ifdef UI_COVERAGE
+uint32_t module_cov_state(void) { build(); return view_hash() ^ (uint32_t)mk << 16; }   // what the module shows, too
+#endif

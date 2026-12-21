@@ -1,0 +1,151 @@
+/* GrimoireVNA: simulator scenario, modules (T093). GPL v3 or later. */
+// FR-050..FR-055, contracts/module-api.md, on the simulator's card (sim_modules.c) and the built-in
+// modules built for the PC (Dip Finder, and sim_testmod.c):
+//   - nothing runs before OPEN; the list: name, what it does, version, built in or card;
+//   - a file that is not a module is refused on its row, with the reason;
+//   - no card: the built-in modules are still listed and run;
+//   - a damaged newer card copy: the built-in one runs, and the note says why the card's was refused;
+//   - a newer card copy that passes: it is the row ("CARD"); one that does not start is refused,
+//     and the built-in one is usable again;
+//   - Dip Finder finds the dip on 20 m; BACK stops it;
+//   - the views: list (select opens the keypad), big number, chart with the marker.
+#include <string.h>
+#include "ch.h"
+#include "nanovna.h"
+#include "gfx.h"
+#include "fontset.h"
+#include "text.h"
+#include "calsel.h"
+#include "settings.h"
+#include "placeholder.h"
+#include "modrun.h"
+#include "screens/screen.h"
+#include "screens/screens.h"
+#include "../fonts.h"
+#include "../sim.h"
+
+static font_t full[F_COUNT];
+static void fonts_full(void) {
+  const font_t *f[F_COUNT] = { &font_title_14, &font_title_20, &font_text_11, &font_text_13, &font_text_13b,
+                               &font_mono_10, &font_mono_11b, &font_mono_13, &font_mono_26, &font_mono_72 };
+  for (int i = 0; i < F_COUNT; i++) full[i] = *f[i];
+  fontset_use(full, F_COUNT);
+}
+static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
+static void settle(void) { sim_loop(0); sim_loop(0); }
+static void key_tap(int x) { sim_tap(x, 455); settle(); }
+#define BACK_X 60
+#define MAIN_X 250                           // OPEN, and a module's action key
+static void row_tap(int r) { sim_tap(160, SCR_STATUS_H + 5 + 50 * r + 25); settle(); }
+
+// A module file as gvm_pack.py makes one: id, version, CRC (bad_crc: one byte changed after)
+static uint8_t gvm[2][600];
+static const uint8_t *make_gvm(int k, const char *id, int version, bool bad_crc) {
+  uint8_t *f = gvm[k];
+  memset(f, 0, sizeof gvm[k]);
+  gv_hdr_t h;
+  memset(&h, 0, sizeof h);
+  h.magic = GV_MOD_MAGIC; h.api = GV_MOD_API; h.hdr_size = sizeof h; h.base = GV_MOD_BASE;
+  h.load_size = sizeof gvm[k]; h.mem_size = sizeof gvm[k] + 200; h.init = (GV_MOD_BASE + 96 + 8) | 1u;
+  strcpy(h.name, "Dip Finder"); strcpy(h.info, "A newer Dip Finder"); memcpy(h.id, id, 4); h.version = (uint16_t)version;
+  memcpy(f, &h, sizeof h);
+  for (unsigned i = sizeof h; i < sizeof gvm[k]; i++) f[i] = (uint8_t)(i * 13);
+  ((gv_hdr_t *)f)->crc32 = gv_crc_piece(0, 0, f, sizeof gvm[k]);
+  if (bad_crc) f[300] ^= 1;
+  return f;
+}
+static const uint8_t not_module[200] = { 'P', 'K', 3, 4 };
+
+static void open_list(void) {
+  screen_reset(&screen_menu);
+  screen_open(&screen_modules); settle();
+}
+
+void scenario_modules(void) {
+  printf("modules\n");
+  sim_world_reset();
+  placeholder_init();
+  fonts_full();
+  sim_add_cal("CAL00001.GVC", 1000000, 60000000, CAL_KIND_HF, config._band_mode, false);
+  settings.last_band = 5;                    // 20 m in Antenna Check
+
+  // The list: the built-in modules, and a file that is not a module refused on its row
+  SIM_CHECK(modrun_current() == NULL, "nothing runs at power-on (FR-052)");
+  sim_mod_add("NOPE.GVM", not_module, sizeof not_module);
+  open_list();
+  SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == 3, "three rows: two built in, one file on the card");
+  SIM_CHECK(sim_text_shown("Dip Finder") && sim_text_shown("Every dip around the band in use") && sim_text_shown("BUILT IN") && sim_text_shown("v1"),
+            "a row: name, what it does, version, built in");
+  SIM_CHECK(sim_text_shown("NOPE.GVM") && sim_text_shown("Not a GrimoireVNA module.") && sim_text_shown("REFUSED"),
+            "a file that is not a module: refused on its row, with the reason");
+  SIM_CHECK(sim_text_contains("Only load modules you trust"), "the note: only load modules you trust");
+  SIM_CHECK(modrun_current() == NULL, "listing runs nothing");
+  shot("modules_list");
+  row_tap(2); key_tap(MAIN_X);
+  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL, "OPEN on the refused row does nothing");
+
+  // No card: the built-in modules still listed
+  sim_world_reset(); fonts_full();
+  sim_card = false;
+  open_list();
+  SIM_CHECK(modrun_rows() == 2 && sim_text_shown("Dip Finder") && sim_text_contains("No SD card"), "no card: the built-in modules listed, the note says so");
+  shot("modules_nocard");
+  key_tap(MAIN_X);
+  SIM_CHECK(screen_current() == &screen_module && modrun_current() != NULL, "no card: a built-in module opens");
+
+  // A newer card copy, damaged: the built-in one is the row, the note says why the card's was refused
+  sim_world_reset(); fonts_full();
+  sim_mod_add("DIPS2.GVM", make_gvm(0, "DIPS", 2, true), sizeof gvm[0]);
+  open_list();
+  SIM_CHECK(modrun_rows() == 2 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
+            "a damaged newer card copy: the built-in row, and why the card's was refused");
+  shot("modules_card_refused");
+
+  // A newer card copy that passes: it is the row; it cannot start here, so it is refused and the built-in one runs
+  sim_world_reset(); fonts_full();
+  sim_mod_add("DIPS2.GVM", make_gvm(1, "DIPS", 2, false), sizeof gvm[1]);
+  open_list();
+  SIM_CHECK(sim_text_shown("CARD") && sim_text_shown("v2") && sim_text_contains("A newer copy on the card"), "a newer card copy: its row, from the card");
+  key_tap(MAIN_X);
+  SIM_CHECK(screen_current() == &screen_modules && sim_text_contains("copy was refused") && sim_text_contains("not start.") && sim_text_shown("v1"),
+            "the card copy did not start: refused, the built-in one on the row again");
+  key_tap(MAIN_X);
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Dip Finder"), "the built-in one opens");
+
+  // Dip Finder on 20 m: SCAN finds the dip; BACK stops it
+  settings.last_band = 5;
+  sim_add_cal("CAL00001.GVC", 1000000, 60000000, CAL_KIND_HF, config._band_mode, false);
+  settle();
+  SIM_CHECK(sim_text_contains("Press SCAN") && sim_text_contains("20m."), "before SCAN: what it will do, on the band in use");
+  key_tap(MAIN_X);
+  SIM_CHECK(sim_text_contains("14.0") && sim_text_contains("Swept 3x the band."), "SCAN: the dip near 14.07 MHz, the band swept three times over");
+  shot("module_dips");
+  key_tap(BACK_X);
+  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL && modrun_rows() == 2, "BACK: the module stopped, the list again");
+
+  // No band in use: Dip Finder says what to do
+  settings.last_band = 0xFF;
+  row_tap(0); key_tap(MAIN_X); key_tap(MAIN_X);
+  SIM_CHECK(sim_text_contains("Pick a band"), "no band: pick one first");
+  key_tap(BACK_X);
+
+  // The views of the test module: list, select opens the keypad, big number, chart and its marker
+  row_tap(1); key_tap(MAIN_X);
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Test module") && sim_text_shown("220"), "the test module's list view");
+  shot("module_list_view");
+  row_tap(1); row_tap(1);
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Value"), "a push on a row: the keypad, with the module's prompt");
+  sim_back(); settle();
+  SIM_CHECK(screen_current() == &screen_module && modrun_current() != NULL, "BACK from the keypad: the module still runs");
+  key_tap(MAIN_X);
+  SIM_CHECK(sim_text_shown("47.3") && sim_text_shown("\xCE\xA9"), "the big view: the value and its unit");
+  shot("module_big");
+  key_tap(MAIN_X);
+  SIM_CHECK(sim_text_shown("SWR") && sim_text_shown("14.000") && sim_text_shown("14.350") && sim_text_contains("14.175 1.00"),
+            "the chart view: the scale, the range, the marker in the middle");
+  sim_turn(1); settle(); sim_turn(1); settle();
+  SIM_CHECK(sim_text_contains("14.189"), "the jog moves the marker");
+  shot("module_chart");
+  key_tap(BACK_X);
+  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL, "BACK: stopped");
+}

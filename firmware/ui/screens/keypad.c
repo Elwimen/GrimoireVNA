@@ -42,6 +42,7 @@ static struct {
   uint32_t lo, hi;
   const char *unit;
   keypad_number_t ndone;
+  char title_s[24];                         // keypad_number_text(): a title not in the text table
 } req;
 #define layout (req.number ? layout_n : layout_f)
 static char typed[MAX_CHARS + 1];
@@ -49,13 +50,20 @@ static uint8_t focus;
 static bool refused;
 
 void keypad_open(uint16_t title, freq_t now, uint16_t note, keypad_done_t done) {
-  req.title = title; req.now = now; req.note = note; req.done = done; req.number = false;
+  req.title = title; req.now = now; req.note = note; req.done = done; req.number = false; req.title_s[0] = 0;
   screen_open(&screen_keypad);
 }
 
 void keypad_number(uint16_t title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done) {
   req.title = title; req.now = now; req.lo = lo; req.hi = hi; req.unit = unit ? unit : ""; req.ndone = done; req.number = true;
+  req.title_s[0] = 0;
   screen_open(&screen_keypad);
+}
+
+void keypad_number_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done) {
+  keypad_number(0, now, lo, hi, unit, done);
+  strncpy(req.title_s, title ? title : "", sizeof req.title_s - 1);
+  req.title_s[sizeof req.title_s - 1] = 0;
 }
 
 static void enter(void) { typed[0] = 0; focus = KEY_START; refused = false; }
@@ -163,7 +171,7 @@ static void draw(bool fresh, uint16_t redraw) {
   shown = v;
 
   gfx_begin(theme->bg);
-  scr_status_t st = { text((text_id_t)req.title), true, NULL, -1, NULL, v.vbat };
+  scr_status_t st = { req.title_s[0] ? req.title_s : text((text_id_t)req.title), true, NULL, -1, NULL, v.vbat };
   scr_status(&st);
   const font_t *lf = font(F_MONO_10), *nf = font(F_MONO_26), *uf = font(F_MONO_13), *tf = font(F_TEXT_11);
   int y = SCR_STATUS_H + 10;

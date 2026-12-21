@@ -37,6 +37,8 @@ void keypad_open(uint16_t title, freq_t now, uint16_t note, keypad_done_t done);
 // digits, delete and ENTER; unit (e.g. "%", or "") shown beside it; done() gets it as above
 typedef void (*keypad_number_t)(uint32_t v);
 void keypad_number(uint16_t title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done);
+// The same with a title of its own (a module's prompt, copied: up to 23 bytes)
+void keypad_number_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done);
 // The typed text s as Hz in units of unit Hz; false when it holds no digit or is out of range
 bool keypad_value(const char *s, uint32_t unit, freq_t *out);
 // The status bar's calibration state: NO CAL, ROUGH or CAL for measure_cal_t 0, 1, 2 (FR-004)
@@ -63,6 +65,8 @@ extern const screen_t screen_datetime;       // datetime.c: the clock, setting i
 extern const screen_t screen_about;          // about.c: version, hardware, clock chip, credits (T074)
 extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their calibrations, CLEAR and START (T046)
 extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps and its end (T046)
+extern const screen_t screen_modules;        // modules.c: the module list, OPEN (T097)
+extern const screen_t screen_module;         // module_view.c: the running module's view (T096)
 extern const screen_t screen_settings;       // settings_screen.c: the clock chip, update mode (T048, T050)
 
 // The reference SWR is read against (Settings): 50 or 75 ohm

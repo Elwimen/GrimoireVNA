@@ -11,9 +11,9 @@
 FW      = ../../firmware
 INC     = -I. -Istub -I$(FW) -I$(FW)/ui -I$(FW)/ui/icons -I$(FW)/analysis -I$(FW)/modules -I$(FW)/drivers/usb \
           -I$(FW)/storage -I$(FW)/platform -I$(FW)/measure -I$(FW)/drivers -I$(FW)/lib \
-          -I../../third_party/FatFs
+          -I../../third_party/FatFs -I../../modules
 SAN     = -fsanitize=address,undefined -fno-sanitize=object-size -fno-sanitize-recover=undefined
-CFLAGS  = -O1 -g -w $(SAN) -DNANOVNA_F303 -DUI_COVERAGE -DSIM_HW -D'GFX_CCM=__attribute__((section("sim_ccm")))' -DVERSION='"GrimoireVNA sim"' -DDT_BUILD_DAY='"2026-01-01"'
+CFLAGS  = -O1 -g -w $(SAN) -DNANOVNA_F303 -DUI_COVERAGE -DSIM_HW -DGV_MOD_HOST -D'GFX_CCM=__attribute__((section("sim_ccm")))' -DVERSION='"GrimoireVNA sim"' -DDT_BUILD_DAY='"2026-01-01"'
 OUT     = build
 export ASAN_OPTIONS = detect_leaks=0
 
@@ -22,13 +22,14 @@ export ASAN_OPTIONS = detect_leaks=0
 # the simulator's own
 FWSRC   = $(addprefix $(FW)/ui/, placeholder.c theme.c text.c text_table.c text_keys.c fonts/fallback.c fontset.c \
             input.c input_hw.c screens/layouts.c screens/registry.c screens/screens.c screens/menu.c \
-            screens/calibrate.c screens/settings_screen.c screens/keypad.c screens/check.c screens/band_list.c screens/tune.c screens/multi.c screens/saved.c screens/about.c screens/help.c screens/datetime.c screens/touchcal.c screens/chart.c screens/cable_screen.c icons/icons.c) $(FW)/analysis/antenna.c $(FW)/analysis/cable.c $(FW)/analysis/bands.c $(FW)/measure/calwizard.c $(FW)/measure/calsel.c $(FW)/drivers/buttons.c $(FW)/drivers/touch.c
-SIMSRC  = sim.c sim_gfx.c sim_si5351.c sim_measure.c hw_quirks.c fonts.c $(wildcard scenarios/*.c)
+            screens/calibrate.c screens/settings_screen.c screens/keypad.c screens/check.c screens/band_list.c screens/tune.c screens/multi.c screens/saved.c screens/about.c screens/help.c screens/datetime.c screens/touchcal.c screens/chart.c screens/cable_screen.c screens/modules.c screens/module_view.c icons/icons.c) $(FW)/analysis/antenna.c $(FW)/analysis/cable.c $(FW)/analysis/bands.c $(FW)/measure/calwizard.c $(FW)/measure/calsel.c $(FW)/drivers/buttons.c $(FW)/drivers/touch.c \
+          $(FW)/modules/loader.c $(FW)/modules/api.c $(FW)/modules/modrun.c $(FW)/lib/crc32.c ../../modules/dips.c
+SIMSRC  = sim.c sim_modules.c sim_testmod.c sim_gfx.c sim_si5351.c sim_measure.c hw_quirks.c fonts.c $(wildcard scenarios/*.c)
 
 $(OUT)/sim: $(SIMSRC) $(FWSRC) $(FW)/ui/gfx.c $(FW)/drivers/si5351.c $(HEADERS) golden.h sim.h hw_quirks.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $(SIMSRC) $(FWSRC) -lm
 
-HEADERS = $(wildcard $(FW)/*.h $(FW)/*/*.h $(FW)/*/*/*.h stub/*.h)
+HEADERS = $(wildcard $(FW)/*.h $(FW)/*/*.h $(FW)/*/*/*.h stub/*.h ../../modules/*.h)
 
 $(OUT):
 	mkdir -p $@ out

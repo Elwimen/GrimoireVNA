@@ -50,7 +50,8 @@ typedef struct {
   float ymin, ymax;                  // the scale
   const char *ylabel;                // e.g. "dB"
   uint32_t x_lo, x_hi;
-  int16_t marker;                    // the marker's point, -1 none; the jog moves it
+  int16_t marker;                    // the marker's point (set by the firmware before build(): the jog
+                                     // and taps move it); the module may set -1 for none
   const char *marker_text;           // its reading, in the marker row
 } gv_view_t;
 

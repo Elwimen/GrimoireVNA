@@ -300,6 +300,21 @@ const char *const text_en[T_COUNT] = {
   [T_CABLE_TABLE] = "LOSS ONE WAY, HF BANDS",
   [T_CABLE_VF_TITLE] = "Velocity factor",
   [T_CABLE_SETTING] = "Turn the jog to set the velocity factor; push when done.",
+  [T_MOD_TITLE] = "Modules",
+  [T_MOD_BUILTIN] = "BUILT IN",
+  [T_MOD_CARD] = "CARD",
+  [T_MOD_REFUSED] = "REFUSED",
+  [T_MOD_ERR_NOT_MODULE] = "Not a GrimoireVNA module.",
+  [T_MOD_ERR_API] = "Made for another GrimoireVNA version.",
+  [T_MOD_ERR_DAMAGED] = "The module file is damaged.",
+  [T_MOD_ERR_CRC] = "The module file is damaged (CRC).",
+  [T_MOD_ERR_TOO_BIG] = "The module is too big for this firmware.",
+  [T_MOD_ERR_NO_START] = "The module did not start.",
+  [T_MOD_CARD_REFUSED] = "The card's copy was refused: %s",
+  [T_MOD_FROM_CARD] = "A newer copy on the card runs instead of the built-in one.",
+  [T_MOD_TRUST] = "Only load modules you trust: a module can use all of the unit.",
+  [T_MOD_EMPTY] = "No modules. Copy .GVM files to GRIMOIRE/MODULES on the card.",
+  [T_MOD_NO_CARD] = "No SD card. Card modules are read from GRIMOIRE/MODULES.",
   [T_ABOUT_TITLE] = "About",
   [T_ABOUT_NAME] = "GrimoireVNA",
   [T_ABOUT_FIRMWARE] = "Firmware",
@@ -426,4 +441,18 @@ const char *const text_en[T_COUNT] = {
     "\n"
     "## Jog and keys\n"
     "Turn to choose the coax type. On Custom push, then turn to set the velocity factor. COAX steps the type; on Custom it opens the keypad.",
+  [T_HELP_MODULES] = "The measurements that are not built into every screen: each one a module, built in or copied to the card in GRIMOIRE/MODULES.\n"
+    "\n"
+    "## Opening\n"
+    "OPEN reads the module and starts it. Nothing loads before that. A module that fails a check is refused on its row, with the reason.\n"
+    "\n"
+    "## Card copies\n"
+    "A copy on the card with a newer version runs instead of the built-in one. Only load modules you trust: a module can use all of the unit.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to move, push to open. Past the last module the jog goes on to the keys.",
+  [T_HELP_MODULE] = "A module's own screen. The module decides what it measures and shows; its main key is on the right.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.",
 };

@@ -346,6 +346,23 @@ cable.table = LOSS ONE WAY, HF BANDS
 cable.vf_title = Velocity factor
 cable.setting = Turn the jog to set the velocity factor; push when done.
 
+# Modules (FR-050..FR-055, contracts/module-api.md)
+mod.title = Modules
+mod.builtin = BUILT IN
+mod.card = CARD
+mod.refused = REFUSED
+mod.err.not_module = Not a GrimoireVNA module.
+mod.err.api = Made for another GrimoireVNA version.
+mod.err.damaged = The module file is damaged.
+mod.err.crc = The module file is damaged (CRC).
+mod.err.too_big = The module is too big for this firmware.
+mod.err.no_start = The module did not start.
+mod.card_refused = The card's copy was refused: %s
+mod.from_card = A newer copy on the card runs instead of the built-in one.
+mod.trust = Only load modules you trust: a module can use all of the unit.
+mod.empty = No modules. Copy .GVM files to GRIMOIRE/MODULES on the card.
+mod.no_card = No SD card. Card modules are read from GRIMOIRE/MODULES.
+
 # About (Story 3, scenario 4)
 about.title = About
 about.name = GrimoireVNA
@@ -504,4 +521,22 @@ Half the return loss, one way, at each HF band's middle. It is only right with n
 
 ## Jog and keys
 Turn to choose the coax type. On Custom push, then turn to set the velocity factor. COAX steps the type; on Custom it opens the keypad.
+>>
+help.modules <<
+The measurements that are not built into every screen: each one a module, built in or copied to the card in GRIMOIRE/MODULES.
+
+## Opening
+OPEN reads the module and starts it. Nothing loads before that. A module that fails a check is refused on its row, with the reason.
+
+## Card copies
+A copy on the card with a newer version runs instead of the built-in one. Only load modules you trust: a module can use all of the unit.
+
+## Jog and keys
+Turn to move, push to open. Past the last module the jog goes on to the keys.
+>>
+help.module <<
+A module's own screen. The module decides what it measures and shows; its main key is on the right.
+
+## Jog and keys
+Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.
 >>

@@ -64,6 +64,7 @@ void sim_world_reset(void) {
   hwq_set_chip(1);                         // the MS5351 of the H4 4.3_MS
   hwq_reset();
   check_forget();
+  sim_mod_reset();
   sim_settings_reset();
   { extern double sim_load_r; sim_load_r = 0; }
   { extern double sim_cable_m, sim_cable_vf, sim_cable_db100, sim_cable_z0; extern int sim_cable_end;
@@ -175,6 +176,7 @@ int main(int argc, char **argv) {
   scenario_coverage();
   scenario_chart();
   scenario_cable();
+  scenario_modules();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();
