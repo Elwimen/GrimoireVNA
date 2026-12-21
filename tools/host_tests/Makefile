@@ -32,7 +32,7 @@ $(OUT)/gfx: test_gfx.c $(FW)/ui/gfx.c $(FW)/ui/gfx.h $(FW)/ui/font.h | $(OUT)
 $(OUT)/theme: test_theme.c $(FW)/ui/theme.c $(FW)/ui/theme.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
-$(OUT)/text: test_text.c $(FW)/ui/text.c $(FW)/ui/text.h $(FW)/ui/text_table.c $(FW)/ui/text_keys.c $(FW)/ui/text_table.h | $(OUT)
+$(OUT)/text: test_text.c $(FW)/ui/text.c $(FW)/ui/text.h $(FW)/ui/text_table.c $(FW)/ui/text_keys.c $(FW)/ui/text_help.c $(FW)/ui/text_table.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 # The fonts are generated here from the TTFs and the text table (needs tools/requirements.txt)
@@ -73,7 +73,7 @@ $(OUT)/calstore: test_calstore.c $(FW)/measure/calstore.c $(FW)/measure/calsel.c
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/calwizard: test_calwizard.c $(FW)/measure/calwizard.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
-$(OUT)/bands: test_bands.c $(FW)/analysis/bands.c $(FW)/ui/text.c $(FW)/ui/text_table.c $(FW)/ui/text_keys.c $(HEADERS) | $(OUT)
+$(OUT)/bands: test_bands.c $(FW)/analysis/bands.c $(FW)/ui/text.c $(FW)/ui/text_table.c $(FW)/ui/text_keys.c $(FW)/ui/text_help.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/fontstore: test_fontstore.c $(OUT)/fontgen/fonts.c $(wildcard $(FW)/ui/fontstore.c) $(FW)/ui/fontfile.c $(FW)/lib/crc32.c $(FW)/ui/gfx.c flash_model.h $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm

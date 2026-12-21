@@ -8,6 +8,7 @@
 #include "text.c"
 #include "text_table.c"
 #include "text_keys.c"
+#include "text_help.c"
 
 static int fails = 0;
 #define CHECK(cond, ...) do { int ok_ = (cond); if (!ok_ || verbose) { printf("  %s ", ok_ ? "ok  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); } if (!ok_) fails++; } while (0)

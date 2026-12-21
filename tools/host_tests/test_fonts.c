@@ -10,6 +10,7 @@
 #include "text.c"
 #include "text_table.c"
 #include "text_keys.c"
+#include "text_help.c"
 #include "fonts.c"
 
 static int fails = 0;

@@ -10,6 +10,7 @@
 #include "text.c"
 #include "text_table.c"
 #include "text_keys.c"
+#include "text_help.c"
 #include "crc32.c"
 #include "fontfile.c"
 #include "fonts.c"
