@@ -8,7 +8,7 @@
 // Jog: a turn changes the selected field, a push selects the next; after the minutes, KEYS: the
 // frame on the key bar (the contract's rule), where a turn walks the keys and the help mark and a
 // push presses one; a long push leaves the key bar, or the screen. Touch: a tap on a field selects
-// it; BACK, -, +, SET.
+// it, a tap on the selected field types it on the keypad (keypad_number); BACK, -, +, SET.
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
@@ -35,6 +35,7 @@ static uint32_t shown_tr, shown_dr;         // the clock as last drawn
 static bool dirty;
 
 static const uint16_t field_name[F_N] = { T_DATETIME_YEAR, T_DATETIME_MONTH, T_DATETIME_DAY, T_DATETIME_HOUR, T_DATETIME_MINUTE };
+static const uint16_t field_title[F_N] = { T_DATETIME_TITLE_YEAR, T_DATETIME_TITLE_MONTH, T_DATETIME_TITLE_DAY, T_DATETIME_TITLE_HOUR, T_DATETIME_TITLE_MINUTE };
 
 static int month_days(int y, int m) {
   static const uint8_t d[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
@@ -96,6 +97,15 @@ static void set(void) {
   uint32_t tr = bcd(val[F_HOUR]) << 16 | bcd(val[F_MIN]) << 8;
   rtc_set_time(dr, tr);
   done = true;
+}
+
+// The selected field typed on the keypad (owner, 2026-12-21)
+static void typed_field(uint32_t v) { val[field] = (uint16_t)v; clamp_day(); done = false; dirty = true; }
+static void type_field(void) {
+  static const uint16_t lo[F_N] = { 2001, 1, 1, 0, 0 }, hi[F_N] = { 2099, 12, 31, 23, 59 };
+  uint32_t top = field == F_DAY ? (uint32_t)month_days(val[F_YEAR], val[F_MONTH]) : hi[field];
+  UI_DID("type");
+  keypad_number(field_title[field], val[field], lo[field], top, "", typed_field);
 }
 
 static const scr_keys_t *keys(void) {
@@ -213,7 +223,8 @@ static void event(const input_event_t *ev) {
       int k = scr_key_at(keys(), ev->x, ev->y);
       if (k >= 0) { keys_on = false; press(k); break; }
       int f = field_at(ev->x, ev->y);
-      if (f >= 0) { field = (uint8_t)f; keys_on = false; UI_DID("field"); }
+      if (f >= 0 && f == field && !keys_on) type_field();   // the selected field again: the keypad
+      else if (f >= 0) { field = (uint8_t)f; keys_on = false; UI_DID("field"); }
       break;
     }
   }

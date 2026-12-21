@@ -258,6 +258,8 @@ keypad.custom_note = A frequency outside every band opens a custom range around 
 keypad.freq_title = Frequency
 keypad.howto = Type it, then MHz, kHz or Hz. The jog walks the keys; a push presses one.
 keypad.range = Outside what the unit measures. Try again.
+keypad.between = From %u to %u.
+keypad.between_again = Only %u to %u. Try again.
 keypad.mhz = MHz
 keypad.khz = kHz
 keypad.hz = Hz
@@ -311,6 +313,11 @@ datetime.hour = HOUR
 datetime.minute = MINUTE
 datetime.note = SET writes the clock, the seconds at 00. Saved results and logs carry it.
 datetime.done = Set.
+datetime.title.year = Year
+datetime.title.month = Month
+datetime.title.day = Day
+datetime.title.hour = Hour
+datetime.title.minute = Minute
 
 # Touch calibration and test (T071)
 touchcal.test = Tap the crosses: a dot shows where each tap landed.
@@ -372,10 +379,10 @@ The last row of the groups sets a custom range: type its low edge, then its high
 Turn to move, push to open. BACK goes up to the groups, then back to Antenna Check. Tap a row to select it, tap it again to open it.
 >>
 help.keypad <<
-Type a frequency. A unit key (MHz, kHz, Hz) enters the number in that unit; ENTER takes MHz. A frequency the unit cannot measure is refused.
+Type a frequency or a number. For a frequency, a unit key (MHz, kHz, Hz) enters the number in that unit; ENTER takes MHz. For a number, ENTER takes it. A value outside what it can be is refused, and the note says why.
 
 ## Jog and keys
-Turn the jog to move the frame from key to key, on to BACK and CLEAR; push to press the framed key. A long push goes back without a frequency.
+Turn the jog to move the frame from key to key, on to BACK and CLEAR; push to press the framed key. A long push goes back without a value.
 >>
 help.tune <<
 One frequency, measured again and again: for adjusting an antenna while you watch.
@@ -433,7 +440,7 @@ The ITU region sets the band edges and the MODE segments. Reference: SWR against
 Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.
 
 ## Jog and keys
-Turn to move. Push to change the row: then turn to set it, and push again when done. Or tap a row, then tap it again for its next value.
+Turn to move. Push to change the row: then turn to set it, and push again when done. Or tap a row, then tap it again for its next value; on a number (brightness, region) the keypad opens to type it.
 >>
 help.about <<
 The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.
@@ -445,7 +452,7 @@ The unit's clock, for saved results and logs. It keeps running on the battery wh
 Choose a field, change it with - and +, then SET. The seconds start at 00 when you push SET.
 
 ## Jog and keys
-Turn to change the field, push for the next field; after the minutes the frame goes to the keys. Or tap a field.
+Turn to change the field, push for the next field; after the minutes the frame goes to the keys. Or tap a field, and tap it again to type it on the keypad.
 >>
 help.touchcal <<
 Checks where the screen thinks you tap. Tap the crosses: each dot should land on its cross.

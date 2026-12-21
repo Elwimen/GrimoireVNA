@@ -116,10 +116,17 @@ void scenario_settings(void) {
   jog_set(-1);
   SIM_CHECK(config._brightness == 70, "from 75 down: 70, the step of 10 below");
   config._brightness = b0;
-  key_tap(3);
-  SIM_CHECK(config._brightness == b0 + 10, "touch's CHANGE: the next value, %u", config._brightness);
-  config._brightness = 100; key_tap(3);
-  SIM_CHECK(config._brightness == 10, "touch's CHANGE from 100: round to 10");
+  saves = sim_config_saves;
+  key_tap(3);                                     // touch's CHANGE on a number: the keypad
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("NOW 70 %") && sim_text_contains("From 10 to 100"),
+            "touch's CHANGE on Brightness: the number keypad, NOW 70 %%, its range");
+  shot("settings_keypad");
+  type("150E"); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_contains("Only 10 to 100"), "150: refused, the range said");
+  type("<<<75E"); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_settings && config._brightness == 75 && sim_brightness == 75 && sim_config_saves == saves + 1,
+            "75 typed: in use and saved, Settings again on the same row (%u)", config._brightness);
+  SIM_CHECK((settings_cov_state() & 0x1F) == 1, "the same row after the keypad");
   config._brightness = b0;
   sim_turn(+1); jog_set(+1);
   SIM_CHECK((UI_FLAGS & UI_FLAG_ROT_ALT) && sim_rotation == 1 && sim_text_shown("Flipped"),
@@ -142,6 +149,10 @@ void scenario_settings(void) {
   SIM_CHECK(settings.itu_region == r0 % 3 + 1, "ITU region: the next, %u -> %u", r0, settings.itu_region);
   jog_set(-1);
   SIM_CHECK(settings.itu_region == r0, "a turn back: %u again", r0);
+  key_tap(3); type("3E"); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_settings && settings.itu_region == 3, "the region typed on the keypad: 3");
+  { char t[4] = { '<', (char)('0' + r0), 'E', 0 }; key_tap(3); type(t); sim_loop(0); }
+  SIM_CHECK(settings.itu_region == r0, "and back to %u", r0);
   sim_turn(+1); jog_set(+1);
   SIM_CHECK(settings.units == 1 && sim_text_shown("Feet"), "Units: feet");
   jog_set(+1);

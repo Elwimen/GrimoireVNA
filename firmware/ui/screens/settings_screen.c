@@ -4,7 +4,8 @@
 // objects by file name.) A value is changed at once and the settings record saved (config_save;
 // refused when the battery is too low, T049, and then said). The jog (owner, 2026-12-21): a push
 // on a value row starts changing it, a turn then sets it either way, a push (or a long push)
-// finishes and saves. Touch: a tap on the selected row, or CHANGE, takes the next value and saves.
+// finishes and saves. Touch: a tap on the selected row, or CHANGE, takes the next value and saves;
+// on a number (brightness, ITU region) it opens the keypad to type it (keypad_number).
 //   - Clock chip: Si5351, MS5351 or SWC5351 (FR-001, FR-002): its band table and harmonic
 //     threshold (measure_set_chip); calibrations made with another chip read rough until redone.
 //   - Brightness: 10 to 100 % in steps of 10 (by touch: round again); the backlight changes at once.
@@ -160,9 +161,16 @@ static void action(void) {
   }
 }
 
-// Touch's CHANGE (or a tap on the selected row): the next value, saved; or the row's action
+// A number typed on the keypad (owner, 2026-12-21), applied and saved as a turn and a push would
+static void typed_brightness(uint32_t v) { config._brightness = (uint8_t)v; lcd_setBrightness(config._brightness); save(); }
+static void typed_region(uint32_t v) { settings.itu_region = (uint8_t)v; save(); }
+
+// Touch's CHANGE (or a tap on the selected row): the next value, saved; on a number, the keypad;
+// or the row's action
 static void change(void) {
   if (sel == ROWS) { screens_help(); return; }
+  if (sel == ROW_BRIGHT) { UI_DID("brightness"); keypad_number(T_SETTINGS_BRIGHTNESS, config._brightness, 10, 100, "%", typed_brightness); return; }
+  if (sel == ROW_REGION) { UI_DID("region"); keypad_number(T_SETTINGS_REGION, settings.itu_region, 1, 3, "", typed_region); return; }
   if (!value_row(sel)) { action(); return; }
   step(+1, true);
   save();

@@ -18,6 +18,7 @@ settings 5ef6f385
 settings_editing c0ee48e3
 settings_dfu_again 82dc6b95
 settings_all 373d5737
+settings_keypad 93cad09e
 settings_reference dc2ac099
 dfu_notice 3cab88a3
 keypad_empty efcba417
@@ -49,6 +50,7 @@ datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487
 datetime_unit f0a0e226
+datetime_keypad b92fd87b
 touchcal_test 898d4718
 touchcal_off 359077cc
 touchcal_first 8e388275
@@ -58,16 +60,16 @@ touchcal_too_close e9bfcb8c
 help_menu 808a989d
 help_check 5e6cfc16
 help_bands 46f79d20
-help_keypad 8ffb7336
+help_keypad 47051ba3
 help_tune 489f8845
 help_multi 422a53f5
 help_saved 90618666
 help_calibrate 0a5b215b
 help_cal_step 917433eb
 help_settings_1 8369014d
-help_settings_2 7a50a245
+help_settings_2 12cf10b5
 help_about b3b68caf
-help_datetime 785d40f2
+help_datetime 4bb5b2b5
 help_touchcal c5efcceb
 help_long_1 edaf18bd
 help_long_2 57c317b7

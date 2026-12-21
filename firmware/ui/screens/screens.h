@@ -29,7 +29,11 @@ extern const screen_t screen_bands;          // band_list.c: groups, bands, the 
 // and the frequency now; a frequency typed goes to done() after the screen below is current again
 typedef void (*keypad_done_t)(freq_t f);
 extern const screen_t screen_keypad;
-void keypad_open(uint8_t title, freq_t now, uint8_t note, keypad_done_t done);
+void keypad_open(uint16_t title, freq_t now, uint16_t note, keypad_done_t done);
+// The same keypad for a whole number from lo to hi (Settings, date and time; owner, 2026-12-21):
+// digits, delete and ENTER; unit (e.g. "%", or "") shown beside it; done() gets it as above
+typedef void (*keypad_number_t)(uint32_t v);
+void keypad_number(uint16_t title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done);
 // The typed text s as Hz in units of unit Hz; false when it holds no digit or is out of range
 bool keypad_value(const char *s, uint32_t unit, freq_t *out);
 // The status bar's calibration state: NO CAL, ROUGH or CAL for measure_cal_t 0, 1, 2 (FR-004)

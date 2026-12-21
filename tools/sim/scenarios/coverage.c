@@ -263,6 +263,9 @@ static const char *const bands_fns[] = { "help", "move", "open.group", "open.ban
 static const char *const keypad_fns[] = { "help", "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "help", "back", NULL };
 static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "reference", "open.datetime", "open.touchcal", "dfu", "open.about", "menu", NULL };
+static const char *const typed_touch[] = { "type", NULL };   // a number typed on the keypad: the jog turns it instead
+static const char *const keypad_n_fns[] = { "help", "digit", "delete", "clear", "enter", "refused", "back", NULL };
+static void keypad_for_brightness(void) { keypad_number(T_SETTINGS_BRIGHTNESS, 70, 10, 100, "%", NULL); }
 static const char *const datetime_fns[] = { "help", "field", "plus", "minus", "set", "back", NULL };
 static const char *const touchcal_fns[] = { "help", "calibrate", "back", NULL };
 static const char *const touchcal_touch[] = { "point", "test", "save", NULL };   // the crosses need the panel
@@ -290,7 +293,8 @@ static const cov_screen_t registered[] = {
   { &screen_tune, tune_fns, NULL, tune_cov_state },       // T061
   { &screen_multi, multi_fns, cal_one, multi_cov_state }, // T062: an HF calibration to scan with
   { &screen_saved, saved_fns, three_saved, saved_cov_state },   // T063: three results on the card
-  { &screen_datetime, datetime_fns, NULL, datetime_cov_state },   // T070
+  { &screen_datetime, datetime_fns, NULL, datetime_cov_state, typed_touch },   // T070
+  { &screen_keypad, keypad_n_fns, keypad_for_brightness, keypad_cov_state },     // the number keypad
   { &screen_touchcal, touchcal_fns, NULL, touchcal_cov_state, touchcal_touch },   // T071
   { &screen_help, help_fns, help_long, help_cov_state },         // T073: a help text of several pages
 };

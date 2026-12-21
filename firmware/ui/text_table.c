@@ -221,6 +221,8 @@ const char *const text_key[T_COUNT] = {
   [T_KEYPAD_FREQ_TITLE] = "keypad.freq_title",
   [T_KEYPAD_HOWTO] = "keypad.howto",
   [T_KEYPAD_RANGE] = "keypad.range",
+  [T_KEYPAD_BETWEEN] = "keypad.between",
+  [T_KEYPAD_BETWEEN_AGAIN] = "keypad.between_again",
   [T_KEYPAD_MHZ] = "keypad.mhz",
   [T_KEYPAD_KHZ] = "keypad.khz",
   [T_KEYPAD_HZ] = "keypad.hz",
@@ -270,6 +272,11 @@ const char *const text_key[T_COUNT] = {
   [T_DATETIME_MINUTE] = "datetime.minute",
   [T_DATETIME_NOTE] = "datetime.note",
   [T_DATETIME_DONE] = "datetime.done",
+  [T_DATETIME_TITLE_YEAR] = "datetime.title.year",
+  [T_DATETIME_TITLE_MONTH] = "datetime.title.month",
+  [T_DATETIME_TITLE_DAY] = "datetime.title.day",
+  [T_DATETIME_TITLE_HOUR] = "datetime.title.hour",
+  [T_DATETIME_TITLE_MINUTE] = "datetime.title.minute",
   [T_TOUCHCAL_TEST] = "touchcal.test",
   [T_TOUCHCAL_OFF] = "touchcal.off",
   [T_TOUCHCAL_TARGET] = "touchcal.target",
@@ -528,6 +535,8 @@ const char *const text_en[T_COUNT] = {
   [T_KEYPAD_FREQ_TITLE] = "Frequency",
   [T_KEYPAD_HOWTO] = "Type it, then MHz, kHz or Hz. The jog walks the keys; a push presses one.",
   [T_KEYPAD_RANGE] = "Outside what the unit measures. Try again.",
+  [T_KEYPAD_BETWEEN] = "From %u to %u.",
+  [T_KEYPAD_BETWEEN_AGAIN] = "Only %u to %u. Try again.",
   [T_KEYPAD_MHZ] = "MHz",
   [T_KEYPAD_KHZ] = "kHz",
   [T_KEYPAD_HZ] = "Hz",
@@ -577,6 +586,11 @@ const char *const text_en[T_COUNT] = {
   [T_DATETIME_MINUTE] = "MINUTE",
   [T_DATETIME_NOTE] = "SET writes the clock, the seconds at 00. Saved results and logs carry it.",
   [T_DATETIME_DONE] = "Set.",
+  [T_DATETIME_TITLE_YEAR] = "Year",
+  [T_DATETIME_TITLE_MONTH] = "Month",
+  [T_DATETIME_TITLE_DAY] = "Day",
+  [T_DATETIME_TITLE_HOUR] = "Hour",
+  [T_DATETIME_TITLE_MINUTE] = "Minute",
   [T_TOUCHCAL_TEST] = "Tap the crosses: a dot shows where each tap landed.",
   [T_TOUCHCAL_OFF] = "%u px from the cross",
   [T_TOUCHCAL_TARGET] = "Tap the centre of the cross",
@@ -625,10 +639,10 @@ const char *const text_en[T_COUNT] = {
     "\n"
     "## Jog and keys\n"
     "Turn to move, push to open. BACK goes up to the groups, then back to Antenna Check. Tap a row to select it, tap it again to open it.",
-  [T_HELP_KEYPAD] = "Type a frequency. A unit key (MHz, kHz, Hz) enters the number in that unit; ENTER takes MHz. A frequency the unit cannot measure is refused.\n"
+  [T_HELP_KEYPAD] = "Type a frequency or a number. For a frequency, a unit key (MHz, kHz, Hz) enters the number in that unit; ENTER takes MHz. For a number, ENTER takes it. A value outside what it can be is refused, and the note says why.\n"
     "\n"
     "## Jog and keys\n"
-    "Turn the jog to move the frame from key to key, on to BACK and CLEAR; push to press the framed key. A long push goes back without a frequency.",
+    "Turn the jog to move the frame from key to key, on to BACK and CLEAR; push to press the framed key. A long push goes back without a value.",
   [T_HELP_TUNE] = "One frequency, measured again and again: for adjusting an antenna while you watch.\n"
     "\n"
     "## The readings\n"
@@ -674,7 +688,7 @@ const char *const text_en[T_COUNT] = {
     "Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.\n"
     "\n"
     "## Jog and keys\n"
-    "Turn to move. Push to change the row: then turn to set it, and push again when done. Or tap a row, then tap it again for its next value.",
+    "Turn to move. Push to change the row: then turn to set it, and push again when done. Or tap a row, then tap it again for its next value; on a number (brightness, region) the keypad opens to type it.",
   [T_HELP_ABOUT] = "The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.",
   [T_HELP_DATETIME] = "The unit's clock, for saved results and logs. It keeps running on the battery while the unit is off. Until it is set, they say \"time unknown\".\n"
     "\n"
@@ -682,7 +696,7 @@ const char *const text_en[T_COUNT] = {
     "Choose a field, change it with - and +, then SET. The seconds start at 00 when you push SET.\n"
     "\n"
     "## Jog and keys\n"
-    "Turn to change the field, push for the next field; after the minutes the frame goes to the keys. Or tap a field.",
+    "Turn to change the field, push for the next field; after the minutes the frame goes to the keys. Or tap a field, and tap it again to type it on the keypad.",
   [T_HELP_TOUCHCAL] = "Checks where the screen thinks you tap. Tap the crosses: each dot should land on its cross.\n"
     "\n"
     "## Calibrating\n"

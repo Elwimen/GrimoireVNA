@@ -7,6 +7,9 @@
 // Jog: a turn moves the frame from key to key and on to BACK, CLEAR and the help mark (SC-006), a push presses
 // the framed key, a long push goes back without a frequency. Touch: the keys, BACK and CLEAR.
 // The screen that opens it gets the frequency through its callback, then is current again.
+// keypad_number() turns it into a keypad for a whole number in a range (owner, 2026-12-21): the
+// unit keys and the point are left empty (the jog passes them by), ENTER takes the number, a
+// number outside the range is refused and the note says which range.
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
@@ -26,21 +29,32 @@
 #define CELL_H     ((SCR_KEYS_Y - 6 - GRID_Y - 3 * GRID_GAP) / 4)
 
 // The keys in reading order; units and ENTER are letters the parser knows
-static const char layout[16] = { '7', '8', '9', 'M', '4', '5', '6', 'k', '1', '2', '3', 'H', '.', '0', '<', 'E' };
+static const char layout_f[16] = { '7', '8', '9', 'M', '4', '5', '6', 'k', '1', '2', '3', 'H', '.', '0', '<', 'E' };
+static const char layout_n[16] = { '7', '8', '9', ' ', '4', '5', '6', ' ', '1', '2', '3', ' ', ' ', '0', '<', 'E' };   // ' ': empty
 #define KEY_START  5                        // the frame starts on 5 (the board's)
 #define FOCUS_N    19                       // the 16 keys, then BACK and CLEAR in the key bar, then the help mark
 
 static struct {
-  uint8_t title, note;                      // text ids
+  uint16_t title, note;                     // text ids
   freq_t now;
   keypad_done_t done;
+  bool number;                              // keypad_number(): a whole number from lo to hi
+  uint32_t lo, hi;
+  const char *unit;
+  keypad_number_t ndone;
 } req;
+#define layout (req.number ? layout_n : layout_f)
 static char typed[MAX_CHARS + 1];
 static uint8_t focus;
 static bool refused;
 
-void keypad_open(uint8_t title, freq_t now, uint8_t note, keypad_done_t done) {
-  req.title = title; req.now = now; req.note = note; req.done = done;
+void keypad_open(uint16_t title, freq_t now, uint16_t note, keypad_done_t done) {
+  req.title = title; req.now = now; req.note = note; req.done = done; req.number = false;
+  screen_open(&screen_keypad);
+}
+
+void keypad_number(uint16_t title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done) {
+  req.title = title; req.now = now; req.lo = lo; req.hi = hi; req.unit = unit ? unit : ""; req.ndone = done; req.number = true;
   screen_open(&screen_keypad);
 }
 
@@ -63,6 +77,16 @@ bool keypad_value(const char *s, uint32_t unit, freq_t *out) {
   return true;
 }
 
+static void finish_number(void) {
+  uint32_t v = 0;
+  for (const char *p = typed; *p; p++) v = v * 10 + (uint32_t)(*p - '0');
+  if (!typed[0] || v < req.lo || v > req.hi) { refused = typed[0] != 0; if (refused) UI_DID("refused"); return; }
+  UI_DID("enter");
+  keypad_number_t done = req.ndone;
+  screen_back();
+  if (done) done(v);
+}
+
 static void finish(uint32_t unit) {
   freq_t f;
   if (!keypad_value(typed, unit, &f)) { refused = typed[0] != 0; if (refused) UI_DID("refused"); return; }
@@ -75,6 +99,9 @@ static void finish(uint32_t unit) {
 static void press(char c) {
   int n = (int)strlen(typed);
   refused = false;
+  if (c == ' ') return;                      // an empty key (the number keypad)
+  if (req.number && c == 'E') { finish_number(); return; }
+  if (req.number && n >= 6) return;          // 999999 is enough for any setting
   switch (c) {
     case 'M': finish(1000000u); return;
     case 'k': finish(1000u); return;
@@ -141,17 +168,20 @@ static void draw(bool fresh, uint16_t redraw) {
   const font_t *lf = font(F_MONO_10), *nf = font(F_MONO_26), *uf = font(F_MONO_13), *tf = font(F_TEXT_11);
   int y = SCR_STATUS_H + 10;
   char s[32];
-  plot_printf(s, sizeof s, "%s %u.%03u MHz", text(T_KEYPAD_NOW), (unsigned)(req.now / 1000000u), (unsigned)(req.now / 1000u % 1000u));
+  if (req.number) plot_printf(s, sizeof s, "%s %u %s", text(T_KEYPAD_NOW), (unsigned)req.now, req.unit);
+  else plot_printf(s, sizeof s, "%s %u.%03u MHz", text(T_KEYPAD_NOW), (unsigned)(req.now / 1000000u), (unsigned)(req.now / 1000u % 1000u));
   gfx_text(10, y, lf, theme->text_dim, GFX_LEFT, gfx_strdup(s));
   y += lf->height + 4;
   // The number typed, the cursor after it, MHz on the right, a gold line under them
   int w = gfx_text_width(nf, typed);
   if (typed[0]) gfx_text(10, y, nf, theme->text, GFX_LEFT, gfx_strdup(typed));
   gfx_rect(10 + w + 2, y - 2, 3, nf->height + 4, theme->accent);
-  gfx_text(SCR_W - 10, gfx_text_baseline(nf, y, uf), uf, theme->accent, GFX_RIGHT, text(T_KEYPAD_MHZ));
+  gfx_text(SCR_W - 10, gfx_text_baseline(nf, y, uf), uf, theme->accent, GFX_RIGHT, req.number ? req.unit : text(T_KEYPAD_MHZ));
   gfx_hline(10, y + nf->height + 5, SCR_W - 20, 1, theme->accent);
-  screens_wrap(10, NOTE_Y, SCR_W - 20, tf, refused ? theme->accent : theme->text_dim,
-               text(refused ? T_KEYPAD_RANGE : (text_id_t)req.note));
+  const char *note;
+  if (req.number) { plot_printf(s, sizeof s, text(refused ? T_KEYPAD_BETWEEN_AGAIN : T_KEYPAD_BETWEEN), (unsigned)req.lo, (unsigned)req.hi); note = gfx_strdup(s); }
+  else note = text(refused ? T_KEYPAD_RANGE : (text_id_t)req.note);
+  screens_wrap(10, NOTE_Y, SCR_W - 20, tf, refused ? theme->accent : theme->text_dim, note);
   // The keys
   const font_t *kf = font(F_MONO_11B);
   for (int i = 0; i < 16; i++) {
@@ -159,6 +189,7 @@ static void draw(bool fresh, uint16_t redraw) {
     cell(i, &x, &cy);
     char c = layout[i];
     bool unit = c == 'M' || c == 'k' || c == 'H', ent = c == 'E';
+    if (c == ' ') { gfx_frame(x, cy, CELL_W, CELL_H, 1, theme->line); continue; }   // empty (the number keypad)
     gfx_rect(x, cy, CELL_W, CELL_H, ent ? theme->accent : theme->surface);
     if (i == focus) gfx_frame(x, cy, CELL_W, CELL_H, 2, theme->text);
     else gfx_frame(x, cy, CELL_W, CELL_H, 1, ent ? theme->accent : theme->line_2);
@@ -175,7 +206,9 @@ static void back(void) { UI_DID("back"); screen_back(); }
 
 static void event(const input_event_t *ev) {
   switch (ev->kind) {
-    case INPUT_TURN: focus = (uint8_t)((focus + FOCUS_N + ev->dir) % FOCUS_N); break;
+    case INPUT_TURN:                         // the keys, passing the empty ones by
+      do { focus = (uint8_t)((focus + FOCUS_N + ev->dir) % FOCUS_N); } while (focus < 16 && layout[focus] == ' ');
+      break;
     case INPUT_PUSH:
       if (focus == 16) back();
       else if (focus == 17) clear();
@@ -188,7 +221,7 @@ static void event(const input_event_t *ev) {
       if (k == 0) { back(); break; }
       if (k == 1) { clear(); break; }
       int c = cell_at(ev->x, ev->y);
-      if (c >= 0) { focus = (uint8_t)c; press(layout[c]); }
+      if (c >= 0 && layout[c] != ' ') { focus = (uint8_t)c; press(layout[c]); }
       break;
     }
   }
@@ -200,6 +233,9 @@ const screen_t screen_keypad = { "keypad", enter, draw, event, T_HELP_KEYPAD };
 // For the simulator's coverage walk: what tells this screen's states apart, without the digits
 // typed (each number drawn would be a state of its own, and they have no end)
 uint32_t keypad_cov_state(void) {
-  return focus | (typed[0] ? 0x100u : 0) | (strchr(typed, '.') ? 0x200u : 0) | (refused ? 0x400u : 0);
+  uint32_t v = 0;                           // the number keypad: is what is typed in range
+  for (const char *p = typed; *p && *p != '.'; p++) v = v * 10 + (uint32_t)(*p - '0');
+  bool in = req.number && typed[0] && v >= req.lo && v <= req.hi;
+  return focus | (typed[0] ? 0x100u : 0) | (strchr(typed, '.') ? 0x200u : 0) | (refused ? 0x400u : 0) | (req.number ? 0x800u : 0) | (in ? 0x1000u : 0);
 }
 #endif

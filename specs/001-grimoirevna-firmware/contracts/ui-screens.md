@@ -43,7 +43,7 @@
 | Main menu (tiles, see below) | power-on (when no band yet), BACK from the top screens | none: the tiles fill the screen | move through the tiles | open | 2 |
 | Antenna Check | menu; power-on with a band | MENU, ◀ band, BAND, band ▶, SAVE or CAL | move the target | next MODE segment | 2 |
 | Bands / groups / custom range | BAND | BACK, UP, DOWN, OPEN | move | open | 2 |
-| Keypad (frequency, length, value) | tap on the target, FREQ, modules | digits, BS, units, ENTER | move between keys | press key | 2, 6 |
+| Keypad (frequency, length, value) | tap on the target, FREQ, modules; a tap on a selected number in Settings or Date and time (owner, 2026-12-21: numbers can be typed as well as turned) | digits, BS, units, ENTER (a number: digits, BS, ENTER, its range) | move between keys | press key | 2, 6 |
 | Tune Mode | menu | MENU, −, FREQ, + | move frequency | next step size | 2 |
 | Multi-band Scan | menu | MENU, GROUP, SCAN | move | Antenna Check on that band | 2 |
 | Saved Results | menu | BACK, DELETE, COMPARE | move | compare | 2 |

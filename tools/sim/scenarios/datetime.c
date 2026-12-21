@@ -26,6 +26,11 @@ static void fonts_full(bool on) {
 }
 static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
 static void settle(void) { sim_loop(0); sim_loop(0); }
+static void type(const char *s) {            // keys on the keypad (keypad.c's layout)
+  static const char order[] = "789M456k123H.0<E";
+  for (; *s; s++) { int i = (int)(strchr(order, *s) - order); sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
+  settle();
+}
 static void key_tap(int i) { sim_tap(i == 0 ? 40 : i == 1 ? 115 : i == 2 ? 185 : 270, 455); settle(); }   // BACK, -, +, SET
 
 void scenario_datetime(void) {
@@ -73,6 +78,23 @@ void scenario_datetime(void) {
   fonts_full(false);                                          // as a unit without the font file shows it
   shot("datetime_unit");
   fonts_full(true);
+
+  // Touch: a tap on the selected field types it on the keypad (owner, 2026-12-21)
+  sim_tap(60, SCR_STATUS_H + 120 + 30); settle();             // the year, already selected
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_contains("From 2001 to 2099"), "a tap on the selected year: the keypad, 2001 to 2099");
+  shot("datetime_keypad");
+  type("2028E");
+  SIM_CHECK(screen_current() == &screen_datetime && sim_text_shown("2028"), "2028 typed: the year");
+  sim_tap(155, SCR_STATUS_H + 120 + 30); settle();            // the month
+  sim_tap(155, SCR_STATUS_H + 120 + 30); settle();            // again: typed
+  type("2E");
+  sim_tap(265, SCR_STATUS_H + 120 + 30); settle();
+  sim_tap(265, SCR_STATUS_H + 120 + 30); settle();
+  SIM_CHECK(sim_text_contains("From 1 to 29"), "the day in February 2028: 1 to 29");
+  type("31E");
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_contains("Only 1 to 29"), "31: refused");
+  type("<<29E");
+  SIM_CHECK(screen_current() == &screen_datetime && sim_text_shown("29") && sim_text_shown("02"), "29 February typed");
 
   // Touch: the hour, +, SET
   sim_tap(80, SCR_STATUS_H + 120 + 64 + 4 + 30); settle();    // the hour's box
