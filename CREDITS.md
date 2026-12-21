@@ -155,7 +155,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/host_tests/test_settings.c`, `flash_model.h` | GrimoireVNA (T042) | New: the settings record's tests; the strict flash model, shared with `test_storage.c` |
 | `firmware/measure/calstore.h`, `calstore.c` | GrimoireVNA (T043) | New: the sweep's calibration chosen and read from the card; NanoVNA-D's `save`/`recall`/`cal off` on top |
 | `tools/host_tests/test_calstore.c` | GrimoireVNA (T043) | New: filling a sweep's terms from a calibration through the read window |
-| `firmware/ui/screens/settings_screen.c` | GrimoireVNA (T048, T050) | New: Settings for M0, the clock chip and update mode |
+| `firmware/ui/screens/settings_screen.c` | GrimoireVNA (T048, T050, T069) | New: Settings: the clock chip, brightness, orientation, jog direction, menu style, ITU region, units, update mode, About |
 | `firmware/ui/screens/about.c` | GrimoireVNA (T074) | New: About, the version, hardware, clock chip and credits (Story 3, scenario 4) |
 | `firmware/ui/screens/help.c` | GrimoireVNA (T073) | New: the help screen: a screen's help page in pages, opened from its title or the jog's help mark |
 | `firmware/platform/dfu.c`, `dfu.h` | GrimoireVNA (T050) | New: update mode from Settings and `reset dfu`, into the ROM bootloader (replaces DS `ui.c` `ui_enter_dfu`) |

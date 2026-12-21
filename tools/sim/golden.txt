@@ -14,8 +14,9 @@ cal_list_hf 606f71a2
 cal_list_states 7c1e9149
 cal_list_no_card 6351f956
 cal_step_open_unit 69788cef
-settings 5f6ca799
-settings_dfu_again 81e44295
+settings 531f82b3
+settings_dfu_again 9c83c923
+settings_all 9409d690
 dfu_notice 3cab88a3
 keypad_empty efcba417
 keypad_typed 94a515e3
@@ -51,9 +52,10 @@ help_multi 422a53f5
 help_saved 90618666
 help_calibrate 0a5b215b
 help_cal_step 917433eb
-help_settings 8c3888b4
+help_settings_1 3d416cce
+help_settings_2 c1524f30
 help_about b3b68caf
 help_long_1 edaf18bd
 help_long_2 57c317b7
 help_mark_jog e3f0d2a3
-help_settings_tap 8c3888b4
+help_settings_tap 3d416cce

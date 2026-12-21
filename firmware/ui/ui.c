@@ -281,12 +281,14 @@ void apply_VNA_mode(uint16_t idx, vna_mode_ops operation) {
 }
 
 
+// Brightness control range 0 - 100 (GrimoireVNA: also from Settings, screens.h)
+void lcd_setBrightness(uint16_t b) {
 #ifdef __LCD_BRIGHTNESS__
-// Brightness control range 0 - 100
-static void lcd_setBrightness(uint16_t b) {
   dac_setvalue_ch2(700 + b*(4000-700)/100);
-}
+#else
+  (void)b;
 #endif
+}
 
 
 void ui_init() {

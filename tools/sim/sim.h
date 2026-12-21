@@ -45,6 +45,7 @@ double sim_contrast(uint16_t a, uint16_t b);
 
 // The unit around the screens; sim_world_reset() puts it back as it starts
 extern int sim_cal, sim_vbat, sim_rotation;   // sim_cal: -1 chosen from the card (sim_measure.c), else forced
+extern int sim_brightness;                   // the last lcd_setBrightness(), -1 none
 // Measuring (sim_measure.c): the calibration's range, a completed sweep of the current settings,
 // the simulated antenna's impedance
 extern bool sim_fresh;

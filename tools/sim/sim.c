@@ -35,6 +35,8 @@ int sim_cal, sim_vbat, sim_rotation = -1;
 bool dt_console_waiting(void) { return false; }
 int16_t adc_vbat_read(void) { return sim_vbat; }
 void lcd_set_rotation(uint8_t r) { sim_rotation = r; }
+int sim_brightness = -1;
+void lcd_setBrightness(uint16_t b) { sim_brightness = b; }
 void lcd_set_flip(bool flip) { sim_rotation = flip ? 2 : 0; }
 int plot_printf(char *str, int size, const char *fmt, ...) {
   va_list ap; va_start(ap, fmt);
@@ -49,6 +51,7 @@ void sim_world_reset(void) {
   frequency0 = 50000; frequency1 = 900000000; sweep_points = 201;   // a unit as it starts
   sim_cal = -1; sim_vbat = 4120; sim_fresh = false;
   sim_card = true; sim_n_cals = 0; sim_saves = 0; sim_holds = 0; sim_part = -1; sim_config_saves = 0; sim_dfu = 0;
+  config._brightness = DEFAULT_BRIGHTNESS;    // as settings_defaults() gives a unit
   // A touch panel calibrated as a unit's typically is: raw 380..3700 across, 560..3450 down
   config._touch_cal[0] = 380; config._touch_cal[1] = 560; config._touch_cal[2] = 3700; config._touch_cal[3] = 3450;
   hwq_set_chip(1);                         // the MS5351 of the H4 4.3_MS

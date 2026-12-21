@@ -223,6 +223,7 @@ uint32_t keypad_cov_state(void);
 uint32_t check_cov_state(void);
 uint32_t tune_cov_state(void);
 uint32_t multi_cov_state(void);
+uint32_t settings_cov_state(void);
 uint32_t saved_cov_state(void);
 #include "results.h"
 static void three_saved(void) {
@@ -246,7 +247,7 @@ static const char *const saved_fns[] = { "help", "move", "compare", "delete", "b
 static const char *const bands_fns[] = { "help", "move", "open.group", "open.band", "custom", "back", NULL };
 static const char *const keypad_fns[] = { "help", "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "help", "back", NULL };
-static const char *const settings_fns[] = { "help", "move", "chip", "dfu", "menu", NULL };
+static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "dfu", "open.about", "menu", NULL };
 static const char *const help_fns[] = { "page", "back", NULL };
 // A help text long enough for three pages, as a language file's might be
 const char long_help[] =                     // also scenarios/help.c
@@ -264,7 +265,7 @@ static const cov_screen_t registered[] = {
   { &screen_about, about_fns, NULL },             // T074
   { &screen_calibrate, calibrate_fns, cal_one },   // T046: a calibration to CLEAR
   { &screen_cal_step, cal_step_fns, cal_begun },   // T046: the wizard begun on HF
-  { &screen_settings, settings_fns, NULL },        // T048, T050
+  { &screen_settings, settings_fns, NULL, settings_cov_state },   // T048, T050, T069
   { &screen_keypad, keypad_fns, keypad_from_readout, keypad_cov_state },   // T060, from the readout
   { &screen_check, check_fns, NULL, check_cov_state },   // T058
   { &screen_bands, bands_fns, NULL, NULL },               // T059

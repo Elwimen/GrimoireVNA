@@ -12,6 +12,8 @@
 #include "measure.h"
 #include "dfu.h"
 #include "placeholder.h"
+#include "settings.h"
+#include "uiflags.h"
 #include "screens/screens.h"
 #include "../fonts.h"
 #include "../sim.h"
@@ -27,6 +29,7 @@ static void fonts_full(bool on) {
   for (int i = 0; i < F_COUNT; i++) full[i] = *f[i];
   fontset_use(on ? full : NULL, F_COUNT);
 }
+uint32_t settings_cov_state(void);
 static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
 
 void scenario_settings(void) {
@@ -63,7 +66,8 @@ void scenario_settings(void) {
   screen_reset(&screen_menu);
   screen_open(&screen_settings);
   sim_loop(0);
-  sim_turn(+1); sim_push();
+  for (int i = 0; i < 7; i++) sim_turn(+1);      // the chip, then brightness ... units: update mode is the 8th row
+  sim_push();
   SIM_CHECK(sim_dfu == 0 && sim_text_shown("AGAIN?") && sim_text_contains("Push again"), "one push asks again");
   shot("settings_dfu_again");
   sim_push();
@@ -72,10 +76,53 @@ void scenario_settings(void) {
   SIM_CHECK(!sim_text_shown("AGAIN?"), "moving away forgets the first push");
 
   // A battery too low to save
+  for (int i = 0; i < 6; i++) sim_turn(-1);      // back up to the clock chip
   sim_vbat = 3200;
   sim_push();
   SIM_CHECK(sim_text_contains("battery is too low") && sim_config_saves == 4, "a chip change with the battery too low: in use, not saved, said");
   sim_vbat = 4120;
+
+  // T069: the other rows, each changed at once and saved
+  screen_reset(&screen_menu);
+  screen_open(&screen_settings);
+  sim_loop(0);
+  int saves = sim_config_saves;
+  sim_turn(+1);
+  uint8_t b0 = config._brightness;
+  sim_push();
+  SIM_CHECK(config._brightness == (b0 >= 100 ? 10 : (b0 + 10) / 10 * 10) && sim_brightness == config._brightness && sim_config_saves == saves + 1,
+            "Brightness: 10 %% more at once (%u -> %u, backlight %d), saved", b0, config._brightness, sim_brightness);
+  for (int i = 0; i < 10; i++) sim_push();
+  SIM_CHECK(config._brightness == (b0 >= 100 ? 10 : (b0 + 10) / 10 * 10), "ten more: round again, 10 to 100 %%");
+  shot("settings_all");
+  sim_turn(+1); sim_push();
+  SIM_CHECK((UI_FLAGS & UI_FLAG_ROT_ALT) && sim_rotation == 1 && sim_text_shown("Flipped"),
+            "Orientation: flipped, the panel turned at once (rotation %d)", sim_rotation);
+  sim_push();
+  SIM_CHECK(!(UI_FLAGS & UI_FLAG_ROT_ALT) && sim_rotation == 3 && sim_text_shown("Ports on top"), "and back: ports on top");
+  sim_turn(+1); sim_push();
+  SIM_CHECK((UI_FLAGS & UI_FLAG_JOG_REV) && sim_text_shown("Reversed"), "Jog direction: reversed");
+  sim_turn(+1);                                   // reversed: this turn goes up a row, to Orientation
+  SIM_CHECK((settings_cov_state() & 0x1F) == 2, "with the jog reversed a turn goes the other way (row %u)", (unsigned)(settings_cov_state() & 0x1F));
+  sim_turn(-1);                                   // and this one down again
+  sim_push();
+  SIM_CHECK(!(UI_FLAGS & UI_FLAG_JOG_REV), "and back: normal");
+  sim_turn(+1); sim_push();
+  SIM_CHECK(settings.menu_style == 1 && sim_text_shown("Labels only"), "Menu style: labels only");
+  sim_push();
+  sim_turn(+1);
+  uint8_t r0 = settings.itu_region;
+  sim_push();
+  SIM_CHECK(settings.itu_region == r0 % 3 + 1, "ITU region: the next, %u -> %u", r0, settings.itu_region);
+  sim_push(); sim_push();
+  SIM_CHECK(settings.itu_region == r0, "and round to %u", r0);
+  sim_turn(+1); sim_push();
+  SIM_CHECK(settings.units == 1 && sim_text_shown("Feet"), "Units: feet");
+  sim_push();
+  sim_turn(+1); sim_turn(+1); sim_push(); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_about, "About opens About");
+  sim_back(); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_settings, "BACK: Settings");
 
   // The notice before the jump
   dfu_notice();
