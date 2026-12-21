@@ -224,6 +224,7 @@ uint32_t check_cov_state(void);
 uint32_t tune_cov_state(void);
 uint32_t multi_cov_state(void);
 uint32_t settings_cov_state(void);
+uint32_t datetime_cov_state(void);
 uint32_t saved_cov_state(void);
 #include "results.h"
 static void three_saved(void) {
@@ -247,7 +248,8 @@ static const char *const saved_fns[] = { "help", "move", "compare", "delete", "b
 static const char *const bands_fns[] = { "help", "move", "open.group", "open.band", "custom", "back", NULL };
 static const char *const keypad_fns[] = { "help", "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "help", "back", NULL };
-static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "reference", "dfu", "open.about", "menu", NULL };
+static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "reference", "open.datetime", "dfu", "open.about", "menu", NULL };
+static const char *const datetime_fns[] = { "help", "field", "plus", "minus", "set", "back", NULL };
 static const char *const help_fns[] = { "page", "back", NULL };
 // A help text long enough for three pages, as a language file's might be
 const char long_help[] =                     // also scenarios/help.c
@@ -272,6 +274,7 @@ static const cov_screen_t registered[] = {
   { &screen_tune, tune_fns, NULL, tune_cov_state },       // T061
   { &screen_multi, multi_fns, cal_one, multi_cov_state }, // T062: an HF calibration to scan with
   { &screen_saved, saved_fns, three_saved, saved_cov_state },   // T063: three results on the card
+  { &screen_datetime, datetime_fns, NULL, datetime_cov_state },   // T070
   { &screen_help, help_fns, help_long, help_cov_state },         // T073: a help text of several pages
 };
 

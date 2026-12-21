@@ -46,6 +46,7 @@ double sim_contrast(uint16_t a, uint16_t b);
 // The unit around the screens; sim_world_reset() puts it back as it starts
 extern int sim_cal, sim_vbat, sim_rotation;   // sim_cal: -1 chosen from the card (sim_measure.c), else forced
 extern int sim_brightness;                   // the last lcd_setBrightness(), -1 none
+extern uint32_t sim_rtc_dr, sim_rtc_tr;     // the RTC's date and time registers (BCD); DR 0: never set
 // Measuring (sim_measure.c): the calibration's range, a completed sweep of the current settings,
 // the simulated antenna's impedance
 extern bool sim_fresh;
@@ -93,6 +94,7 @@ void scenario_menu(void);
 void sim_settings_reset(void);
 void scenario_coverage(void);
 void scenario_hw_quirks(void);
+void scenario_datetime(void);
 void scenario_help(void);
 void scenario_look(void);                  // last: reports the look check of every frame drawn
 

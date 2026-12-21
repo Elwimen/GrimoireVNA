@@ -52,6 +52,7 @@ key.ok = OK
 key.clear_again = CLEAR?
 key.measuring = MEASURING
 key.again = AGAIN?
+key.set = SET
 
 # Main menu (FR-026)
 menu.title = GrimoireVNA
@@ -297,6 +298,17 @@ settings.not_saved = Not saved: the battery is too low.
 dfu.title = Update mode
 dfu.text = Flash the firmware from a computer now. To leave without flashing, switch the unit off and on.
 
+# Date and time (T070, research R12)
+datetime.now = NOW
+datetime.unknown = Time unknown
+datetime.year = YEAR
+datetime.month = MONTH
+datetime.day = DAY
+datetime.hour = HOUR
+datetime.minute = MINUTE
+datetime.note = SET writes the clock, the seconds at 00. Saved results and logs carry it.
+datetime.done = Set.
+
 # About (Story 3, scenario 4)
 about.title = About
 about.name = GrimoireVNA
@@ -413,4 +425,13 @@ Turn to move, push to change. Or tap a row, then tap it again.
 >>
 help.about <<
 The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.
+>>
+help.datetime <<
+The unit's clock, for saved results and logs. It keeps running on the battery while the unit is off. Until it is set, they say "time unknown".
+
+## Setting it
+Choose a field, change it with - and +, then SET. The seconds start at 00 when you push SET.
+
+## Jog and keys
+Turn to change the field, push for the next field; after the minutes the frame goes to the keys. Or tap a field.
 >>

@@ -36,6 +36,7 @@ const char *const text_key[T_COUNT] = {
   [T_KEY_CLEAR_AGAIN] = "key.clear_again",
   [T_KEY_MEASURING] = "key.measuring",
   [T_KEY_AGAIN] = "key.again",
+  [T_KEY_SET] = "key.set",
   [T_MENU_TITLE] = "menu.title",
   [T_MENU_GROUP_MEASURE] = "menu.group.measure",
   [T_MENU_GROUP_TOOLS] = "menu.group.tools",
@@ -257,6 +258,15 @@ const char *const text_key[T_COUNT] = {
   [T_SETTINGS_NOT_SAVED] = "settings.not_saved",
   [T_DFU_TITLE] = "dfu.title",
   [T_DFU_TEXT] = "dfu.text",
+  [T_DATETIME_NOW] = "datetime.now",
+  [T_DATETIME_UNKNOWN] = "datetime.unknown",
+  [T_DATETIME_YEAR] = "datetime.year",
+  [T_DATETIME_MONTH] = "datetime.month",
+  [T_DATETIME_DAY] = "datetime.day",
+  [T_DATETIME_HOUR] = "datetime.hour",
+  [T_DATETIME_MINUTE] = "datetime.minute",
+  [T_DATETIME_NOTE] = "datetime.note",
+  [T_DATETIME_DONE] = "datetime.done",
   [T_ABOUT_TITLE] = "about.title",
   [T_ABOUT_NAME] = "about.name",
   [T_ABOUT_FIRMWARE] = "about.firmware",
@@ -285,6 +295,7 @@ const char *const text_key[T_COUNT] = {
   [T_HELP_CAL_STEP] = "help.cal_step",
   [T_HELP_SETTINGS] = "help.settings",
   [T_HELP_ABOUT] = "help.about",
+  [T_HELP_DATETIME] = "help.datetime",
 };
 
 const char *const text_en[T_COUNT] = {
@@ -321,6 +332,7 @@ const char *const text_en[T_COUNT] = {
   [T_KEY_CLEAR_AGAIN] = "CLEAR?",
   [T_KEY_MEASURING] = "MEASURING",
   [T_KEY_AGAIN] = "AGAIN?",
+  [T_KEY_SET] = "SET",
   [T_MENU_TITLE] = "GrimoireVNA",
   [T_MENU_GROUP_MEASURE] = "MEASURE",
   [T_MENU_GROUP_TOOLS] = "TOOLS",
@@ -542,6 +554,15 @@ const char *const text_en[T_COUNT] = {
   [T_SETTINGS_NOT_SAVED] = "Not saved: the battery is too low.",
   [T_DFU_TITLE] = "Update mode",
   [T_DFU_TEXT] = "Flash the firmware from a computer now. To leave without flashing, switch the unit off and on.",
+  [T_DATETIME_NOW] = "NOW",
+  [T_DATETIME_UNKNOWN] = "Time unknown",
+  [T_DATETIME_YEAR] = "YEAR",
+  [T_DATETIME_MONTH] = "MONTH",
+  [T_DATETIME_DAY] = "DAY",
+  [T_DATETIME_HOUR] = "HOUR",
+  [T_DATETIME_MINUTE] = "MINUTE",
+  [T_DATETIME_NOTE] = "SET writes the clock, the seconds at 00. Saved results and logs carry it.",
+  [T_DATETIME_DONE] = "Set.",
   [T_ABOUT_TITLE] = "About",
   [T_ABOUT_NAME] = "GrimoireVNA",
   [T_ABOUT_FIRMWARE] = "Firmware",
@@ -634,4 +655,11 @@ const char *const text_en[T_COUNT] = {
     "## Jog and keys\n"
     "Turn to move, push to change. Or tap a row, then tap it again.",
   [T_HELP_ABOUT] = "The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.",
+  [T_HELP_DATETIME] = "The unit's clock, for saved results and logs. It keeps running on the battery while the unit is off. Until it is set, they say \"time unknown\".\n"
+    "\n"
+    "## Setting it\n"
+    "Choose a field, change it with - and +, then SET. The seconds start at 00 when you push SET.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Turn to change the field, push for the next field; after the minutes the frame goes to the keys. Or tap a field.",
 };

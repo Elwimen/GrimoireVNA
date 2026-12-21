@@ -36,6 +36,11 @@ bool dt_console_waiting(void) { return false; }
 int16_t adc_vbat_read(void) { return sim_vbat; }
 void lcd_set_rotation(uint8_t r) { sim_rotation = r; }
 int sim_brightness = -1;
+// The RTC (drivers/rtc.c's calls): BCD registers as the chip keeps them; DR 0 is a clock never set
+uint32_t sim_rtc_dr, sim_rtc_tr;
+void rtc_set_time(uint32_t dr, uint32_t tr) { sim_rtc_dr = dr; sim_rtc_tr = tr; }
+uint32_t rtc_get_tr_bin(void) { uint32_t t = sim_rtc_tr; return (t & 0x0F0F0F) + ((t & 0x707070) >> 1) + ((t & 0x707070) >> 3); }
+uint32_t rtc_get_dr_bin(void) { uint32_t d = sim_rtc_dr; return (d & 0x000F0F0F) + ((d & 0x00F01030) >> 1) + ((d & 0x00F01030) >> 3); }
 void lcd_setBrightness(uint16_t b) { sim_brightness = b; }
 void lcd_set_flip(bool flip) { sim_rotation = flip ? 2 : 0; }
 int plot_printf(char *str, int size, const char *fmt, ...) {
@@ -51,6 +56,7 @@ void sim_world_reset(void) {
   frequency0 = 50000; frequency1 = 900000000; sweep_points = 201;   // a unit as it starts
   sim_cal = -1; sim_vbat = 4120; sim_fresh = false;
   sim_card = true; sim_n_cals = 0; sim_saves = 0; sim_holds = 0; sim_part = -1; sim_config_saves = 0; sim_dfu = 0;
+  sim_rtc_dr = 0; sim_rtc_tr = 0;           // a clock never set
   config._brightness = DEFAULT_BRIGHTNESS;    // as settings_defaults() gives a unit
   // A touch panel calibrated as a unit's typically is: raw 380..3700 across, 560..3450 down
   config._touch_cal[0] = 380; config._touch_cal[1] = 560; config._touch_cal[2] = 3700; config._touch_cal[3] = 3450;
@@ -162,6 +168,7 @@ int main(int argc, char **argv) {
   scenario_saved();
   scenario_menu();
   scenario_coverage();
+  scenario_datetime();
   scenario_help();
   scenario_hw_quirks();
   scenario_look();
