@@ -37,6 +37,7 @@ const char *const text_key[T_COUNT] = {
   [T_KEY_MEASURING] = "key.measuring",
   [T_KEY_AGAIN] = "key.again",
   [T_KEY_SET] = "key.set",
+  [T_KEY_CALIBRATE] = "key.calibrate",
   [T_MENU_TITLE] = "menu.title",
   [T_MENU_GROUP_MEASURE] = "menu.group.measure",
   [T_MENU_GROUP_TOOLS] = "menu.group.tools",
@@ -267,6 +268,13 @@ const char *const text_key[T_COUNT] = {
   [T_DATETIME_MINUTE] = "datetime.minute",
   [T_DATETIME_NOTE] = "datetime.note",
   [T_DATETIME_DONE] = "datetime.done",
+  [T_TOUCHCAL_TEST] = "touchcal.test",
+  [T_TOUCHCAL_OFF] = "touchcal.off",
+  [T_TOUCHCAL_TARGET] = "touchcal.target",
+  [T_TOUCHCAL_STEP] = "touchcal.step",
+  [T_TOUCHCAL_TOO_CLOSE] = "touchcal.too_close",
+  [T_TOUCHCAL_NEW] = "touchcal.new",
+  [T_TOUCHCAL_SAVED] = "touchcal.saved",
   [T_ABOUT_TITLE] = "about.title",
   [T_ABOUT_NAME] = "about.name",
   [T_ABOUT_FIRMWARE] = "about.firmware",
@@ -296,6 +304,7 @@ const char *const text_key[T_COUNT] = {
   [T_HELP_SETTINGS] = "help.settings",
   [T_HELP_ABOUT] = "help.about",
   [T_HELP_DATETIME] = "help.datetime",
+  [T_HELP_TOUCHCAL] = "help.touchcal",
 };
 
 const char *const text_en[T_COUNT] = {
@@ -333,6 +342,7 @@ const char *const text_en[T_COUNT] = {
   [T_KEY_MEASURING] = "MEASURING",
   [T_KEY_AGAIN] = "AGAIN?",
   [T_KEY_SET] = "SET",
+  [T_KEY_CALIBRATE] = "CALIBRATE",
   [T_MENU_TITLE] = "GrimoireVNA",
   [T_MENU_GROUP_MEASURE] = "MEASURE",
   [T_MENU_GROUP_TOOLS] = "TOOLS",
@@ -563,6 +573,13 @@ const char *const text_en[T_COUNT] = {
   [T_DATETIME_MINUTE] = "MINUTE",
   [T_DATETIME_NOTE] = "SET writes the clock, the seconds at 00. Saved results and logs carry it.",
   [T_DATETIME_DONE] = "Set.",
+  [T_TOUCHCAL_TEST] = "Tap the crosses: a dot shows where each tap landed.",
+  [T_TOUCHCAL_OFF] = "%u px from the cross",
+  [T_TOUCHCAL_TARGET] = "Tap the centre of the cross",
+  [T_TOUCHCAL_STEP] = "%u of 2",
+  [T_TOUCHCAL_TOO_CLOSE] = "Those taps were too close together: again.",
+  [T_TOUCHCAL_NEW] = "New calibration in use: SAVE keeps it, BACK drops it.",
+  [T_TOUCHCAL_SAVED] = "Saved.",
   [T_ABOUT_TITLE] = "About",
   [T_ABOUT_NAME] = "GrimoireVNA",
   [T_ABOUT_FIRMWARE] = "Firmware",
@@ -662,4 +679,11 @@ const char *const text_en[T_COUNT] = {
     "\n"
     "## Jog and keys\n"
     "Turn to change the field, push for the next field; after the minutes the frame goes to the keys. Or tap a field.",
+  [T_HELP_TOUCHCAL] = "Checks where the screen thinks you tap. Tap the crosses: each dot should land on its cross.\n"
+    "\n"
+    "## Calibrating\n"
+    "CALIBRATE shows two crosses, one after the other, in opposite corners: tap each one's centre, with a stylus if you have one. The new calibration is used at once: test it, then SAVE. BACK keeps the old one.\n"
+    "\n"
+    "## Without touch\n"
+    "The jog reaches every function, so a panel that reads wrong never locks you out. A long push leaves a calibration half done.",
 };

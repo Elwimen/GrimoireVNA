@@ -31,6 +31,8 @@ typedef struct {
   void (*setup)(void);             // the unit's state before the screen opens (NULL: as it starts)
   uint32_t (*state)(void);         // what tells its states apart, for a screen whose drawing has no
                                    // end of variants (the keypad's numbers); NULL: its drawing
+  const char *const *touch_only;   // NULL-terminated, or NULL: functions that need the touch panel by
+                                   // nature (touch calibration's crosses); checked with touch alone
 } cov_screen_t;
 
 //------------------------------------------------------------------------------
@@ -84,8 +86,11 @@ static bool replay(const cov_screen_t *c, const step_t *p, int n) {
 }
 
 static bool was_marked(const char *fn);
+static bool walking_touch;
 static bool all_marked(const cov_screen_t *c) {
   for (int i = 0; c->fns[i]; i++) if (!was_marked(c->fns[i])) return false;
+  if (walking_touch && c->touch_only)
+    for (int i = 0; c->touch_only[i]; i++) if (!was_marked(c->touch_only[i])) return false;
   return true;
 }
 
@@ -96,6 +101,7 @@ static bool known(uint32_t key) {
 
 // Walk one screen with one hand; returns false when the walk outgrew its bounds
 static bool walk(const cov_screen_t *c, bool touch) {
+  walking_touch = touch;
   n_marked = 0;
   n_states = 0;
   bool complete = true;
@@ -146,9 +152,16 @@ static int cover(const cov_screen_t *c, bool quiet, uint32_t missing[2]) {
         missing[touch] |= 1u << i; fails++;
         if (!quiet) printf("  FAIL %s: \"%s\" is not reached with %s alone\n", c->screen->name, c->fns[i], hand);
       }
+    if (touch && c->touch_only)
+      for (int i = 0; c->touch_only[i]; i++)
+        if (!was_marked(c->touch_only[i])) {
+          fails++;
+          if (!quiet) printf("  FAIL %s: \"%s\" is not reached with touch\n", c->screen->name, c->touch_only[i]);
+        }
     for (int i = 0; i < n_marked; i++) {
       bool listed = false;
       for (int j = 0; c->fns[j]; j++) if (!strcmp(c->fns[j], marked[i])) listed = true;
+      if (c->touch_only) for (int j = 0; c->touch_only[j]; j++) if (!strcmp(c->touch_only[j], marked[i])) listed = true;
       if (!listed) { fails++; if (!quiet) printf("  FAIL %s: \"%s\" is marked but not in its list\n", c->screen->name, marked[i]); }
     }
     if (!quiet) printf("  %s with %s: %d states\n", c->screen->name, hand, n_states);
@@ -203,7 +216,7 @@ static const screen_t t_screen = { "cov_test", t_enter, t_draw, t_event };
 static const char *const t_fns[] = { "move", "open", "open.last", "menu", "help", NULL };
 
 static void walk_self_test(void) {
-  cov_screen_t c = { &t_screen, t_fns, NULL };
+  cov_screen_t c = { &t_screen, t_fns, NULL, NULL, NULL };
   uint32_t missing[2];
   int fails = cover(&c, true, missing);
   SIM_CHECK(missing[0] == 1u << 4 && missing[1] == 0 && fails == 1,
@@ -225,6 +238,7 @@ uint32_t tune_cov_state(void);
 uint32_t multi_cov_state(void);
 uint32_t settings_cov_state(void);
 uint32_t datetime_cov_state(void);
+uint32_t touchcal_cov_state(void);
 uint32_t saved_cov_state(void);
 #include "results.h"
 static void three_saved(void) {
@@ -248,8 +262,10 @@ static const char *const saved_fns[] = { "help", "move", "compare", "delete", "b
 static const char *const bands_fns[] = { "help", "move", "open.group", "open.band", "custom", "back", NULL };
 static const char *const keypad_fns[] = { "help", "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "help", "back", NULL };
-static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "reference", "open.datetime", "dfu", "open.about", "menu", NULL };
+static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "reference", "open.datetime", "open.touchcal", "dfu", "open.about", "menu", NULL };
 static const char *const datetime_fns[] = { "help", "field", "plus", "minus", "set", "back", NULL };
+static const char *const touchcal_fns[] = { "help", "calibrate", "back", NULL };
+static const char *const touchcal_touch[] = { "point", "test", "save", NULL };   // the crosses need the panel
 static const char *const help_fns[] = { "page", "back", NULL };
 // A help text long enough for three pages, as a language file's might be
 const char long_help[] =                     // also scenarios/help.c
@@ -275,6 +291,7 @@ static const cov_screen_t registered[] = {
   { &screen_multi, multi_fns, cal_one, multi_cov_state }, // T062: an HF calibration to scan with
   { &screen_saved, saved_fns, three_saved, saved_cov_state },   // T063: three results on the card
   { &screen_datetime, datetime_fns, NULL, datetime_cov_state },   // T070
+  { &screen_touchcal, touchcal_fns, NULL, touchcal_cov_state, touchcal_touch },   // T071
   { &screen_help, help_fns, help_long, help_cov_state },         // T073: a help text of several pages
 };
 

@@ -68,7 +68,7 @@ void scenario_settings(void) {
   screen_reset(&screen_menu);
   screen_open(&screen_settings);
   sim_loop(0);
-  for (int i = 0; i < 9; i++) sim_turn(+1);      // the chip, then brightness ... date and time: update mode is the 10th row
+  for (int i = 0; i < 10; i++) sim_turn(+1);     // the chip, then brightness ... touch calibration: update mode is the 11th row
   sim_push();
   SIM_CHECK(sim_dfu == 0 && sim_text_shown("AGAIN?") && sim_text_contains("Push again"), "one push asks again");
   shot("settings_dfu_again");
@@ -78,7 +78,7 @@ void scenario_settings(void) {
   SIM_CHECK(!sim_text_shown("AGAIN?"), "moving away forgets the first push");
 
   // A battery too low to save
-  for (int i = 0; i < 8; i++) sim_turn(-1);      // back up to the clock chip
+  for (int i = 0; i < 9; i++) sim_turn(-1);      // back up to the clock chip
   sim_vbat = 3200;
   sim_push();
   SIM_CHECK(sim_text_contains("battery is too low") && sim_config_saves == 4, "a chip change with the battery too low: in use, not saved, said");
@@ -130,6 +130,9 @@ void scenario_settings(void) {
   SIM_CHECK(!(UI_FLAGS & DT_FLAG_Z75), "and back to 50 ohm");
   sim_turn(+1); sim_push(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_datetime, "Date and time opens its screen");
+  sim_back(); sim_loop(0);
+  sim_turn(+1); sim_push(); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_touchcal, "Touch calibration opens its screen");
   sim_back(); sim_loop(0);
   sim_turn(+1); sim_turn(+1); sim_push(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_about, "About opens About");

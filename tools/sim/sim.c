@@ -169,6 +169,7 @@ int main(int argc, char **argv) {
   scenario_menu();
   scenario_coverage();
   scenario_datetime();
+  scenario_touchcal();
   scenario_help();
   scenario_hw_quirks();
   scenario_look();

@@ -41,15 +41,22 @@ void hwq_button(uint16_t mask, uint32_t after, uint32_t hold) {
   printf("  FAIL hw_quirks: more than %d button presses at once\n", PULSES);
 }
 
-// The raw ADC readings whose touch_position() (ui/input_hw.c, the panel's calibration applied) is
-// the pixel: the real function searched, so the model never disagrees with it
+// The panel itself: the calibration that is true for it (the world's, taken at hwq_reset()). A
+// firmware calibration that differs (wrong, or being made) does not move where a finger lands.
+static int16_t panel_cal[4];
+
+// The raw ADC readings whose touch_position() (ui/input_hw.c), with the panel's true calibration,
+// is the pixel: the real function searched, so the model never disagrees with it
 static void raw_for(int lx, int ly, int *rx, int *ry) {
-  int16_t sx = last_touch_x, sy = last_touch_y;
+  int16_t sx = last_touch_x, sy = last_touch_y, cal[4];
+  memcpy(cal, config._touch_cal, sizeof cal);
+  memcpy(config._touch_cal, panel_cal, sizeof cal);
   int x, y;
   *rx = *ry = 4095;
   for (int r = 4095; r >= 0; r--) { last_touch_x = (int16_t)r; last_touch_y = sy; touch_position(&x, &y); if (x == lx) { *rx = r; break; } }
   for (int r = 4095; r >= 0; r--) { last_touch_x = sx; last_touch_y = (int16_t)r; touch_position(&x, &y); if (y == ly) { *ry = r; break; } }
   last_touch_x = sx; last_touch_y = sy;
+  memcpy(config._touch_cal, cal, sizeof cal);
 }
 void hwq_finger(int lx, int ly, uint32_t after, uint32_t hold) {
   raw_for(lx, ly, &finger.rx, &finger.ry);
@@ -131,6 +138,7 @@ void hwq_advance(uint32_t ms) {
 
 void hwq_reset(void) {
   static bool started;
+  memcpy(panel_cal, config._touch_cal, sizeof panel_cal);   // the world's calibration is the panel's truth
   memset(btn, 0, sizeof btn);
   finger.on = false;
   hwq_advance(1);

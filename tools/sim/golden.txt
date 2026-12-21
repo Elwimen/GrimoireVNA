@@ -14,10 +14,10 @@ cal_list_hf 606f71a2
 cal_list_states 7c1e9149
 cal_list_no_card 6351f956
 cal_step_open_unit 69788cef
-settings a783fea5
-settings_dfu_again b03362a1
-settings_all e0da007e
-settings_reference 38386401
+settings 5ef6f385
+settings_dfu_again 82dc6b95
+settings_all 13d61b72
+settings_reference 7382d131
 dfu_notice 3cab88a3
 keypad_empty efcba417
 keypad_typed 94a515e3
@@ -48,6 +48,12 @@ datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487
 datetime_unit f0a0e226
+touchcal_test 898d4718
+touchcal_off 359077cc
+touchcal_first 8e388275
+touchcal_second 754363a8
+touchcal_new c8256cf7
+touchcal_too_close e9bfcb8c
 help_menu 808a989d
 help_check 5e6cfc16
 help_bands 46f79d20
@@ -61,6 +67,7 @@ help_settings_1 8369014d
 help_settings_2 1617fbc8
 help_about b3b68caf
 help_datetime 785d40f2
+help_touchcal c5efcceb
 help_long_1 edaf18bd
 help_long_2 57c317b7
 help_mark_jog e3f0d2a3

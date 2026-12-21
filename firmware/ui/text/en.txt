@@ -53,6 +53,7 @@ key.clear_again = CLEAR?
 key.measuring = MEASURING
 key.again = AGAIN?
 key.set = SET
+key.calibrate = CALIBRATE
 
 # Main menu (FR-026)
 menu.title = GrimoireVNA
@@ -309,6 +310,15 @@ datetime.minute = MINUTE
 datetime.note = SET writes the clock, the seconds at 00. Saved results and logs carry it.
 datetime.done = Set.
 
+# Touch calibration and test (T071)
+touchcal.test = Tap the crosses: a dot shows where each tap landed.
+touchcal.off = %u px from the cross
+touchcal.target = Tap the centre of the cross
+touchcal.step = %u of 2
+touchcal.too_close = Those taps were too close together: again.
+touchcal.new = New calibration in use: SAVE keeps it, BACK drops it.
+touchcal.saved = Saved.
+
 # About (Story 3, scenario 4)
 about.title = About
 about.name = GrimoireVNA
@@ -434,4 +444,13 @@ Choose a field, change it with - and +, then SET. The seconds start at 00 when y
 
 ## Jog and keys
 Turn to change the field, push for the next field; after the minutes the frame goes to the keys. Or tap a field.
+>>
+help.touchcal <<
+Checks where the screen thinks you tap. Tap the crosses: each dot should land on its cross.
+
+## Calibrating
+CALIBRATE shows two crosses, one after the other, in opposite corners: tap each one's centre, with a stylus if you have one. The new calibration is used at once: test it, then SAVE. BACK keeps the old one.
+
+## Without touch
+The jog reaches every function, so a panel that reads wrong never locks you out. A long push leaves a calibration half done.
 >>
