@@ -224,9 +224,10 @@ static float trace_v[TRACE_N];               // a trace's SWR values, on their w
 _Static_assert(TRACE_N >= RESULT_CURVE, "a saved curve fits the trace buffer");
 
 static void analyse(void) {
-  static const antenna_sweep_t sw = { 0, measure_freq, measure_s11 };
+  static const antenna_sweep_t sw = { 0, measure_freq, measure_s11, 0 };
   antenna_sweep_t s = sw;
   s.points = measure_points();
+  s.z0 = screens_z0();                      // Settings' reference
   shown_cal = cal_now();
   antenna_analyze(&s, target, lo, hi, shown_cal, &res);
   have = true;
@@ -334,12 +335,12 @@ static void draw(bool fresh, uint16_t redraw) {
     scr_chart_trace(&c, trace_v, cmp.n, theme->text_dim, 1);
   }
   if (have) {
-    float *v_ = trace_v;
+    float *v_ = trace_v, z0 = screens_z0();
     int n = measure_points(), k = 0;
     for (int i = 0; i < n && k < TRACE_N; i += (n + TRACE_N - 1) / TRACE_N) {
       float re, im; measure_s11(i, &re, &im);
-      float g = vna_sqrtf(re * re + im * im);
-      v_[k++] = g < 0.99f ? (1 + g) / (1 - g) : 99.0f;
+      float v = antenna_swr(re, im, z0);
+      v_[k++] = v < 99.0f ? v : 99.0f;
     }
     scr_chart_trace(&c, v_, k, theme->accent, 2);
     gfx_vline(c.x + px_of(&c, target), c.y, c.h, 1, theme->text);
@@ -455,7 +456,8 @@ static void save(void) {
   for (int i = 0; i < r.curve_n; i++) {
     float re, im;
     measure_s11(i * (np - 1) / (r.curve_n - 1), &re, &im);
-    float g = vna_sqrtf(re * re + im * im), v = g < 0.99f ? (1 + g) / (1 - g) : 999.0f;
+    float v = antenna_swr(re, im, screens_z0());
+    if (v > 999.0f) v = 999.0f;
     r.curve[i] = v < 600.0f ? (uint16_t)(v * 100 + 0.5f) : 65535;
   }
   UI_DID("save");
@@ -485,4 +487,6 @@ freq_t check_tune_start(void) {
 uint32_t check_cov_state(void) {
   return (uint32_t)(band + 1) | (uint32_t)mode << 8 | (uint32_t)keys_on << 12 | (uint32_t)keys_place << 13 | (uint32_t)key_sel << 16;
 }
+// For the simulator's checks: the last analysis's reading at the target (swr -1: none yet)
+void check_cov_reading(float *swr, float *r, float *x) { *swr = have ? res.swr_target : -1; *r = res.r_target; *x = res.x_target; }
 #endif

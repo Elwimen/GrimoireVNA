@@ -14,6 +14,15 @@ static float swr_of(float re, float im) {
   if (x > 0.99f) return ANT_SWR_OPEN;
   return (1.0f + x) / (1.0f - x);
 }
+
+float antenna_swr(float re, float im, float z0) {
+  if (z0 <= 0.0f || z0 == 50.0f) return swr_of(re, im);
+  float dr = 1.0f - re, di = -im, l = dr * dr + di * di;
+  if (l < 1e-12f) return ANT_SWR_OPEN;
+  float zr = 50.0f * (2.0f * dr / l - 1.0f), zi = 50.0f * (2.0f * im / l);
+  float nr = zr - z0, mr = zr + z0, ml = mr * mr + zi * zi;
+  return swr_of((nr * mr + zi * zi) / ml, (zi * mr - nr * zi) / ml);
+}
 static void z_of(float re, float im, float *r, float *x) {
   float dr = 1.0f - re, di = -im, l = dr * dr + di * di;     // get_s11_r/x(1 - re, -im, 50)
   if (l <= 0.0f) { *r = ANT_SWR_OPEN; *x = 0.0f; return; }
@@ -22,7 +31,7 @@ static void z_of(float re, float im, float *r, float *x) {
 }
 
 static const antenna_sweep_t *sw;
-static float swr_at(int i) { float re, im; sw->s11(i, &re, &im); return swr_of(re, im); }
+static float swr_at(int i) { float re, im; sw->s11(i, &re, &im); return antenna_swr(re, im, sw->z0); }
 
 // Frequency where the SWR crosses level between points i (inside) and j (outside)
 static freq_t cross(int i, int j, float level) {
@@ -97,7 +106,7 @@ void antenna_analyze(const antenna_sweep_t *s, freq_t target, freq_t band_lo, fr
   if (f1 > f0 && target > f0)
     it = target >= f1 ? n - 1 : (int)(((uint64_t)(target - f0) * (uint64_t)(n - 1) + (f1 - f0) / 2) / (f1 - f0));
   s->s11(it, &re, &im);
-  out->swr_target = swr_of(re, im);
+  out->swr_target = antenna_swr(re, im, s->z0);
   z_of(re, im, &out->r_target, &out->x_target);
 
   // At the band edges: the point at or below each (dt_swr_at_freq)

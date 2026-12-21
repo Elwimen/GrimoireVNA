@@ -173,6 +173,7 @@ static const font_glyph_t *glyph_of(const font_t *f, uint32_t cp) {
 
 static const font_glyph_t *glyph(const font_t *f, uint32_t cp) {
   const font_glyph_t *g = glyph_of(f, cp);
+  if (!g && cp == 0x00A0) g = glyph_of(f, ' ');   // a no-break space (50 Ω kept on one line) in a font without one
   return g ? g : glyph_of(f, '?');
 }
 

@@ -51,7 +51,7 @@ static void t_s11(int i, float *re, float *im) {
   *re = (float)((nr * mr + zi * zi) / d);
   *im = (float)((zi * mr - nr * zi) / d);
 }
-static const antenna_sweep_t sweep = { 0, t_freq, t_s11 };
+static const antenna_sweep_t sweep = { 0, t_freq, t_s11, 0 };
 
 static void run(antenna_result_t *r, double lo, double hi, int n, double target, double band_lo, double band_hi, measure_cal_t cal) {
   sw_lo = MHZ(lo); sw_hi = MHZ(hi); sw_n = n;
@@ -164,7 +164,41 @@ static void verdicts_by_calibration(void) {
   CHECK(r.cal == MEASURE_CAL_ROUGH && r.rating > 0 && r.hint == ANT_SHORTEN, "rough: rated and hinted (marked rough on the screen)");
 }
 
+// Settings' reference (T069): SWR against 75 ohm, from a reflection measured against 50 ohm
+static void g50(double zr, double zi, float *re, float *im) {
+  double nr = zr - 50, mr = zr + 50, d = mr * mr + zi * zi;
+  *re = (float)((nr * mr + zi * zi) / d); *im = (float)((zi * mr - nr * zi) / d);
+}
+static void reference(void) {
+  printf("the reference: SWR against 50 or 75 ohm\n");
+  float re, im;
+  g50(75, 0, &re, &im);
+  CHECK(fabsf(antenna_swr(re, im, 50) - 1.5f) < 1e-4f && fabsf(antenna_swr(re, im, 0) - 1.5f) < 1e-4f,
+        "75 ohm: 1.5 against 50 ohm (%.4f), and with z0 0 (%.4f)", antenna_swr(re, im, 50), antenna_swr(re, im, 0));
+  CHECK(fabsf(antenna_swr(re, im, 75) - 1.0f) < 1e-3f, "75 ohm against 75 ohm: 1.0 (%.4f)", antenna_swr(re, im, 75));
+  g50(50, 0, &re, &im);
+  CHECK(fabsf(antenna_swr(re, im, 75) - 1.5f) < 1e-3f, "50 ohm against 75 ohm: 1.5 (%.4f)", antenna_swr(re, im, 75));
+  g50(75, 40, &re, &im);                    // 75 + j40 against 75: |G| = 40 / |150 + j40|
+  double g = 40.0 / sqrt(150.0 * 150 + 40 * 40), want = (1 + g) / (1 - g);
+  CHECK(fabsf(antenna_swr(re, im, 75) - (float)want) < 1e-3f, "75 + j40 against 75 ohm: %.4f (%.4f)", want, antenna_swr(re, im, 75));
+  CHECK(antenna_swr(1, 0, 75) >= ANT_SWR_OPEN, "an open: total reflection against 75 ohm too");
+
+  // The analysis reads its sweep against the sweep's z0: a 75 ohm resistive load, flat
+  ant.open = 0; ant.r = 75; ant.q = 0; ant.x = 0;
+  antenna_result_t r50, r75;
+  sw_lo = MHZ(14.0); sw_hi = MHZ(14.35); sw_n = 51;
+  antenna_sweep_t s = sweep; s.points = 51;
+  antenna_analyze(&s, MHZ(14.175), MHZ(14.0), MHZ(14.35), MEASURE_CAL_OK, &r50);
+  s.z0 = 75;
+  antenna_analyze(&s, MHZ(14.175), MHZ(14.0), MHZ(14.35), MEASURE_CAL_OK, &r75);
+  CHECK(fabsf(r50.swr_target - 1.5f) < 1e-3f && fabsf(r75.swr_target - 1.0f) < 1e-3f,
+        "a 75 ohm load: 1.5 against 50 ohm (%.3f), 1.0 against 75 ohm (%.3f)", r50.swr_target, r75.swr_target);
+  CHECK(fabsf(r50.r_target - r75.r_target) < 1e-3f && fabsf(r50.x_target - r75.x_target) < 1e-3f,
+        "the impedance does not depend on the reference (%.2f%+.2fj both)", r75.r_target, r75.x_target);
+}
+
 int main(void) {
+  reference();
   dip_and_bandwidth();
   hint();
   edges_and_no_bandwidth();

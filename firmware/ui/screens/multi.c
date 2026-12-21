@@ -68,9 +68,10 @@ static void enter(void) {
 // A completed sweep of the band being scanned: its best point
 static void take(void) {
   int i = scanning, b = band_of(i);
-  static const antenna_sweep_t sw = { 0, measure_freq, measure_s11 };
+  static const antenna_sweep_t sw = { 0, measure_freq, measure_s11, 0 };
   antenna_sweep_t s = sw;
   s.points = measure_points();
+  s.z0 = screens_z0();                      // Settings' reference
   antenna_result_t r;
   measure_cal_t c = measure_cal_state();
   antenna_analyze(&s, band_center(b, region()), band_lo(b, region()), band_hi(b, region()), c, &r);

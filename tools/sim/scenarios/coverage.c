@@ -247,7 +247,7 @@ static const char *const saved_fns[] = { "help", "move", "compare", "delete", "b
 static const char *const bands_fns[] = { "help", "move", "open.group", "open.band", "custom", "back", NULL };
 static const char *const keypad_fns[] = { "help", "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "help", "back", NULL };
-static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "dfu", "open.about", "menu", NULL };
+static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "reference", "dfu", "open.about", "menu", NULL };
 static const char *const help_fns[] = { "page", "back", NULL };
 // A help text long enough for three pages, as a language file's might be
 const char long_help[] =                     // also scenarios/help.c

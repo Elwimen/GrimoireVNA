@@ -5,6 +5,9 @@
 #include "gfx.h"
 #include <string.h>
 #include "screens.h"
+#include "uiflags.h"
+
+float screens_z0(void) { return (UI_FLAGS & DT_FLAG_Z75) ? 75.0f : 50.0f; }
 
 int screens_vbat(void) {
   int v = adc_vbat_read();

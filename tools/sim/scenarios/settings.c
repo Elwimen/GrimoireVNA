@@ -3,6 +3,7 @@
 // saves it; a calibration made with the old chip then reads rough, and the readout marks readings
 // above the new chip's threshold as harmonic. Update mode only on the second push. A battery too
 // low to save says so.
+#include <math.h>
 #include <string.h>
 #include "ch.h"
 #include "nanovna.h"
@@ -30,6 +31,7 @@ static void fonts_full(bool on) {
   fontset_use(on ? full : NULL, F_COUNT);
 }
 uint32_t settings_cov_state(void);
+void check_cov_reading(float *swr, float *r, float *x);
 static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
 
 void scenario_settings(void) {
@@ -66,7 +68,7 @@ void scenario_settings(void) {
   screen_reset(&screen_menu);
   screen_open(&screen_settings);
   sim_loop(0);
-  for (int i = 0; i < 7; i++) sim_turn(+1);      // the chip, then brightness ... units: update mode is the 8th row
+  for (int i = 0; i < 8; i++) sim_turn(+1);      // the chip, then brightness ... reference: update mode is the 9th row
   sim_push();
   SIM_CHECK(sim_dfu == 0 && sim_text_shown("AGAIN?") && sim_text_contains("Push again"), "one push asks again");
   shot("settings_dfu_again");
@@ -76,7 +78,7 @@ void scenario_settings(void) {
   SIM_CHECK(!sim_text_shown("AGAIN?"), "moving away forgets the first push");
 
   // A battery too low to save
-  for (int i = 0; i < 6; i++) sim_turn(-1);      // back up to the clock chip
+  for (int i = 0; i < 7; i++) sim_turn(-1);      // back up to the clock chip
   sim_vbat = 3200;
   sim_push();
   SIM_CHECK(sim_text_contains("battery is too low") && sim_config_saves == 4, "a chip change with the battery too low: in use, not saved, said");
@@ -119,10 +121,34 @@ void scenario_settings(void) {
   sim_turn(+1); sim_push();
   SIM_CHECK(settings.units == 1 && sim_text_shown("Feet"), "Units: feet");
   sim_push();
+  sim_turn(+1);
+  SIM_CHECK(sim_text_shown("50\xC2\xA0\xCE\xA9") && sim_text_contains("Calibrate with the"), "Reference: 50 ohm, and its hint");
+  sim_push();
+  SIM_CHECK((UI_FLAGS & DT_FLAG_Z75) && sim_text_shown("75\xC2\xA0\xCE\xA9"), "Reference: 75 ohm");
+  shot("settings_reference");
+  sim_push();
+  SIM_CHECK(!(UI_FLAGS & DT_FLAG_Z75), "and back to 50 ohm");
   sim_turn(+1); sim_turn(+1); sim_push(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_about, "About opens About");
   sim_back(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_settings, "BACK: Settings");
+
+  // The reference in the readings: Antenna Check's SWR at the target follows it, the impedance not
+  {
+    float s50, r50, x50, s75, r75, x75;
+    screen_reset(&screen_check); sim_loop(0); sim_loop(0);
+    check_cov_reading(&s50, &r50, &x50);
+    UI_FLAGS |= DT_FLAG_Z75;
+    screen_reset(&screen_check); sim_loop(0); sim_loop(0);
+    check_cov_reading(&s75, &r75, &x75);
+    UI_FLAGS &= (uint8_t)~DT_FLAG_Z75;
+    float z50 = 0, z75 = 0;                  // the SWR the impedance gives against each, worked out here
+    { double nr = r50 - 50, mr = r50 + 50, g = sqrt((nr * nr + x50 * x50) / (mr * mr + x50 * x50)); z50 = (float)((1 + g) / (1 - g)); }
+    { double nr = r75 - 75, mr = r75 + 75, g = sqrt((nr * nr + x75 * x75) / (mr * mr + x75 * x75)); z75 = (float)((1 + g) / (1 - g)); }
+    SIM_CHECK(s50 > 0 && s75 > 0 && fabsf(s50 - z50) < 0.01f && fabsf(s75 - z75) < 0.01f && fabsf(s50 - s75) > 0.005f,
+              "Antenna Check's SWR at the target against 50 ohm %.3f (from Z: %.3f), against 75 ohm %.3f (from Z: %.3f)", s50, z50, s75, z75);
+    SIM_CHECK(fabsf(r50 - r75) < 0.01f && fabsf(x50 - x75) < 0.01f, "the impedance is the same either way (%.2f%+.2fj)", r75, x75);
+  }
 
   // The notice before the jump
   dfu_notice();

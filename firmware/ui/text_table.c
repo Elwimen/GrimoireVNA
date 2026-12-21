@@ -239,6 +239,9 @@ const char *const text_key[T_COUNT] = {
   [T_SETTINGS_CLOCK_CHIP] = "settings.clock_chip",
   [T_SETTINGS_REGION] = "settings.region",
   [T_SETTINGS_REFERENCE] = "settings.reference",
+  [T_SETTINGS_REFERENCE_50] = "settings.reference.50",
+  [T_SETTINGS_REFERENCE_75] = "settings.reference.75",
+  [T_SETTINGS_REFERENCE_HINT] = "settings.reference_hint",
   [T_SETTINGS_UNITS] = "settings.units",
   [T_SETTINGS_UNITS_METRES] = "settings.units.metres",
   [T_SETTINGS_UNITS_FEET] = "settings.units.feet",
@@ -521,6 +524,9 @@ const char *const text_en[T_COUNT] = {
   [T_SETTINGS_CLOCK_CHIP] = "Clock chip",
   [T_SETTINGS_REGION] = "ITU region",
   [T_SETTINGS_REFERENCE] = "Reference",
+  [T_SETTINGS_REFERENCE_50] = "50\302\240\316\251",
+  [T_SETTINGS_REFERENCE_75] = "75\302\240\316\251",
+  [T_SETTINGS_REFERENCE_HINT] = "SWR is read against this. Calibrate with the 50\302\240\316\251 load either way.",
   [T_SETTINGS_UNITS] = "Units",
   [T_SETTINGS_UNITS_METRES] = "Metres",
   [T_SETTINGS_UNITS_FEET] = "Feet",
@@ -619,8 +625,8 @@ const char *const text_en[T_COUNT] = {
     "## Screen and jog\n"
     "Brightness, orientation (ports on top, or flipped) and the jog's direction change at once. Menu style: icons with labels, or labels only.\n"
     "\n"
-    "## Region and units\n"
-    "The ITU region sets the band edges and the MODE segments. Units: metres or feet, for lengths.\n"
+    "## Region, reference and units\n"
+    "The ITU region sets the band edges and the MODE segments. Reference: SWR against 50\302\240\316\251, or 75\302\240\316\251 for 75\302\240\316\251 cable and antennas. Units: metres or feet, for lengths.\n"
     "\n"
     "## Update mode\n"
     "Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.\n"

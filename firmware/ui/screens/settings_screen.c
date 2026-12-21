@@ -8,10 +8,12 @@
 //   - Brightness: 10 to 100 % in steps of 10, round again; the backlight changes at once.
 //   - Orientation: ports on top, or flipped; the panel and the touch turn at once (FR-021).
 //   - Jog direction, Menu style (FR-026), ITU region 1 to 3 (band edges and MODE segments), Units.
+//   - Reference: SWR against 50 or 75 ohm (analysis/antenna.c antenna_swr, screens_z0); the
+//     calibration is against the 50 ohm LOAD either way. Impedance readings do not change.
 //   - Update mode (DFU): CHANGE asks again, then the unit enters the ROM bootloader (platform/dfu.c).
 //   - About opens About.
-// Date and time (T070), touch calibration (T071), the reference (50 or 75 ohm) and the language
-// (T140) join the list with their screens and code.
+// Date and time (T070), touch calibration (T071) and the language (T140) join the list with their
+// screens and code.
 // Jog: turn to move (past the last row: the help mark), push to CHANGE, a long push back to the menu. Touch: a tap selects a row, a tap
 // on the selected row changes it; MENU, ▲, ▼, CHANGE.
 #include <string.h>
@@ -29,7 +31,7 @@
 #include "screen.h"
 #include "screens.h"
 
-enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNITS, ROW_DFU, ROW_ABOUT, ROWS };
+enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNITS, ROW_REF, ROW_DFU, ROW_ABOUT, ROWS };
 #define LIST_Y0  (SCR_STATUS_H + 5)
 #define ROW_H    30
 
@@ -63,6 +65,7 @@ static const scr_list_t *list(void) {
   rows[ROW_MENU]   = (scr_row_t){ text(T_SETTINGS_MENU_STYLE), text(settings.menu_style ? T_SETTINGS_MENU_STYLE_LABELS : T_SETTINGS_MENU_STYLE_ICONS), NULL, NULL, NULL, 0 };
   rows[ROW_REGION] = (scr_row_t){ text(T_SETTINGS_REGION), region, NULL, NULL, NULL, 0 };
   rows[ROW_UNITS]  = (scr_row_t){ text(T_SETTINGS_UNITS), text(settings.units ? T_SETTINGS_UNITS_FEET : T_SETTINGS_UNITS_METRES), NULL, NULL, NULL, 0 };
+  rows[ROW_REF]    = (scr_row_t){ text(T_SETTINGS_REFERENCE), text((UI_FLAGS & DT_FLAG_Z75) ? T_SETTINGS_REFERENCE_75 : T_SETTINGS_REFERENCE_50), NULL, NULL, NULL, 0 };
   rows[ROW_DFU]    = (scr_row_t){ text(T_SETTINGS_DFU), more, NULL, NULL, NULL, 0 };
   rows[ROW_ABOUT]  = (scr_row_t){ text(T_SETTINGS_ABOUT), more, NULL, NULL, NULL, 0 };
   l = (scr_list_t){ rows, ROWS, sel < ROWS ? sel : 255, 0, ROW_H, false };
@@ -82,7 +85,8 @@ static void draw(bool fresh, uint16_t redraw) {
   scr_status(&st);
   scr_list(LIST_Y0, SCR_KEYS_Y, list());
   int y = LIST_Y0 + ROWS * ROW_H + 10;
-  const char *hint = armed ? text(T_SETTINGS_DFU_AGAIN) : sel == ROW_CHIP ? text(T_SETTINGS_CHIP_HINT) : NULL;
+  const char *hint = armed ? text(T_SETTINGS_DFU_AGAIN) : sel == ROW_CHIP ? text(T_SETTINGS_CHIP_HINT)
+                   : sel == ROW_REF ? text(T_SETTINGS_REFERENCE_HINT) : NULL;
   if (hint) y += screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13), armed ? theme->accent : theme->text_dim, hint) + 6;
   if (not_saved) screens_wrap(11, y, SCR_W - 22, font(F_TEXT_13B), theme->accent, text(T_SETTINGS_NOT_SAVED));
   scr_keys(keys());
@@ -120,6 +124,7 @@ static void change(void) {
     case ROW_MENU:   UI_DID("menu_style"); settings.menu_style = !settings.menu_style; break;
     case ROW_REGION: UI_DID("region"); settings.itu_region = (uint8_t)(settings.itu_region % 3 + 1); break;
     case ROW_UNITS:  UI_DID("units"); settings.units = !settings.units; break;
+    case ROW_REF:    UI_DID("reference"); UI_FLAGS ^= DT_FLAG_Z75; break;   // every SWR from the next sweep on (screens_z0)
     case ROW_ABOUT:  UI_DID("open.about"); screen_open(&screen_about); return;
     case ROW_DFU:
       if (!armed) { armed = true; return; } // update mode only on the second push

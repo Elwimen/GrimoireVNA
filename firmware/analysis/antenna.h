@@ -27,8 +27,15 @@
 typedef struct {
   int    points;                                   // 2 or more
   freq_t (*freq)(int i);                            // evenly spaced, rising
-  void   (*s11)(int i, float *re, float *im);       // corrected reflection
+  void   (*s11)(int i, float *re, float *im);       // corrected reflection, against 50 ohm
+  float  z0;                                        // the reference SWR is read against: 50 or 75 ohm
+                                                    // (Settings); 0 means 50
 } antenna_sweep_t;
+
+// The SWR of a reflection measured against 50 ohm (the calibration's LOAD), seen against z0 ohm:
+// Z = 50 (1 + G) / (1 - G), then G' = (Z - z0) / (Z + z0) (DipStick's dt_rereference). z0 0 or 50
+// gives the plain SWR. ANT_SWR_OPEN for total reflection.
+float antenna_swr(float re, float im, float z0);
 
 // flags (DipStick's DT_* values)
 #define ANT_DIP_BELOW   0x01      // lowest SWR at the first point: the real dip is below the sweep

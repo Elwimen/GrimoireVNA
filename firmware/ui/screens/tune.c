@@ -20,6 +20,7 @@
 #include "text.h"
 #include "fontset.h"
 #include "measure.h"
+#include "antenna.h"
 #include "screen.h"
 #include "screens.h"
 
@@ -59,9 +60,11 @@ static void read(void) {
   float gr = 0, gi = 0;
   for (int i = 0; i < n; i++) { float re, im; measure_s11(i, &re, &im); gr += re; gi += im; }
   gr /= n; gi /= n;
-  float m2 = gr * gr + gi * gi, m = vna_sqrtf(m2), d = (1 - gr) * (1 - gr) + gi * gi;
-  rd.g = m;
-  rd.swr = m < 0.99f ? (1 + m) / (1 - m) : 999.0f;
+  float m2 = gr * gr + gi * gi, d = (1 - gr) * (1 - gr) + gi * gi;
+  float swr = antenna_swr(gr, gi, screens_z0());   // against Settings' reference; R and X are absolute
+  bool open = swr >= ANT_SWR_OPEN;
+  rd.swr = open ? 999.0f : swr;
+  rd.g = open ? vna_sqrtf(m2) : (swr - 1) / (swr + 1);   // |G| against the reference, for the return loss
   rd.r = d > 1e-9f ? 50 * (1 - m2) / d : 1e6f;
   rd.x = d > 1e-9f ? 50 * 2 * gi / d : 0;
   if (rd.swr < 50.0f && (!rd.best || rd.swr < rd.best)) rd.best = rd.swr;

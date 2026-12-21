@@ -50,6 +50,8 @@ extern const screen_t screen_calibrate;      // calibrate.c: the ranges, their c
 extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps and its end (T046)
 extern const screen_t screen_settings;       // settings_screen.c: the clock chip, update mode (T048, T050)
 
+// The reference SWR is read against (Settings): 50 or 75 ohm
+float screens_z0(void);
 // The battery for the status bar, rounded so its last digit does not redraw the screen (mV, or <= 0)
 int screens_vbat(void);
 // gfx_render()'s flush to the LCD: the band is spi_buffer, which lcd_bulk sends
