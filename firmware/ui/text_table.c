@@ -314,6 +314,7 @@ const char *const text_key[T_COUNT] = {
   [T_HELP_ABOUT] = "help.about",
   [T_HELP_DATETIME] = "help.datetime",
   [T_HELP_TOUCHCAL] = "help.touchcal",
+  [T_HELP_CHART] = "help.chart",
 };
 
 const char *const text_en[T_COUNT] = {
@@ -704,4 +705,11 @@ const char *const text_en[T_COUNT] = {
     "\n"
     "## Without touch\n"
     "The jog reaches every function, so a panel that reads wrong never locks you out. A long push leaves a calibration half done.",
+  [T_HELP_CHART] = "The band Antenna Check last showed, with half a band each side, measured again and again: SWR, return loss, or R and X. The band is shaded.\n"
+    "\n"
+    "## Markers\n"
+    "M1 (gold) and M2 (dashed) read the same point as their row below: frequency, SWR, impedance and return loss. Turn the jog to move the selected marker, or tap the chart to put it there. MARKER, or a tap on a row, selects the other.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. A long push goes back.",
 };

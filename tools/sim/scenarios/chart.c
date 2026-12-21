@@ -1,0 +1,108 @@
+/* GrimoireVNA: simulator scenario, the charts (T077, for T078). GPL v3 or later. */
+// Story 4 on the simulated antenna with an HF calibration:
+//   - the Charts tile opens it on Antenna Check's band (20m with half a band each side);
+//   - SWR, return loss, R and X, in turn by CHART and by the jog's push;
+//   - a marker read at Antenna Check's target gives the same SWR and impedance as Antenna Check;
+//   - the jog moves the selected marker by a point, a tap on the chart places it, MARKER and a
+//     tap on a row select the other; past the last chart the jog goes to the key bar;
+//   - the readings follow Settings' reference.
+#include <string.h>
+#include <math.h>
+#include "ch.h"
+#include "nanovna.h"
+#include "gfx.h"
+#include "fontset.h"
+#include "calsel.h"
+#include "measure.h"
+#include "placeholder.h"
+#include "screens/screen.h"
+#include "screens/screens.h"
+#include "../fonts.h"
+#include "../sim.h"
+
+uint32_t chart_cov_state(void);
+void chart_cov_marker(int m, int *i, uint32_t *f, float *swr, float *r, float *x);
+void check_cov_reading(float *swr, float *r, float *x);
+
+static font_t full[F_COUNT];
+static void fonts_full(bool on) {
+  const font_t *f[F_COUNT] = { &font_title_14, &font_title_20, &font_text_11, &font_text_13, &font_text_13b,
+                               &font_mono_10, &font_mono_11b, &font_mono_13, &font_mono_26, &font_mono_72 };
+  for (int i = 0; i < F_COUNT; i++) full[i] = *f[i];
+  fontset_use(on ? full : NULL, F_COUNT);
+}
+static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
+static void settle(void) { sim_loop(0); sim_loop(0); }
+static void key_tap(int k) { sim_tap(k == 0 ? 50 : k == 1 ? 160 : 265, 455); settle(); }   // BACK, CHART, MARKER
+
+void scenario_chart(void) {
+  printf("charts\n");
+  sim_world_reset();
+  placeholder_init();
+  fonts_full(true);
+  sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, false);
+
+  // Antenna Check's reading at its target (20m's centre, 14.175 MHz)
+  float cs, cr, cx;
+  screen_reset(&screen_menu); screen_open(&screen_check); settle();
+  check_cov_reading(&cs, &cr, &cx);
+
+  // The Charts tile
+  screen_reset(&screen_menu); settle();
+  sim_tap(53, 32 + 18 + 65 + 30); settle();                   // MEASURE's second row, first tile: Charts
+  SIM_CHECK(screen_current() == &screen_chart && frequency0 == 13825000 && frequency1 == 14525000,
+            "the Charts tile: the chart on 20m, swept 13.825-14.525 MHz (%u..%u)", (unsigned)frequency0, (unsigned)frequency1);
+  SIM_CHECK(sim_text_shown("SWR") && sim_text_shown("20m") && sim_text_shown("M1") && sim_text_shown("M2"), "SWR, the band, both markers");
+  shot("chart_swr");
+
+  // M1 at the target: the same reading as Antenna Check
+  int i; uint32_t f; float s, r, x;
+  chart_cov_marker(0, &i, &f, &s, &r, &x);
+  int want = (int)((14175000u - 13825000u) / ((14525000u - 13825000u) / 200));   // 14.175's point: 100
+  for (int k = 0; k < 250 && i != want; k++) { sim_turn(i < want ? +1 : -1); chart_cov_marker(0, &i, &f, &s, &r, &x); }
+  settle();
+  chart_cov_marker(0, &i, &f, &s, &r, &x);
+  SIM_CHECK(f == 14175000 && fabsf(s - cs) < 0.005f && fabsf(r - cr) < 0.05f && fabsf(x - cx) < 0.05f,
+            "M1 at 14.175 MHz reads as Antenna Check: SWR %.3f / %.3f, %.2f%+.2fj / %.2f%+.2fj", s, cs, r, x, cr, cx);
+  SIM_CHECK(sim_text_shown("14.175"), "its row shows 14.175");
+
+  // The charts in turn
+  key_tap(1); settle();
+  SIM_CHECK(sim_text_shown("Return loss") && sim_text_shown("RL dB"), "CHART: return loss");
+  shot("chart_rl");
+  sim_push(); settle();
+  SIM_CHECK(sim_text_shown("R and X") && sim_text_shown("X"), "the jog's push: R and X");
+  shot("chart_rx");
+  sim_push(); settle();
+  SIM_CHECK(chart_cov_state() >> 3 & 1, "after the last chart the jog goes to the key bar");
+  sim_back(); settle();
+  sim_push(); settle();
+  SIM_CHECK(sim_text_shown("SWR") && !(chart_cov_state() >> 3 & 1), "off the key bar, the next push: SWR again");
+
+  // Markers: MARKER selects M2, a tap places it; a tap on M1's row selects M1 again
+  key_tap(2);
+  SIM_CHECK((chart_cov_state() >> 2 & 1) == 1, "MARKER: M2 selected");
+  sim_tap(7 + 306 * 3 / 4, 150); settle();
+  chart_cov_marker(1, &i, &f, &s, &r, &x);
+  SIM_CHECK(i >= 148 && i <= 152, "a tap at three quarters of the chart puts M2 at point %d", i);
+  sim_turn(+1); settle();
+  int j; chart_cov_marker(1, &j, &f, &s, &r, &x);
+  SIM_CHECK(j == i + 1, "a turn moves M2 one point");
+  sim_tap(100, 26 + 22 + 250 + 20 + 10); settle();             // M1's row
+  SIM_CHECK((chart_cov_state() >> 2 & 1) == 0, "a tap on M1's row: M1 selected");
+  shot("chart_markers");
+
+  // The reference: 75 ohm moves the SWR, not the impedance
+  float s50 = s, r50 = r;
+  config._reserved[1] |= DT_FLAG_Z75;
+  settle();
+  chart_cov_marker(1, &j, &f, &s, &r, &x);
+  SIM_CHECK(fabsf(s - s50) > 0.005f && fabsf(r - r50) < 0.01f, "75 ohm: the SWR follows (%.3f -> %.3f), R does not", s50, s);
+  config._reserved[1] &= (uint8_t)~DT_FLAG_Z75;
+
+  fonts_full(false);
+  shot("chart_unit");
+  fonts_full(true);
+  key_tap(0);
+  sim_world_reset();
+}

@@ -130,6 +130,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/sim/scenarios/help.c` | GrimoireVNA (T067, T073) | New: every help page fits in both font sets, paging, the title tap and the jog's help mark |
 | `tools/sim/scenarios/datetime.c` | GrimoireVNA (T070) | New: the date and time screen on the simulator's RTC: unknown, set by the jog and by touch, the day within its month |
 | `tools/sim/scenarios/touchcal.c` | GrimoireVNA (T071) | New: touch calibration on the simulator's panel: a wrong calibration put right, the test, SAVE and BACK, too close, flipped |
+| `tools/sim/scenarios/chart.c` | GrimoireVNA (T077, for T078) | New: the charts on the simulated antenna: the tile, each chart, the markers against Antenna Check, the reference |
 | `tools/sim/scenarios/about.c`, `layouts.c` | GrimoireVNA | Split from the former `tools/sim/screens.c` (T034); `about.c` was `placeholder.c` and tests About since T074 |
 | `tools/sim/scenarios/input.c`, `coverage.c` | GrimoireVNA (T034) | New: scripted input through the registry; the jog-only and touch-only coverage walk of every registered screen |
 | `tools/sim/hw_quirks.c`, `hw_quirks.h` | GrimoireVNA (T035) | New: models of the H4 behaviours that cause bugs (press-only button interrupts, the touch watchdog, the shared SPI bus, CCM without DMA, the clock chips' band tables) under the real drivers |
@@ -162,6 +163,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/ui/screens/help.c` | GrimoireVNA (T073) | New: the help screen: a screen's help page in pages, opened from its title or the jog's help mark |
 | `firmware/ui/screens/datetime.c` | GrimoireVNA (T070) | New: Date and time: the clock, "time unknown", setting the RTC |
 | `firmware/ui/screens/touchcal.c` | GrimoireVNA (T071); the two calibration points from DS `ui.c` `ui_touch_cal_exec` | New: touch calibration and test in portrait |
+| `firmware/ui/screens/chart.c` | GrimoireVNA (T078) | New: the charts (SWR, return loss, R and X) with two markers |
 | `firmware/platform/dfu.c`, `dfu.h` | GrimoireVNA (T050) | New: update mode from Settings and `reset dfu`, into the ROM bootloader (replaces DS `ui.c` `ui_enter_dfu`) |
 | `tools/sim/scenarios/settings.c` | GrimoireVNA (T048, T050) | New: the clock chip and update mode in the simulator |
 | `firmware/ui/screens/calibrate.c` | GrimoireVNA (T046) | New: Calibrate (the ranges, CLEAR, START) and the wizard's steps, as the design canvas draws them |

@@ -154,6 +154,7 @@ void sim_tap(int x, int y) {
 int sim_fails;
 
 int main(int argc, char **argv) {
+  setvbuf(stdout, NULL, _IOLBF, 0);         // line by line, so a run cut short still shows where it was
   sim_world_reset();
   scenario_about();
   scenario_layouts();
@@ -168,6 +169,7 @@ int main(int argc, char **argv) {
   scenario_saved();
   scenario_menu();
   scenario_coverage();
+  scenario_chart();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();

@@ -31,7 +31,7 @@ static const tile_t tiles[ICON_COUNT] = {
   { ICON_ANTENNA,   T_MENU_ANTENNA,   &screen_check,       "open.check" },
   { ICON_TUNE,      T_MENU_TUNE,      &screen_tune,        "open.tune" },
   { ICON_MULTI,     T_MENU_MULTI,     &screen_multi,       "open.multi" },
-  { ICON_CHARTS,    T_MENU_CHARTS,    NULL,                NULL },          // Story 4
+  { ICON_CHARTS,    T_MENU_CHARTS,    &screen_chart,       "open.charts" },  // Story 4 (T078, T082)
   { ICON_SAVED,     T_MENU_SAVED,     &screen_saved,       "open.saved" },
   { ICON_CABLE,     T_MENU_CABLE,     NULL,                NULL },          // Story 5
   { ICON_COAX,      T_MENU_COAX,      NULL,                NULL },

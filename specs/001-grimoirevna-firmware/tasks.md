@@ -236,11 +236,11 @@ and BACK keep the markers; compare draws under the live trace.
 
 ### Implementation for User Story 4
 
-- [ ] T078 [US4] Write `firmware/ui/screens/chart.c`: chart data, two markers moved by the jog and by touch (FR-030, FR-031)
+- [x] T078 [US4] Write `firmware/ui/screens/chart.c`: chart data, two markers moved by the jog and by touch (FR-030, FR-031). Done as: SWR (against Settings' reference), return loss, R and X on Antenna Check's band with half a band each side; M1, M2 with their rows (frequency, SWR, impedance, return loss); the jog moves the selected marker a point, a tap places it; the push steps the chart, then KEYS; the trace buffer shared with Antenna Check (screens_trace)
 - [ ] T079 [P] [US4] Write `firmware/ui/screens/chart_smith.c`: the Smith chart with the 2:1 circle, and the part inside it distinguished (Story 4, scenario 4)
 - [ ] T080 [US4] Add the landscape chart view to `firmware/ui/screens/chart.c` and `firmware/ui/gfx.c`, using the runtime orientation. BACK returns to portrait with the markers kept (FR-021).
 - [ ] T081 [US4] Add compare to `firmware/ui/screens/chart.c`: the saved trace under the live one, with its label (FR-032)
-- [ ] T082 [US4] Add the Charts tile to the main menu (FR-026; there is no Advanced menu)
+- [x] T082 [US4] Add the Charts tile to the main menu (FR-026; there is no Advanced menu). Done with T078: the tile opens the chart
 - [ ] T131 [US4] Add the streamed sweep to `firmware/measure/measure.h` and `sweep.c`: up to 1,001 points in batches of up to 201, each batch handed to a consumer callback before the next is measured; each batch corrected with the calibration in use (research R14, FR-008)
 - [ ] T132 [P] [US4] Write `firmware/ui/screens/trace.c`: the packed chart trace of data-model.md "Chart trace" (min/max per column, decimated Smith points, exact marker points), filled from the batches; `chart.c` and `chart_smith.c` draw from it (depends on T131)
 - [ ] T133 [P] [US4] Write `firmware/storage/spool.c`: the raw point spool of data-model.md "Raw point spool", written between batches and read back by point; `copy_sweep` and the exports use it (depends on T131)

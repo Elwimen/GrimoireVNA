@@ -463,3 +463,12 @@ CALIBRATE shows two crosses, one after the other, in opposite corners: tap each 
 ## Without touch
 The jog reaches every function, so a panel that reads wrong never locks you out. A long push leaves a calibration half done.
 >>
+help.chart <<
+The band Antenna Check last showed, with half a band each side, measured again and again: SWR, return loss, or R and X. The band is shaded.
+
+## Markers
+M1 (gold) and M2 (dashed) read the same point as their row below: frequency, SWR, impedance and return loss. Turn the jog to move the selected marker, or tap the chart to put it there. MARKER, or a tap on a row, selects the other.
+
+## Jog and keys
+Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. A long push goes back.
+>>

@@ -239,6 +239,7 @@ uint32_t multi_cov_state(void);
 uint32_t settings_cov_state(void);
 uint32_t datetime_cov_state(void);
 uint32_t touchcal_cov_state(void);
+uint32_t chart_cov_state(void);
 uint32_t saved_cov_state(void);
 #include "results.h"
 static void three_saved(void) {
@@ -252,7 +253,7 @@ static void three_saved(void) {
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "help", "open.check", "open.tune", "open.multi", "open.saved", "open.calibrate", "open.settings", "open.about", NULL };
+static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.tune", "open.multi", "open.saved", "open.calibrate", "open.settings", "open.about", NULL };
 static const char *const calibrate_fns[] = { "help", "move", "start", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "help", "measure", "skip", "back", "ok", NULL };
 static const char *const check_fns[] = { "help", "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
@@ -269,6 +270,7 @@ static void keypad_for_brightness(void) { keypad_number(T_SETTINGS_BRIGHTNESS, 7
 static const char *const datetime_fns[] = { "help", "field", "plus", "minus", "set", "back", NULL };
 static const char *const touchcal_fns[] = { "help", "calibrate", "back", NULL };
 static const char *const touchcal_touch[] = { "point", "test", "save", NULL };   // the crosses need the panel
+static const char *const chart_fns[] = { "help", "move", "chart", "marker", "back", NULL };
 static const char *const help_fns[] = { "page", "back", NULL };
 // A help text long enough for three pages, as a language file's might be
 const char long_help[] =                     // also scenarios/help.c
@@ -296,6 +298,7 @@ static const cov_screen_t registered[] = {
   { &screen_datetime, datetime_fns, NULL, datetime_cov_state, typed_touch },   // T070
   { &screen_keypad, keypad_n_fns, keypad_for_brightness, keypad_cov_state },     // the number keypad
   { &screen_touchcal, touchcal_fns, NULL, touchcal_cov_state, touchcal_touch },   // T071
+  { &screen_chart, chart_fns, cal_one, chart_cov_state },   // T078
   { &screen_help, help_fns, help_long, help_cov_state },         // T073: a help text of several pages
 };
 

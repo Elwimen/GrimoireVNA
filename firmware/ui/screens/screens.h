@@ -42,6 +42,10 @@ const char *screens_cal_text(int cal);
 // current one builds its rows (each time it draws or hit-tests), never two at once
 #define SCREENS_ROWS 20
 extern scr_row_t screens_rows[SCREENS_ROWS];
+// A trace's values on their way to a chart, for the screen drawing (Antenna Check, Chart): one
+// buffer for all, as the rows (scr_chart_trace copies the points into the display list)
+#define SCREENS_TRACE 101
+extern float screens_trace[SCREENS_TRACE];
 extern const screen_t screen_help;           // help.c: a screen's help page, opened by a tap on its title (T073)
 void help_open(uint16_t id, const char *title);   // help page `id` over the current screen
 void help_open_text(const char *body, const char *title);   // ... a help text not in the table (kept by the caller)
@@ -49,6 +53,7 @@ uint32_t help_cov_state(void);
 int help_pages(void);
 void screens_help(void);                    // the jog on the help mark, pushed: the current screen's help
 void lcd_setBrightness(uint16_t percent);   // ui.c: the backlight, 0..100 %, at once
+extern const screen_t screen_chart;          // chart.c: SWR, return loss, R and X, markers (T078)
 extern const screen_t screen_touchcal;       // touchcal.c: touch calibration and test (T071)
 extern const screen_t screen_datetime;       // datetime.c: the clock, setting it (T070)
 extern const screen_t screen_about;          // about.c: version, hardware, clock chip, credits (T074)

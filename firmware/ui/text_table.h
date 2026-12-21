@@ -317,6 +317,7 @@ typedef enum {
   T_HELP_ABOUT,
   T_HELP_DATETIME,
   T_HELP_TOUCHCAL,
+  T_HELP_CHART,
   T_COUNT
 } text_id_t;
 

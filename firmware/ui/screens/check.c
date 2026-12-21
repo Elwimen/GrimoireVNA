@@ -220,7 +220,8 @@ static void type_target(void) {
 // Drawing
 //------------------------------------------------------------------------------
 static measure_cal_t shown_cal;
-static float trace_v[TRACE_N];               // a trace's SWR values, on their way to the chart
+#define trace_v screens_trace                // a trace's SWR values, on their way to the chart (shared, screens.c)
+_Static_assert(TRACE_N <= SCREENS_TRACE, "the trace fits the shared buffer");
 _Static_assert(TRACE_N >= RESULT_CURVE, "a saved curve fits the trace buffer");
 
 static void analyse(void) {
