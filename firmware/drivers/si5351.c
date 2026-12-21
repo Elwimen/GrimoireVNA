@@ -29,8 +29,7 @@
 // Fixed PLL mode multiplier (used for AUDIO codec frequency generation)
 #define PLL_N_2 32
 
-// I2C address on bus (only 0x60 for Si5351A in 10-Pin MSOP)
-#define SI5351_I2C_ADDR     0x60
+// I2C address on bus: si5351.h (GrimoireVNA: moved there for the clkreg command)
 
 static uint8_t  current_band   = 0;
 static uint8_t  current_power  = 0;

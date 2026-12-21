@@ -20,6 +20,9 @@
  * Boston, MA 02110-1301, USA.
  */
 
+// I2C address on bus (only 0x60 for Si5351A in 10-Pin MSOP)
+#define SI5351_I2C_ADDR     0x60
+
 #define SI5351_REG_3_OUTPUT_ENABLE_CONTROL  3
 #define SI5351_CLK0_EN     (1<<0)
 #define SI5351_CLK1_EN     (1<<1)

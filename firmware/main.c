@@ -1971,6 +1971,26 @@ VNA_SHELL_FUNCTION(cmd_color)
 }
 #endif
 
+// GrimoireVNA: read the clock chip's registers, to compare the Si5351, MS5351 and SWC5351 on real
+// units (can one be told from another by its registers?). Reads only: nothing is written, and on
+// the Si5351 a read changes nothing (its sticky bits clear on a write, AN619). Runs between sweeps.
+//   clkreg                 registers 0..255
+//   clkreg first [count]   count registers (default 16) from first
+VNA_SHELL_FUNCTION(cmd_clkreg)
+{
+  uint32_t first = argc >= 1 ? my_atoui(argv[0]) : 0, count = argc >= 2 ? my_atoui(argv[1]) : argc ? 16 : 256;
+  if (first > 255) return;
+  if (first + count > 256) count = 256 - first;
+  for (uint32_t at = first; at < first + count; at += 16) {
+    uint8_t reg = (uint8_t)at, buf[16];
+    uint32_t n = first + count - at < 16 ? first + count - at : 16;
+    if (!i2c_receive(SI5351_I2C_ADDR, &reg, 1, buf, n)) { shell_printf("0x%02x: no answer" VNA_SHELL_NEWLINE_STR, at); return; }
+    shell_printf("0x%02x:", at);
+    for (uint32_t i = 0; i < n; i++) shell_printf(" %02x", buf[i]);
+    shell_printf(VNA_SHELL_NEWLINE_STR);
+  }
+}
+
 #ifdef ENABLE_I2C_COMMAND
 VNA_SHELL_FUNCTION(cmd_i2c){
   if (argc != 3) {
@@ -2327,6 +2347,7 @@ static const VNAShellCommand commands[] =
     {"info"        , cmd_info        , 0},
 #endif
     {"version"     , cmd_version     , 0},
+    {"clkreg"      , cmd_clkreg      , CMD_WAIT_MUTEX},
 #ifdef ENABLE_COLOR_COMMAND
     {"color"       , cmd_color       , CMD_RUN_IN_LOAD},
 #endif
