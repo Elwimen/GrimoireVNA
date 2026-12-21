@@ -60,7 +60,7 @@ static const char *edges(freq_t lo, freq_t hi) {
   return gfx_strdup(s);
 }
 
-static const uint8_t kind_name[] = { 0, T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_WIDE, T_CAL_RANGE_BAND };
+static const uint16_t kind_name[] = { 0, T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_WIDE, T_CAL_RANGE_BAND };
 
 static const scr_list_t *list(void) {
   scr_row_t *rows = screens_rows;
@@ -81,7 +81,7 @@ static const scr_list_t *list(void) {
       freq_t lo = band_lo(b, region()), hi = band_hi(b, region());
       uint8_t kind = 0;
       measure_cal_t c = measure_cal_for(lo, hi, &kind);
-      const char *state = c == MEASURE_CAL_NONE || kind >= sizeof kind_name ? text(T_BANDS_NO_CAL) : text((text_id_t)kind_name[kind]);
+      const char *state = c == MEASURE_CAL_NONE || kind >= sizeof kind_name / sizeof kind_name[0] ? text(T_BANDS_NO_CAL) : text((text_id_t)kind_name[kind]);
       rows[i] = (scr_row_t){ text((text_id_t)band_name(b)), NULL, edges(lo, hi), state,
                              c == MEASURE_CAL_ROUGH ? text(T_BANDS_ROUGH) : NULL,
                              (uint8_t)(c == MEASURE_CAL_NONE ? TONE_DIM : c == MEASURE_CAL_ROUGH ? TONE_DEEP : TONE_ACCENT) };

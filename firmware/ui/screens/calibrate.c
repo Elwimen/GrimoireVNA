@@ -31,7 +31,7 @@
 //------------------------------------------------------------------------------
 // Calibrate: the ranges
 //------------------------------------------------------------------------------
-static const uint8_t range_name[CALW_BAND] = { T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_WIDE };
+static const uint16_t range_name[CALW_BAND] = { T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_WIDE };
 
 typedef struct { int8_t range; int8_t file; } row_ref_t;    // a preset range (and its file), or another unit's file
 static row_ref_t refs[ROWS_MAX];
@@ -224,9 +224,9 @@ static bool busy;
 // help mark; a turn walks them in that order
 enum { P_MAIN, P_SKIP, P_HELP };
 static uint8_t place;
-static const uint8_t part_name[4] = { T_CAL_PART_OPEN, T_CAL_PART_SHORT, T_CAL_PART_LOAD, T_CAL_PART_THRU };
-static const uint8_t step_name[4] = { T_CAL_PART_OPEN, T_CAL_PART_SHORT, T_CAL_STEP_LOAD, T_CAL_PART_THRU };
-static const uint8_t part_how[4] = { T_CAL_HOW_OPEN, T_CAL_HOW_SHORT, T_CAL_HOW_LOAD, T_CAL_HOW_THRU };
+static const uint16_t part_name[4] = { T_CAL_PART_OPEN, T_CAL_PART_SHORT, T_CAL_PART_LOAD, T_CAL_PART_THRU };
+static const uint16_t step_name[4] = { T_CAL_PART_OPEN, T_CAL_PART_SHORT, T_CAL_STEP_LOAD, T_CAL_PART_THRU };
+static const uint16_t part_how[4] = { T_CAL_HOW_OPEN, T_CAL_HOW_SHORT, T_CAL_HOW_LOAD, T_CAL_HOW_THRU };
 
 static const scr_keys_t *step_keys(void) {
   static scr_keys_t k;

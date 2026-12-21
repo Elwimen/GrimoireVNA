@@ -7,6 +7,9 @@
 
 #include "text_table.h"
 
+// Text ids pass 255 (2026-12-21): keep them in 16 bits (uint16_t or text_id_t), never uint8_t
+_Static_assert(T_COUNT <= 65535, "text ids fit 16 bits");
+
 // The text for id: the language file's when one is in use and has it, else English
 const char *text(text_id_t id);
 
