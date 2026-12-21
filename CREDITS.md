@@ -30,7 +30,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 
 | GrimoireVNA file | Taken from | Changes |
 |---|---|---|
-| `third_party/ChibiOS/` | DS `ChibiOS/` | Only `os/{common,hal,rt,various}` kept; HAL ports limited to STM32 LLD and STM32F3xx; CMSIS headers limited to the STM32F303xC; `os/hal/src/hal_buffers.c` bqCopyTimeout: a read over more than one buffer copies each to its place (was over the start) |
+| `third_party/ChibiOS/` | DS `ChibiOS/` | Only `os/{common,hal,rt,various}` kept; HAL ports limited to STM32 LLD and STM32F3xx; CMSIS headers limited to the STM32F303xC; `os/hal/src/hal_buffers.c` bqCopyTimeout: a read over more than one buffer copies each to its place (was over the start); `os/common/startup/ARMCMx/compilers/GCC/ld/rules_data.ld`: the heap leaves `__heap_reserve__` bytes at the top of its RAM (the module RAM, T136) |
 | `third_party/FatFs/` | DS `FatFs/` | Source files and the H4 configuration only |
 | `third_party/fonts/*.ttf` | google/fonts | None |
 | `firmware/nanovna.h` | DS `nanovna.h` | Include paths flattened; `ENABLED_DUMP_COMMAND` moved here from `main.c` (T023); one-line GrimoireVNA note at the top |
@@ -174,7 +174,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/modules/loader.h`, `loader.c` | DS overlay-poc `vna_modules/dt_mods.c` (its checks) | The loader's checks in the contract's order and the one-row-per-id choice, pure for the host tests; the checks also on a file read in pieces (`gv_check_streamed`, `gv_crc_piece`) |
 | `firmware/modules/modrun.h`, `modrun.c` | DS overlay-poc `vna_modules/dt_mods.c` (the card scan and the start) | The module list kept in the module RAM, card files checked in pieces, the refusal at start kept, init on the module RAM |
 | `firmware/modules/api.c` | DS overlay-poc `vna_modules/dt_mod_api.h` (its table) | The v1 table on measure.h, the band in use, the Z reference, the keypad (with a callback), the clock, one file in GRIMOIRE/ |
-| `firmware/modules/builtin.c` | GrimoireVNA (T136, part) | New: the built-in module table, empty until part C |
+| `firmware/modules/builtin.c` | GrimoireVNA (T136) | New: the built-in modules in part C, their data images, part C's marks and their check |
+| `modules/README.md` | GrimoireVNA (T137) | New: the three builds of a module and how to build one in |
 | `firmware/storage/modfiles.c` | GrimoireVNA (T095, T094) | New: GRIMOIRE/MODULES read one file at a time, and a module's own file, on FatFs |
 | `firmware/ui/screens/modules.c` | GrimoireVNA (T097); the list from DS overlay-poc's module list (`dt_mods.c`) | New: one row per module id, refusals on their rows, the notes |
 | `firmware/ui/screens/module_view.c` | GrimoireVNA (T096); the list view from DS overlay-poc's module screen (`dt_mods.c`) | New: the list, big-number and chart views, tick, redraw on change |

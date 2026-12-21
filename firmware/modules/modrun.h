@@ -14,10 +14,11 @@
 
 #define MODRUN_MAX 16                        // modules found (built in and on the card)
 
-// A built-in module: its header, and its entry point (the simulator's, or a part C module's)
-typedef struct { const gv_hdr_t *hdr; gv_init_t init; } modrun_builtin_t;
+// A built-in module: its header, its entry point, and the image of its data (data and zeroed data,
+// copied to the module RAM before init; NULL in the simulator, where a module's data is the PC's)
+typedef struct { const gv_hdr_t *hdr; gv_init_t init; const uint8_t *data, *data_end; } modrun_builtin_t;
 extern const modrun_builtin_t modrun_builtins[];
-extern const uint8_t modrun_builtin_n;
+int modrun_builtin_count(void);              // how many may run: none when part C is missing or another build's
 
 // One module found, as the list shows it
 typedef struct {

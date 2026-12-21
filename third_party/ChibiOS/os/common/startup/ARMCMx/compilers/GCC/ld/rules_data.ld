@@ -267,7 +267,8 @@ SECTIONS
     {
         . = ALIGN(8);
         __heap_base__ = .;
-        . = ORIGIN(HEAP_RAM) + LENGTH(HEAP_RAM);
+        /* GrimoireVNA: __heap_reserve__ bytes at the top of HEAP_RAM left out (the module RAM, h4.ld) */
+        . = ORIGIN(HEAP_RAM) + LENGTH(HEAP_RAM) - __heap_reserve__;
         __heap_end__ = .;
     } > HEAP_RAM
 }

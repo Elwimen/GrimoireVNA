@@ -70,6 +70,9 @@ STEPS=(
   # T064: Tune (the M0 readout's successor) on 14.2 MHz, 21 points, with the wizard's calibration
   "wizard_tune.screen|i2c1.codec Port1 \"none\"; i2c1.codec Port0 \"z 25 0\"; $(tap 159 80); emulation RunFor \"1.5\"; emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
   "meas.wizard_z25|usb HostSerialDiscard; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  # T136: the built-in Dip Finder from part C: MENU, the Modules tile, OPEN
+  "modules.list.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 264 290); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
+  "modules.dips.screen|$(tap 250 455); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
 

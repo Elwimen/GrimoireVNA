@@ -1,8 +1,36 @@
-/* GrimoireVNA: the built-in modules (T136). GPL v3 or later. */
-// modrun.h: the modules built into the image. None yet on the unit: they come with part C (T136),
-// each with its code in flash and its data in the module RAM. The simulator has its own table
-// (tools/sim/sim_modules.c), of the modules built for the PC.
+/* GrimoireVNA: the built-in modules, in part C (T136). GPL v3 or later. */
+// contracts/module-api.md "Built-in modules", research R16. A module of modules/ listed in
+// modules/README.md as built in is compiled into the firmware (GV_MOD_BUILTIN: its header without
+// addresses, its entry point var_init). The linker script puts its code and constants in part C
+// and its data and zeroed data in an overlay at the module RAM, whose image also sits in part C:
+// modrun.c copies that image to the module RAM before init, so every built-in module has the whole
+// module RAM to itself, as a card module has. Part C starts and ends with a mark of this build,
+// as part B does; when they do not check (part C missing, cut short or another build's), no
+// built-in module is offered, and card modules still are.
+#include <stdint.h>
 #include "modrun.h"
 
-const modrun_builtin_t modrun_builtins[1];
-const uint8_t modrun_builtin_n = 0;
+#define GV_PARTC_MAGIC 0x43505647u          // "GVPC"
+typedef struct { uint32_t magic, build; } gv_partc_mark_t;
+__attribute__((section(".gv_partc_head"), used)) static const gv_partc_mark_t partc_head = { GV_PARTC_MAGIC, DT_BUILD_ID };
+__attribute__((section(".gv_partc_tail"), used)) static const gv_partc_mark_t partc_tail = { ~GV_PARTC_MAGIC, DT_BUILD_ID };
+
+// Each built-in module: its header and entry point, and its data image's place (the linker's
+// __load_start_/__load_stop_ symbols of its overlay section, h4.ld)
+extern const gv_hdr_t dips_header;
+const gv_mod_t *dips_header_init(const gv_api_t *a);
+extern const uint8_t __load_start_gvb_dips[], __load_stop_gvb_dips[];
+
+const modrun_builtin_t modrun_builtins[] = {
+  { &dips_header, dips_header_init, __load_start_gvb_dips, __load_stop_gvb_dips },
+};
+#define BUILTINS (int)(sizeof modrun_builtins / sizeof modrun_builtins[0])
+
+int modrun_builtin_count(void) {
+  extern const uint8_t __gv_partc_start[], __gv_partc_end[];       // from the linker script
+  const gv_partc_mark_t *head = (const gv_partc_mark_t *)(uintptr_t)__gv_partc_start;
+  const gv_partc_mark_t *tail = (const gv_partc_mark_t *)((uintptr_t)__gv_partc_end - sizeof *tail);
+  if (head->magic != GV_PARTC_MAGIC || head->build != DT_BUILD_ID || tail->magic != ~GV_PARTC_MAGIC || tail->build != DT_BUILD_ID)
+    return 0;
+  return BUILTINS;
+}

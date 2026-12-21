@@ -60,7 +60,7 @@ CSRC = $(STARTUPSRC) $(KERNSRC) $(PORTSRC) $(OSALSRC) $(HALSRC) $(PLATFORMSRC) $
        ui/gfx.c ui/theme.c ui/text.c ui/text_table.c ui/text_keys.c ui/text_help.c ui/placeholder.c ui/fonts/fallback.c ui/icons/icons.c ui/fontfile.c ui/fontstore.c lib/crc32.c ui/input.c ui/fontset.c ui/screens/layouts.c ui/screens/registry.c ui/input_hw.c \
        ui/screens/screens.c ui/screens/menu.c ui/screens/calibrate.c ui/screens/calbands.c ui/screens/settings_screen.c ui/screens/keypad.c ui/screens/check.c ui/screens/band_list.c ui/screens/tune.c ui/screens/multi.c ui/screens/saved.c ui/screens/about.c ui/screens/help.c ui/screens/datetime.c ui/screens/touchcal.c ui/screens/chart.c ui/screens/cable_screen.c analysis/cable.c storage/results.c platform/dfu.c storage/gvc1.c measure/calsel.c storage/settings.c storage/calfiles.c measure/calstore.c measure/calwizard.c measure/calbulk.c \
        analysis/antenna.c analysis/bands.c \
-       modules/loader.c modules/api.c modules/modrun.c modules/builtin.c storage/modfiles.c ui/screens/modules.c ui/screens/module_view.c
+       modules/loader.c modules/api.c modules/modrun.c modules/builtin.c ../modules/dips.c storage/modfiles.c ui/screens/modules.c ui/screens/module_view.c
 
 CPPSRC =
 ASMSRC = $(STARTUPASM) $(PORTASM) $(OSALASM)
@@ -78,7 +78,7 @@ AR   = $(TRGT)ar
 OD   = $(TRGT)objdump
 SZ   = $(TRGT)size
 HEX  = $(CP) -O ihex
-BIN  = $(CP) -O binary -R .dt_partb
+BIN  = $(CP) -O binary -R .dt_partb -R .gv_partc -R .gvb_dips -R .gv_partc_end
 ELF  = $(CP) -O elf
 AOPT =
 TOPT = -mthumb -DTHUMB
@@ -93,7 +93,7 @@ export SOURCE_DATE_EPOCH := $(BUILD_EPOCH)
 
 # Modules and USB drive mode are core features of GrimoireVNA (spec Story 6)
 UDEFS = -DARM_MATH_CM4 -DVERSION=\"$(VERSION)\" -DNANOVNA_F303 \
-        -D__DT_PART_B__ -DDT_BUILD_ID=$(BUILD_ID)u -DDT_BUILD_DAY=\"$(BUILD_DAY)\" -DDT_BUILD_HM=\"$(BUILD_HM)\" \
+        -D__DT_PART_B__ -DGV_MOD_BUILTIN -DDT_BUILD_ID=$(BUILD_ID)u -DDT_BUILD_DAY=\"$(BUILD_DAY)\" -DDT_BUILD_HM=\"$(BUILD_HM)\" \
         -DDT_MODS -DDT_USB_DRIVE -DVNA_AUTO_SELECT_RTC_SOURCE
 ifeq ($(DEBUG),1)
   UDEFS += -DDT_DEBUG
@@ -115,20 +115,24 @@ all: $(DFU)
 $(DFU): $(BUILDDIR)/$(PROJECT).elf $(BUILDDIR)/$(PROJECT).bin ../tools/dfuse_pack.py
 	@echo Creating $@
 	@$(CP) -O binary -j .dt_partb $< $(BUILDDIR)/$(PROJECT)-partB.bin
+	@$(CP) -O binary -j .gv_partc -j .gvb_dips -j .gv_partc_end $< $(BUILDDIR)/$(PROJECT)-partC.bin
 	@python3 ../tools/dfuse_pack.py $@ \
 	   0x08000000:$(BUILDDIR)/$(PROJECT).bin \
-	   0x$$($(TRGT)nm $< | awk '$$3 == "__dt_partb_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partB.bin
+	   0x$$($(TRGT)nm $< | awk '$$3 == "__dt_partb_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partB.bin \
+	   0x$$($(TRGT)nm $< | awk '$$3 == "__gv_partc_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partC.bin
 
 # Budgets (constitution II; research R3). The linker script also asserts the hard limits.
 PART_A_MAX  = 145408
 PART_B_MAX  = 22528
+PART_C_MAX  = 32768
 RAM_END_MAX = 0x20006800
 size-check: $(DFU)
 	@a=$$(stat -c %s $(BUILDDIR)/$(PROJECT).bin); b=$$(stat -c %s $(BUILDDIR)/$(PROJECT)-partB.bin); \
+	 c=$$(stat -c %s $(BUILDDIR)/$(PROJECT)-partC.bin); \
 	 h=$$(grep -oP '0x[0-9a-f]+(?=\s+__heap_base__ = )' $(BUILDDIR)/$(PROJECT).map | head -1); \
-	 printf "part A %6d / %d bytes\npart B %6d / %d bytes\nfixed RAM ends %s (module RAM starts %s)\n" \
-	   $$a $(PART_A_MAX) $$b $(PART_B_MAX) $$h $(RAM_END_MAX); \
-	 [ $$a -le $(PART_A_MAX) ] && [ $$b -le $(PART_B_MAX) ] && [ $$(( h )) -le $$(( $(RAM_END_MAX) )) ] \
+	 printf "part A %6d / %d bytes\npart B %6d / %d bytes\npart C %6d / %d bytes\nfixed RAM ends %s (module RAM starts %s)\n" \
+	   $$a $(PART_A_MAX) $$b $(PART_B_MAX) $$c $(PART_C_MAX) $$h $(RAM_END_MAX); \
+	 [ $$a -le $(PART_A_MAX) ] && [ $$b -le $(PART_B_MAX) ] && [ $$c -le $(PART_C_MAX) ] && [ $$(( h )) -le $$(( $(RAM_END_MAX) )) ] \
 	   || { echo "OVER BUDGET"; exit 1; }
 
 # A running unit is sent `reset dfu` over USB serial first (tools/to_dfu.py); one already in DFU

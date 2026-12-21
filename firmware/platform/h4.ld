@@ -87,6 +87,8 @@ REGION_ALIAS("BSS_RAM", ram0);
 
 /* RAM region to be used for the default heap.*/
 REGION_ALIAS("HEAP_RAM", ram0);
+/* ChibiOS's heap (unused: CH_CFG_USE_MEMCORE FALSE) ends below the module RAM, where part C's overlay is (T136) */
+__heap_reserve__ = ORIGIN(ram0) + LENGTH(ram0) - 0x20006800;   /* rules_data.ld: the heap stops below it */
 
 /* DipStick 2.0: the firmware is in two parts.
 
@@ -126,6 +128,34 @@ SECTIONS
     } > flash1
 }
 
+/* Part C (T136): the built-in modules (firmware/modules/builtin.c). Each one's code and constants
+   go here; its data and zeroed data go in an overlay at the module RAM (GV_MOD_BASE), all the
+   built-in modules on the same addresses, as only one runs at a time, with their images in part C
+   after the code. modrun.c copies a module's image to the module RAM before its init. Part C starts
+   and ends with a mark of this build (builtin.c), the end mark after the images. A new built-in
+   module adds its object to .gv_partc and an overlay section .gvb_<name>.
+
+   These rules come before rules.ld too, or the generic rules take the modules' sections first. */
+SECTIONS
+{
+    .gv_partc : ALIGN(4)
+    {
+        __gv_partc_start = .;
+        KEEP(*(.gv_partc_head))
+        *dips.o(.text .text.* .rodata .rodata.*)
+        . = ALIGN(4);
+    } > flash2
+    OVERLAY 0x20006800 : NOCROSSREFS AT (LOADADDR(.gv_partc) + SIZEOF(.gv_partc))
+    {
+        .gvb_dips { *dips.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
+    }
+    .gv_partc_end __load_stop_gvb_dips : ALIGN(4)
+    {
+        KEEP(*(.gv_partc_tail))
+        __gv_partc_end = .;
+    } > flash2
+}
+
 /* Generic rules inclusion.*/
 INCLUDE rules.ld
 
@@ -159,6 +189,13 @@ ASSERT(LOADADDR(.data) + SIZEOF(.data) <= __mm_stock_cal_base,
 /* Part B: between the stock calibration and part C, with both marks */
 ASSERT(__dt_partb_start == __mm_part_b_base && __dt_partb_end <= __mm_part_b_base + __mm_part_b_size,
        "GrimoireVNA: part B does not fit between the stock calibration and part C")
+ASSERT(__heap_end__ == __mm_fixed_ram_end,
+       "GrimoireVNA: the heap does not end at the module RAM of memmap.h")
+/* Part C: inside flash2, its marks there, and each built-in module's data within the module RAM */
+ASSERT(__gv_partc_start == __mm_part_c_base && __gv_partc_end <= __mm_part_c_base + __mm_part_c_size,
+       "GrimoireVNA: part C does not fit between part B and the font area")
+ASSERT(__load_stop_gvb_dips - __load_start_gvb_dips <= 0x1800,
+       "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (dips)")
 ASSERT(__dt_partb_end - __dt_partb_start >= 16,
        "GrimoireVNA: part B has lost its marks (.dt_partb_head, .dt_partb_tail in ui.c)")
 

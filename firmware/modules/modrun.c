@@ -67,7 +67,7 @@ int modrun_scan(int *card) {
   modrun_stop();
   tab_t *t = tab();
   n_mods = 0;
-  for (int i = 0; i < modrun_builtin_n && n_mods < MODRUN_MAX; i++) {
+  for (int i = 0; i < modrun_builtin_count() && n_mods < MODRUN_MAX; i++) {
     modrun_mod_t *m = &t->mods[n_mods];
     memset(m, 0, sizeof *m);
     from_header(m, modrun_builtins[i].hdr);
@@ -129,7 +129,13 @@ int modrun_start(int r) {
   uint32_t crc = tab()->crc[tab()->row_of[r]];
   valid = false;
   gv_init_t init;
-  if (m.e.builtin) init = modrun_builtins[m.builtin].init;
+  if (m.e.builtin) {                        // its data from part C into the module RAM (T136)
+    const modrun_builtin_t *b = &modrun_builtins[m.builtin];
+    uint32_t n = b->data ? (uint32_t)(b->data_end - b->data) : 0;
+    if (n > GV_MOD_SIZE) return refuse(&m, crc, GV_ERR_TOO_BIG);
+    if (n) memcpy(modrun_ram(), b->data, n);
+    init = b->init;
+  }
   else {
     uint8_t *ram = modrun_ram();
     uint32_t size = 0;

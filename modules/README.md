@@ -1,0 +1,32 @@
+# GrimoireVNA modules
+
+A module is a measurement that is not part of every screen. It fills a view (a list, a big value or
+a chart) and the firmware draws it (`grimoire_module.h`, specs/001-grimoirevna-firmware/contracts/module-api.md).
+
+The same source builds three ways:
+
+| Build | How | Where it runs |
+|---|---|---|
+| Card module | `make -C modules` gives `build/<NAME>.GVM`; copy it to `GRIMOIRE/MODULES` on the card (or `tools/unit.py put`) | Loaded into the module RAM (6 KB at 0x20006800) when opened |
+| Built in | Listed in `firmware/modules/builtin.c` and `firmware/platform/h4.ld` (see below) | Code in part C of the image, data copied to the module RAM when opened |
+| PC | Compiled into the simulator with `GV_MOD_HOST` (`tools/sim/sim_modules.c`) | The simulator's coverage walk and scenarios |
+
+A card module with the same id and a newer version runs instead of the built-in one.
+
+## Built-in modules
+
+| Module | Id | Version | Part C: code and constants, data image | Module RAM (data) |
+|---|---|---|---|---|
+| Dip Finder (`dips.c`) | DIPS | 1 | 1,664 + 316 bytes | 316 bytes |
+
+Part C holds 32 KB, with 16 bytes of marks; `make -C firmware size-check` reports it.
+
+To build a module in:
+
+1. `firmware/Makefile`: add `../modules/<name>.c` to the sources.
+2. `firmware/platform/h4.ld`: add `*<name>.o(.text .text.* .rodata .rodata.*)` to `.gv_partc`, and an
+   overlay section `.gvb_<name> { *<name>.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }`; the
+   end mark's address and the 6 KB assert name the last overlay section.
+3. `firmware/Makefile`: add `-R .gvb_<name>` to `BIN` and `-j .gvb_<name>` to part C's objcopy.
+4. `firmware/modules/builtin.c`: its header, its `<var>_init` and its `__load_start_gvb_<name>`,
+   `__load_stop_gvb_<name>` in `modrun_builtins`.

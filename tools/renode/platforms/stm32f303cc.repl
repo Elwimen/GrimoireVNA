@@ -10,15 +10,16 @@ nvic: IRQControllers.NVIC @ sysbus 0xE000E000
     IRQ -> cpu@0
 
 // Flash, 256 KB. Booting from main flash, the chip also maps it at address 0.
-// The code part (parts A and B, up to the storage) is plain memory: the firmware only reads and
-// executes it. The flash above part B (memmap.h: part C, the font area and the settings from 0x0802D800, 74 KB, data only) is the flash array model,
-// which takes writes only as the flash interface allows and keeps them in a file.
+// The code part (parts A, B and C, written by the image, T136) is plain memory loaded from the ELF:
+// the firmware only reads and executes it. The flash above part C (memmap.h: the font area and the
+// settings from 0x08035800, 42 KB, data only) is the flash array model, which takes writes only as
+// the flash interface allows and keeps them in a file.
 flash: Memory.MappedMemory @ { sysbus 0x08000000; sysbus 0x00000000 }
-    size: 0x2D800
+    size: 0x35800
 
-flashStorage: MTD.STM32F3_FlashArray @ { sysbus <0x0802D800, +0x12800>; sysbus <0x0002D800, +0x12800> }
-    baseAddress: 0x0802D800
-    size: 0x12800
+flashStorage: MTD.STM32F3_FlashArray @ { sysbus <0x08035800, +0xA800>; sysbus <0x00035800, +0xA800> }
+    baseAddress: 0x08035800
+    size: 0xA800
 
 flashCtrl: MTD.STM32F3_Flash @ sysbus 0x40022000
     flash: flash
