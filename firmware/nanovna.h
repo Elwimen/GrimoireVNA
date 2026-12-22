@@ -427,7 +427,7 @@ void send_region(remote_region_t *rd, uint8_t * buf, uint16_t size);
 #define SWEEP_UI_MODE 0x80
 
 extern  uint8_t sweep_mode;
-extern const char *info_about[];
+extern const char *const info_about[];
 
 // Enable dump command: raw codec samples to the shell (main.c), copied by the I2S interrupt
 // (measure/sweep.c)

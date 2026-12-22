@@ -184,7 +184,7 @@ void ui_touch_draw_test(void) {
 // an installer writes, so the two together show that all of part B is there and that it belongs
 // to this part A. Without them nothing may be drawn from part B: say so with the stock font,
 // which is in part A, and go to update mode.
-#define PARTB_MAGIC 0x42325444u                       // "DT2B"
+#define PARTB_MAGIC 0x42505647u                       // "GVPB"
 typedef struct { uint32_t magic, build; } partb_mark_t;
 __attribute__((section(".partb_head"), used))
 static const partb_mark_t partb_head = { PARTB_MAGIC, BUILD_ID };

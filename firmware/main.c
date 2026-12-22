@@ -121,18 +121,19 @@ uint8_t sweep_mode = SWEEP_ENABLE;
 // Sweep measured data
 float measured[2][SWEEP_POINTS_MAX][2];
 
+static const char build_version[] = VERSION;   // "GrimoireVNA <git version>", from the Makefile
+// The version PC programs see: NanoVNA-D's, whose serial commands this firmware keeps (FR-070)
 #undef VERSION
 #define VERSION "1.2.52"
 
-// Version text, displayed in Config->Version menu, also send by info command
-const char *info_about[]={
+// What the shell's info command sends
+const char *const info_about[]={
   "Board: " BOARD_NAME,
   "2019-2024 Copyright @DiSlord (based on @edy555 source)",
   "Licensed under GPL.",
   "  https://github.com/DiSlord/NanoVNA-D",
-  // one entry, two lines: every entry of this table costs fixed RAM, and the H4 has none to spare
-  "Dude Tested edition DT-2.0 (portrait screens)" VNA_SHELL_NEWLINE_STR    // the info text is T030's to change
-  "  Support DipStick: https://buymeacoffee.com/hamradiodude",
+  build_version,
+  "  https://github.com/Elwimen/GrimoireVNA",
   "Donate support (NanoVNA-D, DiSlord):",
 //  "  https://paypal.me/DiSlord",
   "  WebMoney: Z313822869119",
