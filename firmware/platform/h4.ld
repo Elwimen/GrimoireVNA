@@ -186,6 +186,9 @@ ASSERT(ORIGIN(ram0) == __mm_ram_base && LENGTH(ram0) == __mm_ram_size,
        "GrimoireVNA: ram0 is not the RAM of memmap.h")
 ASSERT(ORIGIN(ram4) == __mm_ccm_base && LENGTH(ram4) == __mm_ccm_size,
        "GrimoireVNA: ram4 is not the CCM of memmap.h")
+/* The CCM's last word asks for update mode across a reset (board.c boardDFUEnter) */
+ASSERT(__ram4_free__ <= __mm_ccm_base + __mm_ccm_size - 4,
+       "GrimoireVNA: the CCM's last word is taken")
 ASSERT(RAM_GUARANTEED == __mm_ram_guaranteed,
        "GrimoireVNA: RAM_GUARANTEED is not the guaranteed RAM of memmap.h")
 

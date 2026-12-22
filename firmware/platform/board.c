@@ -16,6 +16,7 @@
 */
 
 #include "hal.h"
+#include "memmap.h"
 
 #if HAL_USE_PAL || defined(__DOXYGEN__)
 /**
@@ -63,9 +64,19 @@ const PALConfig pal_default_config = {
 };
 #endif
 
+// Into and out of the ROM bootloader (DFU) only through a reset (2026-12-23). A jump with this
+// firmware's clocks, USB and interrupts still on at times left the bootloader dead: the screen said
+// "Update mode" and the unit answered to nothing. The other way, the bootloader starts the firmware by
+// a jump with its own clocks and peripherals on, and the unit at times read every measurement upside
+// down (the codec's left and right words swapped: raw S21 +85 dB instead of -85). Both seen on a
+// 4.3_MS unit.
+// The request is the CCM's last word, which a reset keeps and nothing else uses (h4.ld checks it).
+#define DFU_REQUEST   (*(volatile uint32_t *)(MM_CCM_BASE + MM_CCM_SIZE - 4))
+#define DFU_MAGIC     0x55464447u                 // "GDFU"
+
 void boardDFUEnter(void) {
-  __set_MSP(*((uint32_t *)(STM32F303xC_SYSTEM_MEMORY)));
-  ((void (*)(void))(*((uint32_t *)(STM32F303xC_SYSTEM_MEMORY + 4))))(); // jump to DFU
+  DFU_REQUEST = DFU_MAGIC;
+  NVIC_SystemReset();
 }
 
 /*
@@ -74,14 +85,22 @@ void boardDFUEnter(void) {
  * any other initialization.
  */
 void __early_init(void) {
-  // The ROM bootloader starts the firmware by a jump, not a reset, and leaves its clocks and
-  // peripherals on. Started like that, the unit at times read every measurement upside down (the
-  // codec's left and right words swapped: S21 +85 dB instead of -85; 4 of 9 starts from update mode,
-  // 0 of 14 after a reset; found on a 4.3_MS unit, 2026-12-22). So: one reset first. After a real
-  // reset the clock is the internal one and no port is on, so this cannot repeat.
+  // Started by a jump, not a reset: reset. After a real reset the clock is the internal one and no
+  // port is on, so this cannot repeat.
   if ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSI ||
-      (RCC->AHBENR & (RCC_AHBENR_GPIOAEN | RCC_AHBENR_GPIOBEN | RCC_AHBENR_GPIOCEN)))
+      (RCC->AHBENR & (RCC_AHBENR_GPIOAEN | RCC_AHBENR_GPIOBEN | RCC_AHBENR_GPIOCEN))) {
+    DFU_REQUEST = 0;
     NVIC_SystemReset();
+  }
+  if (DFU_REQUEST == DFU_MAGIC) {                 // boardDFUEnter() asked for it: the chip is as a reset leaves it
+    DFU_REQUEST = 0;                              // once
+    const uint32_t *rom = (const uint32_t *)STM32F303xC_SYSTEM_MEMORY;
+    void (*start)(void) = (void (*)(void))rom[1];
+    __set_CONTROL(0); __ISB();                    // the main stack, as at a reset (crt0 is on the process stack here)
+    __set_MSP(rom[0]);
+    __enable_irq();                               // crt0 has them off; the bootloader expects them on
+    start();
+  }
   stm32_clock_init();
 }
 

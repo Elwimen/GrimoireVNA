@@ -1,5 +1,5 @@
 /* GrimoireVNA: entering update mode (DFU), from Settings and from `reset dfu` (T050). GPL v3 or later. */
-// constitution VII: recovery is always possible. This only jumps into the STM32's own ROM DFU
+// constitution VII: recovery is always possible. This only starts the STM32's own ROM DFU
 // bootloader (platform/board.c boardDFUEnter), as holding the jog at power-on does; it never writes
 // the option bytes and never disables the bootloader. The unit stays in update mode until it is
 // switched off and on, or a flashing tool asks it to leave.
