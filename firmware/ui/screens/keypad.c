@@ -31,7 +31,8 @@
 // The keys in reading order; units and ENTER are letters the parser knows
 static const char layout_f[16] = { '7', '8', '9', 'M', '4', '5', '6', 'k', '1', '2', '3', 'H', '.', '0', '<', 'E' };
 static const char layout_n[16] = { '7', '8', '9', ' ', '4', '5', '6', ' ', '1', '2', '3', ' ', ' ', '0', '<', 'E' };   // ' ': empty
-#define KEY_START  5                        // the frame starts on 5 (the board's)
+#define KEY_START  5                        // the jog's first turn or push puts the frame on 5, the middle
+#define NO_FOCUS   0xFF                     // no frame: the keypad opens so (owner, 2026-12-22), and taps leave it so
 #define FOCUS_N    19                       // the 16 keys, then BACK and CLEAR in the key bar, then the help mark
 
 static struct {
@@ -66,7 +67,7 @@ void keypad_number_text(const char *title, uint32_t now, uint32_t lo, uint32_t h
   req.title_s[sizeof req.title_s - 1] = 0;
 }
 
-static void enter(void) { typed[0] = 0; focus = KEY_START; refused = false; }
+static void enter(void) { typed[0] = 0; focus = NO_FOCUS; refused = false; }
 
 // typed, in Hz for a unit of `unit` Hz; false if empty, only a point, or out of range
 bool keypad_value(const char *s, uint32_t unit, freq_t *out) {
@@ -206,7 +207,7 @@ static void draw(bool fresh, uint16_t redraw) {
              GFX_CENTER, label(c));
   }
   scr_keys(keys());
-  if (focus >= 16) scr_jog_frame(keys(), focus - 16);   // the frame on BACK, CLEAR or the help mark
+  if (focus >= 16 && focus != NO_FOCUS) scr_jog_frame(keys(), focus - 16);   // the frame on BACK, CLEAR or the help mark
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
@@ -214,11 +215,13 @@ static void back(void) { UI_DID("back"); screen_back(); }
 
 static void event(const input_event_t *ev) {
   switch (ev->kind) {
-    case INPUT_TURN:                         // the keys, passing the empty ones by
+    case INPUT_TURN:                         // the keys, passing the empty ones by; the first turn shows the frame on 5
+      if (focus == NO_FOCUS) { focus = KEY_START; break; }
       do { focus = (uint8_t)((focus + FOCUS_N + ev->dir) % FOCUS_N); } while (focus < 16 && layout[focus] == ' ');
       break;
     case INPUT_PUSH:
-      if (focus == 16) back();
+      if (focus == NO_FOCUS) focus = KEY_START;   // no frame yet: a push shows it, presses nothing
+      else if (focus == 16) back();
       else if (focus == 17) clear();
       else if (focus == 18) screens_help();
       else press(layout[focus]);
@@ -229,7 +232,7 @@ static void event(const input_event_t *ev) {
       if (k == 0) { back(); break; }
       if (k == 1) { clear(); break; }
       int c = cell_at(ev->x, ev->y);
-      if (c >= 0 && layout[c] != ' ') { focus = (uint8_t)c; press(layout[c]); }
+      if (c >= 0 && layout[c] != ' ') press(layout[c]);   // the frame is the jog's: a tap leaves it where it is
       break;
     }
   }

@@ -24,12 +24,12 @@ settings 481a8b31
 settings_editing 6bd1f86f
 settings_dfu_again 9cd2fcb5
 settings_all b98574bf
-settings_keypad 93cad09e
+settings_keypad b4f7ed9a
 settings_reference 80527f15
 dfu_notice 3cab88a3
-keypad_empty efcba417
-keypad_typed 94a515e3
-keypad_refused d5d09999
+keypad_empty aeac9533
+keypad_typed 197e3d9f
+keypad_refused 39e45be9
 keypad_jog 1b3a998b
 check_cal ace4c3e9
 check_keys 3c141caf
@@ -85,7 +85,7 @@ datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487
 datetime_unit f0a0e226
-datetime_keypad b92fd87b
+datetime_keypad ff76511f
 touchcal_test 898d4718
 touchcal_off 359077cc
 touchcal_first 8e388275

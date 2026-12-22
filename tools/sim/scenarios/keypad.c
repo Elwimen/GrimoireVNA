@@ -27,6 +27,7 @@ static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); scr
 
 // A tap on keypad key i (reading order: 7 8 9 MHz / 4 5 6 kHz / 1 2 3 Hz / . 0 ⌫ ENTER), at its middle
 // as the board lays them out: 74 x 67 px cells, 3 px apart, from x 6 and y 146
+uint32_t keypad_cov_state(void);
 static void key(int i) { sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
 static void type(const char *s) {
   static const char order[] = "789M456k123H.0<E";
@@ -96,6 +97,8 @@ void scenario_keypad(void) {
   // With the jog alone: Tune's push cycle to KEYS (the frame on FREQ), push; walk to 7, push; to MHz, push
   for (int i = 0; i < 8 && screen_current() != &screen_keypad; i++) sim_push();
   SIM_CHECK(screen_current() == &screen_keypad, "Tune's pushes reach KEYS, and a push on FREQ opens the keypad");
+  SIM_CHECK((keypad_cov_state() & 0xFF) == 0xFF, "the keypad opens with no key framed (owner, 2026-12-22)");
+  sim_turn(-1);                              // the first turn: the frame on 5
   for (int i = 0; i < 5; i++) sim_turn(-1);  // from 5 back to 7 (the first key)
   sim_push();
   sim_turn(+1); sim_turn(+1); sim_turn(+1);  // to MHz
@@ -104,6 +107,7 @@ void scenario_keypad(void) {
   sim_loop(0);
   SIM_CHECK(screen_current() == &screen_tune && frequency0 == 7000000, "7, then MHz, by the jog: 7 MHz (%u)", (unsigned)frequency0);
   for (int i = 0; i < 8 && screen_current() != &screen_keypad; i++) sim_push();
+  sim_push();                                // a push with no frame: the frame on 5, nothing pressed
   for (int i = 0; i < 6; i++) sim_turn(-1);  // from 5 back past 7 onto the help mark, then CLEAR, then BACK
   sim_turn(-1); sim_turn(-1);
   sim_push();

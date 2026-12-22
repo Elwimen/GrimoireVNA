@@ -30,7 +30,7 @@ end.pixels 0x0000000000ECD7FE
 fonts.area_magic 0x31465647
 fonts.menu.screen 7e1f22a0
 fonts.tune.screen 730e692d
-fonts.keypad.screen 7142a450
+fonts.keypad.screen 25511fc4
 fonts.kept_area_magic 0x31465647
 fonts.kept_menu.screen 7e1f22a0
 fonts.check.screen dcb9032d
