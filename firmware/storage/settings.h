@@ -61,7 +61,7 @@ typedef struct {
   uint32_t bulk_bands;             // bulk calibration's bands, bit b: band b (owner, 2026-12-21)
   uint8_t  keys_hide;              // chart keys hide after a moment: SETTINGS_KEYS_* (owner, 2026-12-22)
   uint8_t  keys_delay;             // ... after this many tenths of a second (5..100)
-  uint8_t  reserved2[2];
+  uint16_t chart_traces;           // the Traces chart's four, 4 bits each, the first lowest (chart.c); 0: the default
 } settings_t;
 _Static_assert(sizeof(settings_t) == 76, "settings_t: a new field goes at the end (and the size here changes)");
 

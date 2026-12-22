@@ -139,10 +139,8 @@ HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
   int delay = 0;
   float offset = vna_expf(s21_offset * (logf(10.0f) / 20.0f));
 //  START_PROFILE;
-  lcd_set_background(LCD_SWEEP_LINE_COLOR);
   // Wait some time for stable power
   int st_delay = DELAY_SWEEP_START;
-  int bar_start = 0;
   int interpolation_idx;
 
   for (; p_sweep < sweep_points; p_sweep++) {
@@ -198,18 +196,8 @@ HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
     }
     if (operation_requested && break_on_operation) break;
     st_delay = 0;
-    // Display SPI made noise on measurement (can see in CW mode), use reduced update
-    if (config._bandwidth >= BANDWIDTH_100){
-      int current_bar =  (p_sweep * WIDTH)/(sweep_points-1);
-      if (current_bar - bar_start > 0){
-        lcd_fill(OFFSETX+CELLOFFSETX + bar_start, OFFSETY, current_bar - bar_start, 1);
-        bar_start = current_bar;
-      }
-    }
-  }
-  if (bar_start){
-    lcd_set_background(LCD_GRID_COLOR);
-    lcd_fill(OFFSETX+CELLOFFSETX, OFFSETY, bar_start, 1);
+    // A slow sweep shows how far it is, every few points only: the LCD's SPI is heard in the measurement
+    if (config._bandwidth >= BANDWIDTH_100 && p_sweep % 4 == 0) measure_progress(p_sweep, sweep_points);
   }
 
 //  STOP_PROFILE;

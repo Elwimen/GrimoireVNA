@@ -40,7 +40,7 @@ static void type_freq(const char *s) {
   for (; *s; s++) { int i = (int)(strchr(order, *s) - order); sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
   settle(); settle();
 }
-static void range_row(int r) { sim_tap(160, 26 + 5 + 40 * r + 20); settle(); }   // the Range list's rows
+static void range_row(int r) { sim_tap(160, 26 + 5 + 33 * r + 16); settle(); }   // the Range list's rows
 #define CHART_FREQ_ROW_Y (26 + 22 + (432 - 6 - 2 * 24) - 20 - 26 - 22 + 8)   // just under the chart (portrait)
 static void key_tap(int k) { static const int x[5] = { 28, 95, 163, 226, 288 }; sim_tap(x[k], 455); settle(); }   // BACK, CHART, MARKER, SPAN, WIDE
 
@@ -51,6 +51,7 @@ void scenario_chart(void) {
   fonts_full(true);
   sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, false);
 
+  config._bandwidth = BANDWIDTH_1000;        // as the unit starts
   // Antenna Check's reading at its target (20m's centre, 14.175 MHz)
   float cs, cr, cx;
   screen_reset(&screen_menu); screen_open(&screen_check); settle();
@@ -82,6 +83,27 @@ void scenario_chart(void) {
   sim_push(); settle();
   SIM_CHECK(sim_text_shown("R and X") && sim_text_shown("X"), "the jog's push: R and X");
   shot("chart_rx");
+  // S21 and its phase, with a 6 dB attenuator between the ports; without a THRU they are uncalibrated
+  sim_port2 = SIM_P2_ATTEN; sim_p2_db = 6; sim_cal_thru = false;
+  sim_push(); settle();
+  SIM_CHECK(sim_text_shown("S21") && sim_text_shown("S21 dB") && sim_text_shown("\xE2\x88\x92" "6.0dB"), "the next: S21, the marker reads -6.0 dB");
+  SIM_CHECK(sim_text_shown("NO CAL"), "S21 with a calibration that has no THRU: NO CAL");
+  sim_cal_thru = true; settle(); settle();
+  SIM_CHECK(!sim_text_shown("NO CAL"), "with a THRU: calibrated");
+  shot("chart_s21");
+  sim_push(); settle();
+  SIM_CHECK(sim_text_shown("S21 phase") && sim_text_shown("180"), "the next: S21 phase, -180 to 180 degrees");
+  shot("chart_phase");
+  // The Traces chart: return loss, S21 and SWR over one another, each on its own scale
+  sim_port2 = SIM_P2_BANDPASS; sim_p2_f = 14.1e6; sim_p2_bw = 0.1e6;
+  sim_push(); settle(); settle();
+  SIM_CHECK(sim_text_shown("Traces") && sim_text_shown("RL") && sim_text_shown("S21") && sim_text_shown("SWR") && !sim_text_shown("PHASE"), "the next: Traces, the default three named");
+  shot("chart_traces");
+  settings.chart_traces = 3 | 6 << 4 | 2 << 8 | 7 << 12;   // return loss, S21, SWR, S21 phase
+  settle();
+  shot("chart_traces_4");
+  SIM_CHECK(!gfx_overflow(), "four traces fit the display list (%d primitives)", gfx_prim_count());
+  settings.chart_traces = 0;
   sim_push(); settle();
   SIM_CHECK(sim_text_shown("Smith") && sim_text_shown("INSIDE 2:1") && sim_text_shown("2:1"), "the next: Smith, the 2:1 circle");
   SIM_CHECK(!gfx_overflow(), "the Smith chart fits the display list (%d primitives)", gfx_prim_count());
@@ -156,7 +178,10 @@ void scenario_chart(void) {
   sim_tap(160, 296); settle();                                // CHART, the second key of four
   SIM_CHECK(sim_text_shown("Return loss"), "CHART in landscape: return loss");
   shot("chart_landscape_rl");
-  sim_tap(160, 296); settle(); sim_tap(160, 296); settle();   // R and X, then SWR: no Smith in landscape (it is round)
+  for (int k = 0; k < 4; k++) { sim_tap(160, 296); settle(); }   // R and X, S21, its phase, Traces
+  SIM_CHECK(sim_text_shown("Traces"), "CHART in landscape: Traces");
+  sim_advance(1200); settle(); shot("chart_landscape_traces"); sim_tap(240, 120); settle();
+  sim_tap(160, 296); settle();                                // then SWR: no Smith in landscape (it is round)
   SIM_CHECK(sim_text_shown("SWR") && !sim_text_shown("Smith"), "CHART in landscape skips the Smith chart");
   sim_tap(160, 296); settle();                                // return loss again, as before
   sim_back(); settle();                                       // a long push: back to portrait, not out
@@ -188,7 +213,22 @@ void scenario_chart(void) {
   range_row(4); range_row(4); range_row(4); range_row(4);   // 2x, 5x, 10x, 1x, then 2x as it opened
   range_row(4);
   SIM_CHECK(frequency0 == a0 && frequency1 == b0, "around the band 2x: as Antenna Check sweeps it");
+  // The bandwidth: the chart's own, the other screens' back on leaving. The traces: kept in the settings
+  uint16_t bw0 = config._bandwidth;
+  range_row(5);
+  SIM_CHECK(sim_text_shown("333 Hz") && config._bandwidth == BANDWIDTH_333, "Bandwidth: 1000 to 333 Hz");
+  range_row(5); range_row(5);
+  SIM_CHECK(sim_text_shown("30 Hz"), "and down to 30 Hz (%u)", (unsigned)get_bandwidth_frequency(config._bandwidth));
+  int saves = sim_config_saves;
+  range_row(9);
+  SIM_CHECK(sim_text_shown("S21 phase") == false && (settings.chart_traces >> 12) == 2 && (settings.chart_traces & 0xFFF) == (3 | 6 << 4 | 2 << 8), "Trace 4: from Off to SWR, the others as they were (%04x)", settings.chart_traces);
+  shot("chart_setup");
   sim_back(); settle();
+  SIM_CHECK(sim_config_saves == saves + 1 && config._bandwidth == BANDWIDTH_30, "leaving the list saves the traces; the chart's bandwidth stays");
+  key_tap(0);
+  SIM_CHECK(screen_current() == &screen_menu && config._bandwidth == bw0, "leaving the chart puts the other screens' bandwidth back");
+  settings.chart_traces = 0; sim_port2 = SIM_P2_NONE;
+  screen_open(&screen_chart); settle();
 
   // Keys that hide in portrait too (Settings, owner 2026-12-22): the chart the whole height, the keys over it
   settings.keys_hide = SETTINGS_KEYS_BOTH; settings.keys_delay = 20;

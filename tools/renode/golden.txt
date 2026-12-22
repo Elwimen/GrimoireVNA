@@ -26,7 +26,7 @@ wizard_tune.screen 9580ec8e
 meas.wizard_z25 data 0 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | ch> 
 modules.list.screen 34b5c6c3
 modules.dips.screen dfcc7e1e
-end.pixels 0x0000000000ECD7FE
+end.pixels 0x0000000000EDDC80
 fonts.area_magic 0x31465647
 fonts.menu.screen 49b060e2
 fonts.tune.screen 730e692d
@@ -37,6 +37,8 @@ fonts.check.screen dcb9032d
 fonts.bands.screen 03fd6f2a
 fonts.multi.screen bd4751a6
 fonts.saved.screen 61c79317
+chart.s21.screen 0b107cba
+chart.traces.screen 866f8269
 drive.waiting.screen 24e2e139
 drive.enumerate device descriptor: ok (18 bytes); set address: ok (0 bytes); configuration (head): ok (9 bytes); configuration: ok (32 bytes); set configuration: ok (0 bytes); get max LUN: ok (1 bytes)
 drive.identity 2 passed, 0 failed, 0 resets, 0 differ, 0 toggle errors: "GrimoireNanoVNA SD card"; 524288 sectors

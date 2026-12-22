@@ -4,6 +4,7 @@
 #include "nanovna.h"
 #include "gfx.h"
 #include <string.h>
+#include "theme.h"
 #include "screens.h"
 #include "uiflags.h"
 
@@ -14,6 +15,14 @@ float screens_z0(void) { return (UI_FLAGS & UI_FLAG_Z75) ? 75.0f : 50.0f; }
 int screens_vbat(void) {
   int v = adc_vbat_read();
   return v > 0 ? v / 10 * 10 : v;
+}
+
+// On the line under the status bar, which every screen has
+void measure_progress(int done, int of) {
+  int w = gfx_width(), x = of > 1 ? w * done / (of - 1) : w;
+  // lcd_fill() takes a pixel as the LCD's palette has it, its bytes the other way round than gfx's
+  if (x > 0) { background_color = (pixel_t)(theme->accent << 8 | theme->accent >> 8); lcd_fill(0, SCR_STATUS_H, x, 1); }
+  if (x < w) { background_color = (pixel_t)(theme->line << 8 | theme->line >> 8); lcd_fill(x, SCR_STATUS_H, w - x, 1); }
 }
 
 void screens_flush(int y, int h, const uint16_t *buf) {
@@ -72,7 +81,6 @@ const char *screens_fattime(uint32_t t) {
 }
 
 // Update mode's notice (platform/dfu.c), drawn before the jump into the bootloader
-#include "theme.h"
 #include "text.h"
 #include "fontset.h"
 #include "screen.h"

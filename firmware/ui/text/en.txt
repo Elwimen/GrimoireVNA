@@ -224,17 +224,26 @@ chart.swr = SWR
 chart.rl = Return loss
 chart.rx = R and X
 chart.smith = Smith
+chart.s21 = S21
+chart.phase = S21 phase
+chart.traces = Traces
+chart.trace_1 = Trace 1
+chart.trace_2 = Trace 2
+chart.trace_3 = Trace 3
+chart.trace_4 = Trace 4
+chart.off = Off
+chart.bandwidth = Bandwidth
 chart.live = LIVE
 chart.saved = SAVED
 chart.inside = INSIDE 2:1
 chart.outside = OUTSIDE
-chart.range = Range
+chart.range = Chart setup
 chart.start = Start
 chart.stop = Stop
 chart.center = Center
 chart.span = Span
 chart.around = Around the band
-chart.range_note = Start keeps the stop, stop the start, center the span, span the center. Around the band steps 1, 2, 5 and 10 band widths. Outside a calibration's range the readings are uncalibrated.
+chart.range_note = Start keeps the stop, stop the start, center the span, span the center. A low bandwidth is slow and shows weaker signals.
 
 # Bands (FR-011), their groups and the MODE targets (FR-012); DipStick's names
 band.160m = 160m
@@ -547,7 +556,7 @@ CALIBRATE shows two crosses, one after the other, in opposite corners: tap each 
 The jog reaches every function, so a panel that reads wrong never locks you out. A long push leaves a calibration half done.
 >>
 help.chart <<
-The band Antenna Check last showed, with half a band each side, measured again and again: SWR, return loss, R and X, or the Smith chart. The band is shaded.
+The band Antenna Check last showed, with half a band each side, measured again and again: SWR, return loss, R and X, S21 (what gets from PORT 1 to PORT 2) and its phase, up to four traces at once, or the Smith chart. The band is shaded.
 
 ## Smith
 The reflection on the chart of impedances, against the reference in Settings. Inside the dashed circle the SWR is under 2: that part of the trace is thick and gold.

@@ -275,7 +275,7 @@ static const char *const chart_fns[] = { "help", "move", "chart", "marker", "ran
 static const char *const cable_fns[] = { "help", "coax", "vf", "menu", NULL };
 static const char *const help_fns[] = { "page", "back", NULL };
 uint32_t chart_range_cov_state(void);
-static const char *const chart_range_fns[] = { "help", "range.move", "range.keypad", "range.band", "range.back", NULL };
+static const char *const chart_range_fns[] = { "help", "range.move", "range.keypad", "range.band", "range.bandwidth", "range.trace", "range.back", NULL };
 #include "modrun.h"
 #include "settings.h"
 uint32_t modules_cov_state(void);

@@ -13,6 +13,8 @@
 #include "sim.h"
 
 bool sim_fresh;
+pixel_t background_color;                   // the progress line of a slow sweep (measure_progress) goes to the LCD directly:
+void lcd_fill(int x, int y, int w, int h) { (void)x; (void)y; (void)w; (void)h; }   // seen in Renode only
 
 static calsel_choice_t choose(freq_t lo, freq_t hi);
 static int sim_band_chosen = -1;            // choose(): the band file it took, or -1
@@ -27,6 +29,8 @@ void measure_set_range(freq_t lo, freq_t hi, uint16_t points) {
   frequency1 = hi ? hi : lo;
   sim_fresh = false;                       // update_frequencies()
 }
+void set_bandwidth(uint16_t bw) { config._bandwidth = bw & 0x1FF; }
+uint32_t get_bandwidth_frequency(uint16_t bw) { return (AUDIO_ADC_FREQ / AUDIO_SAMPLES_COUNT) / (bw + 1); }   // as measure/sweep.c
 bool measure_fresh(void) { return sim_fresh; }
 // A blocking sweep (a module's api->sweep, Multi-band Scan): the points come from the models below
 int sim_sweeps;

@@ -102,6 +102,9 @@ KEPT_STEPS=(
   "fonts.multi.screen|$(tap 40 455); $(tap 40 455); emulation RunFor \"2\"; $(tap 33 455); emulation RunFor \"1\"; $(tap 264 80); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
   # T063: MENU, then the Saved tile: nothing saved on the blank card yet
   "fonts.saved.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 159 145); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
+  # T144: the menu, Charts, and a band-pass filter between the ports (the port model's): S21, then Traces
+  "chart.s21.screen|$(tap 40 455); emulation RunFor \"1\"; i2c1.codec Between \"bpf 14.1e6 0.2e6 3\"; $(tap 53 145); emulation RunFor \"3\"; $(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  "chart.traces.screen|$(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
 )
 
 # A touch on the panel itself: in USB drive mode there is no shell to tap through

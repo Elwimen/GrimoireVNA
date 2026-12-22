@@ -50,7 +50,7 @@
 | Calibrate (range list) | menu, CAL | MENU, CLEAR, START | move | start | 1 |
 | Calibration step | START | BACK, SKIP (THRU only), MEASURE | — | measure | 1 |
 | Calibration done | the last step | OK | — | OK | 1 |
-| Chart (SWR / Smith / R+jX / RL) | menu | BACK, CHART, MARKER, LANDSCAPE (labelled VIEW / WIDE) | move the marker | next chart | 4 |
+| Chart (SWR / RL / R+jX / S21 / S21 phase / Traces / Smith) | menu | BACK, CHART, MARKER, LANDSCAPE (labelled VIEW / WIDE) | move the marker | next chart | 4 |
 | Chart, landscape | LANDSCAPE | BACK (to portrait), CHART, MARKER | move the marker | next chart | 4 |
 | Cable Check (+ loss table) | menu | MENU, COAX, TABLE, MEASURE | coax type | measure | 5 |
 | Coax Test | menu | BACK, STEP, MEASURE | length | measure | 5 |

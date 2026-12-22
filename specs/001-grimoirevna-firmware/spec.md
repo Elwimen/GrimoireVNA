@@ -455,10 +455,15 @@ test. Then run each application against the unit.
 
 **Charts (Story 4)**
 
-- **FR-030**: Charts MUST offer SWR, Smith (with a 2:1 circle), R and X, and return loss, across
-  the band in use. Each has up to two markers.
+- **FR-030**: Charts MUST offer SWR, Smith (with a 2:1 circle), R and X, return loss, S21 and its
+  phase, across the band in use or a range the user sets. Each has up to two markers.
 - **FR-031**: Markers MUST be movable with the jog and by touch, and show frequency, SWR,
-  impedance and return loss.
+  impedance and return loss; on S21 charts, S21 in dB and degrees.
+- **FR-033**: A chart MUST be able to show up to four chosen quantities at once (SWR, return loss,
+  R, X, S21, S21 phase), each on its own scale, told apart by more than colour. The choice is kept.
+  (Owner, 2026-12-22, as NanoVNA-D's traces.)
+- **FR-034**: The chart MUST offer the measuring bandwidth, from 4 kHz to 30 Hz. It applies to the
+  chart only. A slow sweep shows its progress. (Owner, 2026-12-22.)
 - **FR-032**: A saved result MUST be drawable under the live trace on the same band.
 
 **Cables and PORT 2 (Story 5)**
