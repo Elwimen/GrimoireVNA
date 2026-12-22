@@ -271,9 +271,11 @@ static void keypad_for_brightness(void) { keypad_number(T_SETTINGS_BRIGHTNESS, 7
 static const char *const datetime_fns[] = { "help", "field", "plus", "minus", "set", "back", NULL };
 static const char *const touchcal_fns[] = { "help", "calibrate", "back", NULL };
 static const char *const touchcal_touch[] = { "point", "test", "save", NULL };   // the crosses need the panel
-static const char *const chart_fns[] = { "help", "move", "chart", "marker", "span", "span.keypad", "landscape", "portrait", "back", NULL };
+static const char *const chart_fns[] = { "help", "move", "chart", "marker", "range", "landscape", "portrait", "back", NULL };
 static const char *const cable_fns[] = { "help", "coax", "vf", "menu", NULL };
 static const char *const help_fns[] = { "page", "back", NULL };
+uint32_t chart_range_cov_state(void);
+static const char *const chart_range_fns[] = { "help", "range.move", "range.keypad", "range.band", "range.back", NULL };
 #include "modrun.h"
 #include "settings.h"
 uint32_t modules_cov_state(void);
@@ -327,6 +329,7 @@ static const cov_screen_t registered[] = {
   { &screen_keypad, keypad_n_fns, keypad_for_brightness, keypad_cov_state },     // the number keypad
   { &screen_touchcal, touchcal_fns, NULL, touchcal_cov_state, touchcal_touch },   // T071
   { &screen_chart, chart_fns, cal_one, chart_cov_state },   // T078
+  { &screen_chart_range, chart_range_fns, cal_one, chart_range_cov_state },   // the chart's range (as NanoVNA-D)
   { &screen_cable, cable_fns, cal_one, cable_cov_state },   // T087
   { &screen_modules, modules_fns, modules_two, modules_cov_state },   // T097
   { &screen_module, module_dips_fns, dips_running, module_cov_state },   // T096: Dip Finder's list view

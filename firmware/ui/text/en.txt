@@ -228,9 +228,13 @@ chart.live = LIVE
 chart.saved = SAVED
 chart.inside = INSIDE 2:1
 chart.outside = OUTSIDE
-chart.span_typed = TYPED
-chart.start = Chart start
-chart.stop = Chart stop
+chart.range = Range
+chart.start = Start
+chart.stop = Stop
+chart.center = Center
+chart.span = Span
+chart.around = Around the band
+chart.range_note = Start keeps the stop, stop the start, center the span, span the center. Around the band steps 1, 2, 5 and 10 band widths. Outside a calibration's range the readings are uncalibrated.
 
 # Bands (FR-011), their groups and the MODE targets (FR-012); DipStick's names
 band.160m = 160m
@@ -521,8 +525,8 @@ The band Antenna Check last showed, with half a band each side, measured again a
 ## Smith
 The reflection on the chart of impedances, against the reference in Settings. Inside the dashed circle the SWR is under 2: that part of the trace is thick and gold.
 
-## Span
-SPAN shows the band alone (1x), with half a band each side (2x, as it opens), or 5 or 10 band widths around its middle; after 10x it opens the keypad for a start and a stop of your own (TYPED). A tap on the frequencies under the chart does that too. Outside a calibration's range the readings are uncalibrated.
+## Range
+SPAN, or a tap on the frequencies under the chart, opens the range: START, STOP, CENTER and SPAN, each typed on the keypad, as on NanoVNA-D (start keeps the stop, stop the start, center the span, span the center), and around the band, 1, 2 (as it opens), 5 or 10 band widths. Outside a calibration's range the readings are uncalibrated.
 
 ## Markers
 M1 (gold) and M2 (dashed) read the same point as their row below: frequency, SWR, impedance and return loss. Turn the jog to move the selected marker, or tap the chart to put it there. MARKER, or a tap on a row, selects the other.

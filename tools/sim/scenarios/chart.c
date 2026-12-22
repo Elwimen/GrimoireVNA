@@ -39,6 +39,7 @@ static void type_freq(const char *s) {
   for (; *s; s++) { int i = (int)(strchr(order, *s) - order); sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
   settle(); settle();
 }
+static void range_row(int r) { sim_tap(160, 26 + 5 + 40 * r + 20); settle(); }   // the Range list's rows
 #define CHART_FREQ_ROW_Y (26 + 22 + (432 - 6 - 2 * 24) - 20 - 26 - 22 + 8)   // just under the chart (portrait)
 static void key_tap(int k) { static const int x[5] = { 28, 95, 163, 226, 288 }; sim_tap(x[k], 455); settle(); }   // BACK, CHART, MARKER, SPAN, WIDE
 
@@ -150,31 +151,31 @@ void scenario_chart(void) {
   SIM_CHECK(gfx_orientation() == GFX_PORTRAIT && sim_rotation == 3 && screen_current() == &screen_chart && k0b == k1,
             "BACK in landscape: portrait again (rotation %d), on the chart, M2 kept", sim_rotation);
 
-  // The span: SPAN steps it in band widths around the band's middle; after 10x the keypad; a tap on
-  // the frequency row under the chart types it too (owner, 2026-12-22)
-  uint32_t w2 = frequency1 - frequency0;
+  // The range, as NanoVNA-D's stimulus (owner, 2026-12-22): SPAN opens it; START keeps the stop, STOP the
+  // start, CENTER the span, SPAN the center; around the band steps 1, 2, 5, 10 band widths
+  uint32_t a0 = frequency0, b0 = frequency1;
   key_tap(3);
-  SIM_CHECK(screen_current() == &screen_chart && frequency1 - frequency0 > w2 * 2 && sim_text_shown("5\xC3\x97"), "SPAN: 2x to 5x the band (%u Hz)", (unsigned)(frequency1 - frequency0));
-  key_tap(3);
-  SIM_CHECK(frequency1 - frequency0 > w2 * 4 && sim_text_shown("10\xC3\x97"), "SPAN: 10x");
-  shot("chart_span10");
-  key_tap(3);
-  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Chart start"), "after 10x: the keypad for the start");
+  SIM_CHECK(screen_current() == &screen_chart_range && sim_text_shown("Start") && sim_text_shown("Center") && sim_text_shown("Span") &&
+            sim_text_shown("2\xC3\x97"), "SPAN: the Range list, around the band at 2x");
+  shot("chart_range");
+  range_row(0); type_freq("13.9M");
+  SIM_CHECK(screen_current() == &screen_chart_range && frequency0 == 13900000 && frequency1 == b0, "START typed: 13.9 MHz, the stop kept");
+  range_row(1); type_freq("14.6M");
+  SIM_CHECK(frequency0 == 13900000 && frequency1 == 14600000, "STOP typed: 14.6 MHz, the start kept");
+  range_row(2); type_freq("21.2M");
+  SIM_CHECK(frequency0 == 20850000 && frequency1 == 21550000, "CENTER 21.2 MHz: the 700 kHz span kept (%u - %u)", (unsigned)frequency0, (unsigned)frequency1);
+  range_row(3); type_freq("2M");
+  SIM_CHECK(frequency0 == 20200000 && frequency1 == 22200000, "SPAN 2 MHz: the center kept (%u - %u)", (unsigned)frequency0, (unsigned)frequency1);
+  range_row(4);
+  SIM_CHECK(sim_text_shown("1\xC3\x97") && frequency1 - frequency0 == (b0 - a0) / 2, "around the band: 1x, the band alone again");
   sim_back(); settle();
-  key_tap(3);
-  SIM_CHECK(screen_current() == &screen_chart && sim_text_shown("1\xC3\x97") && frequency1 - frequency0 < w2, "the keypad left: SPAN goes on at 1x, the band alone");
+  SIM_CHECK(screen_current() == &screen_chart && sim_text_shown("350k"), "BACK: the chart, SPAN showing 350k");
   sim_tap(40, CHART_FREQ_ROW_Y); settle();
-  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Chart start"), "a tap on the frequency row: the keypad");
-  type_freq("13M");
-  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Chart stop"), "the start typed: the stop next");
-  type_freq("15M");
-  SIM_CHECK(screen_current() == &screen_chart && frequency0 == 13000000 && frequency1 == 15000000 && sim_text_shown("TYPED"),
-            "13 to 15 MHz typed: the chart sweeps it, SPAN says TYPED");
-  shot("chart_span_typed");
-  key_tap(3);
-  SIM_CHECK(sim_text_shown("1\xC3\x97"), "SPAN after a typed range: 1x again");
-  key_tap(3);
-  SIM_CHECK(sim_text_shown("2\xC3\x97") && frequency1 - frequency0 == w2, "and 2x: as Antenna Check sweeps it");
+  SIM_CHECK(screen_current() == &screen_chart_range, "a tap on the frequency row: the Range list too");
+  range_row(4); range_row(4); range_row(4); range_row(4);   // 2x, 5x, 10x, 1x, then 2x as it opened
+  range_row(4);
+  SIM_CHECK(frequency0 == a0 && frequency1 == b0, "around the band 2x: as Antenna Check sweeps it");
+  sim_back(); settle();
 
   fonts_full(false);
   SIM_CHECK(screen_current() == &screen_chart, "the fallback-font shot is of the chart");

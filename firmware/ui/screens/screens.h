@@ -60,6 +60,7 @@ void screens_help(void);                    // the jog on the help mark, pushed:
 void lcd_setBrightness(uint16_t percent);   // ui.c: the backlight, 0..100 %, at once
 extern const screen_t screen_cable;          // cable.c: Cable Check (T087)
 extern const screen_t screen_chart;          // chart.c: SWR, return loss, R and X, markers (T078)
+extern const screen_t screen_chart_range;    // chart.c: the chart's start, stop, center, span (as NanoVNA-D)
 extern const screen_t screen_touchcal;       // touchcal.c: touch calibration and test (T071)
 extern const screen_t screen_datetime;       // datetime.c: the clock, setting it (T070)
 extern const screen_t screen_about;          // about.c: version, hardware, clock chip, credits (T074)
