@@ -1,51 +1,35 @@
-# Renode simulation of the NanoVNA-H4
+# Renode regression check
 
-Runs the firmware **exactly as it is built for the unit** (`firmware/build/grimoire.elf`) in
-[Renode](https://renode.io). The firmware never knows it is in a simulator: there are no
-simulator builds and no `#ifdef`s. Everything the hardware does is modelled on the Renode side.
+The firmware **exactly as it is built for the unit** (`firmware/build/grimoire.elf`) runs in
+[Renode](https://renode.io) on an emulated STM32F303, with models of the H4's chips. The
+simulation is not here: it is `third_party/renode/nanovna-h4`, in the Renode submodule (branch
+`nanovna-h4` of [Elwimen/renode](https://github.com/Elwimen/renode)); its README lists the models,
+the monitor commands and the Renode fixes. A window on it, with the screen, the jog, the touch panel
+and parts on the ports, is [renode-nanovna-bench](https://github.com/Elwimen/renode-nanovna-bench).
 
-This is separate from `tools/sim`, which builds the UI code for the PC. Here the real binary runs
-on an emulated STM32F303, so start-up, ChibiOS, interrupts, DMA, the drivers and the measurement
-path all run as they do on the unit.
+This is separate from `tools/sim`, which builds the UI code for the PC. Here the real binary runs,
+so start-up, ChibiOS, interrupts, DMA, the drivers and the measurement path all run as on the unit.
 
-## Renode
-
-Renode is the submodule `third_party/renode`: the `nanovna-h4` branch of
-[Elwimen/renode](https://github.com/Elwimen/renode). Its `src/Infrastructure` points at
-[Elwimen/renode-infrastructure](https://github.com/Elwimen/renode-infrastructure) `nanovna-h4`,
-which carries three fixes to Renode itself, found with this firmware:
-
-| Fix | What was wrong |
-|---|---|
-| NVIC: ICSR.RETTOBASE | Always read 0. ChibiOS reads it on interrupt exit to switch threads, so a thread woken by an interrupt never ran again. |
-| STM32F7_I2C: TXE | Read 0 while TXIS asked for the next byte. Drivers that poll TXE (as NanoVNA-D's does) hung on the first transfer. |
-| STM32_GPIOPort: input levels | A write to ODR set every pin, inputs too. The firmware writes ODR = FFFFh at start-up, so every button read as pressed. |
-
-Build it once (needs the .NET 8 SDK, CMake and a C compiler):
+Build Renode once (needs the .NET 8 SDK, CMake and a C compiler):
 
 ```
 git submodule update --init --recursive third_party/renode
 cd third_party/renode && ./build.sh
 ```
 
-## Run
+## The check
+
+For every change to the firmware (like `tools/sim --check`):
 
 ```
-make -C firmware                    # the firmware, as for the unit
-tools/renode/run1.sh 4              # 4 s of virtual time, headless, then a log summary
-EXTRA='spi1.bus.lcd SaveScreenshot @/tmp/h4.png;' tools/renode/run1.sh 4
-third_party/renode/renode tools/renode/scripts/h4.resc   # interactive, with the display window
-```
-
-Regression check, for every change to the firmware (like `tools/sim --check`):
-
-```
+make -C firmware
 tools/renode/check.sh            # ALL PASSED, or what differs from tools/renode/golden.txt
 tools/renode/check.sh --update   # only when a change is meant to alter the results
 ```
 
-It boots the firmware and drives a fixed script (jog push, long press, lever, a tap), recording the
-screen hash (FNV-1a over the picture) after each step, the codec frame rate and the codec clock.
+It boots the firmware and drives a fixed script (jog push, long press, lever, taps, the USB shell,
+a calibration through the shell and through the wizard, Tune, the modules), recording the screen
+hash (FNV-1a over the picture) after each step, the codec frame rate, the codec clock and readings.
 Renode runs in virtual time, so the same firmware gives the same results on every run; a picture
 of each step is saved in `tools/renode/out/`.
 
@@ -55,68 +39,5 @@ word must read `GVF1`, and the menu, readout and keypad are recorded in the full
 flash with a blank card must draw the very same menu. These need `tools/requirements.txt` and
 mtools (`mmd`, `mcopy`).
 
-In the Renode monitor:
-
-| Command | Does |
-|---|---|
-| `spi1.bus.lcd SaveScreenshot @file.png` | the screen as a PNG |
-| `spi1.bus.lcd ViewRotation 90` | how the unit is held (90 = portrait, as GrimoireVNA draws) |
-| `gpioPortA OnGPIO 2 true` / `false` | jog push pressed / released (1 = lever down, 3 = lever up) |
-| `adc2 TouchPixel x y` / `adc2 TouchRelease` | press at a pixel of the picture as viewed (screenshot coordinates) |
-| `adc2 TouchPress fx fy` | press at fractions of the panel's layers |
-| `i2c1.codec Port0 "open"` | what is on CH0: `open`, `short`, `load`, `z R X`, `rlc R L C`, `gamma mag deg` |
-| `i2c1.codec Port1 "thru"` | what is on CH1: `thru`, `none`, `atten dB` |
-| `i2c1.codec Status` | codec frame rate and the mixing products it delivers |
-| `usb HostEnumerate`, `usb HostSerialWrite "info\r"`, `usb HostSerialRead` | the built-in USB host: enumerate, then use the serial shell |
-| `dac BacklightPercent`, `adc2 TriggerRateHz` | the backlight level; how often TIM3 triggers the touch ADC |
-| `i2c1.si5351 Frequencies` | the PLLs and outputs as set in the clock chip's registers |
-| `spi1.bus.lcd Tracing true`, `spi1.bus.lcd TakeTrace` | record every LCD memory write (window, pixels); `TraceDirectory @dir` also saves each write's bytes |
-| `spi1.bus.lcd DumpWindow @f.bin c0 c1 r0 r1`, `spi1.bus.lcd DumpPicture @f.raw` | the LCD memory as the controller would read it back; the picture as raw RGB565 |
-
-## Models
-
-| Part | Model | Notes |
-|---|---|---|
-| Core, NVIC, flash, RAM, CCM | Renode | Flash also mapped at 0, as when booting from flash. System memory holds the unique ID and VREFINT_CAL. |
-| RCC | `STM32F3_RCC.cs` | Ready flags follow enables; the backup domain survives reset. |
-| Flash interface | `STM32F3_Flash.cs` | Unlock keys, page and mass erase. |
-| DMA1 | `STM32F3_DMA.cs` | Channel type, request lines from the peripherals, CNDTR counts down, circular mode, HT / TC. |
-| SPI1, SPI2 / I2S2 | `STM32F3_SPI.cs` | FIFO, packing, DMA requests, OVR; I2S slave receive. |
-| ST7796S LCD | `ST7796S.cs` | From the controller's datasheet: GRAM, MADCTL, CASET / RASET / RAMWR / RAMRD, CS and D/C pins. |
-| ADC1 / ADC2, touch panel | `STM32F3_ADC12.cs` | Calibration, sequences, analog watchdog; the panel's voltages follow the GPIO pins the firmware drives. |
-| Si5351, TLV320AIC3204, what is on the ports | `H4_I2CDevices.cs` | Frequencies from the clock chip's registers, the codec's frame rate from its registers (192 kHz), every in-band mixing product of the odd harmonics. |
-| Flash storage | `STM32F3_Flash.cs` (`STM32F3_FlashArray`) | Programming only with PG set and unlocked, half-words only, no overwriting of unerased data (PGERR). Kept in `out/flash_storage.bin` between runs. |
-| SD card | Renode `SDCard` (SPI mode) behind Renode's `SPIMultiplexer` | Shares SPI1 with the LCD by chip select (PB6, PB11). A 256 MB FAT32 image in `out/sd.img`, kept between runs (`make_sd.sh`). |
-| USB | `STM32F3_USB.cs` | The USB FS device at transaction level: EPnR, packet memory, SETUP / OUT / IN with VALID / NAK / STALL, bus reset when D+ is connected, SOF every ms. Host side: USB/IP or a built-in host. |
-| DAC1 | `STM32F3_DAC.cs` | Channel 2 sets the backlight. |
-| GPIO, EXTI, SYSCFG, TIM2 / 3, USART1, I2C1, RTC, PWR | Renode | TIM3 also paces the touch ADC (EXT4 trigger). |
-
-The reflection bridge and receivers add the classic error terms (directivity, source match,
-tracking; isolation, transmission tracking, load match on CH1), plausible for a NanoVNA-class bridge
-but not measured on a unit (`i2c1.codec BridgeErrors false` turns them off). The check calibrates
-through the shell (OPEN, SHORT, LOAD, THRU, isolation) and reads a 25-ohm load: -0.3333 at every
-point, against -1/3; uncalibrated it reads about -0.30 + 0.01j.
-
-The touch panel reads, at the screen's calibration corners, what the firmware's default touch
-calibration expects, so a pixel in a screenshot is where `adc2 TouchPixel` presses.
-USART1 on a host pseudo-terminal: `scripts/uart.resc`.
-
-Not checked yet: USB drive mode from the host side (the USB model handles any configuration the
-firmware presents, and USB/IP gives it to the PC; the built-in host only speaks CDC so far).
-
-## USB on the PC
-
-```
-third_party/renode/renode tools/renode/scripts/usbip.resc    # then `start` in the monitor
-tools/renode/usbip_client.py list                            # no root needed
-tools/renode/usbip_client.py shell version info              # the shell over USB/IP
-sudo modprobe vhci-hcd && sudo usbip attach -r 127.0.0.1 -b 1-0   # with the usbip tools: /dev/ttyACM*
-```
-
-## Findings
-
-- TIM3, the touch-sampling timer, runs about 11 times faster than its code says. `initTimers()`
-  sets `TIM3->PSC = STM32_TIMCLK1 / 1000 - 1` = 71,999 for a "1 kHz tick", but TIM3's prescaler
-  has 16 bits, so the chip keeps 6,463: the 10 ms period is about 0.9 ms (touch sampled at
-  1,114 Hz, not 100 Hz). Inherited from NanoVNA-D's `hardware.c`. Measured here as
-  `adc2 TriggerRateHz`.
+Every session starts like a freshly flashed unit with a new card (`out/check_flash.bin`,
+`out/check_sd.img`), so the check never touches the images an interactive run keeps.

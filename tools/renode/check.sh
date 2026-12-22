@@ -6,9 +6,12 @@
 #   tools/renode/check.sh            compare with golden.txt, print ALL PASSED or the differences
 #   tools/renode/check.sh --update   write golden.txt (only when a change is meant to alter them)
 #
-# Needs the firmware built (make -C firmware) and Renode built (third_party/renode/build.sh).
+# Needs the firmware built (make -C firmware) and Renode built (third_party/renode/build.sh); the
+# simulation is third_party/renode/nanovna-h4.
 cd "$(dirname "$0")"
 RENODE=${RENODE:-../../third_party/renode/renode}
+# The NanoVNA-H4 simulation (models, platform, h4.resc): in the Renode submodule
+SIM=$(cd ../../third_party/renode/nanovna-h4 && pwd)
 GOLDEN=golden.txt
 mkdir -p out
 
@@ -109,7 +112,7 @@ n_checks=0
 # to $result for each labelled step.
 session() {
   local flash=$1 sd=$2 log=$3; shift 3
-  local script="\$flashImage=@$(pwd)/$flash; \$sdImage=@$(pwd)/$sd; i @$(pwd)/scripts/h4.resc; logLevel 3"
+  local script="\$flashImage=@$(pwd)/$flash; \$sdImage=@$(pwd)/$sd; i @$SIM/scripts/h4.resc; logLevel 3"
   local labels=() s label cmds values i
   for s in "$@"; do
     label=${s%%|*}; cmds=${s#*|}
@@ -134,17 +137,17 @@ session() {
 
 # Every session starts like a freshly flashed unit with a new card: erased storage, blank FAT32.
 rm -f out/check_flash.bin out/check_sd.img out/fonts_flash.bin out/fonts_sd.img out/fonts_blank_sd.img
-./make_sd.sh out/check_sd.img > /dev/null
+$SIM/make_sd.sh out/check_sd.img > /dev/null
 session out/check_flash.bin out/check_sd.img check "${STEPS[@]}"
 
 # The font sessions: a card with the font file tools/fontgen packs (needs tools/requirements.txt
 # and mtools), then the same flash with a blank card
 python3 ../fontgen/fontgen.py --pack out/BASE.GVF > out/fontgen.log 2>&1 || { echo "FAILED: tools/fontgen (see tools/renode/out/fontgen.log)"; exit 1; }
-./make_sd.sh out/fonts_sd.img > /dev/null
+$SIM/make_sd.sh out/fonts_sd.img > /dev/null
 mmd -i out/fonts_sd.img ::/GRIMOIRE ::/GRIMOIRE/FONTS && mcopy -i out/fonts_sd.img out/BASE.GVF ::/GRIMOIRE/FONTS/BASE.GVF \
   || { echo "FAILED: could not put BASE.GVF on the card image (mtools)"; exit 1; }
 session out/fonts_flash.bin out/fonts_sd.img fonts "${FONT_STEPS[@]}"
-./make_sd.sh out/fonts_blank_sd.img > /dev/null
+$SIM/make_sd.sh out/fonts_blank_sd.img > /dev/null
 session out/fonts_flash.bin out/fonts_blank_sd.img fonts_kept "${KEPT_STEPS[@]}"
 
 # The fonts drawn with a blank card are the ones installed: the same menu, pixel for pixel
