@@ -67,10 +67,9 @@ static void enter(void) {
 //------------------------------------------------------------------------------
 enum { K_BACK, K_ACTION };
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL } }, 1 };
-  if (view.action) { k.key[1] = (scr_key_t){ view.action, NULL, 14, 0, KEY_MAIN }; k.n = 2; }
-  return &k;
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL } }, 1 };
+  if (view.action) { screens_keys.key[1] = (scr_key_t){ view.action, NULL, 14, 0, KEY_MAIN }; screens_keys.n = 2; }
+  return &screens_keys;
 }
 
 static uint32_t fnv(uint32_t h, const void *p, int n) {

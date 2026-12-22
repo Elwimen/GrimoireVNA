@@ -116,15 +116,14 @@ static bool can_save(void);
 static void save(void);
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
   bool uncal = cal_now() == MEASURE_CAL_NONE;
-  k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL },
                       { text(T_KEY_LEFT), NULL, 0, 36, band_step_target(-1) >= 0 ? KEY_NORMAL : KEY_OFF },
                       { cmp.on ? text(T_KEY_CLEAR) : text((text_id_t)band_name(band)), cmp.on ? text(T_SAVED_CURVE) : text(T_KEY_BAND), 1, 0, KEY_NORMAL },
                       { text(T_KEY_RIGHT), NULL, 0, 36, band_step_target(+1) >= 0 ? KEY_NORMAL : KEY_OFF },
                       { text(uncal ? T_KEY_CAL : T_KEY_SAVE), NULL, 0, 62, uncal || can_save() ? KEY_MAIN : KEY_OFF } },
                     K_N };
-  return &k;
+  return &screens_keys;
 }
 
 // Back to the menu; the band kept for the next time (Settings.last_band), saved if it changed

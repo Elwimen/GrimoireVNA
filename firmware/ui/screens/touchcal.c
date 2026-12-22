@@ -44,10 +44,9 @@ static void target(int i, int *x, int *y) {
 }
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_CALIBRATE), NULL, 14, 0, pending ? KEY_NORMAL : KEY_MAIN },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_CALIBRATE), NULL, 14, 0, pending ? KEY_NORMAL : KEY_MAIN },
                       { text(T_KEY_SAVE), NULL, 10, 0, pending ? KEY_MAIN : KEY_OFF } }, K_N };
-  return &k;
+  return &screens_keys;
 }
 
 static void cross(int x, int y, int r, gfx_color_t c) {

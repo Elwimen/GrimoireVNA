@@ -123,10 +123,9 @@ static const scr_list_t *list(void) {
 
 enum { K_MENU, K_GROUP, K_SCAN, K_N };
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL }, { text((text_id_t)band_group_name(group)), text(T_KEY_GROUP), 1, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL }, { text((text_id_t)band_group_name(group)), text(T_KEY_GROUP), 1, 0, KEY_NORMAL },
                       { text(T_KEY_SCAN), NULL, 0, 90, scanning >= 0 ? KEY_OFF : KEY_MAIN } }, K_N };
-  return &k;
+  return &screens_keys;
 }
 
 typedef struct { uint8_t group, sel, first, n; int8_t scanning, key; uint8_t st[ROWS_MAX]; float swr[ROWS_MAX]; int16_t vbat; } shown_t;

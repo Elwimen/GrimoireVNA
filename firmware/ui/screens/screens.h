@@ -47,6 +47,9 @@ const char *screens_cal_text(int cal);
 // current one builds its rows (each time it draws or hit-tests), never two at once
 #define SCREENS_ROWS 20
 extern scr_row_t screens_rows[SCREENS_ROWS];
+// The key bar of the current screen: one for every screen, as the rows. Each screen's keys() fills
+// it in whenever it draws or hit-tests, and nothing keeps it for later
+extern scr_keys_t screens_keys;
 // A trace's values on their way to a chart, for the screen drawing (Antenna Check, Chart): one
 // buffer for all, as the rows (scr_chart_trace copies the points into the display list)
 #define SCREENS_TRACE 101

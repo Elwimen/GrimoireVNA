@@ -128,11 +128,10 @@ static void clear(void) { typed[0] = 0; refused = false; UI_DID("clear"); }
 
 static const scr_keys_t *keys(void) {
   static const scr_keys_t k = { { { NULL, NULL, 1, 0, KEY_NORMAL }, { NULL, NULL, 1, 0, KEY_NORMAL } }, 2 };
-  static scr_keys_t t;
-  t = k;
-  t.key[0].label = text(T_KEY_BACK);
-  t.key[1].label = text(T_KEY_CLEAR);
-  return &t;
+  screens_keys = k;
+  screens_keys.key[0].label = text(T_KEY_BACK);
+  screens_keys.key[1].label = text(T_KEY_CLEAR);
+  return &screens_keys;
 }
 
 static void cell(int i, int *x, int *y) {

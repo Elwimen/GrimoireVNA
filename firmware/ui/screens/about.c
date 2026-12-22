@@ -24,9 +24,8 @@ static int shown_vbat;
 static bool help_on;                        // the jog on the help mark
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
-  return &k;
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
+  return &screens_keys;
 }
 
 static int row(int y, text_id_t label, const char *value) {

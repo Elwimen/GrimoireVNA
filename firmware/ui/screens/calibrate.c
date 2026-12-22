@@ -116,14 +116,13 @@ static void build(void) {
 static bool row_has_file(int r) { return r >= 0 && r < n_rows && (refs[r].file >= 0 || (refs[r].range == R_BANDS && calstore_bands())); }
 
 static const scr_keys_t *list_keys(void) {
-  static scr_keys_t k;
   bool on_clear = clearing;
   int r = sel;
-  k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 10, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 10, 0, KEY_NORMAL },
                       { text(armed >= 0 ? T_KEY_CLEAR_AGAIN : T_KEY_CLEAR), NULL, 10, 0,
                         !card || !row_has_file(r) ? KEY_OFF : on_clear ? KEY_MAIN : KEY_NORMAL },
                       { text(T_KEY_START), NULL, 14, 0, !card || on_clear || refs[r].range == -1 ? KEY_OFF : KEY_MAIN } }, 3 };
-  return &k;
+  return &screens_keys;
 }
 
 static int list_y0(void) { return card ? LIST_Y0 : LIST_Y0 + 92; }
@@ -259,16 +258,15 @@ static const uint16_t step_name[4] = { T_CAL_PART_OPEN, T_CAL_PART_SHORT, T_CAL_
 static const uint16_t part_how[4] = { T_CAL_HOW_OPEN, T_CAL_HOW_SHORT, T_CAL_HOW_LOAD, T_CAL_HOW_THRU };
 
 static const scr_keys_t *step_keys(void) {
-  static scr_keys_t k;
   uint8_t s = c_step();
-  if (s == CALW_FINISHED) { k = (scr_keys_t){ { { text(T_KEY_OK), NULL, 1, 0, place == P_HELP ? KEY_NORMAL : KEY_MAIN } }, 1 }; return &k; }
+  if (s == CALW_FINISHED) { screens_keys = (scr_keys_t){ { { text(T_KEY_OK), NULL, 1, 0, place == P_HELP ? KEY_NORMAL : KEY_MAIN } }, 1 }; return &screens_keys; }
   key_kind_t measure = busy ? KEY_OFF : place != P_MAIN ? KEY_NORMAL : KEY_MAIN;
   if (s == CALW_THRU)
-    k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 0, 72, KEY_NORMAL }, { text(T_KEY_SKIP), NULL, 0, 72, place == P_SKIP ? KEY_MAIN : KEY_NORMAL },
+    screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 0, 72, KEY_NORMAL }, { text(T_KEY_SKIP), NULL, 0, 72, place == P_SKIP ? KEY_MAIN : KEY_NORMAL },
                         { text(busy ? T_KEY_MEASURING : T_KEY_MEASURE), NULL, 1, 0, measure } }, 3 };
   else
-    k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 0, 72, KEY_NORMAL }, { text(busy ? T_KEY_MEASURING : T_KEY_MEASURE), NULL, 1, 0, measure } }, 2 };
-  return &k;
+    screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 0, 72, KEY_NORMAL }, { text(busy ? T_KEY_MEASURING : T_KEY_MEASURE), NULL, 1, 0, measure } }, 2 };
+  return &screens_keys;
 }
 
 // The unit seen from the front, ports on top, scaled from the design's 200 x 120 drawing

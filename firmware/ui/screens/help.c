@@ -35,9 +35,8 @@ static char title[28];                      // its screen's title, as the status
 static uint8_t page, pages;
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
-  return &k;
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
+  return &screens_keys;
 }
 
 // The longest run of s (len bytes) from its start, cut at a space, that fits w in font f; at

@@ -89,5 +89,6 @@ void dfu_notice(void) {
 }
 
 scr_row_t screens_rows[SCREENS_ROWS];
+scr_keys_t screens_keys;
 
 const char *screens_cal_text(int cal) { return text(cal >= 2 ? T_STATUS_CAL : cal == 1 ? T_STATUS_ROUGH : T_STATUS_NO_CAL); }

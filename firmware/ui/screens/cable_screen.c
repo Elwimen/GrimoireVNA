@@ -49,10 +49,9 @@ static bool fresh_sweep(void) { return measure_fresh() && measure_freq(0) == SW_
 static measure_cal_t cal_now(void) { return measure_cal_covers(SW_LO, SW_HI) ? measure_cal_state() : MEASURE_CAL_NONE; }
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 10, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 10, 0, KEY_NORMAL },
                       { type_now() == CUSTOM ? text(T_CABLE_CUSTOM) : cable_types[type_now()].name, text(T_KEY_COAX), 16, 0, KEY_MAIN } }, K_N };
-  return &k;
+  return &screens_keys;
 }
 
 static void enter(void) {

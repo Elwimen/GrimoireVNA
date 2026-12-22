@@ -109,10 +109,9 @@ static void type_field(void) {
 }
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_MINUS), NULL, 9, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_MINUS), NULL, 9, 0, KEY_NORMAL },
                       { text(T_KEY_PLUS), NULL, 9, 0, KEY_NORMAL }, { text(T_KEY_SET), NULL, 12, 0, KEY_MAIN } }, K_N };
-  return &k;
+  return &screens_keys;
 }
 
 static void back(void) { UI_DID("back"); screen_back(); }

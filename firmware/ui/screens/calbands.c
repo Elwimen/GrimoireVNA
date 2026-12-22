@@ -91,12 +91,11 @@ static int row_at(int x, int y) {
 // The page keys move the list a screen at a time (touch has no other way down it)
 enum { K_BACK, K_UP, K_DOWN, K_START, K_N };
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL },
                       { text(T_KEY_UP), NULL, 0, 36, first > 0 ? KEY_NORMAL : KEY_OFF },
                       { text(T_KEY_DOWN), NULL, 0, 36, first + visible() < ITEMS ? KEY_NORMAL : KEY_OFF },
                       { text(T_KEY_START), NULL, 14, 0, mask ? KEY_MAIN : KEY_OFF } }, K_N };
-  return &k;
+  return &screens_keys;
 }
 
 typedef struct { uint32_t mask; uint8_t sel, first; int8_t key; int16_t vbat; } shown_t;

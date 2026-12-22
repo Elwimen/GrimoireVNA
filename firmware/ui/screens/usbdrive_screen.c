@@ -24,9 +24,8 @@
 static void enter(void) { usbdrive_start(); }
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_DONE), NULL, 1, 0, KEY_MAIN } }, 1 };
-  return &k;
+  screens_keys = (scr_keys_t){ { { text(T_KEY_DONE), NULL, 1, 0, KEY_MAIN } }, 1 };
+  return &screens_keys;
 }
 
 static const char *kb(uint32_t v) {

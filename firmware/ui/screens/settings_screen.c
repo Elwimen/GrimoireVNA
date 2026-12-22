@@ -45,11 +45,10 @@ static bool armed, not_saved;
 static bool editing;                        // the jog sets the selected row's value
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_UP), NULL, 10, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_UP), NULL, 10, 0, KEY_NORMAL },
                       { text(T_KEY_DOWN), NULL, 10, 0, KEY_NORMAL },
                       { text(armed ? T_KEY_AGAIN : T_KEY_CHANGE), NULL, 13, 0, KEY_MAIN } }, 4 };
-  return &k;
+  return &screens_keys;
 }
 
 static const scr_list_t *list(void) {

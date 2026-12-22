@@ -92,10 +92,9 @@ static const scr_list_t *list(void) {
 }
 
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_UP), NULL, 10, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_UP), NULL, 10, 0, KEY_NORMAL },
                       { text(T_KEY_DOWN), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_OPEN), NULL, 14, 0, KEY_MAIN } }, 4 };
-  return &k;
+  return &screens_keys;
 }
 
 typedef struct { int8_t group; uint8_t sel, first, bad; int16_t vbat; } shown_t;

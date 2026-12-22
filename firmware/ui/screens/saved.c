@@ -102,11 +102,10 @@ static const scr_list_t *list(void) {
 
 enum { K_BACK, K_DELETE, K_COMPARE, K_N };
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
   key_kind_t on = n > 0 ? KEY_NORMAL : KEY_OFF;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(armed ? T_KEY_DELETE_AGAIN : T_KEY_DELETE), NULL, 12, 0, on },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(armed ? T_KEY_DELETE_AGAIN : T_KEY_DELETE), NULL, 12, 0, on },
                       { text(T_KEY_COMPARE), NULL, 14, 0, n > 0 ? KEY_MAIN : KEY_OFF } }, K_N };
-  return &k;
+  return &screens_keys;
 }
 
 typedef struct { int n; uint8_t sel, first, armed; int8_t key; int16_t said, vbat; uint32_t seq0; } shown_t;

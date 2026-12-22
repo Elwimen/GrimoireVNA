@@ -126,12 +126,11 @@ static const char *short_hz(freq_t f) {
   return gfx_strdup(s);
 }
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 9, 0, KEY_NORMAL }, { kind_short[kind], text(T_KEY_CHART), 12, 0, KEY_MAIN },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 9, 0, KEY_NORMAL }, { kind_short[kind], text(T_KEY_CHART), 12, 0, KEY_MAIN },
                       { msel ? "M2" : "M1", text(T_KEY_MARKER), 10, 0, KEY_NORMAL },
                       { short_hz(s_hi - s_lo), text(T_KEY_SPAN), 10, 0, KEY_NORMAL },
                       { text(T_KEY_WIDE), text(T_KEY_VIEW), 9, 0, kind == C_SMITH ? KEY_OFF : KEY_NORMAL } }, (uint8_t)(LAND ? 4 : 5) };
-  return &k;
+  return &screens_keys;
 }
 static int places(void) { return keys()->n + (LAND ? 0 : 1); }   // the keys, and in portrait the help mark
 // The keys on the screen: always where they do not hide; else for KEYS_MS after they were wanted, or
@@ -562,9 +561,8 @@ static const char *hz_text(freq_t f) {       // 14.175 000 MHz, as the keypad sh
   return gfx_strdup(s);
 }
 static const scr_keys_t *r_keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
-  return &k;
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
+  return &screens_keys;
 }
 static void r_draw(bool fresh, uint16_t redraw) {
   (void)fresh; (void)redraw;

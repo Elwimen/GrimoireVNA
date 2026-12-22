@@ -76,10 +76,9 @@ static void read(void) {
 //------------------------------------------------------------------------------
 enum { K_MENU, K_MINUS, K_FREQ, K_PLUS, K_N };
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL }, { text(T_KEY_MINUS), NULL, 10, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL }, { text(T_KEY_MINUS), NULL, 10, 0, KEY_NORMAL },
                       { text(T_KEY_FREQ), NULL, 14, 0, KEY_MAIN }, { text(T_KEY_PLUS), NULL, 10, 0, KEY_NORMAL } }, K_N };
-  return &k;
+  return &screens_keys;
 }
 
 static void move(int d) {

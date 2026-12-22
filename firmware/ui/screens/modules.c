@@ -81,10 +81,9 @@ static const scr_list_t *list(void) {
 
 enum { K_BACK, K_OPEN, K_N };
 static const scr_keys_t *keys(void) {
-  static scr_keys_t k;
   bool ok = on_usb() || modrun_row(sel)->e.status == GV_OK;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_OPEN), NULL, 14, 0, ok ? KEY_MAIN : KEY_OFF } }, K_N };
-  return &k;
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { text(T_KEY_OPEN), NULL, 14, 0, ok ? KEY_MAIN : KEY_OFF } }, K_N };
+  return &screens_keys;
 }
 
 typedef struct { int n; uint8_t sel, first, status, card_status, usb_done; int8_t key; int16_t vbat; } shown_t;

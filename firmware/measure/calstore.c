@@ -7,10 +7,24 @@
 // The core: interpolated terms for the sweep points, reading the calibration through a window
 //------------------------------------------------------------------------------
 #define WINDOW 16
-static calfile_point_t win[WINDOW];
+#ifdef CALSTORE_CORE_ONLY
+static uint32_t scratch_mem[(WINDOW * sizeof(calfile_point_t) + 3) / 4];
+#define scratch ((void *)scratch_mem)
+#else
+// The window, and the list choose() goes through, are needed only for a moment: they borrow the
+// front of the LCD's buffer, which is free whenever nothing is being drawn (lcd_bulk() waits for
+// the picture to be sent). FatFs has the end of it (fs_file, fs_volume).
+#include "ch.h"
+#include "hal.h"
+#include "nanovna.h"
+#define scratch ((void *)spi_buffer)
+#define SCRATCH_SIZE (sizeof(pixel_t) * SPI_BUFFER_SIZE - sizeof(FATFS) - sizeof(FIL))
+_Static_assert(WINDOW * sizeof(calfile_point_t) <= SCRATCH_SIZE, "the window fits before FatFs's part of the LCD buffer");
+#endif
 
 bool calstore_fill(const calfile_head_t *h, int n, uint32_t (*freq)(int i), calsel_level_fn level,
                    calstore_read_fn read, calstore_put_fn put, void *ctx) {
+  calfile_point_t *win = scratch;
   int first = -1, count = 0;                 // the points in the window
   for (int i = 0; i < n; i++) {
     calsel_interp_t p = calsel_interp(h->lo, h->hi, h->points, freq(i), level);
@@ -30,9 +44,6 @@ bool calstore_fill(const calfile_head_t *h, int n, uint32_t (*freq)(int i), cals
 }
 
 #ifndef CALSTORE_CORE_ONLY
-#include "ch.h"
-#include "hal.h"
-#include "nanovna.h"
 #include "si5351.h"
 #include "settings.h"
 #include "bands.h"
@@ -132,7 +143,8 @@ static int band_for(freq_t lo, freq_t hi) {
 // The narrowest calibration of this unit that covers lo..hi, from the list and the band files
 // (index listed: the band file *band_out); with `forced`, only the file `recall n` asked for
 static calsel_choice_t choose(freq_t lo, freq_t hi, bool use_forced, int *band_out) {
-  static calsel_cal_t c[CALSTORE_MAX + 1];  // static: 480 bytes the sweep thread's stack need not hold
+  calsel_cal_t *c = scratch;
+  _Static_assert((CALSTORE_MAX + 1) * sizeof *c <= SCRATCH_SIZE, "the choice fits before FatFs's part of the LCD buffer");
   calsel_unit_t u;
   memset(&u, 0, sizeof u);
   u.card = listed >= 0;
