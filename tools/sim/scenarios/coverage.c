@@ -254,7 +254,7 @@ static void three_saved(void) {
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.cable", "open.tune", "open.multi", "open.saved", "open.coax", "open.loss", "open.filter", "open.choke", "open.modules", "open.calibrate", "open.settings", "open.about", NULL };
+static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.cable", "open.tune", "open.multi", "open.saved", "open.coax", "open.loss", "open.filter", "open.choke", "open.modules", "open.calibrate", "open.settings", "open.usbdrive", "open.about", NULL };
 static const char *const calibrate_fns[] = { "help", "move", "start", "open.bands", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "help", "measure", "skip", "back", "ok", NULL };
 static const char *const check_fns[] = { "help", "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
@@ -289,7 +289,9 @@ static void dips_running(void) {             // Dip Finder opened on 20 m, with 
   modrun_scan(&card);
   modrun_start(0);
 }
-static const char *const modules_fns[] = { "help", "move", "open", "back", NULL };
+static const char *const modules_fns[] = { "help", "move", "open", "usbdrive", "back", NULL };
+static const char *const usbdrive_fns[] = { "done", NULL };
+static const char *const usbdrive_touch[] = { "help", NULL };
 static void test_running(void) { int card; modrun_scan(&card); modrun_start(1); }   // sim_testmod.c
 static const char *const module_dips_fns[] = { "help", "action", "back", NULL };   // one dip: no row to move to
 static const char *const module_fns[] = { "help", "move", "select", "action", "marker", "back", NULL };
@@ -332,6 +334,7 @@ static const cov_screen_t registered[] = {
   { &screen_chart_range, chart_range_fns, cal_one, chart_range_cov_state },   // the chart's range (as NanoVNA-D)
   { &screen_cable, cable_fns, cal_one, cable_cov_state },   // T087
   { &screen_modules, modules_fns, modules_two, modules_cov_state },   // T097
+  { &screen_usbdrive, usbdrive_fns, NULL, NULL, usbdrive_touch },   // T099: DONE is the jog's only function (contracts/usb-drive.md)
   { &screen_module, module_dips_fns, dips_running, module_cov_state },   // T096: Dip Finder's list view
   { &screen_module, module_fns, test_running, module_cov_state },       // T096: every view (sim_testmod.c)
   { &screen_help, help_fns, help_long, help_cov_state },         // T073: a help text of several pages

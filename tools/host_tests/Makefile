@@ -20,7 +20,7 @@ $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/si5351_h4: test_si5351.c | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
-$(OUT)/msc: test_msc.c | $(OUT)
+$(OUT)/msc: test_msc.c $(FW)/drivers/usb/msc.c $(FW)/drivers/usb/msc.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 $(OUT)/bandtables: test_bandtables.c | $(OUT)

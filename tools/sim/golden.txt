@@ -50,11 +50,11 @@ check_compare 7523aa15
 chart_compare 949e6be4
 saved_no_card 5b9da763
 saved_many b02be942
-menu_nocal 584c907b
-menu 091f3d0f
+menu_nocal 7d180071
+menu 3a0a8b7d
 about 43d896bb
-menu_unit c82e7d34
-menu_labels b8ebf553
+menu_unit 26aab394
+menu_labels 8c299ec3
 chart_swr e1dadc10
 chart_rl 1a8cac1c
 chart_rx 5815737c
@@ -78,6 +78,13 @@ module_dips 2b74f500
 module_list_view cccd6aba
 module_big 32f7d779
 module_chart 4b7f347a
+usbdrive_waiting 8cf14ae0
+usbdrive_connected 46446212
+usbdrive_wp e7b6aaca
+usbdrive_ejected a8a8f445
+help_usbdrive_on 055622dc
+modules_usb_row 3035d097
+usbdrive_nocard bb18676d
 tool_coax eec29fab
 tool_lossgain ad4c3747
 tool_filter_hf 3119d645
@@ -112,6 +119,7 @@ help_touchcal c5efcceb
 help_chart_1 647314c9
 help_chart_2 1c1fd8cb
 help_cable ca163b2b
+help_usbdrive 055622dc
 help_missing c3801a4b
 help_long_1 edaf18bd
 help_long_2 57c317b7

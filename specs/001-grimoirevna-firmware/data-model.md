@@ -201,6 +201,7 @@ serial port ──(user opens USB drive, card answers)──▶ drive: waiting f
 drive: waiting ──(PC configures the device)──▶ drive: connected
 drive: connected ──(PC ejects)──▶ drive: ejected
 any drive state ──(DONE: jog push or tap)──▶ serial port, card read again, module list read again
+drive: ejected ──(plugged in again)──▶ drive: connected
 serial port ──(no card)──▶ stays the serial port, "No SD card" shown
 ```
 

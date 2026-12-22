@@ -69,6 +69,11 @@ void sim_world_reset(void);
 void sim_mod_reset(void);
 void sim_mod_add(const char *name, const uint8_t *data, uint32_t size);
 extern int sim_mod_written;
+// USB drive mode (sim_usbdrive.c): what the PC does (usbdrive_state_t, write protected, KB moved),
+// and what the firmware did: starts, stops, uses of the card while it is the PC's
+void sim_drive_reset(void);
+void sim_pc(int state, bool wp, uint32_t kb_read, uint32_t kb_written);
+extern int sim_drive_starts, sim_drive_stops, sim_drive_card_use;
 
 // The clock, in ms
 uint32_t sim_now(void);
@@ -92,6 +97,7 @@ extern int sim_fails;
 // The scenarios, in the order main.c runs them
 void scenario_about(void);
 void scenario_modules(void);
+void scenario_usbdrive(void);
 void scenario_tools(void);
 extern double sim_cable_m, sim_cable_vf, sim_cable_db100, sim_cable_z0;
 extern int sim_cable_end;

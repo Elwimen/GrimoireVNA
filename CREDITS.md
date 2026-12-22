@@ -61,10 +61,9 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/drivers/rtc.c` | DS `NANOVNA_STM32_F303/rtc_v2.c` | Moved from `platform/rtc_v2.c`, compiled on its own instead of `#include`d into `hardware.c` (T021); `flash_program_half_words` added, programming without an erase (T042); one-line GrimoireVNA note at the top |
 | `firmware/drivers/battery.c` | DS `NANOVNA_STM32_F303/adc_v3.c` (its battery part) | Moved, split from `adc_v3.c` (T021): `adc_vbat_read`, with the three ADC sequence macros it uses copied; one-line GrimoireVNA note at the top |
 | `firmware/drivers/usb/usbcfg.c` | DS `usbcfg.c` | Include paths flattened; the non-H4 product string removed (T022); one-line GrimoireVNA note at the top |
+| `firmware/drivers/usb/usbdrive.c`, `usbdrive.h` | DS overlay-poc `vna_modules/dt_usbdrive.c`, `.h` (T098) | Rewritten around its descriptors and transfers: served by the main loop instead of a loop of its own, every cut remembered until the next command, data toggles after Clear Halt, buffers in the module RAM, the chip's ID as the serial number |
+| `firmware/drivers/usb/msc.c`, `msc.h` | DS overlay-poc `vna_modules/dt_msc.c` (T098) | The types in a header, the wait for a CBW left to the caller, the Grimoire vendor name, transfers of no sectors |
 | `firmware/drivers/usb/usbcfg.h` | DS `usbcfg.h` | Moved; `serusbcfg` declared `const`, as defined (T022); one-line GrimoireVNA note at the top |
-| `firmware/drivers/usb/dt_usbdrive.c` | DS `vna_modules/dt_usbdrive.c` | Include paths flattened; one-line GrimoireVNA note at the top |
-| `firmware/drivers/usb/dt_usbdrive.h` | DS `vna_modules/dt_usbdrive.h` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/drivers/usb/dt_msc.c` | DS `vna_modules/dt_msc.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/dsp.c` | DS `dsp.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/measure/sweep.c`, `sweep.h` | DS `main.c` (its sweep part) | Moved, split from `main.c` (T023): the I2S receive interrupt, the frequency list, `sweep()`, the range and points setters; the disabled Si5351 timing, Z renormalization and frequency table branches removed; the `measure.h` functions added at the end (T024); one-line GrimoireVNA note at the top |
 | `firmware/measure/measure.h` | GrimoireVNA (T024) | New: the measurement interface, implemented at the end of `measure/sweep.c` |
@@ -185,6 +184,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/ui/screens/modules.c` | GrimoireVNA (T097); the list from DS overlay-poc's module list (`dt_mods.c`) | New: one row per module id, refusals on their rows, the notes |
 | `firmware/ui/screens/module_view.c` | GrimoireVNA (T096); the list view from DS overlay-poc's module screen (`dt_mods.c`) | New: the list, big-number and chart views, tick, redraw on change |
 | `tools/sim/sim_modules.c`, `sim_testmod.c` | GrimoireVNA (T093) | New: the card's GRIMOIRE/MODULES in memory, the PC-built modules as built-in ones, a module using every view |
+| `firmware/ui/screens/usbdrive_screen.c` | GrimoireVNA (T099); what it shows from DS overlay-poc's drive screen (`dt_mods.c`) | New: the USB drive screen |
+| `tools/sim/sim_usbdrive.c`, `scenarios/usbdrive.c` | GrimoireVNA (T093) | New: the PC's side for the simulator, and the USB drive scenario |
 | `tools/sim/scenarios/modules.c` | GrimoireVNA (T093) | New: the list, refusals, no card, card copies newer than the built-in one, Dip Finder, the three views |
 | `firmware/platform/dfu.c`, `dfu.h` | GrimoireVNA (T050) | New: update mode from Settings and `reset dfu`, into the ROM bootloader (replaces DS `ui.c` `ui_enter_dfu`) |
 | `tools/sim/scenarios/settings.c` | GrimoireVNA (T048, T050) | New: the clock chip and update mode in the simulator |
@@ -207,7 +208,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `tools/host_tests/test_calsel.c` | GrimoireVNA (T038) | New: choosing a calibration, and interpolation that never crosses a band-table change |
 | `tools/host_tests/test_chprintf.c` | DS `tools/test_chprintf.c` | Include paths flattened; one-line GrimoireVNA note at the top |
 | `tools/host_tests/test_si5351.c` | DS `tools/test_si5351.c` | Include paths flattened; one-line GrimoireVNA note at the top |
-| `tools/host_tests/test_msc.c` | DS `tools/test_msc.c` | Include paths flattened; one-line GrimoireVNA note at the top |
+| `tools/host_tests/test_msc.c` | DS `tools/test_msc.c` | Include paths flattened; commands cut by a reset, a read of no sectors (T092) |
 
 ## Retired on 2026-12-19
 

@@ -1,22 +1,23 @@
-/* Modified for GrimoireVNA: moved from DipStick tools/test_msc.c (ae8c9b8); include paths flattened. See CREDITS.md. */
+/* Modified for GrimoireVNA: moved from DipStick tools/test_msc.c (ae8c9b8); include paths flattened; the reset and no-sector cases added (T092). See CREDITS.md. */
 /*
- * USB drive mode's mass storage protocol (vna_modules/dt_msc.c) against a scripted host and a
+ * USB drive mode's mass storage protocol (firmware/drivers/usb/msc.c) against a scripted host and a
  * RAM disk: every command a PC sends, the error answers, and the rules of the data phase.
- * Run by tools/host_tests.sh.
+ * Run by make -C tools/host_tests check.
  * GPL v3 or later, same as NanoVNA-D.
  */
 #include <stdio.h>
 #include <stdlib.h>
-#include "dt_msc.c"
+#include "msc.c"
 
 #define SECTORS 64
-static uint8_t disk[SECTORS][DT_MSC_SECTOR], sector_buf[DT_MSC_SECTOR];
+static uint8_t disk[SECTORS][MSC_SECTOR], sector_buf[MSC_SECTOR];
 static int bad_lba = -1;
 
 // The host: what it sends (queued OUT transfers) and what it got (IN transfers)
 #define QMAX 16
 static struct { uint8_t d[1024]; uint32_t n; } outq[QMAX], inq[QMAX];
 static int out_n, out_pos, in_n;
+static int tx_cut = -1;                         // the host resets after this many IN transfers
 
 static int h_rx(void *c, uint8_t *buf, uint32_t n) {
   (void)c;
@@ -28,21 +29,24 @@ static int h_rx(void *c, uint8_t *buf, uint32_t n) {
 }
 static int h_tx(void *c, const uint8_t *buf, uint32_t n) {
   (void)c;
-  if (in_n >= QMAX) return -1;
+  if (in_n >= QMAX || (tx_cut >= 0 && in_n >= tx_cut)) return -1;
   memcpy(inq[in_n].d, buf, n);
   inq[in_n++].n = n;
   return (int)n;
 }
-static int d_read(void *c, uint32_t lba, uint8_t *buf) { (void)c; if ((int)lba == bad_lba) return 1; memcpy(buf, disk[lba], DT_MSC_SECTOR); return 0; }
-static int d_write(void *c, uint32_t lba, const uint8_t *buf) { (void)c; memcpy(disk[lba], buf, DT_MSC_SECTOR); return 0; }
+static int d_read(void *c, uint32_t lba, uint8_t *buf) { (void)c; if ((int)lba == bad_lba) return 1; memcpy(buf, disk[lba], MSC_SECTOR); return 0; }
+static int d_write(void *c, uint32_t lba, const uint8_t *buf) { (void)c; memcpy(disk[lba], buf, MSC_SECTOR); return 0; }
 static int syncs;
 static void d_sync(void *c) { (void)c; syncs++; }
 
-static dt_msc_t m = { h_rx, h_tx, d_read, d_write, d_sync, NULL, sector_buf, SECTORS, 0, 0, 0, 0, 0, 0 };
+static msc_t m = { h_rx, h_tx, d_read, d_write, d_sync, NULL, sector_buf, SECTORS, 0, 0, 0, 0, 0, 0 };
+
+// As usbdrive_poll(): receive a CBW, then the command
+static int step(void) { int n = h_rx(NULL, sector_buf, MSC_SECTOR); return n < 0 ? -1 : msc_command(&m, n); }
 
 static void queue(const uint8_t *d, uint32_t n) { memcpy(outq[out_n].d, d, n); outq[out_n++].n = n; }
 
-// One command: its CBW (and OUT data, in 512-byte transfers), then one dt_msc_step()
+// One command: its CBW (and OUT data, in 512-byte transfers), then one step()
 static uint32_t tag = 0x1000;
 static int cmd(uint32_t want, int in, const uint8_t *cb, int cblen, const uint8_t *data) {
   uint8_t c[31] = {0};
@@ -50,8 +54,8 @@ static int cmd(uint32_t want, int in, const uint8_t *cb, int cblen, const uint8_
   c[12] = in ? 0x80 : 0; c[14] = (uint8_t)cblen; memcpy(c + 15, cb, (size_t)cblen);
   out_n = out_pos = in_n = 0;
   queue(c, 31);
-  for (uint32_t i = 0; data && i < want; i += DT_MSC_SECTOR) queue(data + i, DT_MSC_SECTOR);
-  return (uint32_t)dt_msc_step(&m);
+  for (uint32_t i = 0; data && i < want; i += MSC_SECTOR) queue(data + i, MSC_SECTOR);
+  return (uint32_t)step();
 }
 // The CSW is the last IN transfer
 static int csw_ok(void) {
@@ -77,7 +81,7 @@ int main(void) {
   memset(cb, 0, sizeof cb); cb[0] = 0x12; cb[4] = 36;
   cmd(36, 1, cb, 6, NULL);
   expect("INQUIRY: 36 bytes, removable, the vendor, CSW passed with nothing left over",
-         in_n == 2 && inq[0].n == 36 && inq[0].d[1] == 0x80 && !memcmp(inq[0].d + 8, "DipStick", 8) && csw_ok() && status() == 0 && residue() == 0);
+         in_n == 2 && inq[0].n == 36 && inq[0].d[1] == 0x80 && !memcmp(inq[0].d + 8, "Grimoire", 8) && csw_ok() && status() == 0 && residue() == 0);
   cmd(255, 1, cb, 6, NULL);
   expect("INQUIRY asked for 255: 36 bytes (a short packet ends it), residue 219", in_n == 2 && inq[0].n == 36 && residue() == 219 && status() == 0);
   cb[1] = 1;
@@ -136,9 +140,30 @@ int main(void) {
   expect("an unknown command fails", status() == 1);
   sense(MSC_ILLEGAL, MSC_ASC_INVALID_CMD, "unknown command");
   { uint8_t junk[31] = {1, 2, 3}; out_n = out_pos = in_n = 0; queue(junk, 31);
-    expect("not a CBW: ignored, nothing sent", dt_msc_step(&m) == 0 && in_n == 0); }
+    expect("not a CBW: ignored, nothing sent", step() == 0 && in_n == 0); }
   out_n = out_pos = in_n = 0;
-  expect("the host gone: the step says so", dt_msc_step(&m) < 0);
+  expect("the host gone: the step says so", step() < 0);
+  // Bulk-Only Mass Storage Reset inside a command: it ends there, without a CSW, and the next
+  // command gets its own data and CSW only (the endpoint's side is checked in Renode)
+  for (int i = 0; i < 1024; i++) disk[10 + i / 512][i % 512] = (uint8_t)(0xA0 + i / 512);
+  memset(cb, 0, sizeof cb); cb[0] = 0x28; msc_put_be32(cb + 2, 10); cb[8] = 2;
+  tx_cut = 1;
+  expect("a reset after the first of two sectors read: the command ends, no CSW", cmd(1024, 1, cb, 10, NULL) < 0 && in_n == 1);
+  tx_cut = -1;
+  msc_put_be32(cb + 2, 5); cb[8] = 1;
+  cmd(512, 1, cb, 10, NULL);
+  expect("the command after it: its own sector and CSW", in_n == 2 && inq[0].d[0] == disk[5][0] && csw_ok() && status() == 0 && residue() == 0);
+  cb[0] = 0x2A; msc_put_be32(cb + 2, 20); cb[8] = 2;
+  { uint8_t c[31] = {0}, half[512]; memset(half, 0x77, sizeof half);
+    msc_put_le32(c, 0x43425355u); msc_put_le32(c + 8, 1024); c[14] = 10; memcpy(c + 15, cb, 10);
+    out_n = out_pos = in_n = 0; queue(c, 31); queue(half, 512);
+    expect("a reset after the first of two sectors written: that one is on the disk, no CSW", step() < 0 && in_n == 0 && disk[20][9] == 0x77 && disk[21][9] == 0); }
+  memset(cb, 0, sizeof cb);
+  cmd(0, 0, cb, 6, NULL);
+  expect("the command after it: passed", in_n == 1 && csw_ok() && status() == 0);
+  cb[0] = 0x28;
+  cmd(0, 0, cb, 10, NULL);
+  expect("READ of no sectors: passed, not a phase error", in_n == 1 && csw_ok() && status() == 0);
   // No card
   m.sectors = 0;
   memset(cb, 0, sizeof cb);

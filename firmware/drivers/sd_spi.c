@@ -421,7 +421,6 @@ static uint8_t SD_SendCmd(uint8_t cmd, uint32_t arg) {
   return r1;
 }
 
-#ifdef DT_USB_DRIVE
 // The card's size in 512-byte sectors from its CSD register, 0 if it does not answer.
 // USB drive mode tells the PC this (READ CAPACITY). Call after disk_initialize().
 uint32_t sd_card_sectors(bool *wp) {
@@ -442,7 +441,6 @@ uint32_t sd_card_sectors(bool *wp) {
   SD_Unselect_SPI();
   return sectors;
 }
-#endif
 
 #if 0
 // Transmit command to SD and receive data

@@ -356,6 +356,3 @@ const SerialUSBConfig serusbcfg = {
   USBD1_INTERRUPT_REQUEST_EP
 };
 
-#ifdef DT_USB_DRIVE
-#include "dt_usbdrive.c"
-#endif

@@ -60,6 +60,7 @@ void modfile_close(void);
 void modview_redraw(void);
 // The module RAM: GV_MOD_BASE on the unit
 uint8_t *modrun_ram(void);
+uint8_t *modrun_take_ram(void);              // for USB drive mode: no module runs, the list is gone (modrun_valid)
 
 // api.c: the table given to init, and what the module view needs of it
 const gv_api_t *gv_api(void);

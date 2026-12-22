@@ -110,7 +110,7 @@ int sim_n_cals, sim_saves, sim_holds, sim_part = -1;   // sim_part: what is on P
 
 void calfiles_unit_id(uint8_t id[12]) { for (int i = 0; i < 12; i++) id[i] = (uint8_t)(i + 1); }
 int  calstore_list(const calfile_entry_t **l) { *l = sim_cals; return sim_card ? sim_n_cals : CALFILES_NO_CARD; }
-void calstore_scan(bool cleanup) { (void)cleanup; }
+void calstore_scan(bool cleanup) { (void)cleanup; if (usbdrive_on) sim_drive_card_use++; }
 int  calstore_in_use(void) { return -1; }
 int  calstore_delete(int i) {
   if (!sim_card || i < 0 || i >= sim_n_cals) return CALFILES_BAD;

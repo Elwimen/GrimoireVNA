@@ -389,6 +389,23 @@ mod.from_card = A newer copy on the card runs instead of the built-in one.
 mod.trust = Only load modules you trust: a module can use all of the unit.
 mod.empty = No modules. Copy .GVM files to GRIMOIRE/MODULES on the card.
 mod.no_card = No SD card. Card modules are read from GRIMOIRE/MODULES.
+mod.usb.sub = Copy files from a PC
+mod.usb.note = Shows the SD card as a drive on a PC. Modules go in GRIMOIRE/MODULES.
+mod.usb.done = USB is the serial port again. New modules are in the list.
+
+# USB drive
+usb.pc = PC
+usb.waiting = waiting
+usb.connected = connected
+usb.ejected = ejected
+usb.card = SD card
+usb.read = Read
+usb.written = Written
+usb.note.waiting = Connect the unit to a PC with a USB cable. The SD card shows there as a drive.
+usb.note.connected = The SD card is a drive on the PC. When you are finished, eject it on the PC, then press DONE.
+usb.note.wp = The SD card is a drive on the PC. It is write protected: files can be read, not changed.
+usb.note.ejected = Ejected. Press DONE to go back.
+usb.no_card = No SD card, or it did not answer. Put one in and open USB drive again.
 
 # About (Story 3, scenario 4)
 about.title = About
@@ -573,6 +590,15 @@ A module's own screen. The module decides what it measures and shows; its main k
 
 ## Jog and keys
 Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.
+>>
+help.usbdrive <<
+The SD card shows as a drive on a PC, to copy modules, calibrations and results without taking the card out. Sweeps and the serial port stop until DONE.
+
+## Finishing
+Eject the drive on the PC first: it may still hold files it has not written. Then press DONE. USB is the serial port again.
+
+## Jog and keys
+Push the jog, or tap DONE. Turning the jog does nothing here.
 >>
 help.cal_bands <<
 Calibrate many bands at once. Tick the bands, then START: each part goes on PORT 1 once, and every ticked band is measured on it before the next part.

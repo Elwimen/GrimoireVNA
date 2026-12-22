@@ -28,6 +28,7 @@ uint8_t *modrun_ram(void) { return (uint8_t *)sim_ram; }
 #else
 uint8_t *modrun_ram(void) { return (uint8_t *)GV_MOD_BASE; }
 #endif
+uint8_t *modrun_take_ram(void) { modrun_stop(); valid = false; return modrun_ram(); }
 static tab_t *tab(void) { return (tab_t *)(void *)modrun_ram(); }
 
 static void copy_text(char *dst, const char *src, int n) {

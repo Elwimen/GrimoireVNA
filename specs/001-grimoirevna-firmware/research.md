@@ -536,6 +536,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
     USB glue, with the two fixes from 2026-12-19 included.
   - The INQUIRY strings are "Grimoire" and "NanoVNA SD card", and the device ID is `0483:5720`.
   - Fix the known gap: after a Bulk-Only Mass Storage Reset, cancel any transmit still pending.
+    Done 2026-12-22 (T098), with two more faults found on the way: contracts/usb-drive.md, rule 6.
 - **Rationale**: FR-053, proven on hardware.
 - **Open item**: test on Windows and macOS in M3.
 

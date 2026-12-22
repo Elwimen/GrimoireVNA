@@ -1116,9 +1116,7 @@ int  dt_tune_set(freq_t f);
 void dt_tune_read(float *s, float *r, float *x);
 int  dt_band_cal_slot(int b);
 int  dt_any_cal_slot(void);
-#ifdef DT_USB_DRIVE
-#include "dt_usbdrive.h"         // the SD card as a USB drive
-#endif
+#include "usbdrive.h"            // the SD card as a USB drive
 typedef struct {
   uint8_t flags;
   uint8_t stamp;

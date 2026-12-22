@@ -47,7 +47,7 @@ static const struct { const char *name; uint16_t id; const char *title; } pages[
   { "saved", T_HELP_SAVED, "Saved Results" }, { "calibrate", T_HELP_CALIBRATE, "Calibrate" },
   { "cal_step", T_HELP_CAL_STEP, "Calibrate HF" }, { "settings", T_HELP_SETTINGS, "Settings" }, { "about", T_HELP_ABOUT, "About" },
   { "datetime", T_HELP_DATETIME, "Date and time" }, { "touchcal", T_HELP_TOUCHCAL, "Touch calibration" },
-  { "chart", T_HELP_CHART, "SWR" }, { "cable", T_HELP_CABLE, "Cable Check" },
+  { "chart", T_HELP_CHART, "SWR" }, { "cable", T_HELP_CABLE, "Cable Check" }, { "usbdrive", T_HELP_USBDRIVE, "USB drive" },
 };
 
 static void every_page(bool unit) {

@@ -104,6 +104,36 @@ KEPT_STEPS=(
   "fonts.saved.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 159 145); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
 )
 
+# A touch on the panel itself: in USB drive mode there is no shell to tap through
+ptap() { echo "adc2 TouchPixel $1 $2; emulation RunFor \"0.2\"; adc2 TouchRelease; emulation RunFor \"1.2\""; }
+# A reset inside the command reading sector 100 (made at the $1-th card read, by a hook on the
+# firmware's disk_read), then two more commands: they must pass, on their own data
+reset_in_read() {
+  echo "usb HostStorageClear; usb HostStorageResetAfter $1; usb HostStorageCompare 100 16 \"$(pwd)/out/drive_sd.img\"; usb HostStorageReady; usb HostStorageCompare 0 40 \"$(pwd)/out/drive_sd.img\"; emulation RunFor \"1.5\"; usb HostStorageStatus"
+}
+# GrimoireVNA T098, T099: USB drive mode, the model's host as the PC (contracts/usb-drive.md)
+DRIVE_STEPS=(
+  "|emulation RunFor \"4\"; $(ptap 266 376)"
+  "drive.waiting.screen|spi1.bus.lcd ScreenHash"
+  "drive.enumerate|usb HostEnumerate; emulation RunFor \"1\"; usb HostStatus"
+  "drive.identity|usb HostStorageInquiry; usb HostStorageCapacity; emulation RunFor \"0.5\"; usb HostStorageStatus"
+  # a reset between packets: the endpoints start again at DATA0; then resets while the card is read
+  "drive.reset_between|usb HostStorageClear; usb HostStorageReadCut 100 16 1; usb HostStorageReady; usb HostStorageCompare 0 40 \"$(pwd)/out/drive_sd.img\"; emulation RunFor \"1.5\"; usb HostStorageStatus"
+  "|cpu AddHook \`sysbus GetSymbolAddress \"disk_read\"\` \"self.GetMachine()['sysbus.usb'].HostStorageResetHere()\""
+  "drive.reset_in_read_1|$(reset_in_read 1)"
+  "drive.reset_in_read_5|$(reset_in_read 5)"
+  # the PC copies a newer Dip Finder to the card: what that changes is written, read back and compared
+  "drive.changes|usb HostStorageClear; usb HostStorageWriteChanges \"$(pwd)/out/drive_sd.img\" \"$(pwd)/out/drive_new.img\""
+  "drive.copied|emulation RunFor \"3\"; usb HostStorageStatus"
+  "drive.unplugged.screen|usb HostConnected false; emulation RunFor \"0.5\"; spi1.bus.lcd ScreenHash"
+  "drive.replugged|usb HostConnected true; emulation RunFor \"0.5\"; usb HostStorageClear; usb HostEnumerate; emulation RunFor \"1\"; usb HostStorageReady; emulation RunFor \"0.3\"; usb HostStorageStatus"
+  "drive.ejected.screen|usb HostStorageEject; emulation RunFor \"0.8\"; spi1.bus.lcd ScreenHash"
+  # DONE: the serial port and its shell again, and the copied module on the list, opened (its CRC checks)
+  "drive.shell|$(ptap 160 455); usb HostEnumerate; emulation RunFor \"1\"; usb HostSerialDiscard; usb HostSerialWrite \"version\\r\"; emulation RunFor \"1\"; usb HostSerialReadLine"
+  "drive.modules.screen|$(ptap 264 290); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
+  "drive.module_opened.screen|$(ptap 250 455); emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+)
+
 result=out/check_result.txt
 : > $result
 n_checks=0
@@ -149,6 +179,18 @@ mmd -i out/fonts_sd.img ::/GRIMOIRE ::/GRIMOIRE/FONTS && mcopy -i out/fonts_sd.i
 session out/fonts_flash.bin out/fonts_sd.img fonts "${FONT_STEPS[@]}"
 $SIM/make_sd.sh out/fonts_blank_sd.img > /dev/null
 session out/fonts_flash.bin out/fonts_blank_sd.img fonts_kept "${KEPT_STEPS[@]}"
+
+# The USB drive session: a blank card, and the same card after a PC copied a module to it (Dip Finder
+# with version 9, so that the card's copy is the one that runs)
+rm -f out/drive_flash.bin out/drive_sd.img out/drive_new.img
+$SIM/make_sd.sh out/drive_sd.img > /dev/null
+make -s -C ../../modules > out/modules.log 2>&1 \
+  && python3 -c "import sys; d = bytearray(open(sys.argv[1], 'rb').read()); d[92:94] = b'\\x09\\x00'; open(sys.argv[2], 'wb').write(d)" ../../modules/build/DIPS.GVM out/drive_v9.img \
+  && python3 ../../modules/gvm_pack.py out/drive_v9.img out/DIPS9.GVM >> out/modules.log \
+  && cp --sparse=always out/drive_sd.img out/drive_new.img \
+  && mmd -i out/drive_new.img ::/GRIMOIRE ::/GRIMOIRE/MODULES && mcopy -i out/drive_new.img out/DIPS9.GVM ::/GRIMOIRE/MODULES/DIPS9.GVM \
+  || { echo "FAILED: could not make the card with a copied module (modules/, mtools)"; exit 1; }
+session out/drive_flash.bin out/drive_sd.img drive "${DRIVE_STEPS[@]}"
 
 # The fonts drawn with a blank card are the ones installed: the same menu, pixel for pixel
 menu=$(grep '^fonts.menu.screen ' $result | cut -d' ' -f2); kept=$(grep '^fonts.kept_menu.screen ' $result | cut -d' ' -f2)

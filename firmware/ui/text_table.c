@@ -19,6 +19,7 @@ extern const char text_help_chart[];
 extern const char text_help_cable[];
 extern const char text_help_modules[];
 extern const char text_help_module[];
+extern const char text_help_usbdrive[];
 extern const char text_help_cal_bands[];
 
 const char *const text_en[T_COUNT] = {
@@ -361,6 +362,21 @@ const char *const text_en[T_COUNT] = {
   [T_MOD_TRUST] = "Only load modules you trust: a module can use all of the unit.",
   [T_MOD_EMPTY] = "No modules. Copy .GVM files to GRIMOIRE/MODULES on the card.",
   [T_MOD_NO_CARD] = "No SD card. Card modules are read from GRIMOIRE/MODULES.",
+  [T_MOD_USB_SUB] = "Copy files from a PC",
+  [T_MOD_USB_NOTE] = "Shows the SD card as a drive on a PC. Modules go in GRIMOIRE/MODULES.",
+  [T_MOD_USB_DONE] = "USB is the serial port again. New modules are in the list.",
+  [T_USB_PC] = "PC",
+  [T_USB_WAITING] = "waiting",
+  [T_USB_CONNECTED] = "connected",
+  [T_USB_EJECTED] = "ejected",
+  [T_USB_CARD] = "SD card",
+  [T_USB_READ] = "Read",
+  [T_USB_WRITTEN] = "Written",
+  [T_USB_NOTE_WAITING] = "Connect the unit to a PC with a USB cable. The SD card shows there as a drive.",
+  [T_USB_NOTE_CONNECTED] = "The SD card is a drive on the PC. When you are finished, eject it on the PC, then press DONE.",
+  [T_USB_NOTE_WP] = "The SD card is a drive on the PC. It is write protected: files can be read, not changed.",
+  [T_USB_NOTE_EJECTED] = "Ejected. Press DONE to go back.",
+  [T_USB_NO_CARD] = "No SD card, or it did not answer. Put one in and open USB drive again.",
   [T_ABOUT_TITLE] = "About",
   [T_ABOUT_NAME] = "GrimoireVNA",
   [T_ABOUT_FIRMWARE] = "Firmware",
@@ -396,5 +412,6 @@ const char *const text_en[T_COUNT] = {
   [T_HELP_CABLE] = text_help_cable,
   [T_HELP_MODULES] = text_help_modules,
   [T_HELP_MODULE] = text_help_module,
+  [T_HELP_USBDRIVE] = text_help_usbdrive,
   [T_HELP_CAL_BANDS] = text_help_cal_bands,
 };

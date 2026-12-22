@@ -53,7 +53,7 @@ void scenario_menu(void) {
   SIM_CHECK(screen_current() == &screen_tune, "back on the menu with Antenna still highlighted; a turn and a push: Tune");
   sim_back(); sim_loop(0);
 
-  // Touch: a tile opens; a dimmed one and a heading do nothing
+  // Touch: a tile opens; an empty place and a heading do nothing
   sim_tap(160, 32 + 18 + 65 + 30); sim_loop(0);               // the second MEASURE row's middle: Saved
   SIM_CHECK(screen_current() == &screen_saved, "a tap on Saved opens it");
   sim_back(); sim_loop(0);
@@ -61,9 +61,8 @@ void scenario_menu(void) {
   SIM_CHECK(screen_current() == &screen_check, "a tap on Antenna opens Antenna Check");
   sim_back(); sim_loop(0);
   sim_tap(266, 32 + 18 + 65 + 30); sim_loop(0);               // Charts' place... is the 5th tile's neighbour: empty
-  sim_tap(266, 32 + 4 * 65 + 3 * 18 + 30); sim_loop(0);      // USB drive (dimmed)
   sim_tap(160, 32 + 7); sim_loop(0);                          // the MEASURE heading
-  SIM_CHECK(screen_current() == &screen_menu, "a tap on a dimmed tile (USB drive), on an empty place or a heading: nothing");
+  SIM_CHECK(screen_current() == &screen_menu, "a tap on an empty place or a heading: nothing");
   sim_tap(160, 32 + 2 * 65 + 18 + 18 + 30); sim_loop(0);      // Coax test: a built-in module
   SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Coax Test"), "a tap on Coax test opens the Coax Test module");
   sim_back(); sim_loop(0);

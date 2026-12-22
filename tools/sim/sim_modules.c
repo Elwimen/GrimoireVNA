@@ -32,6 +32,7 @@ void sim_mod_add(const char *name, const uint8_t *data, uint32_t size) {
 }
 
 int modcard_list(char names[][13], int max) {
+  if (usbdrive_on) sim_drive_card_use++;
   if (!sim_card) return -1;
   int n = 0;
   for (int i = 0; i < n_files && n < max; i++) strcpy(names[n++], files[i].name);

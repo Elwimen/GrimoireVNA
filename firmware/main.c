@@ -274,7 +274,9 @@ static THD_FUNCTION(Thread1, arg)
   while (1) {
     bool completed = false;
     uint16_t mask = get_sweep_mask();
-    if (sweep_mode&(SWEEP_ENABLE|SWEEP_ONCE)) {
+    if (usbdrive_on) {
+      usbdrive_poll();             // GrimoireVNA: the PC has the card (T098); no sweep, which reads calibrations from it
+    } else if (sweep_mode&(SWEEP_ENABLE|SWEEP_ONCE)) {
       calstore_prepare();          // GrimoireVNA: the calibration from the card, when the settings changed (T043)
       completed = sweep(true, mask);
       sweep_mode&=~SWEEP_ONCE;
@@ -288,7 +290,7 @@ static THD_FUNCTION(Thread1, arg)
 #endif
     // Run Shell command in sweep thread
     while (shell_function) {
-      shell_function(shell_nargs - 1, &shell_args[1]);
+      if (!usbdrive_on) shell_function(shell_nargs - 1, &shell_args[1]);   // a command caught by USB drive mode is dropped: it may use the card
       shell_function = 0;
       osalThreadDequeueNextI(&shell_thread, MSG_OK);
     }
@@ -2493,9 +2495,7 @@ static bool shell_check_connect(void){
   if (VNA_MODE(VNA_MODE_CONNECTION))
     return true;
   // USB connection can be USB_SUSPENDED
-#ifdef DT_USB_DRIVE
-  if (dt_usbdrive_on) return false;             // USB is a drive just now, not the serial port
-#endif
+  if (usbdrive_on) return false;                // USB is a drive just now, not the serial port
   return usb_IsActive();
 }
 
@@ -2532,9 +2532,7 @@ static void shell_init_connection(void){
 
 // Check connection as Active, if no suspend input
 static bool shell_check_connect(void){
-#ifdef DT_USB_DRIVE
-  if (dt_usbdrive_on) return false;             // USB is a drive just now, not the serial port
-#endif
+  if (usbdrive_on) return false;                // USB is a drive just now, not the serial port
   return SDU1.config->usbp->state == USB_ACTIVE;
 }
 

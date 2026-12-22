@@ -54,13 +54,13 @@ CSRC = $(STARTUPSRC) $(KERNSRC) $(PORTSRC) $(OSALSRC) $(HALSRC) $(PLATFORMSRC) $
        $(FATFS)/ff.c $(FATFS)/ffunicode.c \
        ui/fonts/numfont16x22.c ui/fonts/Font5x7.c ui/fonts/Font6x10.c ui/fonts/Font7x11b.c \
        ui/fonts/Font11x14.c \
-       drivers/usb/usbcfg.c \
+       drivers/usb/usbcfg.c drivers/usb/msc.c drivers/usb/usbdrive.c \
        main.c lib/common.c drivers/si5351.c drivers/tlv320aic3204.c measure/dsp.c measure/sweep.c measure/cal_apply.c ui/plot.c ui/ui.c \
        drivers/lcd_st7796s.c drivers/sd_spi.c drivers/buttons.c drivers/touch.c drivers/flash.c drivers/battery.c drivers/rtc.c platform/hardware.c platform/memmap.c measure/vna_math.c \
        ui/gfx.c ui/theme.c ui/text.c ui/text_table.c ui/text_keys.c ui/text_help.c ui/placeholder.c ui/fonts/fallback.c ui/icons/icons.c ui/fontfile.c ui/fontstore.c lib/crc32.c ui/input.c ui/fontset.c ui/screens/layouts.c ui/screens/registry.c ui/input_hw.c \
        ui/screens/screens.c ui/screens/menu.c ui/screens/calibrate.c ui/screens/calbands.c ui/screens/settings_screen.c ui/screens/keypad.c ui/screens/check.c ui/screens/band_list.c ui/screens/tune.c ui/screens/multi.c ui/screens/saved.c ui/screens/about.c ui/screens/help.c ui/screens/datetime.c ui/screens/touchcal.c ui/screens/chart.c ui/screens/cable_screen.c analysis/cable.c storage/results.c platform/dfu.c storage/gvc1.c measure/calsel.c storage/settings.c storage/calfiles.c measure/calstore.c measure/calwizard.c measure/calbulk.c \
        analysis/antenna.c analysis/bands.c \
-       modules/loader.c modules/api.c modules/modrun.c modules/builtin.c ../modules/dips.c ../modules/lossgain.c ../modules/filtercheck.c ../modules/chokecheck.c ../modules/coaxtest.c analysis/port2.c storage/modfiles.c ui/screens/modules.c ui/screens/module_view.c
+       modules/loader.c modules/api.c modules/modrun.c modules/builtin.c ../modules/dips.c ../modules/lossgain.c ../modules/filtercheck.c ../modules/chokecheck.c ../modules/coaxtest.c analysis/port2.c storage/modfiles.c ui/screens/modules.c ui/screens/module_view.c ui/screens/usbdrive_screen.c
 
 CPPSRC =
 ASMSRC = $(STARTUPASM) $(PORTASM) $(OSALASM)
@@ -94,7 +94,7 @@ export SOURCE_DATE_EPOCH := $(BUILD_EPOCH)
 # Modules and USB drive mode are core features of GrimoireVNA (spec Story 6)
 UDEFS = -DARM_MATH_CM4 -DVERSION=\"$(VERSION)\" -DNANOVNA_F303 \
         -D__DT_PART_B__ -DGV_MOD_BUILTIN -DDT_BUILD_ID=$(BUILD_ID)u -DDT_BUILD_DAY=\"$(BUILD_DAY)\" -DDT_BUILD_HM=\"$(BUILD_HM)\" \
-        -DDT_MODS -DDT_USB_DRIVE -DVNA_AUTO_SELECT_RTC_SOURCE
+        -DDT_MODS -DVNA_AUTO_SELECT_RTC_SOURCE
 ifeq ($(DEBUG),1)
   UDEFS += -DDT_DEBUG
 endif

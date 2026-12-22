@@ -131,6 +131,13 @@ const char text_help_module[] = "A module's own screen. The module decides what 
     "\n"
     "## Jog and keys\n"
     "Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.";
+const char text_help_usbdrive[] = "The SD card shows as a drive on a PC, to copy modules, calibrations and results without taking the card out. Sweeps and the serial port stop until DONE.\n"
+    "\n"
+    "## Finishing\n"
+    "Eject the drive on the PC first: it may still hold files it has not written. Then press DONE. USB is the serial port again.\n"
+    "\n"
+    "## Jog and keys\n"
+    "Push the jog, or tap DONE. Turning the jog does nothing here.";
 const char text_help_cal_bands[] = "Calibrate many bands at once. Tick the bands, then START: each part goes on PORT 1 once, and every ticked band is measured on it before the next part.\n"
     "\n"
     "## Ticking\n"

@@ -41,7 +41,7 @@ static const tile_t tiles[ICON_COUNT] = {
   { ICON_MODULES,   T_MENU_MODULES,   &screen_modules,     "open.modules", NULL }, // Story 6 (T097)
   { ICON_CALIBRATE, T_MENU_CALIBRATE, &screen_calibrate,   "open.calibrate", NULL },
   { ICON_SETTINGS,  T_MENU_SETTINGS,  &screen_settings,    "open.settings", NULL },
-  { ICON_USBDRIVE,  T_MENU_USBDRIVE,  NULL,                NULL, NULL },          // Story 6
+  { ICON_USBDRIVE,  T_MENU_USBDRIVE,  &screen_usbdrive,    "open.usbdrive", NULL }, // Story 6 (T099)
   { ICON_ABOUT,     T_MENU_ABOUT,     &screen_about,       "open.about", NULL },
 };
 #define T_CALIBRATE 11
