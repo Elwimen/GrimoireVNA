@@ -104,7 +104,7 @@ const char text_help_chart[] = "The band Antenna Check last showed, with half a 
     "M1 (gold) and M2 (dashed) read the same point as their row below: frequency, SWR, impedance and return loss. Turn the jog to move the selected marker, or tap the chart to put it there. MARKER, or a tap on a row, selects the other.\n"
     "\n"
     "## Jog and keys\n"
-    "Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. WIDE turns the chart across the screen; BACK there turns it back, the markers kept. A long push goes back.";
+    "Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. WIDE turns the chart across the screen (not the Smith chart, which is round); there the keys show for a second after a tap, a turn or a key, over the chart's bottom, and a tap brings them back. BACK there turns it back, the markers kept. A long push goes back.";
 const char text_help_cable[] = "A coax cable on PORT 1, its far end open or shorted: its length, and how much it loses on each band.\n"
     "\n"
     "## Length\n"

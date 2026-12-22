@@ -23,6 +23,7 @@
 #include <string.h>
 #include <math.h>
 #include "ch.h"
+#include "hal.h"
 #include "nanovna.h"
 #include "gfx.h"
 #include "theme.h"
@@ -54,7 +55,10 @@ enum { K_BACK, K_CHART, K_MARKER, K_SPAN, K_WIDE };  // WIDE in portrait only; t
 #define CHT_Y   (SCR_STATUS_H + 22)
 #define CHT_W   (SCR_W - 14)
 #define ROWS_N  (LAND ? 1 : 2)               // the marker rows: stacked, or side by side in landscape
-#define ROWS_Y  (SCR_KEYS_Y - (LAND ? 4 : 6) - ROWS_N * ROW_H)
+// Landscape (owner, 2026-12-22): the chart takes the whole height, its size fixed; the keys show over its
+// bottom only for a moment after a tap, a turn or a key (KEYS_MS), or while the jog's frame is on them
+#define ROWS_Y  (LAND ? SCR_H - 4 - ROW_H : SCR_KEYS_Y - 6 - ROWS_N * ROW_H)
+#define KEYS_MS 1000
 #define CHT_H   (ROWS_Y - 20 - CHT_Y)        // down to the marker rows over the keys
 #define SM_R   (CHT_W - 6 < ROWS_Y - 8 - CHT_Y ? (CHT_W - 6) / 2 : (ROWS_Y - 8 - CHT_Y) / 2)   // the Smith chart: the unit circle's radius, in the chart's
 #define SM_CX  (SCR_W / 2)                   // area and its frequency row (it has no frequency axis)
@@ -62,6 +66,7 @@ enum { K_BACK, K_CHART, K_MARKER, K_SPAN, K_WIDE };  // WIDE in portrait only; t
 #define ROW_H  24
 
 static uint8_t kind, msel, key_sel;
+static systime_t keys_at;                    // landscape: when the keys were last wanted
 static bool keys_on, keys_place;            // the frame on the key bar; the push cycle at KEYS (as Antenna Check)
 static int16_t mk[2];                        // the markers' points
 static int band;
@@ -123,15 +128,20 @@ static const scr_keys_t *keys(void) {
   k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 9, 0, KEY_NORMAL }, { kind_short[kind], text(T_KEY_CHART), 12, 0, KEY_MAIN },
                       { msel ? "M2" : "M1", text(T_KEY_MARKER), 10, 0, KEY_NORMAL },
                       { short_hz(s_hi - s_lo), text(T_KEY_SPAN), 10, 0, KEY_NORMAL },
-                      { text(T_KEY_WIDE), text(T_KEY_VIEW), 9, 0, KEY_NORMAL } }, (uint8_t)(LAND ? 4 : 5) };
+                      { text(T_KEY_WIDE), text(T_KEY_VIEW), 9, 0, kind == C_SMITH ? KEY_OFF : KEY_NORMAL } }, (uint8_t)(LAND ? 4 : 5) };
   return &k;
 }
 static int places(void) { return keys()->n + (LAND ? 0 : 1); }   // the keys, and in portrait the help mark
+// The keys on the screen: always in portrait; in landscape for KEYS_MS after they were wanted, or
+// while the jog's frame is on them
+static bool keys_shown(void) { return !LAND || keys_on || ST2MS(chVTGetSystemTimeX() - keys_at) < KEYS_MS; }
+static void want_keys(void) { keys_at = chVTGetSystemTimeX(); }
+static int last_chart(void) { return LAND ? C_RX : C_SMITH; }   // the Smith chart is round: portrait only
 
 // The landscape view on or off: the panel, the drawing and the taps turned; the markers kept
 static void landscape(bool on) {
   UI_DID(on ? "landscape" : "portrait");
-  if (on) { placeholder_landscape(true); gfx_set_orientation(GFX_LANDSCAPE); input_set_landscape(true); }
+  if (on) { placeholder_landscape(true); gfx_set_orientation(GFX_LANDSCAPE); input_set_landscape(true); want_keys(); }
   else { gfx_set_orientation(GFX_PORTRAIT); input_set_landscape(false); placeholder_landscape(false); }
   keys_on = false; key_sel = K_CHART;
 }
@@ -150,7 +160,7 @@ static void back(void) {
   UI_DID("back");
   screen_back();
 }
-static void next_chart(void) { kind = (uint8_t)((kind + 1) % C_N); UI_DID("chart"); }
+static void next_chart(void) { kind = (uint8_t)(kind >= last_chart() ? 0 : kind + 1); UI_DID("chart"); }
 
 static void other_marker(void) { msel ^= 1; UI_DID("marker"); }
 static void move_marker(int d) {
@@ -168,7 +178,7 @@ static void press(int k) {
     case K_CHART:  next_chart(); break;
     case K_MARKER: other_marker(); break;
     case K_SPAN:   open_range(); break;
-    case K_WIDE:   if (LAND) screens_help(); else landscape(true); break;   // in landscape index 4 is past the keys
+    case K_WIDE:   if (LAND) screens_help(); else if (kind != C_SMITH) landscape(true); break;   // in landscape index 4 is past the keys
     default:       screens_help(); break;
   }
 }
@@ -313,14 +323,14 @@ static int smith_point_at(int x, int y, int n) {
 }
 
 // What the screen shows besides the sweep; a new sweep (REDRAW_PLOT) draws it again too
-typedef struct { uint8_t kind, msel, keys_on, key_sel, cal, ok, land; int16_t mk0, mk1, vbat; } shown_t;
+typedef struct { uint8_t kind, msel, keys_on, key_sel, cal, ok, land, keys; int16_t mk0, mk1, vbat; } shown_t;
 static shown_t shown;
 
 static void draw(bool fresh, uint16_t redraw) {
   shown_t v;
   memset(&v, 0, sizeof v);
   v.kind = kind; v.msel = msel; v.keys_on = keys_on; v.key_sel = key_sel; v.cal = (uint8_t)cal_now(); v.ok = have();
-  v.mk0 = mk[0]; v.mk1 = mk[1]; v.vbat = (int16_t)screens_vbat(); v.land = LAND;
+  v.mk0 = mk[0]; v.mk1 = mk[1]; v.vbat = (int16_t)screens_vbat(); v.land = LAND; v.keys = keys_shown();
   if (!fresh && !(v.ok && (redraw & REDRAW_PLOT)) && !(redraw & (REDRAW_CLRSCR | REDRAW_AREA)) && memcmp(&v, &shown, sizeof v) == 0) return;
   shown = v;
   const font_t *m10 = font(F_MONO_10), *m13 = font(F_MONO_13), *m11b = font(F_MONO_11B);
@@ -400,6 +410,7 @@ static void draw(bool fresh, uint16_t redraw) {
     scr_chart_marker(&c, p1, "M1", true);
   }
   int fy = CHT_Y + CHT_H + 3;
+  if (LAND && keys_shown()) goto keys;       // landscape: the keys cover the frequency row and the markers' rows
   gfx_text(CHT_X, fy, m10, theme->text_dim, GFX_LEFT, mhz(s_lo));
   gfx_text(CHT_X + CHT_W / 2, fy, m10, theme->text_dim, GFX_CENTER, mhz(s_lo + (s_hi - s_lo) / 2));
   plot_printf(s, sizeof s, "%s MHz", mhz(s_hi));
@@ -407,7 +418,7 @@ static void draw(bool fresh, uint16_t redraw) {
 
   // The markers' rows
 rows:
-  for (int m = 0; m < 2; m++) {
+  for (int m = 0; m < 2 && !(LAND && keys_shown()); m++) {
     // stacked full width in portrait, side by side in landscape
     int rw = LAND ? (CHT_W + 2) / 2 : CHT_W + 2, rx = CHT_X - 1 + (LAND ? m * rw : 0), y = ROWS_Y + (LAND ? 0 : m * ROW_H);
     int ox = rx + 1, xf = LAND ? 30 : 34, xs = LAND ? 92 : 112, xz = LAND ? 132 : 160;   // the columns
@@ -434,12 +445,20 @@ rows:
     gfx_text(rx + rw - 5, gfx_text_baseline(m13, ty, m10), m10, theme->text_dim, GFX_RIGHT, gfx_strdup(s));
   }
 
-  scr_keys(keys());
-  if (keys_on) scr_jog_frame(keys(), key_sel);
+keys:
+  if (keys_shown()) {                       // in landscape over the chart's bottom, which keeps its size
+    scr_keys(keys());
+    if (keys_on) scr_jog_frame(keys(), key_sel);
+  }
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
 static void event(const input_event_t *ev) {
+  if (LAND) {                                // landscape: a tap with the keys hidden only shows them
+    bool hidden = !keys_shown();
+    want_keys();
+    if (hidden && ev->kind == INPUT_TAP) return;
+  }
   switch (ev->kind) {
     case INPUT_TURN:
       if (keys_on) key_sel = (uint8_t)((key_sel + places() + ev->dir) % places());   // the keys, then the help mark
@@ -448,7 +467,7 @@ static void event(const input_event_t *ev) {
     case INPUT_PUSH:
       if (keys_on) { press(key_sel); break; }
       if (keys_place) { keys_place = false; next_chart(); break; }       // back from KEYS: the cycle starts again
-      if (kind == C_N - 1) { keys_on = keys_place = true; key_sel = K_CHART; break; }   // after the last chart: KEYS
+      if (kind == last_chart()) { keys_on = keys_place = true; key_sel = K_CHART; break; }   // after the last chart: KEYS
       next_chart();
       break;
     case INPUT_BACK:

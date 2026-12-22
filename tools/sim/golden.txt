@@ -57,11 +57,12 @@ menu_labels b8ebf553
 chart_swr e1dadc10
 chart_rl 1a8cac1c
 chart_rx 5815737c
-chart_smith 280cc97d
+chart_smith a9550d65
 chart_markers 529e6439
 chart_swr_high 1322958f
-chart_landscape c2a3c344
-chart_landscape_rl 9687f63b
+chart_landscape cb1df43f
+chart_landscape_nokeys e2e55b54
+chart_landscape_rl 49f3fab9
 chart_range f4ae27b8
 chart_unit 35347f37
 cable_open a5f875dc
@@ -107,7 +108,7 @@ help_about b3b68caf
 help_datetime 4bb5b2b5
 help_touchcal c5efcceb
 help_chart_1 647314c9
-help_chart_2 9cc0de24
+help_chart_2 1c1fd8cb
 help_cable ca163b2b
 help_long_1 edaf18bd
 help_long_2 57c317b7

@@ -138,14 +138,26 @@ void scenario_chart(void) {
   sim_tap(288, 455); settle();                                // WIDE, the fifth key
   SIM_CHECK(gfx_orientation() == GFX_LANDSCAPE && sim_frame_w() == 480 && sim_rotation == 0 && (chart_cov_state() >> 8 & 1),
             "WIDE: the landscape view, 480 x 320, the panel turned (rotation %d)", sim_rotation);
-  SIM_CHECK(sim_text_shown("M1") && sim_text_shown("M2") && sim_text_shown("14.525 MHz"), "both markers, the sweep's edge");
+  SIM_CHECK(sim_text_shown("BACK") && sim_text_shown("CHART") && !sim_text_shown("14.525 MHz"), "the keys shown over the chart's bottom (its rows under them not drawn)");
   shot("chart_landscape");
+  // The keys over the chart's bottom, for a second after a tap, a turn or a key (owner, 2026-12-22)
+  sim_advance(1200); settle();
+  SIM_CHECK(!sim_text_shown("BACK") && sim_text_shown("14.525 MHz") && sim_text_shown("M1") && sim_text_shown("M2"),
+            "after a second the keys hide: both markers' rows and the sweep's edge, the chart as it was");
+  shot("chart_landscape_nokeys");
+  int kb; chart_cov_marker(0, &kb, &fq, &sw, &rr, &xx);
+  sim_tap(240, 120); settle();                                // keys hidden: the tap only shows them
+  int ka; chart_cov_marker(0, &ka, &fq, &sw, &rr, &xx);
+  SIM_CHECK(sim_text_shown("BACK") && ka == kb, "a tap with the keys hidden shows them, the marker stays (%d)", ka);
   sim_tap(240, 120); settle();                                // a tap in the middle of the wide chart: M1 there
   int km; chart_cov_marker(0, &km, &fq, &sw, &rr, &xx);
-  SIM_CHECK(km >= 97 && km <= 103, "a tap at the wide chart's middle puts M1 at its middle (point %d)", km);
+  SIM_CHECK(km >= 97 && km <= 103, "with the keys shown, a tap at the wide chart's middle puts M1 at its middle (point %d)", km);
   sim_tap(160, 296); settle();                                // CHART, the second key of four
   SIM_CHECK(sim_text_shown("Return loss"), "CHART in landscape: return loss");
   shot("chart_landscape_rl");
+  sim_tap(160, 296); settle(); sim_tap(160, 296); settle();   // R and X, then SWR: no Smith in landscape (it is round)
+  SIM_CHECK(sim_text_shown("SWR") && !sim_text_shown("Smith"), "CHART in landscape skips the Smith chart");
+  sim_tap(160, 296); settle();                                // return loss again, as before
   sim_back(); settle();                                       // a long push: back to portrait, not out
   int k0b; chart_cov_marker(1, &k0b, &fq, &sw, &rr, &xx);
   SIM_CHECK(gfx_orientation() == GFX_PORTRAIT && sim_rotation == 3 && screen_current() == &screen_chart && k0b == k1,
