@@ -312,6 +312,12 @@ settings.reference_hint = SWR is read against this. Calibrate with the 50 Ω lo
 settings.units = Units
 settings.units.metres = Metres
 settings.units.feet = Feet
+settings.keys = Chart keys hide
+settings.keys.off = Never
+settings.keys.landscape = Landscape
+settings.keys.portrait = Portrait
+settings.keys.both = Both
+settings.keys_delay = Chart keys delay
 settings.datetime = Date and time
 settings.touchcal = Touch calibration
 settings.dfu = Update mode (DFU)
@@ -491,6 +497,9 @@ Brightness, orientation (ports on top, or flipped) and the jog's direction chang
 
 ## Region, reference and units
 The ITU region sets the band edges and the MODE segments. Reference: SWR against 50 Ω, or 75 Ω for 75 Ω cable and antennas. Units: metres or feet, for lengths.
+
+## Chart keys
+Where the chart's keys hide after a moment: in the landscape view, in portrait, both or never. Then the chart takes the whole screen and a tap brings the keys back. The delay is 0.5 to 10 seconds.
 
 ## Update mode
 Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.

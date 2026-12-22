@@ -25,6 +25,10 @@
 #define SETTINGS_CHIP_SI5351   0
 #define SETTINGS_CHIP_MS5351   1
 #define SETTINGS_CHIP_SWC5351  2
+#define SETTINGS_KEYS_OFF        0    // the chart's keys always shown
+#define SETTINGS_KEYS_LANDSCAPE  1    // hidden after a moment in the landscape view (the default)
+#define SETTINGS_KEYS_PORTRAIT   2
+#define SETTINGS_KEYS_BOTH       3
 
 typedef struct {
   // data-model.md Settings
@@ -55,8 +59,11 @@ typedef struct {
   uint8_t  lever;
   uint8_t  reserved[3];
   uint32_t bulk_bands;             // bulk calibration's bands, bit b: band b (owner, 2026-12-21)
+  uint8_t  keys_hide;              // chart keys hide after a moment: SETTINGS_KEYS_* (owner, 2026-12-22)
+  uint8_t  keys_delay;             // ... after this many tenths of a second (5..100)
+  uint8_t  reserved2[2];
 } settings_t;
-_Static_assert(sizeof(settings_t) == 72, "settings_t: a new field goes at the end (and the size here changes)");
+_Static_assert(sizeof(settings_t) == 76, "settings_t: a new field goes at the end (and the size here changes)");
 
 extern settings_t settings;
 

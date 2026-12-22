@@ -20,12 +20,13 @@ cal_bulk_open 23aa66fc
 cal_bulk_wrong 30bb1227
 cal_bulk_done e0d6ed40
 cal_list_bands 81674ed5
-settings 481a8b31
-settings_editing 6bd1f86f
-settings_dfu_again 9cd2fcb5
-settings_all b98574bf
+settings 4c8c7ce5
+settings_editing c18621db
+settings_dfu_again 659f24e9
+settings_all 98e8aa93
 settings_keypad b4f7ed9a
-settings_reference 80527f15
+settings_reference 2db69c91
+settings_keys 82cbba56
 dfu_notice 3cab88a3
 keypad_empty aeac9533
 keypad_typed 197e3d9f
@@ -64,7 +65,8 @@ chart_landscape cb1df43f
 chart_landscape_nokeys e2e55b54
 chart_landscape_rl 49f3fab9
 chart_range f4ae27b8
-chart_unit 35347f37
+chart_portrait_nokeys 14d25d6c
+chart_unit 0fb91dcf
 cable_open a5f875dc
 cable_loaded eacbcc52
 cable_custom 4dfb176d
@@ -102,8 +104,8 @@ help_multi 422a53f5
 help_saved 90618666
 help_calibrate 0a5b215b
 help_cal_step 917433eb
-help_settings_1 8369014d
-help_settings_2 12cf10b5
+help_settings_1 9a9ad4f6
+help_settings_2 3afe7f5b
 help_about b3b68caf
 help_datetime 4bb5b2b5
 help_touchcal c5efcceb
@@ -113,4 +115,4 @@ help_cable ca163b2b
 help_long_1 edaf18bd
 help_long_2 57c317b7
 help_mark_jog 69f086d9
-help_settings_tap 8369014d
+help_settings_tap 9a9ad4f6

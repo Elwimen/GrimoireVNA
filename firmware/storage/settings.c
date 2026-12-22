@@ -30,6 +30,8 @@ void settings_defaults(settings_t *s) {
   s->vbat_offset = 420;
   s->bandwidth = BANDWIDTH_1000;
   s->lever = LM_MARKER;
+  s->keys_hide = SETTINGS_KEYS_LANDSCAPE;
+  s->keys_delay = 10;                 // 1 s
 }
 
 // DipStick's checksum (data_storage.c), over the config without its last word

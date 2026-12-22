@@ -79,7 +79,7 @@ void scenario_settings(void) {
   screen_reset(&screen_menu);
   screen_open(&screen_settings);
   sim_loop(0);
-  for (int i = 0; i < 10; i++) sim_turn(+1);     // the chip, then brightness ... touch calibration: update mode is the 11th row
+  for (int i = 0; i < 12; i++) sim_turn(+1);     // the chip, then brightness ... touch calibration: update mode is the 13th row
   sim_push();
   SIM_CHECK(sim_dfu == 0 && sim_text_shown("AGAIN?") && sim_text_contains("Push again"), "one push asks again");
   shot("settings_dfu_again");
@@ -89,7 +89,7 @@ void scenario_settings(void) {
   SIM_CHECK(!sim_text_shown("AGAIN?"), "moving away forgets the first push");
 
   // A battery too low to save
-  for (int i = 0; i < 9; i++) sim_turn(-1);      // back up to the clock chip
+  for (int i = 0; i < 11; i++) sim_turn(-1);     // back up to the clock chip
   sim_vbat = 3200;
   jog_set(+1);
   SIM_CHECK(sim_text_contains("battery is too low") && sim_config_saves == 4, "a chip change with the battery too low: in use, not saved, said (saves %d)", sim_config_saves);
@@ -163,6 +163,25 @@ void scenario_settings(void) {
   shot("settings_reference");
   jog_set(+1);
   SIM_CHECK(!(UI_FLAGS & DT_FLAG_Z75), "and back to 50 ohm");
+  // The chart's keys (owner, 2026-12-22): where they hide, and after how long
+  sim_turn(+1);
+  SIM_CHECK(sim_text_shown("Chart keys hide") && sim_text_shown("Landscape"), "Chart keys hide: Landscape, as it starts");
+  jog_set(+1);
+  SIM_CHECK(settings.keys_hide == SETTINGS_KEYS_PORTRAIT && sim_text_shown("Portrait"), "then Portrait");
+  jog_set(+1);
+  SIM_CHECK(settings.keys_hide == SETTINGS_KEYS_BOTH && sim_text_shown("Both"), "then Both");
+  jog_set(+1);
+  SIM_CHECK(settings.keys_hide == SETTINGS_KEYS_OFF && sim_text_shown("Never"), "then Never");
+  jog_set(+1);
+  sim_turn(+1);
+  SIM_CHECK(settings.keys_hide == SETTINGS_KEYS_LANDSCAPE && sim_text_shown("1.0 s"), "Landscape again; the delay 1.0 s");
+  jog_set(+1);
+  SIM_CHECK(settings.keys_delay == 15 && sim_text_shown("1.5 s"), "the delay a step up: 1.5 s");
+  key_tap(3); type("2500E"); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_settings && settings.keys_delay == 25 && sim_text_shown("2.5 s"), "2500 ms typed on the keypad: 2.5 s");
+  shot("settings_keys");
+  key_tap(3); type("<<<<1000E"); sim_loop(0);
+  SIM_CHECK(settings.keys_delay == 10, "and 1000 ms: 1.0 s again");
   sim_turn(+1); sim_push(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_datetime, "Date and time opens its screen");
   sim_back(); sim_loop(0);

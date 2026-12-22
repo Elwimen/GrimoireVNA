@@ -10,6 +10,7 @@
 #include <math.h>
 #include "ch.h"
 #include "nanovna.h"
+#include "settings.h"
 #include "gfx.h"
 #include "fontset.h"
 #include "calsel.h"
@@ -188,6 +189,19 @@ void scenario_chart(void) {
   range_row(4);
   SIM_CHECK(frequency0 == a0 && frequency1 == b0, "around the band 2x: as Antenna Check sweeps it");
   sim_back(); settle();
+
+  // Keys that hide in portrait too (Settings, owner 2026-12-22): the chart the whole height, the keys over it
+  settings.keys_hide = SETTINGS_KEYS_BOTH; settings.keys_delay = 20;
+  key_tap(1); settle();                                      // a key: the keys wanted now
+  SIM_CHECK(sim_text_shown("BACK"), "Both: in portrait the keys show after a key");
+  sim_advance(1500); settle();
+  SIM_CHECK(sim_text_shown("BACK"), "the delay set to 2 s: still shown after 1.5 s");
+  sim_advance(700); settle();
+  SIM_CHECK(!sim_text_shown("BACK") && sim_text_shown("M1") && sim_text_shown("M2"), "after 2 s they hide: both markers' rows under them");
+  shot("chart_portrait_nokeys");
+  sim_tap(160, 200); settle();
+  SIM_CHECK(sim_text_shown("BACK"), "a tap brings them back");
+  settings.keys_hide = SETTINGS_KEYS_LANDSCAPE; settings.keys_delay = 10;
 
   fonts_full(false);
   SIM_CHECK(screen_current() == &screen_chart, "the fallback-font shot is of the chart");

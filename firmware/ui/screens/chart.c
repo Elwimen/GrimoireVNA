@@ -55,10 +55,12 @@ enum { K_BACK, K_CHART, K_MARKER, K_SPAN, K_WIDE };  // WIDE in portrait only; t
 #define CHT_Y   (SCR_STATUS_H + 22)
 #define CHT_W   (SCR_W - 14)
 #define ROWS_N  (LAND ? 1 : 2)               // the marker rows: stacked, or side by side in landscape
-// Landscape (owner, 2026-12-22): the chart takes the whole height, its size fixed; the keys show over its
+// Keys that hide (owner, 2026-12-22): the chart takes the whole height, its size fixed; the keys show over its
 // bottom only for a moment after a tap, a turn or a key (KEYS_MS), or while the jog's frame is on them
-#define ROWS_Y  (LAND ? SCR_H - 4 - ROW_H : SCR_KEYS_Y - 6 - ROWS_N * ROW_H)
-#define KEYS_MS 1000
+// Since 2026-12-22 a setting: in landscape, portrait, both or neither, after a delay (Settings)
+#define HIDING  (settings.keys_hide == SETTINGS_KEYS_BOTH || settings.keys_hide == (LAND ? SETTINGS_KEYS_LANDSCAPE : SETTINGS_KEYS_PORTRAIT))
+#define ROWS_Y  (HIDING ? SCR_H - 4 - ROWS_N * ROW_H : SCR_KEYS_Y - (LAND ? 4 : 6) - ROWS_N * ROW_H)
+#define KEYS_MS ((uint32_t)settings.keys_delay * 100u)
 #define CHT_H   (ROWS_Y - 20 - CHT_Y)        // down to the marker rows over the keys
 #define SM_R   (CHT_W - 6 < ROWS_Y - 8 - CHT_Y ? (CHT_W - 6) / 2 : (ROWS_Y - 8 - CHT_Y) / 2)   // the Smith chart: the unit circle's radius, in the chart's
 #define SM_CX  (SCR_W / 2)                   // area and its frequency row (it has no frequency axis)
@@ -132,9 +134,9 @@ static const scr_keys_t *keys(void) {
   return &k;
 }
 static int places(void) { return keys()->n + (LAND ? 0 : 1); }   // the keys, and in portrait the help mark
-// The keys on the screen: always in portrait; in landscape for KEYS_MS after they were wanted, or
+// The keys on the screen: always where they do not hide; else for KEYS_MS after they were wanted, or
 // while the jog's frame is on them
-static bool keys_shown(void) { return !LAND || keys_on || ST2MS(chVTGetSystemTimeX() - keys_at) < KEYS_MS; }
+static bool keys_shown(void) { return !HIDING || keys_on || ST2MS(chVTGetSystemTimeX() - keys_at) < KEYS_MS; }
 static void want_keys(void) { keys_at = chVTGetSystemTimeX(); }
 static int last_chart(void) { return LAND ? C_RX : C_SMITH; }   // the Smith chart is round: portrait only
 
@@ -147,6 +149,7 @@ static void landscape(bool on) {
 }
 
 static void enter(void) {
+  want_keys();                               // the keys shown as it opens (and back from help or the range)
   if (screen_returning()) return;            // back from help: as it was
   if (LAND) { gfx_set_orientation(GFX_PORTRAIT); input_set_landscape(false); placeholder_landscape(false); }   // always opens in portrait
   zoom = Z_2;                                // as Antenna Check sweeps the band
@@ -410,7 +413,7 @@ static void draw(bool fresh, uint16_t redraw) {
     scr_chart_marker(&c, p1, "M1", true);
   }
   int fy = CHT_Y + CHT_H + 3;
-  if (LAND && keys_shown()) goto keys;       // landscape: the keys cover the frequency row and the markers' rows
+  if (HIDING && keys_shown() && fy + m10->height > SCR_KEYS_Y) goto keys;   // the keys cover the frequency row and the rows
   gfx_text(CHT_X, fy, m10, theme->text_dim, GFX_LEFT, mhz(s_lo));
   gfx_text(CHT_X + CHT_W / 2, fy, m10, theme->text_dim, GFX_CENTER, mhz(s_lo + (s_hi - s_lo) / 2));
   plot_printf(s, sizeof s, "%s MHz", mhz(s_hi));
@@ -418,7 +421,7 @@ static void draw(bool fresh, uint16_t redraw) {
 
   // The markers' rows
 rows:
-  for (int m = 0; m < 2 && !(LAND && keys_shown()); m++) {
+  for (int m = 0; m < 2 && !(HIDING && keys_shown()); m++) {   // the keys over the markers' rows: not drawn
     // stacked full width in portrait, side by side in landscape
     int rw = LAND ? (CHT_W + 2) / 2 : CHT_W + 2, rx = CHT_X - 1 + (LAND ? m * rw : 0), y = ROWS_Y + (LAND ? 0 : m * ROW_H);
     int ox = rx + 1, xf = LAND ? 30 : 34, xs = LAND ? 92 : 112, xz = LAND ? 132 : 160;   // the columns
@@ -446,7 +449,7 @@ rows:
   }
 
 keys:
-  if (keys_shown()) {                       // in landscape over the chart's bottom, which keeps its size
+  if (keys_shown()) {                       // where they hide, over the chart's bottom, which keeps its size
     scr_keys(keys());
     if (keys_on) scr_jog_frame(keys(), key_sel);
   }
@@ -454,7 +457,7 @@ keys:
 }
 
 static void event(const input_event_t *ev) {
-  if (LAND) {                                // landscape: a tap with the keys hidden only shows them
+  if (HIDING) {                              // keys that hide: a tap with them hidden only shows them
     bool hidden = !keys_shown();
     want_keys();
     if (hidden && ev->kind == INPUT_TAP) return;

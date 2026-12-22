@@ -35,9 +35,9 @@
 #include "screen.h"
 #include "screens.h"
 
-enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNITS, ROW_REF, ROW_DATETIME, ROW_TOUCH, ROW_DFU, ROW_ABOUT, ROWS };
+enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNITS, ROW_REF, ROW_KEYS, ROW_DELAY, ROW_DATETIME, ROW_TOUCH, ROW_DFU, ROW_ABOUT, ROWS };
 #define LIST_Y0  (SCR_STATUS_H + 5)
-#define ROW_H    28                         // 12 rows, and room under them for one message
+#define ROW_H    25                         // 14 rows, and room under them for one message
 
 static const uint16_t chip_name[3] = { T_SETTINGS_CHIP_SI5351, T_SETTINGS_CHIP_MS5351, T_SETTINGS_CHIP_SWC5351 };
 static uint8_t sel;
@@ -71,6 +71,10 @@ static const scr_list_t *list(void) {
   rows[ROW_REGION] = (scr_row_t){ text(T_SETTINGS_REGION), region, NULL, NULL, NULL, 0 };
   rows[ROW_UNITS]  = (scr_row_t){ text(T_SETTINGS_UNITS), text(settings.units ? T_SETTINGS_UNITS_FEET : T_SETTINGS_UNITS_METRES), NULL, NULL, NULL, 0 };
   rows[ROW_REF]    = (scr_row_t){ text(T_SETTINGS_REFERENCE), text((UI_FLAGS & DT_FLAG_Z75) ? T_SETTINGS_REFERENCE_75 : T_SETTINGS_REFERENCE_50), NULL, NULL, NULL, 0 };
+  static const uint16_t keys_name[4] = { T_SETTINGS_KEYS_OFF, T_SETTINGS_KEYS_LANDSCAPE, T_SETTINGS_KEYS_PORTRAIT, T_SETTINGS_KEYS_BOTH };
+  rows[ROW_KEYS]   = (scr_row_t){ text(T_SETTINGS_KEYS), text((text_id_t)keys_name[settings.keys_hide & 3]), NULL, NULL, NULL, 0 };
+  plot_printf(s, sizeof s, "%u.%u s", (unsigned)(settings.keys_delay / 10), (unsigned)(settings.keys_delay % 10));
+  rows[ROW_DELAY]  = (scr_row_t){ text(T_SETTINGS_KEYS_DELAY), gfx_strdup(s), NULL, NULL, NULL, 0 };
   rows[ROW_DATETIME] = (scr_row_t){ text(T_SETTINGS_DATETIME), more, NULL, NULL, NULL, 0 };
   rows[ROW_TOUCH]  = (scr_row_t){ text(T_SETTINGS_TOUCHCAL), more, NULL, NULL, NULL, 0 };
   rows[ROW_DFU]    = (scr_row_t){ text(T_SETTINGS_DFU), more, NULL, NULL, NULL, 0 };
@@ -119,7 +123,7 @@ static void save(void) {
   if (region_changed) { region_changed = false; calstore_scan(false); }   // band calibrations are per region
 }
 
-static bool value_row(int r) { return r <= ROW_REF; }
+static bool value_row(int r) { return r <= ROW_DELAY; }
 
 // The selected value row one step on (d +1) or back (-1), applied at once; not saved here.
 // round: past either end, round to the other (touch's next value); else it stops there.
@@ -148,6 +152,15 @@ static void step(int d, bool round) {
     case ROW_REGION: UI_DID("region"); settings.itu_region = (uint8_t)((settings.itu_region - 1 + 3 + d) % 3 + 1); region_changed = true; break;
     case ROW_UNITS:  UI_DID("units"); settings.units = !settings.units; break;
     case ROW_REF:    UI_DID("reference"); UI_FLAGS ^= DT_FLAG_Z75; break;   // every SWR from the next sweep on (screens_z0)
+    case ROW_KEYS:   UI_DID("keys_hide"); settings.keys_hide = (uint8_t)((settings.keys_hide + 4 + d) % 4); break;
+    case ROW_DELAY: {                       // 0.5 s steps, 0.5 to 10 s
+      UI_DID("keys_delay");
+      int v = (settings.keys_delay + 4) / 5 * 5 + 5 * d;
+      if (v > 100) v = round ? 5 : 100;
+      if (v < 5) v = round ? 100 : 5;
+      settings.keys_delay = (uint8_t)v;
+      break;
+    }
   }
 }
 
@@ -169,6 +182,7 @@ static void action(void) {
 // A number typed on the keypad (owner, 2026-12-21), applied and saved as a turn and a push would
 static void typed_brightness(uint32_t v) { config._brightness = (uint8_t)v; lcd_setBrightness(config._brightness); save(); }
 static void typed_region(uint32_t v) { settings.itu_region = (uint8_t)v; save(); calstore_scan(false); }   // band calibrations are per region
+static void typed_delay(uint32_t v) { settings.keys_delay = (uint8_t)((v + 50) / 100); save(); }   // ms, kept in tenths of a second
 
 // Touch's CHANGE (or a tap on the selected row): the next value, saved; on a number, the keypad;
 // or the row's action
@@ -176,6 +190,7 @@ static void change(void) {
   if (sel == ROWS) { screens_help(); return; }
   if (sel == ROW_BRIGHT) { UI_DID("brightness"); keypad_number(T_SETTINGS_BRIGHTNESS, config._brightness, 10, 100, "%", typed_brightness); return; }
   if (sel == ROW_REGION) { UI_DID("region"); keypad_number(T_SETTINGS_REGION, settings.itu_region, 1, 3, "", typed_region); return; }
+  if (sel == ROW_DELAY) { UI_DID("keys_delay"); keypad_number(T_SETTINGS_KEYS_DELAY, settings.keys_delay * 100u, 500, 10000, "ms", typed_delay); return; }
   if (!value_row(sel)) { action(); return; }
   step(+1, true);
   save();
