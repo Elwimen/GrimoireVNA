@@ -359,6 +359,7 @@ const char *const text_key[T_COUNT] = {
   [T_ABOUT_FONTS] = "about.fonts",
   [T_ABOUT_LICENSE] = "about.license",
   [T_HELP_TITLE] = "help.title",
+  [T_HELP_MISSING] = "help.missing",
   [T_HELP_CHECK] = "help.check",
   [T_HELP_MENU] = "help.menu",
   [T_HELP_BANDS] = "help.bands",

@@ -3,6 +3,7 @@
 //   - every help page, in the full fonts and in the fallback fonts a unit uses without the font
 //     file: at most 3 pages, nothing drawn in the rows above the key bar, the first page shot
 //     (every page of one that has more);
+//   - part C (where the pages are) missing: a page that says so, never the page's own text;
 //   - a tap on Antenna Check's title opens its help with that title; BACK shows the screen as it
 //     was (the jog's frame still on the key bar), without its enter();
 //   - the jog: on Antenna Check's key bar, the help mark is the walk's last place; a push there
@@ -29,6 +30,7 @@ static void fonts_full(bool on) {
 }
 static void settle(void) { sim_loop(0); sim_loop(0); }
 uint32_t check_cov_state(void);
+extern bool sim_partc_missing;              // sim_modules.c
 extern const char long_help[];              // coverage.c: a help text of several pages
 
 // Nothing drawn in the 6 rows above the key bar
@@ -79,6 +81,19 @@ void scenario_help(void) {
   fonts_full(false);
   every_page(true);
   fonts_full(true);
+
+  // Part C missing or another build's: the help pages are not read, the page says what to do
+  sim_partc_missing = true;
+  screen_reset(&screen_settings); settle();
+  sim_tap(30, 12); settle();
+  SIM_CHECK(screen_current() == &screen_help && sim_text_shown("HELP") && sim_text_contains("The help pages are missing"),
+            "part C missing: help says so");
+  SIM_CHECK(help_pages() == 1, "part C missing: one page");
+  memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0);
+  sim_shot("help_missing");
+  sim_tap(160, 455); settle();
+  SIM_CHECK(screen_current() == &screen_settings, "part C missing: BACK from help");
+  sim_partc_missing = false;
 
   // Paging, on a text longer than any page today (a translation may be): the jog turns pages,
   // a tap on the text shows the next one, after the last the first

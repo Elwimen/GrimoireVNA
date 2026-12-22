@@ -13,7 +13,9 @@ BUILTIN(dips) BUILTIN(testmod) BUILTIN(coax) BUILTIN(lossgain) BUILTIN(filter) B
 #define ENTRY(var) { &var##_header, var##_header_init, NULL, NULL }
 // As firmware/modules/builtin.c lists them, and the test module second
 const modrun_builtin_t modrun_builtins[] = { ENTRY(dips), ENTRY(testmod), ENTRY(coax), ENTRY(lossgain), ENTRY(filter), ENTRY(choke) };
-int modrun_builtin_count(void) { return (int)(sizeof modrun_builtins / sizeof modrun_builtins[0]); }
+bool sim_partc_missing;                       // part C's marks do not check (partc_ok, builtin.c)
+bool partc_ok(void) { return !sim_partc_missing; }
+int modrun_builtin_count(void) { return partc_ok() ? (int)(sizeof modrun_builtins / sizeof modrun_builtins[0]) : 0; }
 
 #define SIM_MOD_FILES 8
 static struct { char name[13]; const uint8_t *data; uint32_t size; } files[SIM_MOD_FILES];

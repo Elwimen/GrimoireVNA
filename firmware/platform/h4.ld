@@ -21,7 +21,7 @@ MEMORY
 {
     flash0  : org = 0x08000000, len = 142k   /* DipStick part A: ends where the stock firmware's calibration slot 0 begins */
     flash1  : org = 0x08028000, len = 22k    /* part B: above stock slot 0, up to part C */
-    flash2  : org = 0x0802D800, len = 32k    /* part C: the built-in modules (empty until T136) */
+    flash2  : org = 0x0802D800, len = 32k    /* part C: the built-in modules and the help pages */
     flash3  : org = 0x08035800, len = 40k    /* the font area: written by the firmware, never by an image */
     flash4  : org = 0x0803F800, len = 2k     /* the settings record */
     flash5  : org = 0x00000000, len = 0
@@ -98,7 +98,7 @@ __heap_reserve__ = ORIGIN(ram0) + LENGTH(ram0) - 0x20006800;   /* rules_data.ld:
                                           1.2.50, at 0x08024000 on nanovna.com 1.2.27
      0x08028000  part B (flash1, 22 KB)   constant data only: the fallback fonts
                                           (ui/fonts/fallback.c, research R18)
-     0x0802D800  part C (flash2, 32 KB)   the built-in modules (empty until T136)
+     0x0802D800  part C (flash2, 32 KB)   the built-in modules and the help pages
      0x08035800  the font area (flash3)   written by the firmware from a font file, never by an image
      0x0803F800  settings (flash4, 2 KB)  the GVC1 settings record
 
@@ -121,14 +121,14 @@ SECTIONS
         KEEP(*(.dt_partb_head))
         *fallback.o(.rodata .rodata.*)
         *icons.o(.rodata .rodata.*)
-        *text_table.o(.rodata .rodata.*)         /* the English texts and help pages (part A was full, 2026-12-21) */
+        *text_table.o(.rodata .rodata.*)         /* the English texts (part A was full, 2026-12-21); the help pages are in part C */
         . = ALIGN(4);
         KEEP(*(.dt_partb_tail))
         __dt_partb_end = .;
     } > flash1
 }
 
-/* Part C (T136): the built-in modules (firmware/modules/builtin.c). Each one's code and constants
+/* Part C (T136): the help pages, and the built-in modules (firmware/modules/builtin.c). Each one's code and constants
    go here; its data and zeroed data go in an overlay at the module RAM (GV_MOD_BASE), all the
    built-in modules on the same addresses, as only one runs at a time, with their images in part C
    after the code. modrun.c copies a module's image to the module RAM before its init. Part C starts
@@ -142,6 +142,7 @@ SECTIONS
     {
         __gv_partc_start = .;
         KEEP(*(.gv_partc_head))
+        *text_help.o(.rodata .rodata.*)              /* the help pages (part A was full, 2026-12-22): help.c reads them only when partc_ok() */
         *dips.o(.text .text.* .rodata .rodata.*)
         *lossgain.o(.text .text.* .rodata .rodata.*)
         *filtercheck.o(.text .text.* .rodata .rodata.*)

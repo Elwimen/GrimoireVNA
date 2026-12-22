@@ -6,7 +6,8 @@
 // modrun.c copies that image to the module RAM before init, so every built-in module has the whole
 // module RAM to itself, as a card module has. Part C starts and ends with a mark of this build,
 // as part B does; when they do not check (part C missing, cut short or another build's), no
-// built-in module is offered, and card modules still are.
+// built-in module is offered, and card modules still are. The help pages are in part C too
+// (ui/text_help.c): help.c asks partc_ok() before it reads one.
 #include <stdint.h>
 #include "modrun.h"
 
@@ -34,11 +35,11 @@ const modrun_builtin_t modrun_builtins[] = {
 };
 #define BUILTINS (int)(sizeof modrun_builtins / sizeof modrun_builtins[0])
 
-int modrun_builtin_count(void) {
+bool partc_ok(void) {
   extern const uint8_t __gv_partc_start[], __gv_partc_end[];       // from the linker script
   const gv_partc_mark_t *head = (const gv_partc_mark_t *)(uintptr_t)__gv_partc_start;
   const gv_partc_mark_t *tail = (const gv_partc_mark_t *)((uintptr_t)__gv_partc_end - sizeof *tail);
-  if (head->magic != GV_PARTC_MAGIC || head->build != DT_BUILD_ID || tail->magic != ~GV_PARTC_MAGIC || tail->build != DT_BUILD_ID)
-    return 0;
-  return BUILTINS;
+  return head->magic == GV_PARTC_MAGIC && head->build == DT_BUILD_ID && tail->magic == ~GV_PARTC_MAGIC && tail->build == DT_BUILD_ID;
 }
+
+int modrun_builtin_count(void) { return partc_ok() ? BUILTINS : 0; }

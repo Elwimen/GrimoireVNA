@@ -410,6 +410,7 @@ about.license = Free software: GPL v3 or later. The full credits are in CREDITS.
 
 # Help (FR-024)
 help.title = HELP
+help.missing = The help pages are missing. Install the whole firmware file (.dfu) again.
 help.check <<
 One antenna, one band, one big number: the SWR at the target frequency.
 

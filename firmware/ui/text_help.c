@@ -2,7 +2,6 @@
 
 #include "text_table.h"
 
-const char text_help_title[] = "HELP";
 const char text_help_check[] = "One antenna, one band, one big number: the SWR at the target frequency.\n"
     "\n"
     "## The rating\n"

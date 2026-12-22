@@ -4,7 +4,7 @@
 # Reads firmware/ui/text/en.txt (the format of every language file, research R17) and writes
 # firmware/ui/text_table.h (the ids, the table version), text_table.c (each id's English text) and
 # text_keys.c (each id's key, for language files) and text_help.c (the help pages). Apart, so the
-# short texts can go to part B (h4.ld) and the keys and help pages stay in part A.
+# short texts can go to part B (h4.ld), the help pages to part C, and the keys stay in part A.
 # parse() is also used by the font generator, to subset the fonts to the
 # characters the texts use (T028).
 #
@@ -19,7 +19,8 @@ SRC = os.path.join(ROOT, 'firmware', 'ui', 'text', 'en.txt')
 OUT_H = os.path.join(ROOT, 'firmware', 'ui', 'text_table.h')
 OUT_C = os.path.join(ROOT, 'firmware', 'ui', 'text_table.c')
 OUT_K = os.path.join(ROOT, 'firmware', 'ui', 'text_keys.c')   # the keys apart: the texts go to part B (h4.ld)
-OUT_P = os.path.join(ROOT, 'firmware', 'ui', 'text_help.c')   # the help pages apart: they stay in part A
+OUT_P = os.path.join(ROOT, 'firmware', 'ui', 'text_help.c')   # the help pages apart: they go to part C (h4.ld)
+HELP_SHORT = ('help.title', 'help.missing')   # needed when part C is missing: with the short texts
 KEY = re.compile(r'^[a-z0-9]+(\.[a-z0-9_]+)*$')
 PLACEHOLDER = re.compile(r'%[us]')
 
@@ -107,16 +108,17 @@ def generate(header, entries):
     k = [note, '#include "text_table.h"', '', 'const char *const text_key[T_COUNT] = {']
     k += ['  [%s] = "%s",' % (enum_name(k_), k_) for k_, _ in entries]
     k += ['};', '']
-    # The help pages (keys help.*) are most of the bytes: they go in text_help.c, which stays in part
-    # A, and the table in part B points at them (2026-12-21: part B was full)
-    helps = [(k_, t) for k_, t in entries if k_.startswith('help.')]
+    # The help pages (keys help.*) are most of the bytes: they go in text_help.c, which is in part C,
+    # and the table in part B points at them. help.c reads them only when part C checks (partc_ok).
+    helps = [(k_, t) for k_, t in entries if k_.startswith('help.') and k_ not in HELP_SHORT]
+    pages = {k_ for k_, _ in helps}
     p = [note, '#include "text_table.h"', '']
     p += ['const char text_%s[] = %s;' % (k_.replace('.', '_'), c_string(t)) for k_, t in helps]
     p += ['']
     c = [note, '#include "text_table.h"', '']
     c += ['extern const char text_%s[];' % k_.replace('.', '_') for k_, _ in helps]
     c += ['', 'const char *const text_en[T_COUNT] = {']
-    c += ['  [%s] = %s,' % (enum_name(k_), 'text_' + k_.replace('.', '_') if k_.startswith('help.') else c_string(t))
+    c += ['  [%s] = %s,' % (enum_name(k_), 'text_' + k_.replace('.', '_') if k_ in pages else c_string(t))
           for k_, t in entries]
     c += ['};', '']
     return '\n'.join(h), '\n'.join(c), '\n'.join(k), '\n'.join(p)

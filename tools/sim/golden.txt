@@ -112,6 +112,7 @@ help_touchcal c5efcceb
 help_chart_1 647314c9
 help_chart_2 1c1fd8cb
 help_cable ca163b2b
+help_missing c3801a4b
 help_long_1 edaf18bd
 help_long_2 57c317b7
 help_mark_jog 69f086d9

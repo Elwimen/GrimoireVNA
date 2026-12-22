@@ -12,7 +12,7 @@
  *     0x08023800  stock cal    18 KB  the stock firmware's factory calibration: NEVER written,
  *                                     erased or covered by an image (FR-006)
  *     0x08028000  part B       22 KB  fonts, icons, the English texts, a build mark at each end
- *     0x0802D800  part C       32 KB  the built-in modules (research R16), written only by DFU
+ *     0x0802D800  part C       32 KB  the built-in modules (research R16) and the help pages, written only by DFU
  *     0x08035800  font area    40 KB  the installed fonts (research R18), written by the firmware
  *     0x0803F800  settings      2 KB  the GVC1 settings record, ending at the end of flash
  *   (DipStick DT-2.0 kept 7 calibration slots and a saved-results page from 0x0802D800;

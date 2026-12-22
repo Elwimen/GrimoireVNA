@@ -19,6 +19,7 @@
 #include "fontset.h"
 #include "screen.h"
 #include "screens.h"
+#include "modrun.h"
 
 #define X0       12
 #define TEXT_W   (SCR_W - X0 - 15)          // the bar on the right: 3 px, 6 px from the edge
@@ -113,7 +114,8 @@ void screens_help(void) {
   help_open(cur->help, scr_status_title());
 }
 
-void help_open(uint16_t id, const char *t) { help_open_text(text((text_id_t)id), t); }
+// The pages are in part C: when it is missing or another build's, a page that says so
+void help_open(uint16_t id, const char *t) { help_open_text(text(partc_ok() ? (text_id_t)id : T_HELP_MISSING), t); }
 
 void help_open_text(const char *b, const char *t) {
   body = b;

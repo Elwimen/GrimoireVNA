@@ -2,7 +2,6 @@
 
 #include "text_table.h"
 
-extern const char text_help_title[];
 extern const char text_help_check[];
 extern const char text_help_menu[];
 extern const char text_help_bands[];
@@ -378,7 +377,8 @@ const char *const text_en[T_COUNT] = {
   [T_ABOUT_CREDIT_EU1KY] = "EU1KY and DH1AKF: ideas from their analyzer",
   [T_ABOUT_FONTS] = "Fonts: Bricolage Grotesque, Inter, JetBrains Mono (SIL OFL 1.1).",
   [T_ABOUT_LICENSE] = "Free software: GPL v3 or later. The full credits are in CREDITS.md with the source.",
-  [T_HELP_TITLE] = text_help_title,
+  [T_HELP_TITLE] = "HELP",
+  [T_HELP_MISSING] = "The help pages are missing. Install the whole firmware file (.dfu) again.",
   [T_HELP_CHECK] = text_help_check,
   [T_HELP_MENU] = text_help_menu,
   [T_HELP_BANDS] = text_help_bands,
