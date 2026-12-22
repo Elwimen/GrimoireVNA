@@ -114,25 +114,22 @@ DFU = $(BUILDDIR)/$(PROJECT).dfu
 all: $(DFU)
 $(DFU): $(BUILDDIR)/$(PROJECT).elf $(BUILDDIR)/$(PROJECT).bin ../tools/dfuse_pack.py
 	@echo Creating $@
-	@$(CP) -O binary -j .dt_partb $< $(BUILDDIR)/$(PROJECT)-partB.bin
-	@$(CP) -O binary -j .gv_partc -j .gvb_dips -j .gvb_lossgain -j .gvb_filtercheck -j .gvb_chokecheck -j .gvb_coaxtest -j .gv_partc_end $< $(BUILDDIR)/$(PROJECT)-partC.bin
+	@$(CP) -O binary -j .dt_partb -j .gv_partc -j .gvb_dips -j .gvb_lossgain -j .gvb_filtercheck -j .gvb_chokecheck -j .gvb_coaxtest -j .gv_partc_end $< $(BUILDDIR)/$(PROJECT)-partB.bin
 	@python3 ../tools/dfuse_pack.py $@ \
 	   0x08000000:$(BUILDDIR)/$(PROJECT).bin \
-	   0x$$($(TRGT)nm $< | awk '$$3 == "__dt_partb_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partB.bin \
-	   0x$$($(TRGT)nm $< | awk '$$3 == "__gv_partc_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partC.bin
+	   0x$$($(TRGT)nm $< | awk '$$3 == "__dt_partb_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partB.bin
 
 # Budgets (constitution II; research R3). The linker script also asserts the hard limits.
 PART_A_MAX  = 145408
-PART_B_MAX  = 22528
-PART_C_MAX  = 32768
+PART_B_MAX  = 55296
 RAM_END_MAX = 0x20006800
 size-check: $(DFU)
 	@a=$$(stat -c %s $(BUILDDIR)/$(PROJECT).bin); b=$$(stat -c %s $(BUILDDIR)/$(PROJECT)-partB.bin); \
-	 c=$$(stat -c %s $(BUILDDIR)/$(PROJECT)-partC.bin); \
+	 t=$$(( 0x$$($(TRGT)nm $(BUILDDIR)/$(PROJECT).elf | awk '$$3 == "__gv_partc_start" {print $$1}') - 0x08028000 )); \
 	 h=$$(grep -oP '0x[0-9a-f]+(?=\s+__heap_base__ = )' $(BUILDDIR)/$(PROJECT).map | head -1); \
-	 printf "part A %6d / %d bytes\npart B %6d / %d bytes\npart C %6d / %d bytes\nfixed RAM ends %s (module RAM starts %s)\n" \
-	   $$a $(PART_A_MAX) $$b $(PART_B_MAX) $$c $(PART_C_MAX) $$h $(RAM_END_MAX); \
-	 [ $$a -le $(PART_A_MAX) ] && [ $$b -le $(PART_B_MAX) ] && [ $$c -le $(PART_C_MAX) ] && [ $$(( h )) -le $$(( $(RAM_END_MAX) )) ] \
+	 printf "part A %6d / %d bytes\npart B %6d / %d bytes (fonts and texts %d, modules and help %d)\nfixed RAM ends %s (module RAM starts %s)\n" \
+	   $$a $(PART_A_MAX) $$b $(PART_B_MAX) $$t $$(( b - t )) $$h $(RAM_END_MAX); \
+	 [ $$a -le $(PART_A_MAX) ] && [ $$b -le $(PART_B_MAX) ] && [ $$(( h )) -le $$(( $(RAM_END_MAX) )) ] \
 	   || { echo "OVER BUDGET"; exit 1; }
 
 # A running unit is sent `reset dfu` over USB serial first (tools/to_dfu.py); one already in DFU

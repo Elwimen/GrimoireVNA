@@ -11,8 +11,11 @@
  *     0x08000000  part A      142 KB  start-up, code and most constants; written only by DFU
  *     0x08023800  stock cal    18 KB  the stock firmware's factory calibration: NEVER written,
  *                                     erased or covered by an image (FR-006)
- *     0x08028000  part B       22 KB  fonts, icons, the English texts, a build mark at each end
- *     0x0802D800  part C       32 KB  the built-in modules (research R16) and the help pages, written only by DFU
+ *     0x08028000  part B       54 KB  written only by DFU, in two sections one after the other, each
+ *                                     with a build mark at each end: first the fonts, icons and
+ *                                     English texts (without them the unit goes to update mode), then
+ *                                     "part C", the help pages and built-in modules (research R16;
+ *                                     without them the unit runs, and says so where they are missing)
  *     0x08035800  font area    40 KB  the installed fonts (research R18), written by the firmware
  *     0x0803F800  settings      2 KB  the GVC1 settings record, ending at the end of flash
  *   (DipStick DT-2.0 kept 7 calibration slots and a saved-results page from 0x0802D800;
@@ -36,10 +39,8 @@
 #define MM_STOCK_CAL_SIZE       0x00004800u     /* 18 KB, up to 0x08028000 in both stock layouts */
 
 #define MM_PART_B_BASE          0x08028000u
-#define MM_PART_B_SIZE          0x00005800u     /* 22 KB */
+#define MM_PART_B_SIZE          0x0000D800u     /* 54 KB */
 
-#define MM_PART_C_BASE          0x0802D800u
-#define MM_PART_C_SIZE          0x00008000u     /* 32 KB */
 #define MM_FONTS_BASE           0x08035800u
 #define MM_FONTS_SIZE           0x0000A000u     /* 40 KB */
 #define MM_SETTINGS_BASE        0x0803F800u

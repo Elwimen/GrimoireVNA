@@ -20,8 +20,8 @@
 MEMORY
 {
     flash0  : org = 0x08000000, len = 142k   /* DipStick part A: ends where the stock firmware's calibration slot 0 begins */
-    flash1  : org = 0x08028000, len = 22k    /* part B: above stock slot 0, up to part C */
-    flash2  : org = 0x0802D800, len = 32k    /* part C: the built-in modules and the help pages */
+    flash1  : org = 0x08028000, len = 54k    /* part B: above stock slot 0, up to the font area; part C is its second section */
+    flash2  : org = 0x00000000, len = 0
     flash3  : org = 0x08035800, len = 40k    /* the font area: written by the firmware, never by an image */
     flash4  : org = 0x0803F800, len = 2k     /* the settings record */
     flash5  : org = 0x00000000, len = 0
@@ -96,9 +96,10 @@ __heap_reserve__ = ORIGIN(ram0) + LENGTH(ram0) - 0x20006800;   /* rules_data.ld:
      0x08023800  18 KB, NEVER WRITTEN     the stock firmware's calibration slot 0, the factory
                                           calibration: at 0x08023800 on NanoVNA-D and nanovna.com
                                           1.2.50, at 0x08024000 on nanovna.com 1.2.27
-     0x08028000  part B (flash1, 22 KB)   constant data only: the fallback fonts
+     0x08028000  part B (flash1, 54 KB)   constant data only: the fallback fonts
                                           (ui/fonts/fallback.c, research R18)
-     0x0802D800  part C (flash2, 32 KB)   the built-in modules and the help pages
+                                          and texts; straight after it part C, the
+                                          built-in modules and the help pages
      0x08035800  the font area (flash3)   written by the firmware from a font file, never by an image
      0x0803F800  settings (flash4, 2 KB)  the GVC1 settings record
 
@@ -138,7 +139,7 @@ SECTIONS
    These rules come before rules.ld too, or the generic rules take the modules' sections first. */
 SECTIONS
 {
-    .gv_partc : ALIGN(4)
+    .gv_partc : ALIGN(8)
     {
         __gv_partc_start = .;
         KEEP(*(.gv_partc_head))
@@ -150,7 +151,7 @@ SECTIONS
         *coaxtest.o(.text .text.* .rodata .rodata.*)
         *port2.o(.text .text.* .rodata .rodata.*)     /* the PORT 2 analysis, used only by the modules */
         . = ALIGN(4);
-    } > flash2
+    } > flash1
     OVERLAY 0x20006800 : NOCROSSREFS AT (LOADADDR(.gv_partc) + SIZEOF(.gv_partc))
     {
         .gvb_dips { *dips.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
@@ -163,7 +164,7 @@ SECTIONS
     {
         KEEP(*(.gv_partc_tail))
         __gv_partc_end = .;
-    } > flash2
+    } > flash1
 }
 
 /* Generic rules inclusion.*/
@@ -177,8 +178,6 @@ ASSERT(ORIGIN(flash0) == __mm_part_a_base && LENGTH(flash0) == __mm_part_a_size,
        "GrimoireVNA: flash0 is not part A of memmap.h")
 ASSERT(ORIGIN(flash1) == __mm_part_b_base && LENGTH(flash1) == __mm_part_b_size,
        "GrimoireVNA: flash1 is not part B of memmap.h")
-ASSERT(ORIGIN(flash2) == __mm_part_c_base && LENGTH(flash2) == __mm_part_c_size,
-       "GrimoireVNA: flash2 is not part C of memmap.h")
 ASSERT(ORIGIN(flash3) == __mm_fonts_base && LENGTH(flash3) == __mm_fonts_size,
        "GrimoireVNA: flash3 is not the font area of memmap.h")
 ASSERT(ORIGIN(flash4) == __mm_settings_base && LENGTH(flash4) == __mm_settings_size,
@@ -196,14 +195,14 @@ ASSERT(DT_RAM_GUARANTEED == __mm_ram_guaranteed,
 ASSERT(LOADADDR(.data) + SIZEOF(.data) <= __mm_stock_cal_base,
        "GrimoireVNA: part A runs into the stock calibration (0x08023800)")
 
-/* Part B: between the stock calibration and part C, with both marks */
-ASSERT(__dt_partb_start == __mm_part_b_base && __dt_partb_end <= __mm_part_b_base + __mm_part_b_size,
-       "GrimoireVNA: part B does not fit between the stock calibration and part C")
+/* Part B starts above the stock calibration; part C follows it (at most 8 bytes to align) */
+ASSERT(__dt_partb_start == __mm_part_b_base && __gv_partc_start >= __dt_partb_end && __gv_partc_start - __dt_partb_end < 8,
+       "GrimoireVNA: part B does not start above the stock calibration, or part C does not follow it")
 ASSERT(__heap_end__ == __mm_fixed_ram_end,
        "GrimoireVNA: the heap does not end at the module RAM of memmap.h")
-/* Part C: inside flash2, its marks there, and each built-in module's data within the module RAM */
-ASSERT(__gv_partc_start == __mm_part_c_base && __gv_partc_end <= __mm_part_c_base + __mm_part_c_size,
-       "GrimoireVNA: part C does not fit between part B and the font area")
+/* Both end below the font area, and each built-in module's data within the module RAM */
+ASSERT(__gv_partc_end <= __mm_part_b_base + __mm_part_b_size,
+       "GrimoireVNA: parts B and C do not fit between the stock calibration and the font area")
 ASSERT(__load_stop_gvb_dips - __load_start_gvb_dips <= 0x1800,
        "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (dips)")
 ASSERT(__load_stop_gvb_lossgain - __load_start_gvb_lossgain <= 0x1800,

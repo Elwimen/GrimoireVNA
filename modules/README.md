@@ -28,7 +28,7 @@ the band tables) directly, so it is not built as a card file (`modules/Makefile`
 tools and `port2.c` take 10.8 KB of part C together with their data images; their menu tiles open
 them (`ui/screens/menu.c`).
 
-Part C holds 32 KB, with 16 bytes of marks; `make -C firmware size-check` reports it.
+Part C shares 54 KB with part B (the fonts and texts), with 16 bytes of marks; `make -C firmware size-check` reports it.
 
 To build a module in:
 
@@ -36,6 +36,6 @@ To build a module in:
 2. `firmware/platform/h4.ld`: add `*<name>.o(.text .text.* .rodata .rodata.*)` to `.gv_partc`, and an
    overlay section `.gvb_<name> { *<name>.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }`; the
    end mark's address and the 6 KB assert name the last overlay section.
-3. `firmware/Makefile`: add `-R .gvb_<name>` to `BIN` and `-j .gvb_<name>` to part C's objcopy.
+3. `firmware/Makefile`: add `-R .gvb_<name>` to `BIN` and `-j .gvb_<name>` to part B's objcopy (part C is written with it).
 4. `firmware/modules/builtin.c`: its header, its `<var>_init` and its `__load_start_gvb_<name>`,
    `__load_stop_gvb_<name>` in `modrun_builtins`.
