@@ -74,6 +74,14 @@ void boardDFUEnter(void) {
  * any other initialization.
  */
 void __early_init(void) {
+  // The ROM bootloader starts the firmware by a jump, not a reset, and leaves its clocks and
+  // peripherals on. Started like that, the unit at times read every measurement upside down (the
+  // codec's left and right words swapped: S21 +85 dB instead of -85; 4 of 9 starts from update mode,
+  // 0 of 14 after a reset; found on a 4.3_MS unit, 2026-12-22). So: one reset first. After a real
+  // reset the clock is the internal one and no port is on, so this cannot repeat.
+  if ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSI ||
+      (RCC->AHBENR & (RCC_AHBENR_GPIOAEN | RCC_AHBENR_GPIOBEN | RCC_AHBENR_GPIOCEN)))
+    NVIC_SystemReset();
   stm32_clock_init();
 }
 
