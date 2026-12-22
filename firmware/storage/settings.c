@@ -80,8 +80,8 @@ void settings_apply(const settings_t *s) {
   config._bandwidth = s->bandwidth;
   config._lever_mode = s->lever;
   // The flag byte DipStick shared: the screens' bits (uiflags.h) and the analyzer's 75 ohm bit
-  UI_FLAGS = (uint8_t)((UI_FLAGS & ~(UI_FLAG_ROT_ALT | UI_FLAG_JOG_REV | DT_FLAG_Z75)) |
-                       (s->flipped ? UI_FLAG_ROT_ALT : 0) | (s->jog_reverse ? UI_FLAG_JOG_REV : 0) | (s->z_ref ? DT_FLAG_Z75 : 0));
+  UI_FLAGS = (uint8_t)((UI_FLAGS & ~(UI_FLAG_ROT_ALT | UI_FLAG_JOG_REV | UI_FLAG_Z75)) |
+                       (s->flipped ? UI_FLAG_ROT_ALT : 0) | (s->jog_reverse ? UI_FLAG_JOG_REV : 0) | (s->z_ref ? UI_FLAG_Z75 : 0));
 }
 
 void settings_capture(settings_t *s) {
@@ -101,7 +101,7 @@ void settings_capture(settings_t *s) {
   s->lever = config._lever_mode;
   s->flipped = (UI_FLAGS & UI_FLAG_ROT_ALT) != 0;
   s->jog_reverse = (UI_FLAGS & UI_FLAG_JOG_REV) != 0;
-  s->z_ref = (UI_FLAGS & DT_FLAG_Z75) != 0;
+  s->z_ref = (UI_FLAGS & UI_FLAG_Z75) != 0;
 }
 
 #ifndef SETTINGS_NO_FLASH

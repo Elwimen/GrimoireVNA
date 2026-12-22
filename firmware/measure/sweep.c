@@ -64,7 +64,7 @@ volatile uint16_t wait_count = 0;
 // i2s buffer must be 2x size (for process one while next buffer filled by DMA)
 audio_sample_t rx_buffer[AUDIO_BUFFER_LEN * 2];
 
-DT_HOT void i2s_lld_serve_rx_interrupt(uint32_t flags) {
+HOT_CODE void i2s_lld_serve_rx_interrupt(uint32_t flags) {
 //if ((flags & (STM32_DMA_ISR_TCIF|STM32_DMA_ISR_HTIF)) == 0) return;
   uint16_t wait = wait_count;
   if (wait == 0 || chVTGetSystemTimeX() < ready_time) return;
@@ -111,7 +111,7 @@ uint16_t get_sweep_mask(void){
   return ch_mask;
 }
 
-DT_HOT static void applyEDelay(float w, float data[2]) {
+HOT_CODE static void applyEDelay(float w, float data[2]) {
   float s, c;
   float real = data[0];
   float imag = data[1];
@@ -127,7 +127,7 @@ static void applyOffset(float data[2], float offset){
 
 
 // main loop for measurement
-DT_HOT bool sweep(bool break_on_operation, uint16_t mask)
+HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
 {
   if (p_sweep>=sweep_points || break_on_operation == false) RESET_SWEEP;
   if (break_on_operation && mask == 0)
@@ -265,23 +265,19 @@ bool needInterpolate(freq_t start, freq_t stop, uint16_t points){
   return start != cal_frequency0 || stop != cal_frequency1 || points != cal_sweep_points;
 }
 
-#ifdef __DT_UI__
 // True from a completed sweep until what is swept changes. update_frequencies() also asks for
 // REDRAW_PLOT, so the DT screens use this to tell a new sweep from a frequency change.
-bool dt_sweep_fresh;
-#endif
+bool sweep_fresh;
 
 void
 update_frequencies(void)
 {
-#ifdef __DT_UI__
-  dt_sweep_fresh = false;              // measured[] no longer matches the frequencies
-#endif
+  sweep_fresh = false;              // measured[] no longer matches the frequencies
   calstore_changed();                  // the next sweep chooses its calibration (T043)
   freq_t start = get_sweep_frequency(ST_START);
   freq_t stop  = get_sweep_frequency(ST_STOP);
   // Settings restored from backup registers or flash may come from a build with more points
-  if (sweep_points > SWEEP_POINTS_MAX) { DT_LOG("clamp pts %d", sweep_points); sweep_points = SWEEP_POINTS_MAX; }
+  if (sweep_points > SWEEP_POINTS_MAX) { GLOG("clamp pts %d", sweep_points); sweep_points = SWEEP_POINTS_MAX; }
   if (sweep_points < SWEEP_POINTS_MIN) sweep_points = SWEEP_POINTS_MIN;
 
   set_frequencies(start, stop, sweep_points);
@@ -369,13 +365,11 @@ void reset_sweep_frequency(void){
   update_frequencies();
 }
 
-#ifdef __DT_UI__
 // Sweep [lo, hi] right now (blocking), calibrated if a calibration is loaded.
 // Results are left in measured[]. Used by the multi-band scan.
-void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
+void sweep_now(freq_t lo, freq_t hi, uint16_t points) {
   (void)measure_sweep(lo, hi, points);
 }
-#endif
 
 //------------------------------------------------------------------------------
 // The measurement interface (measure.h, T024)
@@ -395,7 +389,7 @@ void measure_set_range(freq_t lo, freq_t hi, uint16_t points) {
   set_sweep_frequency(ST_STOP, hi);
 }
 
-bool measure_fresh(void) { return dt_sweep_fresh; }
+bool measure_fresh(void) { return sweep_fresh; }
 
 void measure_set_chip(uint8_t chip) {
   if (chip > 2) return;

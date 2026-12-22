@@ -54,7 +54,7 @@ static void draw(bool fresh, uint16_t redraw) {
   gfx_text(X0, y, font(F_TITLE_20), theme->accent, GFX_LEFT, text(T_ABOUT_NAME));
   y += font(F_TITLE_20)->height + 6;
   y = row(y, T_ABOUT_FIRMWARE, VERSION);
-  y = row(y, T_ABOUT_BUILT, DT_BUILD_DAY);
+  y = row(y, T_ABOUT_BUILT, BUILD_DAY);
   y = rule(y);
   y = row(y, T_ABOUT_HARDWARE, text(T_ABOUT_BOARD));
   y = row(y, T_ABOUT_PROCESSOR, text(T_ABOUT_MCU));

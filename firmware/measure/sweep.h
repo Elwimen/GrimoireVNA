@@ -51,14 +51,12 @@ extern int16_t dump_selection;
 #endif
 
 uint16_t get_sweep_mask(void);           // the mask for the current settings
-DT_HOT bool sweep(bool break_on_operation, uint16_t mask);   // true when all points are done
+HOT_CODE bool sweep(bool break_on_operation, uint16_t mask);   // true when all points are done
 int  set_frequency(freq_t freq);         // Si5351; returns the settling delay
 void update_frequencies(void);           // after a change of range or points
 void set_frequencies(freq_t start, freq_t stop, uint16_t points);   // the frequency of each point
 bool needInterpolate(freq_t start, freq_t stop, uint16_t points);   // differs from the calibration
-#ifdef __DT_UI__
-extern bool dt_sweep_fresh;
-#endif
+extern bool sweep_fresh;
 
 // main.c
 void update_marker_index(freq_t fstart, freq_t fstop, uint16_t points);

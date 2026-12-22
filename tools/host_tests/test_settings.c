@@ -44,7 +44,7 @@ static void dipstick_page(bool good) {
   c._touch_cal[0] = 414; c._touch_cal[1] = 703; c._touch_cal[2] = 3492; c._touch_cal[3] = 3422;
   c._band_mode = SETTINGS_CHIP_SWC5351;
   c._brightness = 55;
-  c._reserved[1] = UI_FLAG_ROT_ALT | UI_FLAG_JOG_REV | DT_FLAG_Z75;
+  c._reserved[1] = UI_FLAG_ROT_ALT | UI_FLAG_JOG_REV | UI_FLAG_Z75;
   c._harmonic_freq_threshold = 298000000;      // as the owner's unit had it
   c._xtal_freq = 26000500;
   c._vbat_offset = 333;
@@ -76,7 +76,7 @@ static void round_trip(void) {
   config._touch_cal[0] = 111; config._band_mode = SETTINGS_CHIP_SI5351; config._brightness = 42;
   config._harmonic_freq_threshold = 280000000; config._xtal_freq = 25999000; config._vbat_offset = 400;
   config._bandwidth = 3; config._IF_freq = 12000; config._vna_mode = 0x21; config._lever_mode = 2;
-  UI_FLAGS = UI_FLAG_JOG_REV | DT_FLAG_Z75 | 0x80;
+  UI_FLAGS = UI_FLAG_JOG_REV | UI_FLAG_Z75 | 0x80;
   settings.itu_region = 2; settings.units = 1; settings.menu_style = 1; strcpy(settings.language, "DE");
   settings.last_band = 7; settings.custom_lo = 7000000; settings.custom_hi = 7300000; settings.coax_type = 0xFF; settings.coax_vf = 820;
   CHECK(config_save() == 0 && faults == 0, "config_save writes the record (%d faults)", faults);
@@ -87,7 +87,7 @@ static void round_trip(void) {
         config._harmonic_freq_threshold == 280000000 && config._xtal_freq == 25999000 && config._vbat_offset == 400 &&
         config._bandwidth == 3 && config._IF_freq == 12000 && config._vna_mode == 0x21 && config._lever_mode == 2,
         "NanoVNA-D's values come back");
-  CHECK((UI_FLAGS & (UI_FLAG_ROT_ALT | UI_FLAG_JOG_REV | DT_FLAG_Z75)) == (UI_FLAG_JOG_REV | DT_FLAG_Z75) && (UI_FLAGS & 0x80),
+  CHECK((UI_FLAGS & (UI_FLAG_ROT_ALT | UI_FLAG_JOG_REV | UI_FLAG_Z75)) == (UI_FLAG_JOG_REV | UI_FLAG_Z75) && (UI_FLAGS & 0x80),
         "flip, jog and 75 ohm come back; the flag byte's other bits are kept (%02x)", UI_FLAGS);
   CHECK(settings.itu_region == 2 && settings.units == 1 && settings.menu_style == 1 && !strcmp(settings.language, "DE") &&
         settings.last_band == 7 && settings.custom_lo == 7000000 && settings.custom_hi == 7300000 &&
@@ -103,7 +103,7 @@ static void dipstick(void) {
         config._brightness == 55 && (UI_FLAGS & UI_FLAG_ROT_ALT) && (UI_FLAGS & UI_FLAG_JOG_REV),
         "touch calibration, clock chip, brightness, flip and jog carried over");
   CHECK(config._harmonic_freq_threshold == 300000110u && config._xtal_freq == XTALFREQ && config._vbat_offset == 420 &&
-        !(UI_FLAGS & DT_FLAG_Z75), "the rest are defaults: the chip's threshold (not 298 MHz), tcxo, battery offset, 50 ohm");
+        !(UI_FLAGS & UI_FLAG_Z75), "the rest are defaults: the chip's threshold (not 298 MHz), tcxo, battery offset, 50 ohm");
   fresh_config();
   CHECK(config_recall() == 0 && config._brightness == 55, "and saved as a record: the next start reads it");
   dipstick_page(false);

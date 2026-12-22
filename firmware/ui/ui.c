@@ -178,33 +178,32 @@ void ui_touch_draw_test(void) {
 }
 
 
-#ifdef __DT_PART_B__
 // The H4 firmware is in two parts, with the stock firmware's first calibration slot between
 // them (NANOVNA_STM32_F303/STM32F303xC.ld). Part B holds the fallback fonts (ui/fonts/fallback.c). It
 // starts and ends with a mark that carries this build's number. The end mark is the last thing
 // an installer writes, so the two together show that all of part B is there and that it belongs
 // to this part A. Without them nothing may be drawn from part B: say so with the stock font,
 // which is in part A, and go to update mode.
-#define DT_PARTB_MAGIC 0x42325444u                       // "DT2B"
-typedef struct { uint32_t magic, build; } dt_partb_mark_t;
-__attribute__((section(".dt_partb_head"), used))
-static const dt_partb_mark_t dt_partb_head = { DT_PARTB_MAGIC, DT_BUILD_ID };
-__attribute__((section(".dt_partb_tail"), used))
-static const dt_partb_mark_t dt_partb_tail = { ~DT_PARTB_MAGIC, DT_BUILD_ID };
+#define PARTB_MAGIC 0x42325444u                       // "DT2B"
+typedef struct { uint32_t magic, build; } partb_mark_t;
+__attribute__((section(".partb_head"), used))
+static const partb_mark_t partb_head = { PARTB_MAGIC, BUILD_ID };
+__attribute__((section(".partb_tail"), used))
+static const partb_mark_t partb_tail = { ~PARTB_MAGIC, BUILD_ID };
 // The build's number as a word of part A. The check below reads it from here, and so does
 // tools/check_h4_parts.py (by this name, from the map file). volatile: without it the compiler
 // is free to work the number out from another constant instead of storing it. It did, from the
 // magic number, in a build whose number made that shorter, and the build check then could not
 // find the number in part A.
-__attribute__((used)) const volatile uint32_t dt_parta_build = DT_BUILD_ID;
+__attribute__((used)) const volatile uint32_t parta_build = BUILD_ID;
 
-void dt_partb_check(void) {
-  extern const uint8_t __dt_partb_start[], __dt_partb_end[];           // from the linker script
-  const dt_partb_mark_t *head = (const dt_partb_mark_t *)(uintptr_t)__dt_partb_start;
-  const dt_partb_mark_t *tail = (const dt_partb_mark_t *)((uintptr_t)__dt_partb_end - sizeof *tail);
-  uint32_t build = dt_parta_build;
-  if (head->magic == DT_PARTB_MAGIC && head->build == build &&
-      tail->magic == ~DT_PARTB_MAGIC && tail->build == build)
+void partb_check(void) {
+  extern const uint8_t __partb_start[], __partb_end[];           // from the linker script
+  const partb_mark_t *head = (const partb_mark_t *)(uintptr_t)__partb_start;
+  const partb_mark_t *tail = (const partb_mark_t *)((uintptr_t)__partb_end - sizeof *tail);
+  uint32_t build = parta_build;
+  if (head->magic == PARTB_MAGIC && head->build == build &&
+      tail->magic == ~PARTB_MAGIC && tail->build == build)
     return;
   touch_stop_watchdog();
   lcd_set_colors(LCD_FG_COLOR, LCD_BG_COLOR);
@@ -222,7 +221,6 @@ void dt_partb_check(void) {
   chThdSleepMilliseconds(10000);
   boardDFUEnter();
 }
-#endif
 
 typedef struct {
   const char* text;

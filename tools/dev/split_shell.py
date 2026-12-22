@@ -10,9 +10,9 @@ L=open(SRC).read().split('\n'); N=len(L)
 IT=items(SRC)
 dest=['?']*(N+2)   # 1-based
 CMD_DEFS={'capture_rle8','props_mode','rms','cmd_sd_card_mount','NANOVNA_VERSION','commands',
-          'dt_stack_unused'}
+          'stack_unused'}
 SHELL_DEFS={'shell_stream','shell_thread','shell_line','shell_args','shell_nargs','shell_function',
-            'dt_console_waiting','shell_printf','shell_write','shell_read','serial_shell_printf',
+            'console_waiting','shell_printf','shell_write','shell_read','serial_shell_printf',
             'shell_update_speed','usb_IsActive','shell_reset_console','shell_check_connect',
             'shell_init_connection','VNAShell_parceLine','backspace','VNAShell_readLine',
             'VNAShell_executeLine','VNAShell_executeCMDLine','sd_card_load_config'}

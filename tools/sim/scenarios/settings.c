@@ -159,10 +159,10 @@ void scenario_settings(void) {
   sim_turn(+1);
   SIM_CHECK(sim_text_shown("50\xC2\xA0\xCE\xA9") && sim_text_contains("Calibrate with the"), "Reference: 50 ohm, and its hint");
   jog_set(+1);
-  SIM_CHECK((UI_FLAGS & DT_FLAG_Z75) && sim_text_shown("75\xC2\xA0\xCE\xA9"), "Reference: 75 ohm");
+  SIM_CHECK((UI_FLAGS & UI_FLAG_Z75) && sim_text_shown("75\xC2\xA0\xCE\xA9"), "Reference: 75 ohm");
   shot("settings_reference");
   jog_set(+1);
-  SIM_CHECK(!(UI_FLAGS & DT_FLAG_Z75), "and back to 50 ohm");
+  SIM_CHECK(!(UI_FLAGS & UI_FLAG_Z75), "and back to 50 ohm");
   // The chart's keys (owner, 2026-12-22): where they hide, and after how long
   sim_turn(+1);
   SIM_CHECK(sim_text_shown("Chart keys hide") && sim_text_shown("Landscape"), "Chart keys hide: Landscape, as it starts");
@@ -198,10 +198,10 @@ void scenario_settings(void) {
     float s50, r50, x50, s75, r75, x75;
     screen_reset(&screen_check); sim_loop(0); sim_loop(0);
     check_cov_reading(&s50, &r50, &x50);
-    UI_FLAGS |= DT_FLAG_Z75;
+    UI_FLAGS |= UI_FLAG_Z75;
     screen_reset(&screen_check); sim_loop(0); sim_loop(0);
     check_cov_reading(&s75, &r75, &x75);
-    UI_FLAGS &= (uint8_t)~DT_FLAG_Z75;
+    UI_FLAGS &= (uint8_t)~UI_FLAG_Z75;
     float z50 = 0, z75 = 0;                  // the SWR the impedance gives against each, worked out here
     { double nr = r50 - 50, mr = r50 + 50, g = sqrt((nr * nr + x50 * x50) / (mr * mr + x50 * x50)); z50 = (float)((1 + g) / (1 - g)); }
     { double nr = r75 - 75, mr = r75 + 75, g = sqrt((nr * nr + x75 * x75) / (mr * mr + x75 * x75)); z75 = (float)((1 + g) / (1 - g)); }

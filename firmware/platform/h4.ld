@@ -44,7 +44,7 @@ MEMORY
 /* DipStick: keep fixed RAM inside the 32 KB that H4s with a 128 KB-reporting
    chip (STM32F303CB) are guaranteed. The rest of the 40 KB is there on those
    chips too, but untested; raise this only on purpose. */
-DT_RAM_GUARANTEED = 32k;
+RAM_GUARANTEED = 32k;
 
 REGION_ALIAS("VECTORS_FLASH", flash0);
 REGION_ALIAS("VECTORS_FLASH_LMA", flash0);
@@ -116,16 +116,16 @@ __heap_reserve__ = ORIGIN(ram0) + LENGTH(ram0) - 0x20006800;   /* rules_data.ld:
    This rule has to come before rules.ld, or the generic .rodata rule takes the fonts first. */
 SECTIONS
 {
-    .dt_partb : ALIGN(4)
+    .partb : ALIGN(4)
     {
-        __dt_partb_start = .;
-        KEEP(*(.dt_partb_head))
+        __partb_start = .;
+        KEEP(*(.partb_head))
         *fallback.o(.rodata .rodata.*)
         *icons.o(.rodata .rodata.*)
         *text_table.o(.rodata .rodata.*)         /* the English texts (part A was full, 2026-12-21); the help pages are in part C */
         . = ALIGN(4);
-        KEEP(*(.dt_partb_tail))
-        __dt_partb_end = .;
+        KEEP(*(.partb_tail))
+        __partb_end = .;
     } > flash1
 }
 
@@ -186,8 +186,8 @@ ASSERT(ORIGIN(ram0) == __mm_ram_base && LENGTH(ram0) == __mm_ram_size,
        "GrimoireVNA: ram0 is not the RAM of memmap.h")
 ASSERT(ORIGIN(ram4) == __mm_ccm_base && LENGTH(ram4) == __mm_ccm_size,
        "GrimoireVNA: ram4 is not the CCM of memmap.h")
-ASSERT(DT_RAM_GUARANTEED == __mm_ram_guaranteed,
-       "GrimoireVNA: DT_RAM_GUARANTEED is not the guaranteed RAM of memmap.h")
+ASSERT(RAM_GUARANTEED == __mm_ram_guaranteed,
+       "GrimoireVNA: RAM_GUARANTEED is not the guaranteed RAM of memmap.h")
 
 /* Part A must end before the stock calibration (0x08023800). dfu-util and CubeProgrammer erase
    every page an image touches, so a longer part A erases a factory calibration before it can be
@@ -196,7 +196,7 @@ ASSERT(LOADADDR(.data) + SIZEOF(.data) <= __mm_stock_cal_base,
        "GrimoireVNA: part A runs into the stock calibration (0x08023800)")
 
 /* Part B starts above the stock calibration; part C follows it (at most 8 bytes to align) */
-ASSERT(__dt_partb_start == __mm_part_b_base && __gv_partc_start >= __dt_partb_end && __gv_partc_start - __dt_partb_end < 8,
+ASSERT(__partb_start == __mm_part_b_base && __gv_partc_start >= __partb_end && __gv_partc_start - __partb_end < 8,
        "GrimoireVNA: part B does not start above the stock calibration, or part C does not follow it")
 ASSERT(__heap_end__ == __mm_fixed_ram_end,
        "GrimoireVNA: the heap does not end at the module RAM of memmap.h")
@@ -213,8 +213,8 @@ ASSERT(__load_stop_gvb_chokecheck - __load_start_gvb_chokecheck <= 0x1800,
        "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (chokecheck)")
 ASSERT(__load_stop_gvb_coaxtest - __load_start_gvb_coaxtest <= 0x1800,
        "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (coaxtest)")
-ASSERT(__dt_partb_end - __dt_partb_start >= 16,
-       "GrimoireVNA: part B has lost its marks (.dt_partb_head, .dt_partb_tail in ui.c)")
+ASSERT(__partb_end - __partb_start >= 16,
+       "GrimoireVNA: part B has lost its marks (.partb_head, .partb_tail in ui.c)")
 
 /* Fixed RAM (data, bss, stacks) ends below the module RAM, inside the 32 KB every H4 has */
 ASSERT(__heap_base__ <= __mm_fixed_ram_end,

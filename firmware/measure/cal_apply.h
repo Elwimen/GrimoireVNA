@@ -24,9 +24,9 @@
 
 // Error terms at frequency f (from the calibration's points: copied when idx >= 0, else
 // interpolated, never across a Si5351 harmonic boundary)
-DT_HOT void cal_interpolate(int idx, freq_t f, float data[CAL_TYPE_COUNT][2]);
+HOT_CODE void cal_interpolate(int idx, freq_t f, float data[CAL_TYPE_COUNT][2]);
 // Correct S11 (data[0..1]) and S21 (data[2..3]) of one point
-DT_HOT void apply_CH0_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2]);
-DT_HOT void apply_CH1_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2]);
+HOT_CODE void apply_CH0_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2]);
+HOT_CODE void apply_CH1_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2]);
 
 #endif

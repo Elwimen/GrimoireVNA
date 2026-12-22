@@ -67,11 +67,9 @@ static char shell_line[VNA_SHELL_MAX_LENGTH];
 static char *shell_args[VNA_SHELL_MAX_ARGUMENTS + 1];
 static uint16_t shell_nargs;
 static volatile vna_shellcmd_t  shell_function = 0;
-#ifdef __DT_ANALYZER__
 // A console command is waiting for the sweep thread. DipStick's wait for a touch to lift ends on
 // this: a remote `touch` is lifted only by `release`, which can be queued behind that command.
-bool dt_console_waiting(void) { return shell_function != 0; }
-#endif
+bool console_waiting(void) { return shell_function != 0; }
 
 // ENABLED_DUMP_COMMAND: nanovna.h (the I2S interrupt in measure/sweep.c fills the dump buffer)
 // Allow get threads debug info
@@ -132,14 +130,9 @@ const char *info_about[]={
   "2019-2024 Copyright @DiSlord (based on @edy555 source)",
   "Licensed under GPL.",
   "  https://github.com/DiSlord/NanoVNA-D",
-#ifdef __DT_LITE__
-  "Dude Tested edition: DipStick " DT_LITE_VERSION VNA_SHELL_NEWLINE_STR
-  "  Support DipStick: https://buymeacoffee.com/hamradiodude",
-#elif defined(__DT_ANALYZER__)
   // one entry, two lines: every entry of this table costs fixed RAM, and the H4 has none to spare
   "Dude Tested edition DT-2.0 (portrait screens)" VNA_SHELL_NEWLINE_STR    // the info text is T030's to change
   "  Support DipStick: https://buymeacoffee.com/hamradiodude",
-#endif
   "Donate support (NanoVNA-D, DiSlord):",
 //  "  https://paypal.me/DiSlord",
   "  WebMoney: Z313822869119",
@@ -229,29 +222,18 @@ static void measurementDataSmooth(uint16_t ch_mask){
 }
 #endif
 
-#if defined(__DT_UI__) && !defined(__DT_LITE__)
 // DipStick draws its screens from this thread: more room than stock
 static THD_WORKING_AREA(waThread1, 1536);
-#elif defined(__DT_LITE__)
-static THD_WORKING_AREA(waThread1, 1280);   // Lite draws from here too; the H has RAM to spare once the stock UI is gone
-#else
-static THD_WORKING_AREA(waThread1, 1024);
-#endif
 static THD_FUNCTION(Thread1, arg)
 {
   (void)arg;
   chRegSetThreadName("sweep");
 #ifdef __FLIP_DISPLAY__
-#ifdef __DT_ONLY__
   // DipStick rotates the screen, touch and jog itself (Settings -> Screen).
   // A FLIP DISPLAY left on by the stock firmware would mirror touch and the
   // jog a second time, with no menu left to turn it off: clear it. Touch
   // calibration is stored the same way either way, so it stays valid.
   config._vna_mode &= ~(1 << VNA_MODE_FLIP_DISPLAY);
-#else
-  if(VNA_MODE(VNA_MODE_FLIP_DISPLAY))
-    lcd_set_flip(true);
-#endif
 #endif
 /*
  * UI (menu, touch, buttons) and plot initialize
@@ -268,9 +250,7 @@ static THD_FUNCTION(Thread1, arg)
 #endif
   //Initialize graph plotting
   plot_init();
-#ifdef __DT_PART_B__
-  dt_partb_check();               // H4: nothing is drawn from part B unless it is there and this build's
-#endif
+  partb_check();               // H4: nothing is drawn from part B unless it is there and this build's
   while (1) {
     bool completed = false;
     uint16_t mask = get_sweep_mask();
@@ -283,18 +263,16 @@ static THD_FUNCTION(Thread1, arg)
     } else {
       __WFI();
     }
-#ifdef __DT_UI__
     // Set before the shell and ui_process() run: if either changes what is swept,
     // update_frequencies() clears it again and the DT screens wait for the next sweep
-    if (completed) dt_sweep_fresh = true;
-#endif
+    if (completed) sweep_fresh = true;
     // Run Shell command in sweep thread
     while (shell_function) {
       if (!usbdrive_on) shell_function(shell_nargs - 1, &shell_args[1]);   // a command caught by USB drive mode is dropped: it may use the card
       shell_function = 0;
       osalThreadDequeueNextI(&shell_thread, MSG_OK);
     }
-#if defined(__DT_UI__) && defined(NANOVNA_F303)
+#if defined(NANOVNA_F303)
     // A PC program's `scan` leaves sweeping paused on its own frequencies, and only `resume`
     // starts it again: NanoVNA-Saver sends that only after a sweep of several segments. The
     // screen has no RESUME key, so a key or a touch (a remote `touch` too) does what cmd_resume
@@ -721,14 +699,14 @@ VNA_SHELL_FUNCTION(cmd_time)
 {
   (void)argc;
   (void)argv;
-  uint32_t  dt_buf[2];
-  dt_buf[0] = rtc_get_tr_bcd(); // TR should be read first for sync
-  dt_buf[1] = rtc_get_dr_bcd(); // DR should be read second
+  uint32_t  rtc_bcd[2];
+  rtc_bcd[0] = rtc_get_tr_bcd(); // TR should be read first for sync
+  rtc_bcd[1] = rtc_get_dr_bcd(); // DR should be read second
   static const uint8_t idx_to_time[] = {6,5,4,2,  1,  0};
   static const char       time_cmd[] = "y|m|d|h|min|sec|ppm";
   //            0    1   2       4      5     6
   // time[] ={sec, min, hr, 0, day, month, year, 0}
-  uint8_t   *time = (uint8_t*)dt_buf;
+  uint8_t   *time = (uint8_t*)rtc_bcd;
   if (argc == 3 &&  get_str_index(argv[0], "b") == 0){
     rtc_set_time(my_atoui(argv[1]), my_atoui(argv[2]));
     return;
@@ -744,7 +722,7 @@ VNA_SHELL_FUNCTION(cmd_time)
     goto usage;
   // Write byte value in struct
   time[idx_to_time[idx]] = ((val/10)<<4)|(val%10); // value in bcd format
-  rtc_set_time(dt_buf[1], dt_buf[0]);
+  rtc_set_time(rtc_bcd[1], rtc_bcd[0]);
   return;
 usage:
   shell_printf("20%02x/%02x/%02x %02x:%02x:%02x" VNA_SHELL_NEWLINE_STR \
@@ -910,11 +888,7 @@ config_t config = {
   ._dac_value   = 1922,
   ._vbat_offset = 420,
   ._bandwidth = BANDWIDTH_1000,
-#ifdef __DT_ANALYZER__
   ._lcd_palette = LCD_DT_PALETTE,
-#else
-  ._lcd_palette = LCD_DEFAULT_PALETTE,
-#endif
   ._serial_speed = SERIAL_DEFAULT_BITRATE,
   ._xtal_freq = XTALFREQ,
   ._measure_r = MEASURE_DEFAULT_R,
@@ -1050,7 +1024,7 @@ static void load_settings(void) {
 #ifdef __VNA_MEASURE_MODULE__
   plot_set_measure_mode(current_props._measure);
 #endif
-  DT_LOG("boot: pts %d", sweep_points);
+  GLOG("boot: pts %d", sweep_points);
 }
 #else
 static void load_settings(void) {
@@ -2298,19 +2272,15 @@ typedef struct {
 #define CMD_RUN_IN_LOAD 8
 // Command uses the screen's bus (the LCD, or the SD card on the same bus). DipStick draws its
 // screens while the sweep thread is in ui_process(), so these must not run beside it (issue #80).
-#ifdef __DT_ONLY__
 #define CMD_USE_BUS     16
-#else
-#define CMD_USE_BUS     0
-#endif
 
-#ifdef DT_DEBUG
+#ifdef GRIMOIRE_DEBUG
 VNA_SHELL_FUNCTION(cmd_dtlog);
 VNA_SHELL_FUNCTION(cmd_dtstack);
 #endif
 static const VNAShellCommand commands[] =
 {
-#ifdef DT_DEBUG
+#ifdef GRIMOIRE_DEBUG
     {"dtlog"       , cmd_dtlog       , 0},
     {"dtstack"     , cmd_dtstack     , 0},
 #endif
@@ -2844,21 +2814,17 @@ int main(void)
   }
 }
 
-#ifdef DT_DEBUG
+#ifdef GRIMOIRE_DEBUG
 //------------------------------------------------------------------------------
 // DipStick debug build: a RAM log (dtlog over USB) and a crash screen
 //------------------------------------------------------------------------------
 #include "memstreams.h"
 void lcd_set_rotation(uint8_t r);
-#ifdef __DT_LITE__
-#define DT_LOG_SIZE 1024   // the H has 16 KB of RAM: a smaller log fits beside the stacks
-#else
-#define DT_LOG_SIZE 1536
-#endif
-static char dt_log_buf[DT_LOG_SIZE];
-static uint16_t dt_log_len;
+#define GLOG_SIZE 1536
+static char glog_buf[GLOG_SIZE];
+static uint16_t glog_len;
 
-void dt_logf(const char *fmt, ...) {
+void glogf(const char *fmt, ...) {
   char line[80];
   MemoryStream ms;
   int t = plot_printf(line, 8, "%5u ", (unsigned)(chVTGetSystemTimeX() / (CH_CFG_ST_FREQUENCY / 1000)));
@@ -2868,23 +2834,23 @@ void dt_logf(const char *fmt, ...) {
   chvprintf((BaseSequentialStream *)&ms, fmt, ap);
   va_end(ap);
   int n = t + ms.eos; line[n++] = '\n';
-  if (dt_log_len + n > DT_LOG_SIZE) {              // full: drop the oldest lines
-    int cut = dt_log_len + n - DT_LOG_SIZE;
-    while (cut < dt_log_len && dt_log_buf[cut - 1] != '\n') cut++;
-    memmove(dt_log_buf, dt_log_buf + cut, dt_log_len - cut);
-    dt_log_len -= cut;
+  if (glog_len + n > GLOG_SIZE) {              // full: drop the oldest lines
+    int cut = glog_len + n - GLOG_SIZE;
+    while (cut < glog_len && glog_buf[cut - 1] != '\n') cut++;
+    memmove(glog_buf, glog_buf + cut, glog_len - cut);
+    glog_len -= cut;
   }
-  memcpy(dt_log_buf + dt_log_len, line, n);
-  dt_log_len += n;
+  memcpy(glog_buf + glog_len, line, n);
+  glog_len += n;
 }
 
 VNA_SHELL_FUNCTION(cmd_dtlog)
 {
   (void)argc; (void)argv;
   int a = 0;                                       // straight from the buffer: small stack
-  for (int i = 0; i < dt_log_len; i++)
-    if (dt_log_buf[i] == '\n') {
-      streamWrite(shell_stream, (const uint8_t *)dt_log_buf + a, i - a);
+  for (int i = 0; i < glog_len; i++)
+    if (glog_buf[i] == '\n') {
+      streamWrite(shell_stream, (const uint8_t *)glog_buf + a, i - a);
       streamWrite(shell_stream, (const uint8_t *)VNA_SHELL_NEWLINE_STR, sizeof VNA_SHELL_NEWLINE_STR - 1);
       a = i + 1;
     }
@@ -2893,7 +2859,7 @@ VNA_SHELL_FUNCTION(cmd_dtlog)
 // dtstack: bytes of each stack never used since power-on. Every stack starts
 // filled with 0x55 (ChibiOS CH_DBG_FILL_THREADS, crt0 CRT0_INIT_STACKS) and
 // grows down, so the untouched bytes are the run of 0x55 at its bottom.
-static uint32_t dt_stack_unused(const void *base, uint32_t size) {
+static uint32_t stack_unused(const void *base, uint32_t size) {
   const uint8_t *p = base;
   uint32_t n = 0;
   while (n < size && p[n] == 0x55) n++;
@@ -2905,14 +2871,14 @@ VNA_SHELL_FUNCTION(cmd_dtstack)
   extern uint8_t __main_stack_base__[], __main_stack_end__[], __process_stack_base__[], __process_stack_end__[];
   uint32_t ms = __main_stack_end__ - __main_stack_base__, ps = __process_stack_end__ - __process_stack_base__;
   shell_printf("sweep thread: %u of %u unused" VNA_SHELL_NEWLINE_STR,
-               (unsigned)dt_stack_unused(waThread1, sizeof waThread1), (unsigned)sizeof waThread1);
-  shell_printf("main thread:  %u of %u unused" VNA_SHELL_NEWLINE_STR, (unsigned)dt_stack_unused(__process_stack_base__, ps), (unsigned)ps);
-  shell_printf("interrupts:   %u of %u unused" VNA_SHELL_NEWLINE_STR, (unsigned)dt_stack_unused(__main_stack_base__, ms), (unsigned)ms);
+               (unsigned)stack_unused(waThread1, sizeof waThread1), (unsigned)sizeof waThread1);
+  shell_printf("main thread:  %u of %u unused" VNA_SHELL_NEWLINE_STR, (unsigned)stack_unused(__process_stack_base__, ps), (unsigned)ps);
+  shell_printf("interrupts:   %u of %u unused" VNA_SHELL_NEWLINE_STR, (unsigned)stack_unused(__main_stack_base__, ms), (unsigned)ms);
 }
 
 
 // Drawn with interrupts off: plain text, landscape, then the newest log lines
-void dt_halt_screen(const char *reason, uint32_t pc, uint32_t lr) {
+void halt_screen(const char *reason, uint32_t pc, uint32_t lr) {
   static bool once;
   if (once) return;
   once = true;
@@ -2928,14 +2894,14 @@ void dt_halt_screen(const char *reason, uint32_t pc, uint32_t lr) {
 #endif
   y += FONT_STR_HEIGHT + 4;
   // newest lines that fit, oldest first
-  int lines = (LCD_HEIGHT - y) / FONT_STR_HEIGHT, start = dt_log_len, k = 0;
-  while (start > 0 && k <= lines) { start--; if (start == 0 || dt_log_buf[start - 1] == '\n') k++; }
-  if (k > lines) { while (dt_log_buf[start] != '\n') start++; start++; }
+  int lines = (LCD_HEIGHT - y) / FONT_STR_HEIGHT, start = glog_len, k = 0;
+  while (start > 0 && k <= lines) { start--; if (start == 0 || glog_buf[start - 1] == '\n') k++; }
+  if (k > lines) { while (glog_buf[start] != '\n') start++; start++; }
   int a = start;
-  for (int i = start; i < dt_log_len && y < LCD_HEIGHT - FONT_STR_HEIGHT; i++)
-    if (dt_log_buf[i] == '\n') {
+  for (int i = start; i < glog_len && y < LCD_HEIGHT - FONT_STR_HEIGHT; i++)
+    if (glog_buf[i] == '\n') {
       char l[60]; int n = i - a < 59 ? i - a : 59;
-      memcpy(l, dt_log_buf + a, n); l[n] = 0;
+      memcpy(l, glog_buf + a, n); l[n] = 0;
       lcd_printf(4, y, "%s", l); y += FONT_STR_HEIGHT;
       a = i + 1;
     }
@@ -2958,8 +2924,8 @@ void HardFault_Handler(void)
 
 void hard_fault_handler_c(uint32_t *sp) 
 {
-#ifdef DT_DEBUG
-  dt_halt_screen("HARD FAULT", sp[6], sp[5]);
+#ifdef GRIMOIRE_DEBUG
+  halt_screen("HARD FAULT", sp[6], sp[5]);
   while (true) {}
 #endif
 #ifdef ENABLE_HARD_FAULT_HANDLER_DEBUG

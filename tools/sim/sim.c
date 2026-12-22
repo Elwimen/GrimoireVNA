@@ -32,7 +32,7 @@ config_t config;
 properties_t current_props;
 pixel_t spi_buffer[SPI_BUFFER_SIZE];
 int sim_cal, sim_vbat, sim_rotation = -1;
-bool dt_console_waiting(void) { return false; }
+bool console_waiting(void) { return false; }
 int16_t adc_vbat_read(void) { return sim_vbat; }
 void lcd_set_rotation(uint8_t r) { sim_rotation = r; }
 int sim_brightness = -1;

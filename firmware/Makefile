@@ -78,7 +78,7 @@ AR   = $(TRGT)ar
 OD   = $(TRGT)objdump
 SZ   = $(TRGT)size
 HEX  = $(CP) -O ihex
-BIN  = $(CP) -O binary -R .dt_partb -R .gv_partc -R .gvb_dips -R .gvb_lossgain -R .gvb_filtercheck -R .gvb_chokecheck -R .gvb_coaxtest -R .gv_partc_end
+BIN  = $(CP) -O binary -R .partb -R .gv_partc -R .gvb_dips -R .gvb_lossgain -R .gvb_filtercheck -R .gvb_chokecheck -R .gvb_coaxtest -R .gv_partc_end
 ELF  = $(CP) -O elf
 AOPT =
 TOPT = -mthumb -DTHUMB
@@ -93,10 +93,10 @@ export SOURCE_DATE_EPOCH := $(BUILD_EPOCH)
 
 # Modules and USB drive mode are core features of GrimoireVNA (spec Story 6)
 UDEFS = -DARM_MATH_CM4 -DVERSION=\"$(VERSION)\" -DNANOVNA_F303 \
-        -D__DT_PART_B__ -DGV_MOD_BUILTIN -DDT_BUILD_ID=$(BUILD_ID)u -DDT_BUILD_DAY=\"$(BUILD_DAY)\" -DDT_BUILD_HM=\"$(BUILD_HM)\" \
-        -DDT_MODS -DVNA_AUTO_SELECT_RTC_SOURCE
+        -DGV_MOD_BUILTIN -DBUILD_ID=$(BUILD_ID)u -DBUILD_DAY=\"$(BUILD_DAY)\" -DBUILD_HM=\"$(BUILD_HM)\" \
+        -DVNA_AUTO_SELECT_RTC_SOURCE
 ifeq ($(DEBUG),1)
-  UDEFS += -DDT_DEBUG
+  UDEFS += -DGRIMOIRE_DEBUG
 endif
 UADEFS =
 UINCDIR =
@@ -114,10 +114,10 @@ DFU = $(BUILDDIR)/$(PROJECT).dfu
 all: $(DFU)
 $(DFU): $(BUILDDIR)/$(PROJECT).elf $(BUILDDIR)/$(PROJECT).bin ../tools/dfuse_pack.py
 	@echo Creating $@
-	@$(CP) -O binary -j .dt_partb -j .gv_partc -j .gvb_dips -j .gvb_lossgain -j .gvb_filtercheck -j .gvb_chokecheck -j .gvb_coaxtest -j .gv_partc_end $< $(BUILDDIR)/$(PROJECT)-partB.bin
+	@$(CP) -O binary -j .partb -j .gv_partc -j .gvb_dips -j .gvb_lossgain -j .gvb_filtercheck -j .gvb_chokecheck -j .gvb_coaxtest -j .gv_partc_end $< $(BUILDDIR)/$(PROJECT)-partB.bin
 	@python3 ../tools/dfuse_pack.py $@ \
 	   0x08000000:$(BUILDDIR)/$(PROJECT).bin \
-	   0x$$($(TRGT)nm $< | awk '$$3 == "__dt_partb_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partB.bin
+	   0x$$($(TRGT)nm $< | awk '$$3 == "__partb_start" {print $$1}'):$(BUILDDIR)/$(PROJECT)-partB.bin
 
 # Budgets (constitution II; research R3). The linker script also asserts the hard limits.
 PART_A_MAX  = 145408

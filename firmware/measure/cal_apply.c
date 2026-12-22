@@ -136,7 +136,7 @@ eterm_calc_et(void)
 }
 
 
-DT_HOT void apply_CH0_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2])
+HOT_CODE void apply_CH0_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2])
 {
   // S11m' = S11m - Ed
   // S11a = S11m' / (Er + Es S11m')
@@ -149,7 +149,7 @@ DT_HOT void apply_CH0_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2])
   data[1] = (s11mi * err - s11mr * eri) / sq;
 }
 
-DT_HOT void apply_CH1_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2])
+HOT_CODE void apply_CH1_error_term(float data[4], float c_data[CAL_TYPE_COUNT][2])
 {
   // CAUTION: Et is inversed for efficiency
   // S21a = (S21m - Ex) * Et`
@@ -285,7 +285,7 @@ cal_done(void)
   request_to_redraw(REDRAW_BACKUP | REDRAW_CAL_STATUS);
 }
 
-DT_HOT void cal_interpolate(int idx, freq_t f, float data[CAL_TYPE_COUNT][2]){
+HOT_CODE void cal_interpolate(int idx, freq_t f, float data[CAL_TYPE_COUNT][2]){
   int eterm;
   uint16_t src_points = cal_sweep_points - 1;
   if (idx >= 0)

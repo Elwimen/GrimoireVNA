@@ -69,7 +69,7 @@ static const scr_list_t *list(void) {
   rows[ROW_MENU]   = (scr_row_t){ text(T_SETTINGS_MENU_STYLE), text(settings.menu_style ? T_SETTINGS_MENU_STYLE_LABELS : T_SETTINGS_MENU_STYLE_ICONS), NULL, NULL, NULL, 0 };
   rows[ROW_REGION] = (scr_row_t){ text(T_SETTINGS_REGION), region, NULL, NULL, NULL, 0 };
   rows[ROW_UNITS]  = (scr_row_t){ text(T_SETTINGS_UNITS), text(settings.units ? T_SETTINGS_UNITS_FEET : T_SETTINGS_UNITS_METRES), NULL, NULL, NULL, 0 };
-  rows[ROW_REF]    = (scr_row_t){ text(T_SETTINGS_REFERENCE), text((UI_FLAGS & DT_FLAG_Z75) ? T_SETTINGS_REFERENCE_75 : T_SETTINGS_REFERENCE_50), NULL, NULL, NULL, 0 };
+  rows[ROW_REF]    = (scr_row_t){ text(T_SETTINGS_REFERENCE), text((UI_FLAGS & UI_FLAG_Z75) ? T_SETTINGS_REFERENCE_75 : T_SETTINGS_REFERENCE_50), NULL, NULL, NULL, 0 };
   static const uint16_t keys_name[4] = { T_SETTINGS_KEYS_OFF, T_SETTINGS_KEYS_LANDSCAPE, T_SETTINGS_KEYS_PORTRAIT, T_SETTINGS_KEYS_BOTH };
   rows[ROW_KEYS]   = (scr_row_t){ text(T_SETTINGS_KEYS), text((text_id_t)keys_name[settings.keys_hide & 3]), NULL, NULL, NULL, 0 };
   plot_printf(s, sizeof s, "%u.%u s", (unsigned)(settings.keys_delay / 10), (unsigned)(settings.keys_delay % 10));
@@ -150,7 +150,7 @@ static void step(int d, bool round) {
     case ROW_MENU:   UI_DID("menu_style"); settings.menu_style = !settings.menu_style; break;
     case ROW_REGION: UI_DID("region"); settings.itu_region = (uint8_t)((settings.itu_region - 1 + 3 + d) % 3 + 1); region_changed = true; break;
     case ROW_UNITS:  UI_DID("units"); settings.units = !settings.units; break;
-    case ROW_REF:    UI_DID("reference"); UI_FLAGS ^= DT_FLAG_Z75; break;   // every SWR from the next sweep on (screens_z0)
+    case ROW_REF:    UI_DID("reference"); UI_FLAGS ^= UI_FLAG_Z75; break;   // every SWR from the next sweep on (screens_z0)
     case ROW_KEYS:   UI_DID("keys_hide"); settings.keys_hide = (uint8_t)((settings.keys_hide + 4 + d) % 4); break;
     case ROW_DELAY: {                       // 0.5 s steps, 0.5 to 10 s
       UI_DID("keys_delay");

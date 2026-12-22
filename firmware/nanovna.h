@@ -23,11 +23,11 @@
 #include "ch.h"
 
 // Code that runs for every sweep point or every pixel: kept at -O2 when the
-// rest is built for size (-Os, DipStick Lite). No effect on an -O2 build.
+// rest is built for size (-Os). No effect on an -O2 build.
 #if defined(__OPTIMIZE_SIZE__) && !defined(__clang__)
-#define DT_HOT __attribute__((optimize("O2")))
+#define HOT_CODE __attribute__((optimize("O2")))
 #else
-#define DT_HOT
+#define HOT_CODE
 #endif
 
 // Define LCD display driver and size
@@ -56,7 +56,7 @@
 // Add RTC clock support
 #define __USE_RTC__
 // Add RTC backup registers support (restores the last sweep at power-on).
-// Off on the H4: DipStick picks the band itself, and a restored point count
+// Off on the H4: the screens pick the band themselves, and a restored point count
 // from a 401-point build could overrun the 201-point arrays.
 #ifndef NANOVNA_F303
 #define __USE_BACKUP__
@@ -70,7 +70,7 @@
 #define __USE_SERIAL_CONSOLE__
 #endif
 // Add show y grid line values option
-#ifndef NANOVNA_F303   // Classic-only grid values: off in DipStick to fit
+#ifndef NANOVNA_F303   // Classic-only grid values: off, to fit
 #define __USE_GRID_VALUES__
 #endif
 // Add remote desktop option
@@ -90,7 +90,7 @@
 // Use cache for window function used by FFT (but need FFT_SIZE*sizeof(float) RAM)
 //#define USE_FFT_WINDOW_BUFFER
 // Enable data smooth option
-#ifndef NANOVNA_F303   // Classic-only data smoothing: off in DipStick to fit
+#ifndef NANOVNA_F303   // Classic-only data smoothing: off, to fit
 #define __USE_SMOOTH__
 #endif
 // Enable optional change digit separator for locales (dot or comma, need for correct work some external software)
@@ -103,23 +103,7 @@
 #endif
 // Add measure module option (allow made some measure calculations on data)
 #define __VNA_MEASURE_MODULE__
-// DipStick only: the H4 build has no Classic Mode. DipStick draws every screen;
-// the NanoVNA-D graph engine, menus and keypads are not built (see dt_plot.c)
-#ifdef NANOVNA_F303
-#define __DT_ONLY__
-#else
-// DipStick Lite for the 2.8" NanoVNA-H: landscape, the stock LCD code and fonts
-#define __DT_LITE__
-#define DT_LITE_VERSION "Lite 0.16"
-#define __DT_ONLY__
-#endif
-// Experimental Lite build (make TARGET=F072 SMITH=1): SD card support, which Lite's screens never
-// use, is left out, and the flash it frees holds a Smith chart screen.
-#if defined(__DT_LITE__) && defined(DT_LITE_SMITH)
-#undef __USE_SD_CARD__
-#undef DT_LITE_VERSION
-#define DT_LITE_VERSION "Lite 0.16-smith"
-#endif
+// The screens in ui/screens/ draw everything: NanoVNA-D's graph engine, menus and keypads are not built
 // Add Z normalization feature
 //#define __VNA_Z_RENORMALIZATION__
 
@@ -130,7 +114,7 @@
 #ifdef __USE_SD_CARD__
 // Allow run commands from SD card (config.ini in root)
 #define __SD_CARD_LOAD__
-// Classic-only SD extras, left out of the H4 build to make room for DipStick
+// Classic-only SD extras, left out of the H4 build to save room
 #ifndef NANOVNA_F303
 // Allow screenshots in TIFF format
 #define __SD_CARD_DUMP_TIFF__
@@ -147,20 +131,18 @@
 #ifdef __VNA_MEASURE_MODULE__
 // Add LC match function
 #define __USE_LC_MATCHING__
-// Enable Series measure option (lab feature, off in the Dude Tested build to free flash)
+// Enable Series measure option (lab feature, off, to free flash)
 #ifndef NANOVNA_F303
 #define __S21_MEASURE__
 #endif
 // Enable S11 cable measure option
 #define __S11_CABLE_MEASURE__
 // Enable S11 resonance search option
-#ifndef NANOVNA_F303   // Classic-only resonance search: off in DipStick to fit
+#ifndef NANOVNA_F303   // Classic-only resonance search: off, to fit
 #define __S11_RESONANCE_MEASURE__
 #endif
-// Dude Tested antenna analyzer screen + ham band presets
 // (H4 only for now; the 2.8" H needs the lite feature profile to fit)
-#if defined(NANOVNA_F303) || defined(__DT_LITE__)
-#define __DT_ANALYZER__
+#if defined(NANOVNA_F303)
 #endif
 #endif
 
@@ -186,7 +168,7 @@
 #define USE_VARIABLE_OFFSET
 
 // Maximum sweep point count (limit by flash and RAM size)
-// DipStick: 201 is plenty for antenna work (a RigExpert draws 100) and halves
+// 201 is plenty for antenna work (a RigExpert draws 100) and halves
 // the RAM and flash each calibration needs. Stock NanoVNA-D has 401.
 #define SWEEP_POINTS_MAX         201
 
@@ -1036,151 +1018,21 @@ enum {
 #ifdef __S11_RESONANCE_MEASURE__
   MEASURE_S11_RESONANCE,
 #endif
-#ifdef __DT_ANALYZER__
   MEASURE_DT_ANALYZER,
-#endif
   MEASURE_END
 };
-#ifdef __DT_ANALYZER__
-bool dt_console_waiting(void);   // a console command is waiting for the sweep thread (main.c)
-typedef struct {
-  freq_t lo, hi;
-  const char *name;
-} dt_band_t;
-#if defined(DT_V2) || defined(__DT_LITE__)
-#define DT_BAND_COUNT     26   // with ADS-B 978 and 1090 (the H4 gets them in DT-1.17)
+bool console_waiting(void);   // a console command is waiting for the sweep thread (main.c)
+#ifdef GRIMOIRE_DEBUG
+void glogf(const char *fmt, ...);
+#define GLOG(...) glogf(__VA_ARGS__)
 #else
-#define DT_BAND_COUNT     24
-// DT-2.0: "Custom range", a band whose edges the user types. On the H4 first: the other models
-// build without it, so their files stay as they are until it has been tested here.
-#define DT_CUSTOM_RANGE
-// DT-2.0: the PORT 2 screens (Loss / Gain, Filter Check, Choke Check) and the THRU step they
-// need. H4 only, for the same reason.
-#define DT_S21
+#define GLOG(...) do {} while (0)
 #endif
-#ifdef DT_CUSTOM_RANGE
-// The custom range is one more row of dt_bands[], after the presets. dt_band_lo/hi give its
-// edges, and it is swept exactly as typed (a preset is swept with half a band on each side).
-// This index is for RAM only: what is stored uses fixed numbers (dt_ui.c), so presets added
-// later cannot take its place.
-#define DT_BAND_CUSTOM    DT_BAND_COUNT
-#define DT_BANDS_ALL      (DT_BAND_COUNT + 1)
-#else
-#define DT_BANDS_ALL      DT_BAND_COUNT
-#endif
-// Menu groups (index ranges in dt_bands)
-#define DT_BAND_HF_FIRST    0   // 160m .. 10m
-#define DT_BAND_VU_FIRST   10   // 6m, 2m, 1.25m, 70cm, 33cm, 23cm
-#define DT_BAND_LORA_FIRST 16   // LoRa 433 / 868 / 915
-#define DT_BAND_SVC_FIRST  19   // Airband, MURS, Marine, GMRS/FRS, CB (and ADS-B 978 / 1090 with DT_V2)
-// Antenna Check operating mode: TARGET snaps to the midpoint of that
-// mode's IARU segment for the current band and ITU region.
-enum {
-  DT_MODE_BAND = 0,   // whole-band center (default)
-  DT_MODE_CW,
-  DT_MODE_DIGI,
-  DT_MODE_SSB,
-  DT_MODE_AM,
-  DT_MODE_FM,
-  DT_MODE_COUNT
-};
-// ITU regions for band edges and MODE targets (IARU R1 / R2 / R3)
-enum { DT_ITU_R1 = 1, DT_ITU_R2 = 2, DT_ITU_R3 = 3 };
-extern const dt_band_t dt_bands[DT_BANDS_ALL];   // Region 2 base; use dt_band_lo/hi for edges
-#ifdef DT_CUSTOM_RANGE
-extern freq_t dt_custom_lo, dt_custom_hi;        // the custom range's edges in Hz; hi 0 = none set
-#endif
-extern freq_t dt_target_freq;
-extern int8_t dt_band;
-extern int8_t dt_mode;
-extern int8_t dt_itu;                        // DT_ITU_R1 .. DT_ITU_R3
-void dt_enter(void);
-int  dt_select_band(int b);
-freq_t dt_band_lo(int b);                    // band edge for the current ITU region
-freq_t dt_band_hi(int b);
-freq_t dt_band_center(int b);
-const char *dt_mode_name(int mode);
-freq_t dt_mode_target(int band, int mode);   // 0 = mode not used on this band
-void dt_mode_apply(void);                    // set dt_target_freq from band + mode
-int  dt_mode_cycle(int dir);                 // next available mode, apply it
-const char *dt_itu_name(int region);
-void dt_itu_apply(int region);               // set region and refresh MODE target
-#ifdef DT_DEBUG
-void dt_logf(const char *fmt, ...);
-#define DT_LOG(...) dt_logf(__VA_ARGS__)
-#else
-#define DT_LOG(...) do {} while (0)
-#endif
-void dt_tune_reset(void);
-int  dt_tune_set(freq_t f);
-void dt_tune_read(float *s, float *r, float *x);
-int  dt_band_cal_slot(int b);
-int  dt_any_cal_slot(void);
 #include "usbdrive.h"            // the SD card as a USB drive
-typedef struct {
-  uint8_t flags;
-  uint8_t stamp;
-  float swr, r, x;
-  freq_t f_dip, bw_lo, bw_hi;
-} dt_result_t;
-void  dt_analyze(dt_result_t *out);
-float dt_swr_point(int i);
-// DipStick settings kept in config._reserved (see dt_ui.c)
-#define DT_CFG_FLAGS_RAW  config._reserved[1]
-#define DT_FLAG_Z75       0x10      // SWR and Smith against 75 ohm instead of 50
-float dt_port_z(void);
-// Cable Check: analysis of an S11 sweep of a cable with its far end open (or shorted)
-typedef struct {
-  uint8_t flags;               // DT_CABLE_*
-  float delay;                 // round-trip delay in seconds
-  float loss_lo, loss_hi;      // one-way loss in dB at f_lo and f_hi
-  freq_t f_lo, f_hi;
-} dt_cable_t;
-#define DT_CABLE_VALID   0x01
-#define DT_CABLE_SHORT   0x02  // far end reads as a short (or a short in the cable)
-#define DT_CABLE_LOADED  0x04  // far end terminated: an antenna or load is still on it
-#define DT_CABLE_ALIAS   0x08  // too long for this sweep to measure
-void dt_cable_analyze(dt_cable_t *c, freq_t f_lo, freq_t f_hi);
-float dt_cable_loss_at(freq_t f);   // one-way loss (dB) at f in the last sweep
-// Coax Test: velocity factor from a known length, impedance from open and short.
-// dt_coaxtest_open sweeps the cable with its far end open (HF calibration, or the
-// VHF/UHF one for short cables), keeps the reflection, and returns the slot it
-// used (-1: no calibration). dt_coaxtest_z0 then sweeps the same range with the far
-// end shorted: returns Z0 in ohms, 0 if it can't tell, -1 if the far end isn't
-// shorted.
-int   dt_coaxtest_open(dt_cable_t *c);
-float dt_coaxtest_z0(dt_cable_t *c);
-int  dt_cal_slot_for(freq_t lo, freq_t hi);
-#ifdef DT_S21
-// PORT 2 (S21): loss or gain through whatever joins PORT 1 to PORT 2
-float dt_s21_db(int i);                      // sweep point i, in dB
-float dt_s21_db_at(freq_t f);                // at a frequency inside the sweep
-void  dt_s21_window(int b, int wide, freq_t *lo, freq_t *hi);
-int   dt_s21_slot(freq_t lo, freq_t hi, freq_t wlo, freq_t whi, int need_thru);
-// What a sweep through a filter looks like
-enum { DT_FILT_NOSIG = 1, DT_FILT_FLAT, DT_FILT_BAND, DT_FILT_LOW, DT_FILT_HIGH, DT_FILT_NOTCH };
-typedef struct {
-  uint8_t type;                // DT_FILT_*
-  float peak_db;               // the least loss in the sweep
-  float notch_db;              // DT_FILT_NOTCH: the most loss
-  freq_t f_peak, f_notch;
-  freq_t f_lo, f_hi;           // the 3 dB edges that were found (band-pass and notch: both; low-pass: f_hi; high-pass: f_lo)
-} dt_filter_t;
-void  dt_filter_analyze(dt_filter_t *r, float ref);   // ref: the least loss to measure 3 dB down from (-200: this sweep's own)
-#endif
-// One sweep point: reflection (gamma) and impedance R + jX in ohms
-void  dt_point(int i, float *gr, float *gi, float *r, float *x);
-// SWR and impedance R + jX at the sweep point nearest f
-void  dt_at_freq(freq_t f, float *swr, float *r, float *x);
-float dt_swr_at_freq(freq_t f);
-// The full-screen portrait interface: the DipStick screens are retired, the GrimoireVNA screens
-// (ui/screens/) draw everything. __DT_UI__ still selects the sweep thread's
-// screen hooks (dt_sweep_fresh, dt_sweep_now) that the new screens keep.
-#define __DT_UI__
-extern bool dt_sweep_fresh;         // main.c: a completed sweep of the current frequencies
+#define UI_FLAG_Z75       0x10      // SWR and Smith against 75 ohm instead of 50
+extern bool sweep_fresh;         // main.c: a completed sweep of the current frequencies
 void *plot_scratch_memory(uint32_t *size);
-void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points);
-#endif
+void sweep_now(freq_t lo, freq_t hi, uint16_t points);
 
 #endif
 
@@ -1454,7 +1306,7 @@ enum {
 [LCD_TXT_SHADOW_COLOR ] = RGB565(  0,  0,  0), \
 }
 
-// Dude Tested theme: black background, brand yellow menus and main trace
+// The stock text colours, for the few messages still drawn with the stock font
 #define LCD_DT_PALETTE {\
 [LCD_BG_COLOR         ] = RGB565(  0,  0,  0), \
 [LCD_FG_COLOR         ] = RGB565(255,255,255), \
@@ -1651,9 +1503,7 @@ void handle_touch_interrupt(void);
 
 void ui_touch_cal_exec(void);
 void ui_touch_draw_test(void);
-#ifdef __DT_PART_B__
-void dt_partb_check(void);        // H4: stops in update mode unless the second part of the firmware is this build's (ui.c)
-#endif
+void partb_check(void);        // H4: stops in update mode unless the second part of the firmware is this build's (ui.c)
 
 void ui_message_box(const char *header, const char *text, uint32_t delay);
 
@@ -1669,13 +1519,7 @@ extern uint8_t operation_requested;
  * misclinous
  */
 int plot_printf(char *str, int, const char *fmt, ...);
-#ifdef __DT_LITE__
-// Pass float bits as uint32_t to chvprintf on Cortex-M0 (avoids float->double->float libgcc helpers)
-static inline uint32_t vna_f32_bits(float x) { union { float f; uint32_t u; } u = {x}; return u.u; }
-#define ARG_F(x) vna_f32_bits(x)
-#else
 #define ARG_F(x) (x)
-#endif
 #define PULSE do { palClearPad(GPIOC, GPIOC_LED); palSetPad(GPIOC, GPIOC_LED);} while(0)
 
 #define ARRAY_COUNT(a)    (sizeof(a)/sizeof(*(a)))
@@ -1688,7 +1532,7 @@ static inline uint32_t vna_f32_bits(float x) { union { float f; uint32_t u; } u 
 #define SWAP(type, x, y) {type t = x; x=y; y=t;}
 /*EOF*/
 
-// DipStick debug log: a no-op unless the H4 debug build defines it
-#ifndef DT_LOG
-#define DT_LOG(...) do {} while (0)
+// The debug log: a no-op unless the H4 debug build defines it
+#ifndef GLOG
+#define GLOG(...) do {} while (0)
 #endif

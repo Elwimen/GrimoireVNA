@@ -13,7 +13,7 @@ INC     = -I. -Istub -I$(FW) -I$(FW)/ui -I$(FW)/ui/icons -I$(FW)/analysis -I$(FW
           -I$(FW)/storage -I$(FW)/platform -I$(FW)/measure -I$(FW)/drivers -I$(FW)/lib \
           -I../../third_party/FatFs -I../../modules
 SAN     = -fsanitize=address,undefined -fno-sanitize=object-size -fno-sanitize-recover=undefined
-CFLAGS  = -O1 -g -w $(SAN) -DNANOVNA_F303 -DUI_COVERAGE -DSIM_HW -DGV_MOD_HOST -D'GFX_CCM=__attribute__((section("sim_ccm")))' -DVERSION='"GrimoireVNA sim"' -DDT_BUILD_DAY='"2026-01-01"'
+CFLAGS  = -O1 -g -w $(SAN) -DNANOVNA_F303 -DUI_COVERAGE -DSIM_HW -DGV_MOD_HOST -D'GFX_CCM=__attribute__((section("sim_ccm")))' -DVERSION='"GrimoireVNA sim"' -DBUILD_DAY='"2026-01-01"'
 OUT     = build
 export ASAN_OPTIONS = detect_leaks=0
 

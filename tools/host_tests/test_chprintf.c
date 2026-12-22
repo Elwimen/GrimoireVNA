@@ -1,7 +1,6 @@
 /* Modified for GrimoireVNA: moved from DipStick tools/test_chprintf.c (ae8c9b8); include paths flattened. See CREDITS.md. */
 /*
- * Host unit test for PR 5: chprintf.c under __DT_LITE__ (no %q/%F, no double
- * promotion: floats passed as 32-bit patterns via ARG_F).
+ * Host unit test for lib/chprintf_vna.c, as the firmware builds it.
  */
 #include <stdio.h>
 #include <stdint.h>
@@ -11,7 +10,6 @@
 #include <math.h>
 
 #define CHPRINTF_HOST_TEST
-#define __DT_LITE__
 #define CHPRINTF_USE_FLOAT 1
 #define DIGIT_SEPARATOR '.'
 #define S_MICRO "u"
@@ -25,8 +23,7 @@ typedef int32_t msg_t;
 typedef struct { const struct { _base_sequential_stream_methods } *vmt; } BaseSequentialStream;
 #define streamPut(ip, b) ((ip)->vmt->put((ip), (b)))
 
-static inline uint32_t vna_f32_bits(float x) { union { float f; uint32_t u; } u = {x}; return u.u; }
-#define ARG_F(x) vna_f32_bits(x)
+#define ARG_F(x) (x)
 
 #include "chprintf_vna.c"
 
@@ -39,7 +36,7 @@ static void expect_str(const char *label, const char *got, const char *want) {
 
 int main(void) {
   char b[64];
-  printf("Unit test: chprintf (__DT_LITE__, ARG_F float32 bits)\n");
+  printf("Unit test: chprintf\n");
 
   plot_printf(b, sizeof b, "%.2f", ARG_F(1.234f));
   expect_str("%.2f 1.234", b, "1.23");

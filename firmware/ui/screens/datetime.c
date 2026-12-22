@@ -50,7 +50,7 @@ static void load(void) {
     val[F_YEAR] = (uint16_t)(2000 + (dr >> 16 & 0xFF)); val[F_MONTH] = dr >> 8 & 0xFF; val[F_DAY] = dr & 0xFF;
     val[F_HOUR] = tr >> 16 & 0xFF; val[F_MIN] = tr >> 8 & 0xFF;
   } else {                                  // the build day, "YYYY-MM-DD"
-    const char *b = DT_BUILD_DAY;
+    const char *b = BUILD_DAY;
     val[F_YEAR] = (uint16_t)((b[0] - '0') * 1000 + (b[1] - '0') * 100 + (b[2] - '0') * 10 + (b[3] - '0'));
     val[F_MONTH] = (uint16_t)((b[5] - '0') * 10 + (b[6] - '0'));
     val[F_DAY] = (uint16_t)((b[8] - '0') * 10 + (b[9] - '0'));

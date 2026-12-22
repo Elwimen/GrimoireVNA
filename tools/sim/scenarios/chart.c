@@ -115,11 +115,11 @@ void scenario_chart(void) {
 
   // The reference: 75 ohm moves the SWR, not the impedance
   float s50 = s, r50 = r;
-  config._reserved[1] |= DT_FLAG_Z75;
+  config._reserved[1] |= UI_FLAG_Z75;
   settle();
   chart_cov_marker(1, &j, &f, &s, &r, &x);
   SIM_CHECK(fabsf(s - s50) > 0.005f && fabsf(r - r50) < 0.01f, "75 ohm: the SWR follows (%.3f -> %.3f), R does not", s50, s);
-  config._reserved[1] &= (uint8_t)~DT_FLAG_Z75;
+  config._reserved[1] &= (uint8_t)~UI_FLAG_Z75;
 
   // A 500 ohm load: SWR 10 everywhere: the scale 1 to 9 in whole numbers, R read as 500
   { extern double sim_load_r; sim_load_r = 500; }

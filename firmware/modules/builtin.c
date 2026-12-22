@@ -13,8 +13,8 @@
 
 #define GV_PARTC_MAGIC 0x43505647u          // "GVPC"
 typedef struct { uint32_t magic, build; } gv_partc_mark_t;
-__attribute__((section(".gv_partc_head"), used)) static const gv_partc_mark_t partc_head = { GV_PARTC_MAGIC, DT_BUILD_ID };
-__attribute__((section(".gv_partc_tail"), used)) static const gv_partc_mark_t partc_tail = { ~GV_PARTC_MAGIC, DT_BUILD_ID };
+__attribute__((section(".gv_partc_head"), used)) static const gv_partc_mark_t partc_head = { GV_PARTC_MAGIC, BUILD_ID };
+__attribute__((section(".gv_partc_tail"), used)) static const gv_partc_mark_t partc_tail = { ~GV_PARTC_MAGIC, BUILD_ID };
 
 // Each built-in module: its header and entry point, and its data image's place (the linker's
 // __load_start_/__load_stop_ symbols of its overlay section, h4.ld)
@@ -39,7 +39,7 @@ bool partc_ok(void) {
   extern const uint8_t __gv_partc_start[], __gv_partc_end[];       // from the linker script
   const gv_partc_mark_t *head = (const gv_partc_mark_t *)(uintptr_t)__gv_partc_start;
   const gv_partc_mark_t *tail = (const gv_partc_mark_t *)((uintptr_t)__gv_partc_end - sizeof *tail);
-  return head->magic == GV_PARTC_MAGIC && head->build == DT_BUILD_ID && tail->magic == ~GV_PARTC_MAGIC && tail->build == DT_BUILD_ID;
+  return head->magic == GV_PARTC_MAGIC && head->build == BUILD_ID && tail->magic == ~GV_PARTC_MAGIC && tail->build == BUILD_ID;
 }
 
 int modrun_builtin_count(void) { return partc_ok() ? BUILTINS : 0; }

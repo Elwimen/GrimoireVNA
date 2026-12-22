@@ -69,7 +69,7 @@ static bool     hw_turn_held(void)          { return (get_buttons() & (BUTTON_UP
 // next push (found in Renode, T046)
 static void     hw_buttons_settle(void)     { last_button = get_buttons() & ~BUTTON_PUSH; last_button_down_ticks = chVTGetSystemTimeX(); }
 static int      hw_touch_check(void)        { return touch_check(); }
-static bool     hw_console_waiting(void)    { return dt_console_waiting(); }
+static bool     hw_console_waiting(void)    { return console_waiting(); }
 static uint8_t  hw_flags(void)              { return UI_FLAGS; }
 static const input_hw_t input_hw = {
   hw_now_ms, hw_sleep_ms, btn_check, btn_wait_release, hw_turn_held, hw_buttons_settle,
