@@ -33,7 +33,14 @@ static void fonts_full(bool on) {
 }
 static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
 static void settle(void) { sim_loop(0); sim_loop(0); }
-static void key_tap(int k) { sim_tap(k == 0 ? 35 : k == 1 ? 120 : k == 2 ? 205 : 290, 455); settle(); }   // BACK, CHART, MARKER, WIDE
+// The frequency keypad's keys (reading order 7 8 9 MHz / 4 5 6 kHz / 1 2 3 Hz / . 0 < ENTER), as scenarios/keypad.c taps them
+static void type_freq(const char *s) {
+  static const char order[] = "789M456k123H.0<E";
+  for (; *s; s++) { int i = (int)(strchr(order, *s) - order); sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
+  settle(); settle();
+}
+#define CHART_FREQ_ROW_Y (26 + 22 + (432 - 6 - 2 * 24) - 20 - 26 - 22 + 8)   // just under the chart (portrait)
+static void key_tap(int k) { static const int x[5] = { 28, 95, 163, 226, 288 }; sim_tap(x[k], 455); settle(); }   // BACK, CHART, MARKER, SPAN, WIDE
 
 void scenario_chart(void) {
   printf("charts\n");
@@ -127,7 +134,7 @@ void scenario_chart(void) {
   // The landscape view (T080): WIDE turns it, the markers kept; BACK turns it back
   int k0, k1; uint32_t fq; float sw, rr, xx;
   chart_cov_marker(0, &k0, &fq, &sw, &rr, &xx); chart_cov_marker(1, &k1, &fq, &sw, &rr, &xx);
-  sim_tap(290, 455); settle();                                // WIDE, the fourth key
+  sim_tap(288, 455); settle();                                // WIDE, the fifth key
   SIM_CHECK(gfx_orientation() == GFX_LANDSCAPE && sim_frame_w() == 480 && sim_rotation == 0 && (chart_cov_state() >> 8 & 1),
             "WIDE: the landscape view, 480 x 320, the panel turned (rotation %d)", sim_rotation);
   SIM_CHECK(sim_text_shown("M1") && sim_text_shown("M2") && sim_text_shown("14.525 MHz"), "both markers, the sweep's edge");
@@ -135,13 +142,39 @@ void scenario_chart(void) {
   sim_tap(240, 120); settle();                                // a tap in the middle of the wide chart: M1 there
   int km; chart_cov_marker(0, &km, &fq, &sw, &rr, &xx);
   SIM_CHECK(km >= 97 && km <= 103, "a tap at the wide chart's middle puts M1 at its middle (point %d)", km);
-  sim_tap(160, 296); settle();                                // CHART, the middle key of three
+  sim_tap(160, 296); settle();                                // CHART, the second key of four
   SIM_CHECK(sim_text_shown("Return loss"), "CHART in landscape: return loss");
   shot("chart_landscape_rl");
   sim_back(); settle();                                       // a long push: back to portrait, not out
   int k0b; chart_cov_marker(1, &k0b, &fq, &sw, &rr, &xx);
   SIM_CHECK(gfx_orientation() == GFX_PORTRAIT && sim_rotation == 3 && screen_current() == &screen_chart && k0b == k1,
             "BACK in landscape: portrait again (rotation %d), on the chart, M2 kept", sim_rotation);
+
+  // The span: SPAN steps it in band widths around the band's middle; after 10x the keypad; a tap on
+  // the frequency row under the chart types it too (owner, 2026-12-22)
+  uint32_t w2 = frequency1 - frequency0;
+  key_tap(3);
+  SIM_CHECK(screen_current() == &screen_chart && frequency1 - frequency0 > w2 * 2 && sim_text_shown("5\xC3\x97"), "SPAN: 2x to 5x the band (%u Hz)", (unsigned)(frequency1 - frequency0));
+  key_tap(3);
+  SIM_CHECK(frequency1 - frequency0 > w2 * 4 && sim_text_shown("10\xC3\x97"), "SPAN: 10x");
+  shot("chart_span10");
+  key_tap(3);
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Chart start"), "after 10x: the keypad for the start");
+  sim_back(); settle();
+  key_tap(3);
+  SIM_CHECK(screen_current() == &screen_chart && sim_text_shown("1\xC3\x97") && frequency1 - frequency0 < w2, "the keypad left: SPAN goes on at 1x, the band alone");
+  sim_tap(40, CHART_FREQ_ROW_Y); settle();
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Chart start"), "a tap on the frequency row: the keypad");
+  type_freq("13M");
+  SIM_CHECK(screen_current() == &screen_keypad && sim_text_shown("Chart stop"), "the start typed: the stop next");
+  type_freq("15M");
+  SIM_CHECK(screen_current() == &screen_chart && frequency0 == 13000000 && frequency1 == 15000000 && sim_text_shown("TYPED"),
+            "13 to 15 MHz typed: the chart sweeps it, SPAN says TYPED");
+  shot("chart_span_typed");
+  key_tap(3);
+  SIM_CHECK(sim_text_shown("1\xC3\x97"), "SPAN after a typed range: 1x again");
+  key_tap(3);
+  SIM_CHECK(sim_text_shown("2\xC3\x97") && frequency1 - frequency0 == w2, "and 2x: as Antenna Check sweeps it");
 
   fonts_full(false);
   SIM_CHECK(screen_current() == &screen_chart, "the fallback-font shot is of the chart");

@@ -65,9 +65,9 @@ void scenario_saved(void) {
   screen_open(&screen_chart); settle(); settle();
   SIM_CHECK(sim_text_shown("SAVED 12-20 13:20"), "the chart: SAVED and when, in the legend (SWR)");
   shot("chart_compare");
-  sim_tap(160, 455); settle();                                 // CHART: return loss
+  sim_tap(95, 455); settle();                                  // CHART: return loss
   SIM_CHECK(sim_text_shown("SAVED 12-20 13:20"), "return loss: the saved curve too");
-  sim_tap(160, 455); settle();                                 // R and X: the saved curve holds no R or X
+  sim_tap(95, 455); settle();                                  // R and X: the saved curve holds no R or X
   SIM_CHECK(!sim_text_contains("SAVED"), "R and X: no saved curve (it holds the SWR only)");
   sim_back(); settle();
   key_tap(236);

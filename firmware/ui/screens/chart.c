@@ -48,7 +48,7 @@
 #define LAND       (gfx_orientation() == GFX_LANDSCAPE)
 
 enum { C_SWR, C_RL, C_RX, C_SMITH, C_N };
-enum { K_BACK, K_CHART, K_MARKER, K_WIDE };  // WIDE in portrait only; then the help mark (KEYS' last place)
+enum { K_BACK, K_CHART, K_MARKER, K_SPAN, K_WIDE };  // WIDE in portrait only; then the help mark (KEYS' last place)
 #define DEFAULT_BAND 5                       // 20m, as Antenna Check
 #define CHT_X   7
 #define CHT_Y   (SCR_STATUS_H + 22)
@@ -66,6 +66,14 @@ static bool keys_on, keys_place;            // the frame on the key bar; the pus
 static int16_t mk[2];                        // the markers' points
 static int band;
 static freq_t lo, hi, s_lo, s_hi;
+// The span (owner, 2026-12-22): SPAN steps it around the band's middle, in band widths (1: the band
+// alone; 2: half a band each side, as Antenna Check sweeps it), then TYPE opens the keypad for the
+// start and the stop; a tap on the frequency row under the chart does too
+enum { Z_1, Z_2, Z_5, Z_10, Z_TYPED, Z_N };
+static const uint8_t zoom_widths[Z_TYPED] = { 1, 2, 5, 10 };
+static uint8_t zoom = Z_2;
+static freq_t typed_lo;
+static bool span_asked;                     // the keypad was offered (typed or not): SPAN starts again at 1x
 
 static const uint16_t kind_title[C_N] = { T_CHART_SWR, T_CHART_RL, T_CHART_RX, T_CHART_SMITH };
 static const char *const kind_short[C_N] = { "SWR", "RL", "R+jX", "SMITH" };
@@ -76,9 +84,11 @@ static void range(void) {
   int b = settings.last_band;
   if (b == BAND_CUSTOM && settings.custom_hi > settings.custom_lo) { band = -1; lo = settings.custom_lo; hi = settings.custom_hi; }
   else { band = b < BAND_COUNT ? b : DEFAULT_BAND; lo = band_lo(band, region()); hi = band_hi(band, region()); }
-  freq_t m = (hi - lo) / 2;
-  s_lo = lo > FREQUENCY_MIN + m ? lo - m : FREQUENCY_MIN;
-  s_hi = hi + m < FREQUENCY_MAX ? hi + m : FREQUENCY_MAX;
+  if (zoom < Z_TYPED) {                      // band widths around the band's middle, kept in the unit's range
+    uint64_t half = (uint64_t)(hi - lo) * zoom_widths[zoom] / 2, mid = lo / 2 + hi / 2;
+    s_lo = mid > FREQUENCY_MIN + half ? (freq_t)(mid - half) : FREQUENCY_MIN;
+    s_hi = mid + half < FREQUENCY_MAX ? (freq_t)(mid + half) : FREQUENCY_MAX;
+  }
   measure_set_range(s_lo, s_hi, MEASURE_POINTS_MAX);
 }
 
@@ -100,11 +110,16 @@ static reading_t read_at(int i) {
   return v;
 }
 
+static const char *zoom_name(void) {
+  static const char *const n[Z_N] = { "1\xC3\x97", "2\xC3\x97", "5\xC3\x97", "10\xC3\x97", NULL };
+  return zoom < Z_TYPED ? n[zoom] : text(T_CHART_SPAN_TYPED);
+}
 static const scr_keys_t *keys(void) {
   static scr_keys_t k;
-  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL }, { kind_short[kind], text(T_KEY_CHART), 12, 0, KEY_MAIN },
-                      { msel ? "M2" : "M1", text(T_KEY_MARKER), 12, 0, KEY_NORMAL },
-                      { text(T_KEY_WIDE), text(T_KEY_VIEW), 9, 0, KEY_NORMAL } }, (uint8_t)(LAND ? 3 : 4) };
+  k = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 9, 0, KEY_NORMAL }, { kind_short[kind], text(T_KEY_CHART), 12, 0, KEY_MAIN },
+                      { msel ? "M2" : "M1", text(T_KEY_MARKER), 10, 0, KEY_NORMAL },
+                      { zoom_name(), text(T_KEY_SPAN), 10, 0, KEY_NORMAL },
+                      { text(T_KEY_WIDE), text(T_KEY_VIEW), 9, 0, KEY_NORMAL } }, (uint8_t)(LAND ? 4 : 5) };
   return &k;
 }
 static int places(void) { return keys()->n + (LAND ? 0 : 1); }   // the keys, and in portrait the help mark
@@ -120,17 +135,38 @@ static void landscape(bool on) {
 static void enter(void) {
   if (screen_returning()) return;            // back from help: as it was
   if (LAND) { gfx_set_orientation(GFX_PORTRAIT); input_set_landscape(false); placeholder_landscape(false); }   // always opens in portrait
+  zoom = Z_2; span_asked = false;            // as Antenna Check sweeps the band
   range();
   kind = C_SWR; msel = 0; keys_on = keys_place = false; key_sel = K_CHART;
   mk[0] = MEASURE_POINTS_MAX * 2 / 5; mk[1] = MEASURE_POINTS_MAX * 3 / 5;
 }
 
+static void type_span(void);
 static void back(void) {
   if (LAND) { landscape(false); return; }    // BACK in landscape: portrait again
   UI_DID("back");
   screen_back();
 }
 static void next_chart(void) { kind = (uint8_t)((kind + 1) % C_N); UI_DID("chart"); }
+
+// The span typed: the start, then the stop (keypad.c calls these once this screen is current again)
+static void typed_stop(freq_t f) {
+  if (f == typed_lo) return;
+  s_lo = f > typed_lo ? typed_lo : f; s_hi = f > typed_lo ? f : typed_lo;
+  zoom = Z_TYPED;
+  UI_DID("span.typed");
+  range();
+}
+static void typed_start(freq_t f) { typed_lo = f; keypad_open(T_CHART_STOP, s_hi, T_KEYPAD_HOWTO, typed_stop); }
+static void type_span(void) { UI_DID("span.keypad"); keypad_open(T_CHART_START, s_lo, T_KEYPAD_HOWTO, typed_start); }
+// SPAN: the next band width, and after the widest the keypad
+static void next_span(void) {
+  if (zoom == Z_10 && !span_asked) { span_asked = true; type_span(); return; }
+  zoom = zoom >= Z_10 ? Z_1 : (uint8_t)(zoom + 1);
+  span_asked = false;
+  UI_DID("span");
+  range();
+}
 static void other_marker(void) { msel ^= 1; UI_DID("marker"); }
 static void move_marker(int d) {
   int n = measure_points(), i = mk[msel] + d;
@@ -143,7 +179,8 @@ static void press(int k) {
     case K_BACK:   back(); break;
     case K_CHART:  next_chart(); break;
     case K_MARKER: other_marker(); break;
-    case K_WIDE:   if (LAND) screens_help(); else landscape(true); break;   // in landscape index 3 is past the keys
+    case K_SPAN:   next_span(); break;
+    case K_WIDE:   if (LAND) screens_help(); else landscape(true); break;   // in landscape index 4 is past the keys
     default:       screens_help(); break;
   }
 }
@@ -440,6 +477,8 @@ static void event(const input_event_t *ev) {
         int n = measure_points();
         mk[msel] = (int16_t)(n > 1 ? ((ev->x - CHT_X) * (n - 1) + (CHT_W - 1) / 2) / (CHT_W - 1) : 0);
         UI_DID("move");                      // placed: the marker moved
+      } else if (kind != C_SMITH && ev->y >= CHT_Y + CHT_H && ev->y < CHT_Y + CHT_H + 18) {
+        type_span();                         // the frequency row under the chart: the span on the keypad
       } else if (ev->y >= ROWS_Y && ev->y < ROWS_Y + ROWS_N * ROW_H) {
         msel = (uint8_t)(LAND ? ev->x >= SCR_W / 2 : (ev->y - ROWS_Y) / ROW_H);   // a marker's row: that marker
         UI_DID("marker");
@@ -450,7 +489,7 @@ static void event(const input_event_t *ev) {
 }
 
 #ifdef UI_COVERAGE
-uint32_t chart_cov_state(void) { return kind | (uint32_t)msel << 2 | (uint32_t)keys_on << 3 | (uint32_t)key_sel << 4 | (uint32_t)LAND << 8; }
+uint32_t chart_cov_state(void) { return kind | (uint32_t)msel << 2 | (uint32_t)keys_on << 3 | (uint32_t)key_sel << 4 | (uint32_t)LAND << 8 | (uint32_t)zoom << 9 | (uint32_t)span_asked << 12; }
 // For the simulator's checks: marker m's point, frequency and reading
 void chart_cov_marker(int m, int *i, uint32_t *f, float *swr, float *r, float *x) {
   int n = measure_points(), k = mk[m] < n ? mk[m] : n - 1;
