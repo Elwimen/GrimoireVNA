@@ -76,6 +76,11 @@ match; where an answer above differs, this list is the later one.
 - The main menu's TOOLS are the user's choice; a tool not chosen is in Modules, under SETUP (FR-026).
 - Component check became RLC Meter: resistors too, an impedance chart, measuring all the time with a
   pause (FR-062).
+- One first release, a beta, covers M0 to M3 together, after each one's test run on the unit; no release
+  per milestone before it. M4 is v1.
+- Sweeps over 201 points leave v1 (FR-008): the tools sweep a wide range in parts instead. A calibration
+  keeps up to 1,001 points.
+- Languages come after v1 (FR-027): v1 has no language setting (FR-023).
 - The brand of the firmware it grew from goes, and that firmware's own code is rewritten file by file;
   the credits stay while derived code does (constitution I).
 
@@ -403,9 +408,9 @@ test. Then run each application against the unit.
   calibrations from other firmware nor provides built-in starters. Until a range is calibrated,
   readings in it are marked uncalibrated and get no verdict, and the main menu points to
   Calibrate.
-- **FR-008**: A sweep held in RAM MUST have 21 to 201 points. A streamed sweep (research R14) MAY
-  have more, up to 1,001 points in v1: its points go to analysis and charts as they are measured,
-  and to the SD card when they must be kept. A calibration MAY have up to 1,001 points (R15).
+- **FR-008**: A sweep held in RAM MUST have 21 to 201 points. A tool that needs a finer look
+  at a wide range sweeps it in parts. Streamed sweeps of up to 1,001 points (research R14) are for after
+  v1 (owner, 2026-12-23). A calibration MAY have up to 1,001 points (R15).
 - **FR-009**: Calibrations MUST be kept only on the SD card, never in the unit's flash. Without a
   card the unit cannot calibrate and every reading is uncalibrated. Each calibration records the
   unit it was made on (the MCU's unique ID); one made on another unit MUST NOT be used. The
@@ -464,7 +469,7 @@ test. Then run each application against the unit.
   - entering update mode;
   - menu style (icons and labels, or labels only; FR-026);
   - where a chart's keys hide, and after how long (FR-029);
-  - language (English, or a language file on the card; FR-027);
+  - after v1: language (English, or a language file on the card; FR-027);
   - About, with the credits.
 - **FR-024**: Every screen MUST have a help page reached by tapping its title or, with the jog, its help
   mark. All of its text fits.
@@ -473,7 +478,7 @@ test. Then run each application against the unit.
 - **FR-025**: All on-screen text MUST be in English in v1, kept in one table (labels, notes) built into
   the firmware, and the help file (FR-024), so that a translation can be added later without changing the
   screens.
-- **FR-027**: A language file on the SD card MUST be able to replace any text of the table by its
+- **FR-027** (after v1; owner, 2026-12-23): A language file on the SD card MUST be able to replace any text of the table by its
   id, labels and help pages alike, once chosen in Settings. Any id the file lacks, or a text that
   needs a glyph the fonts lack, MUST show in English; a missing or damaged file leaves the whole
   unit in English. The firmware MUST be able to write its English table to the card as a template
@@ -614,7 +619,7 @@ test. Then run each application against the unit.
   scope for v1.
 - **SD card:** fitted and FAT32 for the features that need it (calibrations, modules, logging,
   USB drive). Without a card the unit still measures, uncalibrated.
-- **Sweep points:** 21 to 201 held in RAM, as in DipStick; up to 1,001 by streaming (R14), and up
+- **Sweep points:** 21 to 201 held in RAM, as in DipStick; streaming up to 1,001 (R14) is for after v1; up
   to 1,001 in a calibration on the card (R15).
 - **No calibration import:** users switching from the stock firmware or from DipStick calibrate
   again. The stock firmware's factory calibration area is left untouched (FR-006), so going back

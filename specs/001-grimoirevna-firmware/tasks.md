@@ -153,7 +153,7 @@ recoverable through DFU.
 - [x] T049 [US1] Add a low-battery guard to `firmware/storage/gvc1.c` (using `firmware/drivers/battery.c`): no save starts when the battery can't finish it (edge case). Done: `battery_save_ok()` (drivers/battery.c) at NanoVNA-D's warning level, 3300 mV (no reading allows it); gvc1 flash saves through `gvc1_flash_t.power_ok`, and calibration files on the card (`CALFILES_LOW_BATTERY`); the wizard says why it did not save.
 - [x] T050 [US1] Write `firmware/platform/dfu.c`: entering update mode from Settings and from `reset dfu`. Option bytes are never written (constitution VII).. Done: `dfu_enter()` stops the touch interrupt, shows a portrait notice and jumps to the ROM bootloader; Settings asks for a second push. Renode has no ROM bootloader, so the jump itself is checked on the unit (`make flash` uses `reset dfu`).
 - [x] T051 [US1] Write `docs/hardware-tests/M0.md`: the SC-002 comparison with NanoVNA-D, 100 power cycles (SC-004), surviving an update, a chip change, DFU recovery. Done, with `tools/m0_compare.py` (capture under either firmware, compare against SC-002), checked on the unit with a self-comparison.
-- [ ] T052 [US1] Run M0.md on the 4.3_MS unit and record the results. Mark Si5351 and SWC5351 as simulator-only until such units are tested (research R4). The owner reviews `LICENSE-ADDITIONAL-TERMS.md` (constitution I). Then tag M0 with its `.dfu`, SHA-256 and release notes in `docs/releases/M0.md`.
+- [ ] T052 [US1] Run M0.md on the 4.3_MS unit and record the results. Mark Si5351 and SWC5351 as simulator-only until such units are tested (research R4). The owner reviews `LICENSE-ADDITIONAL-TERMS.md` (constitution I). (Released with M1 to M3, T147.) Then tag M0 with its `.dfu`, SHA-256 and release notes in `docs/releases/M0.md`.
 
 **Checkpoint**: M0 is a flashable firmware that measures as accurately as NanoVNA-D.
 
@@ -215,11 +215,11 @@ fitting; on the unit, readability in daylight and in the dark.
 - [x] T071 [P] [US3] Write `firmware/ui/screens/touchcal.c`: touch calibration and test (data-model.md `Settings.touch_cal`). Done as: a test page (three crosses, a dot where each tap lands and how far off) with BACK, CALIBRATE, SAVE; CALIBRATE shows the two crosses NanoVNA-D uses (same raw slots) in portrait either way up, refuses readings too close together; the new calibration is used at once, SAVE keeps it, BACK restores the old. The crosses need the panel by nature: the coverage walk lists them as touch-only (SC-006 holds: the jog reaches every other function and leaves a calibration half done)
 - [x] T073 [P] [US3] Write a help page for every screen in `firmware/ui/text.c`, and the help screen `firmware/ui/screens/help.c` (FR-024). Done as: the pages are in `ui/text/en.txt` (help.<screen>); each `screen_t` names its page; a tap on the title or the jog's push on the help mark (the walk's last place, owner 2026-12-21) opens it over the screen, BACK returns to the same place. Every page fits one page today; the screen pages longer texts (languages). Settings' help names the chips without FR-002's label table: the owner asked whether the chip can be detected instead (open)
 - [x] T074 [P] [US3] Write `firmware/ui/screens/about.c`: version, hardware, clock chip, credits (Story 3, scenario 4). Done as: opened from the menu's About tile (Settings gains its About row with T069); the clock chip is the one chosen in Settings (detecting it is an open question); the M0 placeholder screen and its texts are gone, `ui/placeholder.c` keeps the portrait panel and display list memory
-- [ ] T138 [US3] Write `firmware/ui/lang.c`: list `GRIMOIRE/LANG/*.TXT` by their own names, load the chosen one (UTF-8, multi-line help entries), fall back to English per id and per missing glyph, and write `EN.TXT` as the template (FR-027, research R17, data-model.md "Language file")
-- [ ] T139 [P] [US3] Host tests `tools/host_tests/test_lang.c`: parsing, multi-line entries, a missing id, a glyph the fonts lack, a damaged file, the template round trip (EN.TXT written then read back gives the built-in table)
-- [ ] T140 [US3] Add the language row to `firmware/ui/screens/settings.c` (data-model.md `Settings.language`) and a simulator scenario with a test language file, golden hashes of a translated screen and help page
+- [ ] T138 (after v1; owner, 2026-12-23) [US3] Write `firmware/ui/lang.c`: list `GRIMOIRE/LANG/*.TXT` by their own names, load the chosen one (UTF-8, multi-line help entries), fall back to English per id and per missing glyph, and write `EN.TXT` as the template (FR-027, research R17, data-model.md "Language file")
+- [ ] T139 (after v1; owner, 2026-12-23) [P] [US3] Host tests `tools/host_tests/test_lang.c`: parsing, multi-line entries, a missing id, a glyph the fonts lack, a damaged file, the template round trip (EN.TXT written then read back gives the built-in table)
+- [ ] T140 (after v1; owner, 2026-12-23) [US3] Add the language row to `firmware/ui/screens/settings.c` (data-model.md `Settings.language`) and a simulator scenario with a test language file, golden hashes of a translated screen and help page
 - [ ] T075 [US3] Complete `docs/hardware-tests/M1.md`: daylight and dark readability, a first-time flow under 3 minutes (SC-001), jog-only and touch-only use. Run it.
-- [ ] T076 [US3] Release M1: tag, `.dfu`, SHA-256, and release notes in `docs/releases/M1.md` listing what was tested and what is simulator-only
+- [ ] T076 [US3] (with T147) Release M1: tag, `.dfu`, SHA-256, and release notes in `docs/releases/M1.md` listing what was tested and what is simulator-only
 
 **Checkpoint**: M1, the first GrimoireVNA release useful to hams.
 
@@ -245,11 +245,11 @@ and BACK keep the markers; compare draws under the live trace.
 - [x] T082 [US4] Add the Charts tile to the main menu (FR-026; there is no Advanced menu). Done with T078: the tile opens the chart
 - [x] T146 [US4] The measuring tools' shared range (FR-035): `tool_range()` in `chart.c`, kept in `Settings.range_lo/hi`; a RANGE key for modules (`gv_view_t.range`, `api->range`); Loss/Gain, Filter Check (its curve swept by decades, then its edges) and Dip Finder (by decades) over it (owner, 2026-12-23)
 - [x] T144 [US4] S21 and S21 phase charts, the Traces chart (up to four quantities, FR-033) and the chart's bandwidth (FR-034), in `firmware/ui/screens/chart.c`; the setup list behind SPAN; `measure_progress()` in place of NanoVNA-D's sweep line (owner, 2026-12-22)
-- [ ] T131 [US4] Add the streamed sweep to `firmware/measure/measure.h` and `sweep.c`: up to 1,001 points in batches of up to 201, each batch handed to a consumer callback before the next is measured; each batch corrected with the calibration in use (research R14, FR-008)
-- [ ] T132 [P] [US4] Write `firmware/ui/screens/trace.c`: the packed chart trace of data-model.md "Chart trace" (min/max per column, decimated Smith points, exact marker points), filled from the batches; `chart.c` and `chart_smith.c` draw from it (depends on T131)
-- [ ] T133 [P] [US4] Write `firmware/storage/spool.c`: the raw point spool of data-model.md "Raw point spool", written between batches and read back by point; `copy_sweep` and the exports use it (depends on T131)
-- [ ] T134 [P] [US4] Host tests `tools/host_tests/test_trace.c` and `test_spool.c`: min/max per column and Smith decimation against a known curve, fixed-point clamping, marker values exact; spool round trip and "No SD card" (simulated card)
-- [ ] T135 [US4] On the unit, record in `docs/hardware-tests/M2.md`: a 1,001-point sweep's time; a band read with a range calibration against the same band with a band-only calibration (research R14, the interpolation check); a spooled sweep with the screen drawing
+- [ ] T131 (after v1; owner, 2026-12-23) [US4] Add the streamed sweep to `firmware/measure/measure.h` and `sweep.c`: up to 1,001 points in batches of up to 201, each batch handed to a consumer callback before the next is measured; each batch corrected with the calibration in use (research R14, FR-008)
+- [ ] T132 (after v1; owner, 2026-12-23) [P] [US4] Write `firmware/ui/screens/trace.c`: the packed chart trace of data-model.md "Chart trace" (min/max per column, decimated Smith points, exact marker points), filled from the batches; `chart.c` and `chart_smith.c` draw from it (depends on T131)
+- [ ] T133 (after v1; owner, 2026-12-23) [P] [US4] Write `firmware/storage/spool.c`: the raw point spool of data-model.md "Raw point spool", written between batches and read back by point; `copy_sweep` and the exports use it (depends on T131)
+- [ ] T134 (after v1; owner, 2026-12-23) [P] [US4] Host tests `tools/host_tests/test_trace.c` and `test_spool.c`: min/max per column and Smith decimation against a known curve, fixed-point clamping, marker values exact; spool round trip and "No SD card" (simulated card)
+- [ ] T135 [US4] On the unit, record in `docs/hardware-tests/M2.md`: a band read with a range calibration against the same band with a band-only calibration (research R14, the interpolation check)
 
 ---
 
@@ -272,7 +272,7 @@ calculation or NanoVNA-D.
 - [x] T087 [US5] Write `firmware/ui/screens/cable.c`: Cable Check and the loss table (FR-040). Done as (in `cable_screen.c`: the build names objects by file name): HF range swept continuously; coax type (Settings.coax_type, Custom coax_vf by jog or keypad); length in m or ft; far end open, shorted (distance), loaded, too long; loss on the band in use and an HF table; the Cable tile. Short cables on a VHF sweep (DipStick) not yet
 - [x] T088 [US5] Write `firmware/ui/screens/coaxtest.c`: Coax Test (FR-041). Done as a built-in module, `modules/coaxtest.c` (owner, 2026-12-21: the tools as modules in part C), opened by its menu tile
 - [x] T089 [US5] Write `firmware/ui/screens/port2.c`: Loss/Gain, Filter Check, Choke Check, and the THRU step offer (FR-042). Done as built-in modules `modules/lossgain.c`, `filtercheck.c`, `chokecheck.c`; the THRU step is asked for in words (the module API's cal_steps): opening Calibrate from a module is not in API v1
-- [ ] T090 [US5] Write and run `docs/hardware-tests/M2.md` (charts against Antenna Check, RG-58, filter, choke). Release M2 (`docs/releases/M2.md`).
+- [ ] T090 [US5] Write and run `docs/hardware-tests/M2.md` (charts against Antenna Check, RG-58, filter, choke). Release: T147.
 
 **Checkpoint**: M2. The whole DipStick feature set, in GrimoireVNA's style, plus big charts.
 
@@ -307,7 +307,7 @@ and check the refusal cases (contracts/usb-drive.md, contracts/module-api.md).
 - [ ] T102 [P] [US6] Write `docs/user/modules.md`: installing modules through USB drive mode, and the warning to trust their source
 - [x] T136 [US6] Add part C to `firmware/platform/h4.ld`, `memmap.h` and the `.dfu`/`.hex` packing: built-in modules linked with code in flash and data at 0x20006800, a build mark at each end checked by part A, and the header fields for a built-in module's data (contracts/module-api.md "Built-in modules", research R16). Done: `.gv_partc` (code and constants) and an OVERLAY at the module RAM for each module's data, its image in part C, copied by modrun.c before init; the heap stops below the module RAM (`__heap_reserve__`); marks checked by `builtin.c` (no built-in module offered when they fail); the `.dfu` has three elements; Dip Finder built in
 - [x] T137 [US6] Build switch in `modules/Makefile` and the firmware Makefile: the same module source built as a card file (`.GVM`) or into part C; the choice per module is recorded in `modules/README.md` with its sizes (FR-055). Done: the same source with `GV_MOD_BUILTIN` (the firmware) or for the card; the steps and sizes in `modules/README.md`
-- [ ] T103 [US6] Write and run `docs/hardware-tests/M3.md`: copy, eject and DONE on Linux, Windows and macOS; a built-in module without a card; a newer card module replacing it; DONE by jog and by tap; open a copied module; the corrupted and API-2 refusals; SC-007 timing. Release M3 (`docs/releases/M3.md`).
+- [ ] T103 [US6] Write and run `docs/hardware-tests/M3.md`: copy, eject and DONE on Linux, Windows and macOS; a built-in module without a card; a newer card module replacing it; DONE by jog and by tap; open a copied module; the corrupted and API-2 refusals; SC-007 timing. Release: T147.
 
 **Checkpoint**: M3. New measurements are installed without reflashing.
 
@@ -363,6 +363,7 @@ export and screenshot (SC-008).
 
 ## Phase 11: Polish & Cross-Cutting Concerns
 
+- [ ] T147 The first release, a beta over M0 to M3 (owner, 2026-12-23): the test runs of M0 to M3 recorded, a tag, the `.dfu` with its SHA-256, the card's `GRIMOIRE` folder (fonts, help), and release notes in `docs/releases/beta1.md` listing what is untested (constitution VIII). After T052, T075, T090, T103
 - [ ] T119 [P] Write `docs/user/manual.md`, with a picture of every screen from the simulator's golden screenshots
 - [ ] T120 [P] Update `README.md`: status, installing, recovery, credits
 - [ ] T121 Add a reproducibility job to `.github/workflows/ci.yml`: two clean builds with the same `SOURCE_DATE_EPOCH` must give the same `.dfu` SHA-256 (quickstart, release check)

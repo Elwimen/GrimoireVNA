@@ -115,7 +115,7 @@ Kept in RAM only.
 | calibration | The calibration file used, or none. |
 | harmonic_from | The first point above the chip's fundamental range (FR-001), for marking those points lower-accuracy. |
 
-A **streamed sweep** (research R14) has up to 1,001 points and is not kept whole: it is measured in
+After v1 (owner, 2026-12-23): a **streamed sweep** (research R14) has up to 1,001 points and is not kept whole: it is measured in
 batches of up to 201 points, and each batch goes to the consumers below before the next is
 measured.
 
