@@ -96,6 +96,10 @@ typedef struct {
   int      (*cal_steps)(void);   // the last sweep's calibration: bit 0 OPEN, 1 SHORT, 2 LOAD, 3 THRU (PORT 2 needs THRU)
   void     (*range)(uint32_t *lo, uint32_t *hi);  // the range the measuring tools share, set by the user
   uint16_t view_size;                // sizeof gv_view_t in the firmware
+  // Measuring all the time: the main loop sweeps lo..hi from now on, so the jog and the screen keep
+  // working, and tick() runs after each whole sweep of it. 0, and nothing changed, when no
+  // calibration covers the range; points 0 stops it.
+  int      (*live)(uint32_t lo, uint32_t hi, uint16_t points);
 } gv_api_t;
 
 //------------------------------------------------------------------------------
@@ -105,7 +109,7 @@ typedef struct {
   void (*build)(gv_view_t *v);       // fill the view: called before every draw, v starts zeroed
   void (*action)(void);              // the action key
   void (*select)(int row);           // jog push or a tap on a row (list views)
-  void (*tick)(void);                // with api->set_tick (may be NULL)
+  void (*tick)(void);                // with api->set_tick or api->live (may be NULL)
   void (*leave)(void);               // BACK: about to be dropped (may be NULL)
   void (*key2)(void);                // the view's key2; called only when the view has one
 } gv_mod_t;

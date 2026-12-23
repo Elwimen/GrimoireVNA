@@ -79,6 +79,10 @@ extern const screen_t screen_cal_bands;      // calbands.c: bulk calibration's b
 void cal_step_open_bulk(uint32_t mask);      // calibrate.c: the step screen running bulk calibration on these bands
 extern const screen_t screen_modules;        // modules.c: the module list, OPEN (T097)
 extern const screen_t screen_module;         // module_view.c: the running module's view (T096)
+// The main menu's TOOLS (settings.tools), chosen in the Modules list (modules.c)
+int  settings_tools(void);                  // how many there are
+int  settings_tool_at(const char *id);      // where id is among them, or -1
+void settings_tool_toggle(const char *id);  // out when it is there, else in at the end if there is room
 void modules_open_id(const char *id);        // modules.c: a module by its id, from a menu tile (Coax Test, the PORT 2 tools)
 extern const screen_t screen_usbdrive;       // usbdrive_screen.c: the SD card as a USB drive on a PC (T099)
 extern const screen_t screen_settings;       // settings_screen.c: the clock chip, update mode (T048, T050)

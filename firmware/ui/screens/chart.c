@@ -57,7 +57,7 @@ enum { K_BACK, K_CHART, K_MARKER, K_SPAN, K_WIDE };  // WIDE in portrait only; t
 #define CHT_W   (SCR_W - 14)
 #define ROWS_N  (LAND ? 1 : 2)               // the marker rows: stacked, or side by side in landscape
 // Keys that hide (owner, 2026-12-22): the chart takes the whole height, its size fixed; the keys show over its
-// bottom only for a moment after a tap, a turn or a key (KEYS_MS), or while the jog's frame is on them
+// bottom only for a moment after a tap or a push (KEYS_MS), or while the jog's frame is on them
 // Since 2026-12-22 a setting: in landscape, portrait, both or neither, after a delay (Settings)
 #define HIDING  (settings.keys_hide == SETTINGS_KEYS_BOTH || settings.keys_hide == (LAND ? SETTINGS_KEYS_LANDSCAPE : SETTINGS_KEYS_PORTRAIT))
 #define ROWS_Y  (HIDING ? SCR_H - 4 - ROWS_N * ROW_H : SCR_KEYS_Y - (LAND ? 4 : 6) - ROWS_N * ROW_H)
@@ -602,7 +602,7 @@ keys:
 static void event(const input_event_t *ev) {
   if (HIDING) {                              // keys that hide: a tap with them hidden only shows them
     bool hidden = !keys_shown();
-    want_keys();
+    if (ev->kind != INPUT_TURN || keys_on) want_keys();   // a turn moves the marker: its reading stays in view (owner's keys, 2026-12-23)
     if (hidden && ev->kind == INPUT_TAP) return;
   }
   switch (ev->kind) {

@@ -40,6 +40,7 @@ static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); scr
 void scenario_settings(void) {
   printf("settings\n");
   sim_world_reset();
+  settings.keys_hide = SETTINGS_KEYS_LANDSCAPE;
   placeholder_init();
   fonts_full(true);
   sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, 1, false);   // made with the MS5351 setting

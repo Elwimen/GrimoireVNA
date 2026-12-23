@@ -19,6 +19,11 @@
   thing. A long press is BACK. Holding the turn repeats and speeds up. The screen follows while it is
   held: each repeat is drawn, and one that changes what is measured (Tune's frequency) with its
   reading, unless that takes over 0.4 s (owner, 2026-12-23).
+- **Floating keys** (owner, 2026-12-23): on a chart (Charts, and a module's chart) the key bar floats
+  over the chart's bottom and hides after a moment, in portrait as in landscape, so the chart has the
+  whole height. A tap with the keys hidden only brings them back; so does a push. A turn moves the
+  marker without them, so its reading stays in view. Settings "Chart keys" can keep them (Never) or
+  limit it to one way up. Every other screen keeps its keys.
 - **Jog to the key bar** (owner, 2026-12-20; SC-006): where the push steps through values (MODE on
   Antenna Check), the place after the last one is KEYS: a white frame on the key bar, where a
   turn walks the usable keys, a push presses the framed one and a long press leaves the bar (not
@@ -57,7 +62,7 @@
 | Cable Check (+ loss table) | menu | MENU, COAX, TABLE, MEASURE | coax type | measure | 5 |
 | Coax Test | menu | BACK, STEP, MEASURE | length | measure | 5 |
 | Loss/Gain, Filter Check, Choke Check | menu | BACK, (THRU or CAL when needed), MEASURE | move | measure or open | 5 |
-| Modules (list + USB drive row) | menu | BACK, UP, DOWN, OPEN | move | open | 6 |
+| Modules (list + Cable Check and USB drive rows) | menu | BACK, CHOOSE, OPEN; while choosing: DONE | move | open; while choosing: tick | 6 |
 | A module's view (list / big / chart) | Modules | BACK, UP, DOWN, the module's action | move | the module's select | 6, 7 |
 | USB drive | menu, Modules | DONE (full width) | nothing | DONE | 6 |
 | Settings | menu | MENU, UP, DOWN, CHANGE | move; while setting a row, its value either way | set the row (then a turn sets it, a push finishes and saves; owner, 2026-12-21), or open it | 3 |
@@ -76,12 +81,17 @@ One screen of tiles under three headings, with no second-level menu (there is no
 | Heading | Tiles |
 |---|---|
 | MEASURE | Antenna Check, Tune, Multi-band Scan, Charts, Saved Results |
-| TOOLS | Cable Check, Coax Test, Loss/Gain, Filter Check, Choke Check, Modules |
-| SETUP | Calibrate, Settings, USB drive, About |
+| TOOLS | the user's choice, up to six (owner, 2026-12-23). At first: Cable Check, Coax Test, Loss/Gain, Filter Check, Choke Check, RLC Meter |
+| SETUP | Calibrate, Settings, USB drive, Modules, About |
+
+TOOLS is chosen in Modules: CHOOSE turns the list into the choice, a push or a tap on a row ticks it
+or takes the tick off, DONE saves (`Settings.tools`). The tiles come in the order ticked. Cable Check,
+a screen and not a module, is in the list for this. A chosen card module that is not on the card shows
+its id, dimmed; opening it opens the Modules list. With none chosen the heading goes.
 
 - **Layout:** portrait 320×480 below the status bar, 3 tiles across. A tile holds its icon above
   its label (one line, from the text table). With the menu style "labels only" the tiles keep
-  their place and show the label alone. Whether all 15 tiles and 3 headings fit without
+  their place and show the label alone. Whether all 16 tiles and 3 headings fit without
   scrolling is settled in the simulator mock-up (T130); if not, the menu scrolls by whole rows.
 - **Jog:** turning moves the highlight through the tiles in reading order, across the headings;
   a push opens the tile; a long press is BACK to the screen the menu was opened from.

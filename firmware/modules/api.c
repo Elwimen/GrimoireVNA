@@ -15,10 +15,12 @@
 
 static uint32_t tick_ms;
 static uint8_t file_busy;
+static uint32_t live_lo, live_hi;
+static uint16_t live_points;                 // 0: off
 static void (*keypad_done)(uint32_t v);
 
 void gv_api_reset(void) {
-  tick_ms = 0;
+  tick_ms = 0; live_points = 0;
   keypad_done = NULL;
   if (file_busy) { modfile_close(); file_busy = 0; }
 }
@@ -129,11 +131,27 @@ static int a_copy_sweep(gv_point_t *dst, int max) {
 static int a_cal_steps(void) { return measure_cal_steps(); }
 static void a_range(uint32_t *lo, uint32_t *hi) { freq_t l, h; tool_range(&l, &h); *lo = l; *hi = h; }
 
+static int a_live(uint32_t lo, uint32_t hi, uint16_t points) {
+  uint8_t kind;
+  if (points && (lo >= hi || measure_cal_for(lo, hi, &kind) == MEASURE_CAL_NONE)) return 0;
+  live_lo = lo; live_hi = hi; live_points = points;
+  if (points) measure_set_range(lo, hi, points);
+  return 1;
+}
+bool gv_api_live_done(void) {
+  if (!live_points) return false;
+  if (frequency0 != live_lo || frequency1 != live_hi || sweep_points != live_points) {   // another screen's, or api->sweep's
+    measure_set_range(live_lo, live_hi, live_points);
+    return false;
+  }
+  return measure_fresh();
+}
+
 static const gv_api_t table = {
   GV_MOD_API, sizeof(gv_api_t),
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
-  sizeof(gv_view_t),
+  sizeof(gv_view_t), a_live,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

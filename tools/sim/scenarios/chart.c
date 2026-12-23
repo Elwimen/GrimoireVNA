@@ -47,6 +47,7 @@ static void key_tap(int k) { static const int x[5] = { 28, 95, 163, 226, 288 }; 
 void scenario_chart(void) {
   printf("charts\n");
   sim_world_reset();
+  settings.keys_hide = SETTINGS_KEYS_LANDSCAPE;            // the keys always there in portrait; Both, the default, is tried at the end
   placeholder_init();
   fonts_full(true);
   sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, false);

@@ -289,7 +289,7 @@ int sim_config_saves, sim_dfu;
 extern result_t sim_results[SIM_RESULTS];
 extern int sim_n_results;
 settings_t settings;
-void sim_settings_reset(void) { memset(&settings, 0, sizeof settings); settings.itu_region = 1; settings.last_band = 0xFF; settings.keys_hide = SETTINGS_KEYS_LANDSCAPE; settings.keys_delay = 10; }
+void sim_settings_reset(void) { memset(&settings, 0, sizeof settings); settings.itu_region = 1; settings.last_band = 0xFF; settings.keys_hide = SETTINGS_KEYS_BOTH; settings.keys_delay = 10; memcpy(settings.tools, TOOLS_DEFAULT, sizeof settings.tools); }
 void hwq_set_chip(int mode);
 void measure_set_chip(uint8_t chip) { if (chip <= 2) hwq_set_chip(chip); }   // band table and threshold (sim_si5351.c)
 int config_save(void) {                     // storage/settings.c: refused when the battery is too low (T049)

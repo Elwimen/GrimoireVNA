@@ -71,10 +71,6 @@ menu.multi = Multi-band
 menu.charts = Charts
 menu.saved = Saved
 menu.cable = Cable
-menu.coax = Coax test
-menu.lossgain = Loss/Gain
-menu.filter = Filter
-menu.choke = Choke
 menu.modules = Modules
 menu.calibrate = Calibrate
 menu.settings = Settings
@@ -127,6 +123,7 @@ saved.curve = SAVED
 key.delete = DELETE
 key.delete_again = DELETE?
 key.compare = COMPARE
+key.choose = CHOOSE
 
 # The band list (T059, FR-011)
 bands.title = Bands
@@ -400,10 +397,13 @@ mod.err.too_big = The module is too big for this firmware.
 mod.err.no_start = The module did not start.
 mod.card_refused = The card's copy was refused: %s
 mod.from_card = A newer copy on the card runs instead of the built-in one.
+mod.choose = Tick what you want under TOOLS on the main menu, up to 6.
+mod.tools_full = TOOLS holds 6. Take one out first.
 mod.trust = Only load modules you trust: a module can use all of the unit.
 mod.empty = No modules. Copy .GVM files to GRIMOIRE/MODULES on the card.
 mod.no_card = No SD card. Card modules are read from GRIMOIRE/MODULES.
 mod.usb.sub = Copy files from a PC
+mod.cable.sub = A cable's length and loss
 mod.usb.note = Shows the SD card as a drive on a PC. Modules go in GRIMOIRE/MODULES.
 mod.usb.done = USB is the serial port again. New modules are in the list.
 

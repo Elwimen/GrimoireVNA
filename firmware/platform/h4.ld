@@ -123,6 +123,8 @@ SECTIONS
         *fallback.o(.rodata .rodata.*)
         *icons.o(.rodata .rodata.*)
         *text_table.o(.rodata .rodata.*)         /* the English texts (part A was full, 2026-12-21) */
+        */bands.o(.rodata .rodata.*)             /* the band plans, and the trace names: used only by screens and commands, */
+        */plot.o(.rodata .rodata.*)              /* after partb_check() (part A was full again, 2026-12-23) */
         . = ALIGN(4);
         KEEP(*(.partb_tail))
         __partb_end = .;

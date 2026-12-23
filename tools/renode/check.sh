@@ -16,6 +16,8 @@ GOLDEN=golden.txt
 mkdir -p out
 
 # A tap at portrait pixel x, y (ports on top) through the USB shell's touch and release
+# A tap that only brings a chart's floating keys back: quick, they hide again after a second
+wake() { echo "adc2 TouchPixel 160 200; emulation RunFor \"0.1\"; adc2 TouchRelease; emulation RunFor \"0.3\""; }
 tap() {
   local lx=$2 ly=$((319 - $1))
   echo "usb HostSerialWrite \"touch $lx $ly\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"release $lx $ly\\r\"; emulation RunFor \"1.5\""
@@ -74,7 +76,7 @@ STEPS=(
   "wizard_tune.screen|i2c1.codec Port1 \"none\"; i2c1.codec Port0 \"z 25 0\"; $(tap 159 80); emulation RunFor \"1.5\"; emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
   "meas.wizard_z25|usb HostSerialDiscard; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   # T136: the built-in Dip Finder from part C: MENU, the Modules tile, OPEN
-  "modules.list.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 264 290); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
+  "modules.list.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 54 441); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
   "modules.dips.screen|$(tap 250 455); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
@@ -103,8 +105,8 @@ KEPT_STEPS=(
   # T063: MENU, then the Saved tile: nothing saved on the blank card yet
   "fonts.saved.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 159 145); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
   # T144: the menu, Charts (0.1-900 MHz, not set yet), and a band-pass filter between the ports (the port model's): S21, then Traces
-  "chart.s21.screen|$(tap 40 455); emulation RunFor \"1\"; i2c1.codec Between \"bpf 433e6 60e6 3\"; $(tap 53 145); emulation RunFor \"3\"; $(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
-  "chart.traces.screen|$(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  "chart.s21.screen|$(tap 40 455); emulation RunFor \"1\"; i2c1.codec Between \"bpf 433e6 60e6 3\"; $(tap 53 145); emulation RunFor \"3\"; $(wake); $(tap 95 455); emulation RunFor \"2\"; $(wake); $(tap 95 455); emulation RunFor \"2\"; $(wake); $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  "chart.traces.screen|$(wake); $(tap 95 455); emulation RunFor \"2\"; $(wake); $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
 )
 
 # A touch on the panel itself: in USB drive mode there is no shell to tap through
@@ -133,7 +135,7 @@ DRIVE_STEPS=(
   "drive.ejected.screen|usb HostStorageEject; emulation RunFor \"0.8\"; spi1.bus.lcd ScreenHash"
   # DONE: the serial port and its shell again, and the copied module on the list, opened (its CRC checks)
   "drive.shell|$(ptap 160 455); usb HostEnumerate; emulation RunFor \"1\"; usb HostSerialDiscard; usb HostSerialWrite \"version\\r\"; emulation RunFor \"1\"; usb HostSerialReadLine"
-  "drive.modules.screen|$(ptap 264 290); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
+  "drive.modules.screen|$(ptap 54 441); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
   "drive.module_opened.screen|$(ptap 250 455); emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
 )
 

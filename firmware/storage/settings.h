@@ -30,6 +30,10 @@
 #define SETTINGS_KEYS_PORTRAIT   2
 #define SETTINGS_KEYS_BOTH       3
 
+#define SETTINGS_TOOLS           6    // the main menu's TOOLS: two rows of tiles
+#define TOOLS_DEFAULT "CABL" "COAX" "LOSS" "FILT" "CHOK" "RLCM"
+#define TOOL_CABLE    "CABL"          // Cable Check, a screen and not a module
+
 typedef struct {
   // data-model.md Settings
   uint8_t  clock_chip;             // SETTINGS_CHIP_*
@@ -63,8 +67,9 @@ typedef struct {
   uint8_t  keys_delay;             // ... after this many tenths of a second (5..100)
   uint16_t chart_traces;           // the Traces chart's four, 4 bits each, the first lowest (chart.c); 0: the default
   uint32_t range_lo, range_hi;     // the measuring tools' range (owner, 2026-12-23), both 0: 100 kHz to 900 MHz (tool_range)
+  char     tools[SETTINGS_TOOLS][4];   // the menu's TOOLS, in order: module ids, or TOOL_CABLE; the first zero ends them (owner, 2026-12-23)
 } settings_t;
-_Static_assert(sizeof(settings_t) == 84, "settings_t: a new field goes at the end (and the size here changes)");
+_Static_assert(sizeof(settings_t) == 108, "settings_t: a new field goes at the end (and the size here changes)");
 
 extern settings_t settings;
 

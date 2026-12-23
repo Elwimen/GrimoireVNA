@@ -24,6 +24,8 @@ typedef enum {
   ICON_SETTINGS,
   ICON_USBDRIVE,
   ICON_ABOUT,
+  ICON_DIPS,
+  ICON_RLC,
   ICON_COUNT
 } icon_id_t;
 

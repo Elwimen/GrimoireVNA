@@ -32,7 +32,7 @@ STROKE = 1.5
 # The menu's order (contracts/ui-screens.md "Main menu"): the id is the index
 ORDER = ['antenna', 'tune', 'multi', 'charts', 'saved',
          'cable', 'coax', 'lossgain', 'filter', 'choke', 'modules',
-         'calibrate', 'settings', 'usbdrive', 'about']
+         'calibrate', 'settings', 'usbdrive', 'about', 'dips', 'rlc']
 
 
 def tokens(d):

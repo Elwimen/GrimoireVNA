@@ -21,21 +21,28 @@
 #include "screen.h"
 #include "screens.h"
 #include "modrun.h"
+#include "settings.h"
 
 #define LIST_Y0  (SCR_STATUS_H + 5)
 #define ROW_H    34
 #define CHT_X    7
 #define CHT_Y    (SCR_STATUS_H + 22)
 #define CHT_W    (SCR_W - 14)
-#define CHT_H    220
+// The chart's keys float over its bottom and hide, as Charts' do in portrait (Settings, Chart keys;
+// owner, 2026-12-23): the chart is taller then
+#define HIDING   (view.kind == GV_VIEW_CHART && settings.keys_hide >= SETTINGS_KEYS_PORTRAIT)
+#define CHT_H    (HIDING ? 330 : 220)
 
 static gv_view_t view;
 static uint8_t sel;                          // the selected row
 static int16_t mk;                           // the chart's marker point
 static int8_t key;                           // the jog's frame on the key bar (K_N: the help mark), or -1
+static systime_t keys_at;                    // when the floating keys were last wanted
 static bool force;                           // redraw() asked for a draw
 static uint32_t hash_shown;
 static systime_t tick_at;
+
+static void want_keys(void) { keys_at = chVTGetSystemTimeX(); }
 
 void modview_redraw(void) { force = true; screen_draw(0); }
 
@@ -60,6 +67,7 @@ static void enter(void) {
   if (screen_returning()) return;            // back from the keypad or help: as it was
   sel = 0; mk = INT16_MAX; key = -1; force = true;   // the marker: placed in the middle by build()
   tick_at = chVTGetSystemTimeX();
+  want_keys();
 }
 
 //------------------------------------------------------------------------------
@@ -73,6 +81,8 @@ static const scr_keys_t *keys(void) {
   if (view.action) screens_keys.key[screens_keys.n++] = (scr_key_t){ view.action, NULL, 14, 0, KEY_MAIN };
   return &screens_keys;
 }
+
+static bool keys_shown(void) { return !HIDING || key >= 0 || ST2MS(chVTGetSystemTimeX() - keys_at) < settings.keys_delay * 100u; }
 
 static uint32_t fnv(uint32_t h, const void *p, int n) {
   const uint8_t *b = p;
@@ -100,9 +110,9 @@ static uint32_t view_hash(void) {
   h = fnv(h, &view.n_series, 1); h = fnv(h, &view.points, 2);
   h = fnv(h, &view.ymin, 4); h = fnv(h, &view.ymax, 4); h = fnv_s(h, view.ylabel);
   h = fnv(h, &view.x_lo, 4); h = fnv(h, &view.x_hi, 4); h = fnv(h, &view.marker, 2); h = fnv_s(h, view.marker_text);
-  uint8_t ui[2] = { sel, (uint8_t)key };
+  uint8_t ui[3] = { sel, (uint8_t)key, keys_shown() };
   int16_t vb = (int16_t)screens_vbat();
-  h = fnv(h, ui, 2); h = fnv(h, &vb, 2);
+  h = fnv(h, ui, 3); h = fnv(h, &vb, 2);
   return h;
 }
 
@@ -137,7 +147,7 @@ static void draw_rows(int y0, int y1, bool selectable) {
 }
 
 static void draw_note(int y) {
-  if (view.note && y < SCR_KEYS_Y - 14) screens_wrap(11, y, SCR_W - 22, font(F_TEXT_11), theme->text_dim, view.note);
+  if (view.note && y < (keys_shown() ? SCR_KEYS_Y : SCR_H) - 14) screens_wrap(11, y, SCR_W - 22, font(F_TEXT_11), theme->text_dim, view.note);
 }
 
 static const char *num(float v) {
@@ -189,7 +199,7 @@ static void draw_chart(void) {
     if (!decades) gfx_text(CHT_X + CHT_W / 2, fy, m10, theme->text_dim, GFX_CENTER, "MHz");
   }
   int ry = fy + m10->height + 8;
-  if (view.marker_text) gfx_text(11, ry, m13, theme->text, GFX_LEFT, view.marker_text);
+  if (view.marker_text && ry + m13->height <= (keys_shown() ? SCR_KEYS_Y : SCR_H)) gfx_text(11, ry, m13, theme->text, GFX_LEFT, view.marker_text);
   draw_note(ry + m13->height + 8);
 }
 
@@ -218,8 +228,11 @@ static void draw_big(void) {
 }
 
 static void draw(bool fresh, uint16_t redraw) {
-  (void)redraw;
   if (gv_api_file_busy()) return;
+  if ((redraw & REDRAW_PLOT) && gv_api_live_done() && mod() && mod()->tick) {   // api->live: a sweep has just ended
+    mod()->tick();
+    if (gv_api_file_busy()) return;
+  }
   uint32_t ms = gv_api_tick_ms();
   if (ms && mod() && mod()->tick && ST2MS(chVTGetSystemTimeX() - tick_at) >= ms) {
     tick_at = chVTGetSystemTimeX();
@@ -240,8 +253,11 @@ static void draw(bool fresh, uint16_t redraw) {
     draw_rows(LIST_Y0, y1, true);
     draw_note(y1 + 8);
   }
-  scr_keys(keys());
-  if (key >= 0) scr_jog_frame(keys(), key);
+  if (keys_shown()) {
+    if (HIDING) gfx_rect(0, SCR_KEYS_Y, SCR_W, SCR_H - SCR_KEYS_Y, theme->bg);
+    scr_keys(keys());
+    if (key >= 0) scr_jog_frame(keys(), key);
+  }
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 
@@ -262,7 +278,7 @@ static void press(int k) {
   k = key_at(k);
   if (k == K_BACK) leave();
   else if (k == K_RANGE) { UI_DID("range"); key = -1; tool_range_open(); }
-  else if (k == K_KEY2) { UI_DID("key2"); key = -1; if (mod()->key2) mod()->key2(); }
+  else if (k == K_KEY2) { UI_DID("key2"); key = -1; want_keys(); if (mod()->key2) mod()->key2(); }
   else if (k == K_ACTION && view.action && mod()->action) { UI_DID("action"); key = -1; mod()->action(); }
 }
 
@@ -297,6 +313,11 @@ static void move(int d) {
 static void event(const input_event_t *ev) {
   if (!mod()) { screen_back(); return; }
   build();                                   // the keys and rows as the module has them now
+  if (HIDING) {                              // a tap with the keys hidden only shows them
+    bool hidden = !keys_shown();
+    if (ev->kind != INPUT_TURN || key >= 0) want_keys();
+    if (hidden && ev->kind == INPUT_TAP) return;
+  }
   switch (ev->kind) {
     case INPUT_TURN: move(ev->dir); break;
     case INPUT_PUSH:

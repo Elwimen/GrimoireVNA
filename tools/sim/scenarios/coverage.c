@@ -254,7 +254,7 @@ static void three_saved(void) {
 static void keypad_from_readout(void) {   // as the readout opens it: the frequency typed goes nowhere here
   keypad_open(T_KEYPAD_FREQ_TITLE, 14200000, T_KEYPAD_HOWTO, NULL);
 }
-static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.cable", "open.tune", "open.multi", "open.saved", "open.coax", "open.loss", "open.filter", "open.choke", "open.modules", "open.calibrate", "open.settings", "open.usbdrive", "open.about", NULL };
+static const char *const menu_fns[] = { "help", "open.check", "open.charts", "open.tune", "open.multi", "open.saved", "open.tool", "open.modules", "open.calibrate", "open.settings", "open.usbdrive", "open.about", NULL };
 static const char *const calibrate_fns[] = { "help", "move", "start", "open.bands", "clear", "menu", NULL };
 static const char *const cal_step_fns[] = { "help", "measure", "skip", "back", "ok", NULL };
 static const char *const check_fns[] = { "help", "target", "mode", "band.next", "band.prev", "bands", "cal", "menu", NULL };
@@ -289,7 +289,7 @@ static void dips_running(void) {             // Dip Finder opened on 20 m, with 
   modrun_scan(&card);
   modrun_start(0);
 }
-static const char *const modules_fns[] = { "help", "move", "open", "usbdrive", "back", NULL };
+static const char *const modules_fns[] = { "help", "move", "open", "choose", "tick", "done", "usbdrive", "back", NULL };
 static const char *const usbdrive_fns[] = { "done", NULL };
 static const char *const usbdrive_touch[] = { "help", NULL };
 static void test_running(void) { int card; modrun_scan(&card); modrun_start(1); }   // sim_testmod.c

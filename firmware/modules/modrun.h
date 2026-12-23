@@ -66,6 +66,7 @@ uint8_t *modrun_take_ram(void);              // for USB drive mode: no module ru
 const gv_api_t *gv_api(void);
 void gv_api_reset(void);                     // a module starts: no tick, no file, no keypad
 uint32_t gv_api_tick_ms(void);               // set_tick's period, 0 none
+bool gv_api_live_done(void);                 // api->live: a whole sweep of what it asked for is there (asks again when something else was swept)
 int gv_api_file_busy(void);                  // a file is open: the screen is not drawn
 
 #endif

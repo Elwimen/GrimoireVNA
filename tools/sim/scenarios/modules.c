@@ -151,7 +151,11 @@ void scenario_modules(void) {
             "the chart view: the scale, the range, the marker in the middle");
   sim_turn(1); settle(); sim_turn(1); settle();
   SIM_CHECK(sim_text_contains("14.189"), "the jog moves the marker");
+  sim_advance(1100); settle();
+  SIM_CHECK(!sim_text_shown("BACK") && sim_text_contains("14.189"), "the chart's keys hide after a second (Settings: Both), its reading stays");
   shot("module_chart");
+  key_tap(BACK_X);
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("BACK"), "a tap brings them back, and does nothing else");
   key_tap(BACK_X);
   SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL, "BACK: stopped");
 }

@@ -51,10 +51,12 @@ static double complex res(double f)  { return p_r + I * 2 * M_PI * f * p_l; }
 static double complex nothing(double f) { return 1 / (I * 2 * M_PI * f * 1e-15); }
 static void part(double complex (*z)(double), double c, double l, double r) {
   sim_component = z; p_c = c; p_l = l; p_r = r;
-  action();
+  sim_advance(1100);                         // a chart's keys hidden
+  for (int i = 0; i < 12; i++) sim_loop(0);  // it measures by itself: up to 5 sweeps a reading, the one under way first
 }
 static void rlc(void) {
   open_tool("RLCM");
+  part(nothing, 0, 0, 0);
   SIM_CHECK(screen_current() == &screen_module && sim_text_shown("RLC Meter") && sim_text_contains("Connect one part to PORT 1"), "RLC Meter: what to connect");
   shot("tool_rlc_start");
   part(cap, 100e-12, 5e-9, 2);
@@ -73,7 +75,7 @@ static void rlc(void) {
             "1 uH, 3 ohm, 1 pF across it: 1.00 uH, resonant at 159 MHz");
   shot("tool_rlc_l");
   part(coil, 0, 22e-9, 0.1);
-  SIM_CHECK(sim_text_shown("COIL") && sim_text_shown("22.0") && sim_text_shown("nH") && sim_text_contains("over 88"), "22 nH: no resonance in the range");
+  SIM_CHECK(sim_text_shown("COIL") && sim_text_shown("22.0") && sim_text_shown("nH") && sim_text_contains("over 900"), "22 nH: no resonance in the range");
   part(coil, 8e-12, 100e-6, 5);
   SIM_CHECK(sim_text_shown("COIL") && (sim_text_shown("100") || sim_text_shown("99.9")) && sim_text_contains("5.6"), "100 uH, resonant at 5.6 MHz");
   part(res, 0, 3e-9, 47);
@@ -82,23 +84,40 @@ static void rlc(void) {
   part(res, 0, 3e-9, 1000);
   SIM_CHECK(sim_text_shown("RESISTOR") && sim_text_shown("1.00") && sim_text_shown("k\xCE\xA9"), "1 k ohm");
   part(nothing, 0, 0, 0);
-  SIM_CHECK(sim_text_contains("Nothing to read"), "nothing connected");
+  SIM_CHECK(sim_text_contains("Connect one part"), "nothing connected");
   part(res, 0, 0, 0.01);
   SIM_CHECK(sim_text_contains("reads as a short"), "a short");
+  // Live (owner, 2026-12-23): it follows the part; PAUSE keeps the reading, RUN goes on
+  part(cap, 100e-12, 5e-9, 2);
+  SIM_CHECK(sim_text_shown("PAUSE") && sim_text_shown("CAPACITOR"), "it measures without a key");
+  action();
+  part(coil, 1e-12, 1e-6, 3);
+  SIM_CHECK(sim_text_shown("RUN") && sim_text_contains("paused") && sim_text_shown("CAPACITOR") && sim_text_shown("100"), "PAUSE: the reading stays, whatever is connected");
+  shot("tool_rlc_paused");
+  action();
+  part(coil, 1e-12, 1e-6, 3);
+  SIM_CHECK(sim_text_shown("PAUSE") && sim_text_shown("COIL"), "RUN: the part that is there now");
+  int fr = 0; uint32_t f0 = 0;               // the main loop does the sweeping, a part of the range at a time
+  for (int i = 0; i < 6; i++) { if (frequency0 != f0) fr++; f0 = frequency0; sim_loop(0); }
+  SIM_CHECK(fr >= 4 && sweep_points == 40, "the range swept part by part (%d)", fr);
+
   // CHART: the impedance at the marker, what it makes, and the resonance; VALUE goes back
   part(cap, 100e-12, 5e-9, 2);
   sim_tap(180, 455); settle();
-  SIM_CHECK(sim_text_shown("|Z| \xCE\xA9") && sim_text_shown("VALUE") && sim_text_shown("10k") && sim_text_contains("Self-resonance 225.") && sim_text_contains(" pF"), "CHART: the capacitor's impedance, its resonance");
+  SIM_CHECK(sim_text_shown("VALUE"), "CHART: the keys at first");
+  sim_advance(1100); settle();
+  SIM_CHECK(sim_text_shown("|Z| \xCE\xA9") && sim_text_shown("10k") && sim_text_contains("Self-resonance 225.") && sim_text_contains(" pF"), "CHART: the capacitor's impedance, its resonance");
   shot("tool_rlc_chart_c");
-  SIM_CHECK(sim_text_contains("9.38 MHz  169 \xCE\xA9  100 pF"), "the marker in the middle, 9.4 MHz: 169 ohm, 100 pF");
+  SIM_CHECK(sim_text_contains("9.49 MHz  167 \xCE\xA9  100 pF"), "the marker in the middle, 9.5 MHz: 167 ohm, 100 pF");
   for (int i = 0; i < 40; i++) sim_turn(+1);
   settle();
   SIM_CHECK(sim_text_contains(" nH"), "the marker past the resonance: a coil there");
   part(coil, 1e-12, 1e-6, 3);
-  SIM_CHECK(sim_text_shown("VALUE") && sim_text_contains("Self-resonance 159."), "MEASURE keeps the chart: the coil's");
+  SIM_CHECK(!sim_text_shown("VALUE") && sim_text_contains("Self-resonance 159."), "another part: the chart follows");
   shot("tool_rlc_chart_l");
   part(res, 0, 3e-9, 47);
   shot("tool_rlc_chart_r");
+  sim_tap(160, 200); settle();               // the keys back
   sim_tap(180, 455); settle();
   SIM_CHECK(sim_text_shown("RESISTOR") && sim_text_shown("CHART"), "VALUE: back to the reading");
   // The close sweep: a sharp resonance to 0.1 %
@@ -123,7 +142,7 @@ static void rlc(void) {
   part(coil, 1e-12, 1e-6, 3);
   SIM_CHECK(sim_text_shown("COIL") && (sim_text_shown("1.00") || sim_text_shown("1.01") || sim_text_shown("999") || sim_text_shown("998") || sim_text_shown("997")), "1 uH with noise");
   part(nothing, 0, 0, 0);
-  SIM_CHECK(sim_text_contains("Nothing to read"), "nothing connected, with noise");
+  SIM_CHECK(sim_text_contains("Connect one part"), "nothing connected, with noise");
   sim_noise = 0; sim_component = NULL;
 }
 
@@ -160,10 +179,13 @@ void scenario_tools(void) {
   open_tool("LOSS");
   SIM_CHECK(sim_text_shown("Loss/Gain") && sim_text_contains("between PORT 1 and PORT 2"), "Loss/Gain: what to connect");
   action();
+  SIM_CHECK(sim_text_shown("BACK"), "the keys over the chart at first");
+  sim_advance(1100); settle();
   SIM_CHECK(sim_text_shown("S21 dB") && sim_text_contains("The same over the whole range") && sim_text_contains("-6.00 dB"), "a 6 dB attenuator: 6 dB of loss, the chart");
   shot("tool_lossgain");
 
   // RANGE: the list with the range alone; what is set there is every tool's
+  sim_tap(160, 200); settle();               // the keys back
   sim_tap(120, 455); settle();
   SIM_CHECK(screen_current() == &screen_chart_range && sim_text_shown("Range") && sim_text_shown("1.500 000 MHz") && !sim_text_shown("Bandwidth"), "RANGE: the range rows, not the chart's others");
   shot("tool_range");

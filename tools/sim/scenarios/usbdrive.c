@@ -104,7 +104,7 @@ void scenario_usbdrive(void) {
   world();
   screen_open(&screen_modules); settle();
   int rows = modrun_rows();
-  for (int i = 0; i < rows; i++) { sim_turn(+1); settle(); }
+  for (int i = 0; i <= rows; i++) { sim_turn(+1); settle(); }
   SIM_CHECK(sim_text_shown("USB drive") && sim_text_shown("Copy files from a PC") && sim_text_contains("as a drive on a PC"), "Modules: the last row is USB drive");
   shot("modules_usb_row");
   sim_push(); settle();
@@ -114,7 +114,7 @@ void scenario_usbdrive(void) {
   sim_push(); settle();
   SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == rows + 1 && sim_text_shown("USB drive") && sim_text_contains("serial port again"),
             "DONE: the list read again (the new file in it), still on the USB drive row, which says so");
-  sim_turn(-1); settle();
+  sim_turn(-1); sim_turn(-1); settle();      // past Cable Check
   SIM_CHECK(sim_text_shown("NEW.GVM") && !sim_text_contains("serial port again"), "a row up: the copied file");
   SIM_CHECK(sim_drive_card_use == 0, "from Modules too, the firmware left the card alone (%d uses)", sim_drive_card_use);
 

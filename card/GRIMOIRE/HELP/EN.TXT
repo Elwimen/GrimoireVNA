@@ -15,7 +15,10 @@ Best SWR below the target: the antenna is long, shorten it. Above the target: le
 Turn the jog to move the target. Push it for the next MODE segment. ◀ and ▶ step the band; tap BAND for the list. A long push goes back.
 
 [menu]
-Every measurement and tool, one tile each. A dimmed tile is not ready yet.
+Every measurement and tool, one tile each.
+
+## Tools
+TOOLS holds the ones you use most, up to six. Choose them in Modules: CHOOSE, tick, DONE. A dimmed one is on a card that is not in.
 
 ## Calibrate first
 Until the card holds a calibration, Calibrate is marked. Readings without one show NO CAL and get no rating.
@@ -153,6 +156,9 @@ The measurements that are not built into every screen: each one a module, built 
 ## Opening
 OPEN reads the module and starts it. Nothing loads before that. A module that fails a check is refused on its row, with the reason.
 
+## Tools on the menu
+CHOOSE, then push or tap a row to tick it or take the tick off, and DONE. Ticked ones are under TOOLS on the main menu, in the order you ticked them.
+
 ## Card copies
 A copy on the card with a newer version runs instead of the built-in one. Only load modules you trust: a module can use all of the unit.
 
@@ -166,7 +172,7 @@ A module's own screen. The module decides what it measures and shows; its main k
 Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.
 
 ## RLC Meter
-One part from PORT 1's centre pin to its shell: capacitor, coil or resistor, its value, series resistance, Q and self-resonance. It reads best near 50 Ω of reactance: over the full range about 1 pF to 1 µF, 1 nH to 1 mH, 3 Ω to 1 kΩ. A resistance too small to tell reads "under", the Q then "over". Leads add about 1 nH per mm. A very large capacitor or coil can pass its self-resonance below the range and read as the other kind. Never connect a charged capacitor.
+It measures all the time; PAUSE keeps a reading, RUN goes on. One part from PORT 1's centre pin to its shell: capacitor, coil or resistor, its value, series resistance, Q and self-resonance. It reads best near 50 Ω of reactance: over the full range about 1 pF to 1 µF, 1 nH to 1 mH, 3 Ω to 1 kΩ. A resistance too small to tell reads "under", the Q then "over". Leads add about 1 nH per mm. A very large capacitor or coil can pass its self-resonance below the range and read as the other kind. Never connect a charged capacitor.
 CHART draws the impedance over frequency. Falling: a capacitor. Rising: a coil. Flat: a resistor. A valley or a peak: the self-resonance. The marker gives the ohms there, and the capacitance or inductance they make.
 
 [usbdrive]

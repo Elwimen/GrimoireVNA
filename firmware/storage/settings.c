@@ -1,5 +1,6 @@
 /* GrimoireVNA: the settings record (T042). GPL v3 or later. */
 // See settings.h. config_save() and config_recall() replace DipStick's in data_storage.c.
+#include <stddef.h>
 #include <string.h>
 #include "ch.h"
 #include "hal.h"
@@ -30,8 +31,9 @@ void settings_defaults(settings_t *s) {
   s->vbat_offset = 420;
   s->bandwidth = BANDWIDTH_1000;
   s->lever = LM_MARKER;
-  s->keys_hide = SETTINGS_KEYS_LANDSCAPE;
+  s->keys_hide = SETTINGS_KEYS_BOTH;  // owner, 2026-12-23: in portrait too
   s->keys_delay = 10;                 // 1 s
+  memcpy(s->tools, TOOLS_DEFAULT, sizeof s->tools);
 }
 
 // DipStick's checksum (data_storage.c), over the config without its last word
@@ -62,6 +64,8 @@ bool settings_from_dipstick(const void *image, uint32_t size, settings_t *s) {
 void settings_from_body(const void *body, uint32_t length, settings_t *s) {
   settings_defaults(s);
   memcpy(s, body, length < sizeof *s ? length : sizeof *s);
+  // A record from before the TOOLS were chosen: its landscape-only keys were the default then
+  if (length <= offsetof(settings_t, tools) && s->keys_hide == SETTINGS_KEYS_LANDSCAPE) s->keys_hide = SETTINGS_KEYS_BOTH;
 }
 
 void settings_apply(const settings_t *s) {
@@ -85,7 +89,7 @@ void settings_apply(const settings_t *s) {
 }
 
 void settings_capture(settings_t *s) {
-  *s = settings;
+  if (s != &settings) *s = settings;
   memcpy(s->touch_cal, config._touch_cal, sizeof s->touch_cal);
   s->clock_chip = config._band_mode;
   s->brightness = config._brightness;
@@ -114,10 +118,8 @@ static const gvc1_flash_t unit_flash = { fl_erase, fl_program, fl_map, battery_s
 #endif
 
 int config_save(void) {
-  settings_t s;
-  settings_capture(&s);
-  settings = s;
-  return gvc1_flash_save(SETTINGS_FLASH, SAVE_CONFIG_ADDR, SAVE_CONFIG_SIZE, GVC1_KIND_SETTINGS, &s, sizeof s) ? 0 : -1;
+  settings_capture(&settings);              // in place: main()'s 512-byte stack saves them too
+  return gvc1_flash_save(SETTINGS_FLASH, SAVE_CONFIG_ADDR, SAVE_CONFIG_SIZE, GVC1_KIND_SETTINGS, &settings, sizeof settings) ? 0 : -1;
 }
 
 // `clearconfig`: the settings page erased; the defaults at the next start. Calibrations are files

@@ -451,7 +451,8 @@ test. Then run each application against the unit.
   fallback fonts are used until an install is complete and verified). A firmware update MUST NOT
   erase installed fonts; fonts made for another text-table version are not used until reinstalled.
 - **FR-026**: The main menu MUST show every top-level screen on one screen, as tiles grouped
-  under the headings MEASURE, TOOLS and SETUP, with no second-level menu. Each tile shows an
+  under the headings MEASURE, TOOLS and SETUP, with no second-level menu. TOOLS holds up to six
+  modules (or Cable Check) that the user chooses in the Modules list (owner, 2026-12-23). Each tile shows an
   icon and a label; the menu style setting shows labels only instead. The jog moves through the
   tiles in reading order and a push opens one; a tap opens one. Icons follow FR-020: line
   drawings in one colour token, never the only carrier of meaning (the label is always there).

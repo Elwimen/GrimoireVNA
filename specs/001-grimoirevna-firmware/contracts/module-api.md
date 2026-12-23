@@ -113,6 +113,7 @@ checks `size` before using an entry added after the version it was built for.
 | `void set_tick(uint32_t ms)` | Calls `tick()` every ms (minimum 1000; 0 to stop), for the logger. |
 | `int cal_steps(void)` | The calibration of the last sweep: which steps it was made with (bit 0 OPEN, 1 SHORT, 2 LOAD, 3 THRU). PORT 2 measurements need THRU (FR-042). Added 2026-12-22, before API v1 shipped. |
 | `uint16_t view_size` | The size of the firmware's `gv_view_t`: a module checks it before setting `log` or `key2`. Added 2026-12-23, before API v1 shipped. |
+| `int live(uint32_t lo, uint32_t hi, uint16_t points)` | Measuring all the time without holding up the jog: the main loop sweeps the range from now on, and `tick()` runs after each whole sweep. 0 when no calibration covers it; points 0 stops. Added 2026-12-23, before API v1 shipped. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)
