@@ -85,6 +85,16 @@ static void rlc(void) {
   SIM_CHECK(sim_text_contains("Nothing to read"), "nothing connected");
   part(res, 0, 0, 0.01);
   SIM_CHECK(sim_text_contains("reads as a short"), "a short");
+  // A range around the part's resonance only (383-483 MHz, as the owner's unit had): not called exact
+  settings.range_lo = 383000000; settings.range_hi = 483000000;
+  part(coil, 25e-12, 6.08e-9, 0.1);
+  SIM_CHECK(sim_text_shown("COIL") && sim_text_contains("close to its self-resonance") && !sim_text_contains("Right to about"), "read near its resonance: says so, no error promised");
+  fontset_use(NULL, F_COUNT);
+  shot("tool_rlc_near_unit");                // with no font file, as that unit: the unit on the digits' line
+  fonts_full();
+  part(coil, 24e-12, 6.6e-9, 0.1);           // 400 MHz: nearer still
+  SIM_CHECK(sim_text_contains("self-resonance is in this range") || sim_text_contains("close to its self-resonance"), "nearer still: no value called exact");
+  settings.range_lo = settings.range_hi = 0;
   // S11 off by 0.005 everywhere: every value still within its stated error, no part misnamed
   sim_noise = 0.005;
   part(cap, 100e-12, 5e-9, 2);

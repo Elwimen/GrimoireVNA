@@ -22,11 +22,12 @@
 static const gv_api_t *api;
 static struct { uint32_t f; float re, im; } c[PER_PART * PARTS];
 static int n;
-static uint8_t busy, state, type;
-enum { S_NONE, S_DONE, S_NOCAL, S_OPEN, S_SHORT };
+static uint8_t busy, state, type, near;        // near: read over half its self-resonance, the range starts too high
+enum { S_NONE, S_DONE, S_NOCAL, S_OPEN, S_SHORT, S_NEAR };
 enum { T_C, T_L, T_R };
 static float value, r_s, r_min, q, err;        // farad, henry or ohm; ohm; ohm; -; percent
 static uint32_t f_at, f_res;                   // where it was read; the self-resonance (0: not in the range)
+static const char near_note[] = "Read close to its self-resonance: rough. Set a range that starts lower with RANGE.";
 static char big[12], rv[4][20], note[96];
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
@@ -67,7 +68,7 @@ static void analyze(void) {
     if (x * x1 > 0 && absf(x) > absf(r) && absf(x1) > absf(r1)) { type = x < 0 ? T_C : T_L; i1 = i; }
   }
   state = S_DONE;
-  f_res = 0;
+  f_res = 0; near = 0;
 
   if (type == T_R) {
     value = sr / k;
@@ -133,14 +134,15 @@ static void analyze(void) {
     sr += g * (type == T_C ? r : r * pull * pull);
     sw += g;
   }
-  if (sw <= 0) { state = S_OPEN; return; }
+  if (sw <= 0) { state = S_NEAR; return; }
   value = sv / sw;
   r_s = sr / sw;
   f_at = c[best].f;
   float w = TWO_PI * (float)f_at, xb = type == T_C ? 1 / (w * value) : w * value;
   r_min = G_ERR * (xb * xb + 2500) / 100;
   q = xb / (r_s > r_min ? r_s : r_min);
-  err = 100 * G_ERR / gb;
+  near = f_res && f_at > f_res / 2;
+  err = 100 * G_ERR / (gb * (1 - pull1) * (1 - pull1));   // the pull is only as well known as the resonance
 }
 
 static void measure(void) {
@@ -177,6 +179,7 @@ static void build(gv_view_t *v) {
   if (state != S_DONE) {
     v->note = state == S_NOCAL ? "No calibration covers this range. Calibrate the full range, or set a smaller one with RANGE." :
               state == S_OPEN  ? "Nothing to read: no part, or one too small or too large for this range." :
+              state == S_NEAR  ? near_note :
               state == S_SHORT ? "This reads as a short: a wire, or a part too small or too large for this range." :
               "Connect one part to PORT 1, from the centre pin to the shell, with short leads. Then MEASURE.";
     return;
@@ -205,6 +208,7 @@ static void build(gv_view_t *v) {
   mhz(rv[3], f_at);
   v->rows[k++] = (gv_row_t){ "Read at", rv[3], 0, 0, 0 };
   v->n_rows = (uint8_t)k;
+  if (near) { v->note = near_note; return; }
   char *p = api->fmt_uint(cat(note, "Right to about "), (uint32_t)(err + 0.99f));
   cat(p, err > 10 ? " %: far from 50 " GV_OHM " in this range, so a rough value." : " %, with a good calibration. The leads count too.");
   v->note = note;

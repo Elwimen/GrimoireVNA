@@ -184,6 +184,8 @@ static void draw_big(void) {
     const font_t *big = font(F_MONO_72), *uf = font(F_MONO_26);
     int x = 4 + gfx_text_width(big, b.value) + 6, by = y + 4 + font(F_MONO_10)->height + big->height;
     int uy = by - uf->height - 6;
+    if (big->height <= uf->height)           // no font file, small digits: on their line
+      uy = gfx_text_baseline(big, y + 4 + font(F_MONO_10)->height, uf);
     if (!gfx_has(uf, view.big_unit)) {       // the number font has few letters: "pF" in the title font
       uy = gfx_text_baseline(uf, uy, font(F_TITLE_20));
       uf = font(F_TITLE_20);

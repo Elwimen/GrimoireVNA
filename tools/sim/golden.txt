@@ -109,6 +109,7 @@ tool_rlc_c d2210c53
 tool_rlc_rough d39824c7
 tool_rlc_l bd89c528
 tool_rlc_r f1ea5551
+tool_rlc_near_unit a0f84c2e
 tool_rlc_noise 1bf86a89
 tool_nothru 041effc3
 datetime_unknown da340b8a
