@@ -1,8 +1,9 @@
 /* GrimoireVNA: which version of the chip this unit has (owner, 2026-12-23). GPL v3 or later. */
 // ST sells the STM32F303Cx in two versions (DS9118, table 2): 256 KB of flash with 40 KB of RAM, and
 // 128 KB with 32 KB. H4s have either (the owner's 4.3_MS: 128 KB). The chip says which it is (RM0316,
-// 34.2; the bootloader's DFU description is the same for both). Nothing uses the RAM above 32 KB
-// (memmap.h MM_RAM_GUARANTEED); it is tried at start, on both versions, to know what units have.
+// 34.2; the bootloader's DFU description is the same for both). The RAM above 32 KB (memmap.h
+// MM_RAM_GUARANTEED) is tried at every start, on both versions; only card modules over 6 KB use it, and
+// only when it passed (constitution II; the owner's 128 KB unit has it, and it works).
 #ifndef CHIP_H
 #define CHIP_H
 

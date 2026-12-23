@@ -12,6 +12,8 @@
 #define GV_MOD_API   1               // the firmware runs only modules built for this version
 #define GV_MOD_BASE  0x20006800u     // where a card module runs, and a built-in one keeps its data
 #define GV_MOD_SIZE  0x1800u         // 6 KB: code, data and zeroed data (a built-in module: data only)
+#define GV_MOD_SIZE_MAX 0x3800u      // 14 KB for a card module, on units whose RAM above 32 KB passes the test at
+                                     // start (platform/chip.h); others refuse one over GV_MOD_SIZE
 #define GV_MOD_DIR   "GRIMOIRE/MODULES"
 #define GV_FLAG_BUILTIN 0x0001u      // header flags bit 0: built into part C
 
@@ -130,7 +132,7 @@ typedef struct {
   uint16_t hdr_size;                 // 96
   uint32_t base;                     // GV_MOD_BASE
   uint32_t load_size;                // the file's size
-  uint32_t mem_size;                 // load_size plus the zeroed data: at most GV_MOD_SIZE
+  uint32_t mem_size;                 // load_size plus the zeroed data: at most GV_MOD_SIZE_MAX
   uint32_t crc32;                    // CRC-32 (zlib) of the file with this field 0 (gvm_pack.py)
   uint32_t init;                     // the entry point's address (Thumb bit set), past the header
   char     name[20];                 // shown in the list

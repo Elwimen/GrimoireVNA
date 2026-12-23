@@ -3,6 +3,7 @@
 // starts the one module that runs. The list is in the module RAM (modrun.h says why).
 #include <string.h>
 #include "modrun.h"
+#include "chip.h"
 
 #define PIECE 256                            // the scan reads a card file in pieces of this size
 
@@ -23,11 +24,12 @@ static char cur_name[20];
 static struct { char id[4]; uint16_t version; uint8_t builtin, status; uint32_t crc; } fail;
 
 #ifdef SIM_HW
-static uint32_t sim_ram[GV_MOD_SIZE / 4];
+static uint32_t sim_ram[GV_MOD_SIZE_MAX / 4];
 uint8_t *modrun_ram(void) { return (uint8_t *)sim_ram; }
 #else
 uint8_t *modrun_ram(void) { return (uint8_t *)GV_MOD_BASE; }
 #endif
+uint32_t modrun_room(void) { return chip_ram_high() == CHIP_RAM_OK ? GV_MOD_SIZE_MAX : GV_MOD_SIZE; }
 uint8_t *modrun_take_ram(void) { modrun_stop(); valid = false; return modrun_ram(); }
 static tab_t *tab(void) { return (tab_t *)(void *)modrun_ram(); }
 
@@ -61,7 +63,7 @@ static int check_file(const char *name, gv_hdr_t *h, uint32_t *crc) {
   }
   modcard_close();
   *crc = c;
-  return gv_check_streamed(h, size, c, GV_MOD_SIZE);
+  return gv_check_streamed(h, size, c, modrun_room());
 }
 
 int modrun_scan(int *card) {
@@ -140,9 +142,9 @@ int modrun_start(int r) {
   else {
     uint8_t *ram = modrun_ram();
     uint32_t size = 0;
-    int got = modcard_open(m.file, &size) < 0 || size > GV_MOD_SIZE ? -1 : modcard_read(ram, size);
+    int got = modcard_open(m.file, &size) < 0 || size > modrun_room() ? -1 : modcard_read(ram, size);
     modcard_close();
-    int st = got != (int)size ? GV_ERR_DAMAGED : gv_check(ram, size, GV_MOD_SIZE);
+    int st = got != (int)size ? GV_ERR_DAMAGED : gv_check(ram, size, modrun_room());
     if (st != GV_OK) return refuse(&m, crc, st);   // changed on the card since the list
     const gv_hdr_t *h = (const gv_hdr_t *)(const void *)ram;
     memset(ram + h->load_size, 0, h->mem_size - h->load_size);

@@ -18,3 +18,9 @@ void *memcpy(void *d, const void *s, size_t n) {
   while (n--) *p++ = *q++;
   return d;
 }
+
+size_t strlen(const char *s) {
+  size_t n = 0;
+  while (s[n]) n++;
+  return n;
+}

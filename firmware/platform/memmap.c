@@ -32,6 +32,7 @@ _Static_assert(FLASH_START_ADDRESS == MM_FLASH_BASE && FLASH_TOTAL_SIZE == MM_FL
 _Static_assert(FLASH_PAGESIZE == MM_FLASH_PAGE, "hardware.h: page size");
 _Static_assert(SAVE_CONFIG_ADDR == MM_SETTINGS_BASE && SAVE_CONFIG_SIZE == MM_SETTINGS_SIZE, "hardware.h: settings");
 _Static_assert(GV_MOD_BASE == MM_MODULE_RAM_BASE && GV_MOD_SIZE == MM_MODULE_RAM_SIZE, "grimoire_module.h: module RAM");
+_Static_assert(GV_MOD_BASE + GV_MOD_SIZE_MAX == MM_RAM_BASE + MM_RAM_SIZE, "a big card module ends with the RAM");
 
 /* ---- the map for the linker --------------------------------------------------------------- */
 #define MM_STR_(x) #x

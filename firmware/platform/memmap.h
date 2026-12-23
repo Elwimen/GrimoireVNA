@@ -23,6 +23,7 @@
  *   RAM
  *     0x20000000  fixed RAM    26 KB  data, bss and stacks, up to the module RAM
  *     0x20006800  module RAM    6 KB  the module running; the top of the 32 KB every H4 has
+ *     0x20008000  high RAM      8 KB  a big card module's, only after the test at start (chip.h); nothing else's
  *     0x10000000  CCM           8 KB  CPU only, no DMA: the display list
  */
 #ifndef MEMMAP_H

@@ -32,8 +32,11 @@ project keeps credit where it is due and protects its name, while allowing what 
   support all three clock generator chips: Si5351, MS5351 and SWC5351. The chip is chosen in
   Settings, not by building separate images.
 - Fixed RAM (data, bss and stacks) MUST stay within the 32 KB that every H4 is guaranteed
-  (0x20000000 to 0x20008000), including the RAM reserved for modules. The 8 KB CCM is CPU-only:
-  nothing that DMA reads or writes may be placed there.
+  (0x20000000 to 0x20008000), including the RAM reserved for modules. The RAM
+  above that (0x20008000 to 0x2000A000) is for card modules only, and only on a unit where it has
+  passed the firmware's test at that start: ST rates it on one of the two versions of the chip, and
+  H4s have either. No other part of the firmware may use it or depend on it. The 8 KB CCM is
+  CPU-only: nothing that DMA reads or writes may be placed there.
 - The firmware MUST never write to the stock firmware's factory calibration slot
   (0x08023800 to 0x08028000). Release images MUST NOT carry bytes over it: use `.dfu` or `.hex`
   files, never a `.bin` that spans it.
@@ -213,4 +216,7 @@ Rationale: a working, tested firmware at every step beats a large one that never
   principles. A justified exception is written into the plan's Complexity Tracking with its
   reason and its expiry.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-19
+Amendment 1.3.0 (owner, 2026-12-23): the RAM above 32 KB may be used by card modules (principle II).
+Affected: contracts/module-api.md (a module's size), `platform/chip.h`, the loader.
+
+**Version**: 1.3.0 | **Ratified**: 2026-12-19 | **Last Amended**: 2026-12-23

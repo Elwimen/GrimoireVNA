@@ -17,11 +17,12 @@ typedef enum {
   GV_ERR_DAMAGED,       // "The module file is damaged."           base, sizes, init
   GV_ERR_CRC,           // "The module file is damaged (CRC)."
   GV_ERR_TOO_BIG,       // "The module is too big for this firmware."
+  GV_ERR_RAM,           // "Needs more memory than this unit has."
   GV_ERR_NO_START,      // "The module did not start."             init gave no build()
 } gv_check_t;
 
 // A card module's file, `size` bytes read (all of it, or as much as there was room for), against
-// the module RAM's `room` (GV_MOD_SIZE). Checks up to the size; GV_ERR_NO_START is the caller's,
+// the module RAM's `room` on this unit (modrun_room). Checks up to the size; GV_ERR_NO_START is the caller's,
 // after running init.
 gv_check_t gv_check(const uint8_t *file, uint32_t size, uint32_t room);
 

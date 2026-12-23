@@ -1,10 +1,11 @@
 /* GrimoireVNA: how a card module is linked (T100), from DipStick's overlay-poc modules/mod.ld.
    Everything runs where the firmware copies it, GV_MOD_BASE (grimoire_module.h). The header comes
    first; code, constants and data follow; zeroed data last, which is not in the file (the firmware
-   clears it). The whole of it must fit GV_MOD_SIZE. GPL v3 or later. */
+   clears it). The whole of it must fit GV_MOD_SIZE_MAX;
+   over GV_MOD_SIZE it runs only on units with 40 KB of RAM. GPL v3 or later. */
 MEMORY
 {
-    mod (rwx) : ORIGIN = 0x20006800, LENGTH = 6K
+    mod (rwx) : ORIGIN = 0x20006800, LENGTH = 14K
 }
 
 SECTIONS

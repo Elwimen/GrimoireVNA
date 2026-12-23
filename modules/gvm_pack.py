@@ -11,7 +11,7 @@ import struct
 import sys
 import zlib
 
-MAGIC, API, BASE, SIZE, HDR = 0x314D5647, 1, 0x20006800, 0x1800, 96
+MAGIC, API, BASE, SIZE, HDR = 0x314D5647, 1, 0x20006800, 0x3800, 96
 
 
 def main():
@@ -41,7 +41,7 @@ def main():
     crc = zlib.crc32(bytes(img)) & 0xFFFFFFFF
     struct.pack_into("<I", img, 20, crc)
     open(sys.argv[2], "wb").write(img)
-    print(f"{sys.argv[2]}: '{name}' {ident} v{version}, {load} bytes in the file, {mem} of {SIZE} bytes of RAM, CRC {crc:08x}")
+    print(f"{sys.argv[2]}: '{name}' {ident} v{version}, {load} bytes in the file, {mem} of {SIZE} bytes of RAM, CRC {crc:08x}" + ("; over 6 KB: only for units with 40 KB of RAM" if mem > 0x1800 else ""))
 
 
 if __name__ == "__main__":

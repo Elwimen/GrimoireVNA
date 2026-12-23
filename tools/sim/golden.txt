@@ -89,6 +89,7 @@ cable_unit 2ed5277a
 modules_list 3de74a91
 modules_nocard 53ac9255
 modules_card_refused 572f683b
+modules_big_refused 4b8570d6
 module_dips 7acbe6cf
 module_dips_full 5376b683
 module_list_view cccd6aba

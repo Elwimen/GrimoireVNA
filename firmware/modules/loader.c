@@ -17,7 +17,8 @@ gv_check_t gv_check_streamed(const gv_hdr_t *hp, uint32_t size, uint32_t crc, ui
   if (h.base != GV_MOD_BASE || h.load_size != size || h.mem_size < h.load_size ||
       !(h.init & 1u) || (h.init & ~1u) < lo || (h.init & ~1u) >= hi) return GV_ERR_DAMAGED;
   if (crc != h.crc32) return GV_ERR_CRC;
-  if (h.mem_size > room) return GV_ERR_TOO_BIG;
+  if (h.mem_size > GV_MOD_SIZE_MAX) return GV_ERR_TOO_BIG;
+  if (h.mem_size > room) return GV_ERR_RAM;
   return GV_OK;
 }
 

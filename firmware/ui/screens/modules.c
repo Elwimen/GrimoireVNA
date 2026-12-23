@@ -81,6 +81,7 @@ static uint16_t err_text(int st) {
     case GV_ERR_API:        return T_MOD_ERR_API;
     case GV_ERR_CRC:        return T_MOD_ERR_CRC;
     case GV_ERR_TOO_BIG:    return T_MOD_ERR_TOO_BIG;
+    case GV_ERR_RAM:        return T_MOD_ERR_RAM;
     case GV_ERR_NO_START:   return T_MOD_ERR_NO_START;
     default:                return T_MOD_ERR_DAMAGED;
   }

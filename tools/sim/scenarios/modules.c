@@ -19,6 +19,7 @@
 #include "settings.h"
 #include "placeholder.h"
 #include "modrun.h"
+#include "chip.h"
 #include "screens/screen.h"
 #include "screens/screens.h"
 #include "../fonts.h"
@@ -102,6 +103,20 @@ void scenario_modules(void) {
   SIM_CHECK(modrun_rows() == 7 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
             "a damaged newer card copy: the built-in row, and why the card's was refused");
   shot("modules_card_refused");
+
+  // A big card module (over 6 KB): only on a unit whose RAM above 32 KB works
+  extern chip_ram_t sim_high_ram;
+  sim_world_reset(); fonts_full();
+  make_gvm(0, "BIGM", 1, false); ((gv_hdr_t *)gvm[0])->mem_size = 7000; ((gv_hdr_t *)gvm[0])->crc32 = gv_crc_piece(0, 0, gvm[0], sizeof gvm[0]);
+  sim_mod_add("BIGM.GVM", gvm[0], sizeof gvm[0]);
+  int bcard; modrun_scan(&bcard);
+  SIM_CHECK(modrun_row(7) && modrun_row(7)->e.status == GV_OK, "7,000 bytes of RAM, 40 KB there: may run");
+  sim_high_ram = CHIP_RAM_NONE;
+  open_list();
+  for (int i = 0; i < 7; i++) { sim_turn(+1); settle(); }
+  SIM_CHECK(modrun_row(7)->e.status == GV_ERR_RAM && sim_text_contains("more memory than this unit has"), "32 KB only: refused on its row, with the reason");
+  shot("modules_big_refused");
+  sim_high_ram = CHIP_RAM_OK;
 
   // A newer card copy that passes: it is the row; it cannot start here, so it is refused and the built-in one runs
   sim_world_reset(); fonts_full();

@@ -63,9 +63,12 @@ static void checks_in_order(void) {
   make(); seal(); h->name[0] = 'X';
   CHECK(run() == GV_ERR_CRC, "the header changed after packing: damaged (CRC)");
   make(); h->mem_size = GV_MOD_SIZE + 4; seal();
-  CHECK(run() == GV_ERR_TOO_BIG, "mem_size over 6 KB: too big");
+  CHECK(run() == GV_ERR_RAM, "mem_size over 6 KB on a unit with 32 KB of RAM: more than it has");
+  CHECK(gv_check(file, h->load_size, GV_MOD_SIZE_MAX) == GV_OK, "on one with 40 KB: runs");
+  make(); h->mem_size = GV_MOD_SIZE_MAX + 4; seal();
+  CHECK(run() == GV_ERR_TOO_BIG && gv_check(file, h->load_size, GV_MOD_SIZE_MAX) == GV_ERR_TOO_BIG, "over 14 KB: too big for any");
   make(); h->mem_size = 2000; seal();
-  CHECK(gv_check(file, h->load_size, 1500) == GV_ERR_TOO_BIG, "more than the room given: too big");
+  CHECK(gv_check(file, h->load_size, 1500) == GV_ERR_RAM, "more than the room given: refused");
 }
 
 // The module list reads each file in pieces: the same answer as the whole file, whatever the piece size

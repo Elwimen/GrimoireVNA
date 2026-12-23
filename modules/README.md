@@ -7,7 +7,7 @@ The same source builds three ways:
 
 | Build | How | Where it runs |
 |---|---|---|
-| Card module | `make -C modules` gives `build/<NAME>.GVM`; copy it to `GRIMOIRE/MODULES` on the card (or `tools/unit.py put`) | Loaded into the module RAM (6 KB at 0x20006800) when opened |
+| Card module | `make -C modules` gives `build/<NAME>.GVM`; copy it to `GRIMOIRE/MODULES` on the card (or `tools/unit.py put`) | Loaded into the module RAM at 0x20006800 when opened: 6 KB, or 14 KB on a unit whose RAM above 32 KB passes the test at start (About says so) |
 | Built in | Listed in `firmware/modules/builtin.c` and `firmware/platform/h4.ld` (see below) | Code in part C of the image, data copied to the module RAM when opened |
 | PC | Compiled into the simulator with `GV_MOD_HOST` (`tools/sim/sim_modules.c`) | The simulator's coverage walk and scenarios |
 
@@ -22,7 +22,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Loss/Gain (`lossgain.c`), built in only | LOSS | 1 | see below | 0.6 KB |
 | Filter Check (`filtercheck.c`), built in only | FILT | 1 | see below | 0.3 KB |
 | Choke Check (`chokecheck.c`), built in only | CHOK | 1 | see below | 0.3 KB |
-| RLC Meter (`rlc.c`), built in only (over 6 KB as a card file) | RLCM | 1 | see `size-check` | 1.4 KB |
+| RLC Meter (`rlc.c`) | RLCM | 1 | see `size-check` | 1.4 KB; as a card file 7 KB, for units with 40 KB of RAM |
 
 "Built in only": the module calls the firmware's analysis code (`analysis/cable.c`, `port2.c`,
 the band tables) directly, so it is not built as a card file (`modules/Makefile` CARD). The four

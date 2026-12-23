@@ -29,8 +29,10 @@ stays usable.
 
 ## Where a module runs
 
-A card module is linked to run at **0x20006800** and uses up to **0x1800 bytes (6 KB)**: its code,
-its constants and data, and the data that starts at zero. That RAM is main SRAM, so DMA can read and
+A card module is linked to run at **0x20006800** and uses up to **0x3800 bytes (14 KB)**: its code,
+its constants and data, and the data that starts at zero. Over **0x1800 bytes (6 KB)** it reaches into the
+RAM above 32 KB, and runs only on units where that passes the test at start (constitution II, 1.3.0); others
+refuse it. A built-in module's data stays within 6 KB, so it runs everywhere. That RAM is main SRAM, so DMA can read and
 write it. Nothing else uses it while a module runs. While none runs, it holds the module list.
 
 ## Header (96 bytes, little-endian; built-in and card modules)
@@ -42,7 +44,7 @@ write it. Nothing else uses it while a module runs. While none runs, it holds th
 | 6 | 2 | hdr_size | 96 |
 | 8 | 4 | base | 0x20006800 |
 | 12 | 4 | load_size | The file size in bytes |
-| 16 | 4 | mem_size | load_size plus the data that starts at zero. At most 0x1800. |
+| 16 | 4 | mem_size | load_size plus the data that starts at zero. At most 0x3800. |
 | 20 | 4 | crc32 | CRC-32 (as zlib) of the whole file, with this field set to 0 |
 | 24 | 4 | init | The entry point's address, inside the file and past the header (Thumb bit set) |
 | 28 | 20 | name | Null-terminated, shown in the list |
@@ -60,6 +62,7 @@ write it. Nothing else uses it while a module runs. While none runs, it holds th
 | base, the sizes and init | "The module file is damaged." |
 | The CRC | "The module file is damaged (CRC)." |
 | The file fits | "The module is too big for this firmware." |
+| The unit has the RAM | "Needs more memory than this unit has." |
 | init returns a module with a `build` function | "The module did not start." |
 
 ## The module's side

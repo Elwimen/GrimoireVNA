@@ -284,6 +284,8 @@ measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind) {
 // platform/chip.c: the chip of the owner's unit
 #include "chip.h"
 uint16_t chip_flash_kb(void) { return 128; }
+chip_ram_t sim_high_ram = CHIP_RAM_OK;
+chip_ram_t chip_ram_high(void) { return sim_high_ram; }
 void chip_ram_text(char *s, int size) { snprintf(s, (size_t)size, "40 KB (tested, 32 rated)"); }   // the longest text it can be
 int sim_config_saves, sim_dfu;
 // storage/settings.c's record, as a fresh unit has it (sim_world_reset)
