@@ -76,7 +76,7 @@ reference.
 
 ## Main menu (FR-026)
 
-One screen of tiles under three headings, with no second-level menu (there is no Advanced list):
+One screen of tiles under three headings; modules not chosen for TOOLS are opened from Modules:
 
 | Heading | Tiles |
 |---|---|

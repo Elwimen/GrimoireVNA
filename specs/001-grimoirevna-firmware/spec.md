@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Draft, amended 2026-12-23 (see "Amendments")
 
 **Input**: User description: "A new firmware for the NanoVNA-H4 that reimplements everything:
 DipStick's interface and way of working, restyled ArtCraft-like in the albamaga.org palette
@@ -56,6 +56,28 @@ borrowed file keeping its attribution."
   labels only. The icons are designed as drawings with Claude's design canvas and converted by a
   checked-in generator. (Owner, 2026-12-19. "Selectable in menu" is read as a choice in
   Settings.)
+
+### Amendments, 2026-12-20 to 2026-12-23
+
+What the owner decided while trying the firmware on the unit. The requirements below are changed to
+match; where an answer above differs, this list is the later one.
+
+- Help pages moved out of the firmware to a file on the SD card (FR-024). Labels, notes and the texts
+  of the modules stay built in.
+- Bulk calibration: many bands calibrated with each part put on once (FR-016).
+- The full range, 100 kHz to 900 MHz in 1,001 points, replaces the rough wide calibration (FR-003).
+- The measuring tools share one range (FR-035); Filter Check gives the harmonics of the filter's own
+  frequency, not of the band in use (Story 5), and Dip Finder covers the range, not a band (Story 7).
+- Charts can do what NanoVNA-D's do: S21 and its phase, up to four traces, the bandwidth, and the range
+  as start, stop, center and span (FR-030, FR-033 to FR-035). The Smith chart is portrait only.
+- A chart's keys float over it and hide, in portrait as in landscape (FR-029).
+- Numbers can be typed on the keypad as well as turned with the jog (FR-022).
+- The screen follows a jog that is held (FR-022).
+- The main menu's TOOLS are the user's choice; a tool not chosen is in Modules, under SETUP (FR-026).
+- Component check became RLC Meter: resistors too, an impedance chart, measuring all the time with a
+  pause (FR-062).
+- The brand of the firmware it grew from goes, and that firmware's own code is rewritten file by file;
+  the credits stay while derived code does (constitution I).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -181,8 +203,8 @@ and in the dark.
 ### User Story 4 - See the whole band: full-screen charts (Priority: P2)
 
 The user opens a chart of the band in use and sees it large: SWR, Smith chart (with the 2:1
-circle), R and X, or return loss. They move up to two markers with the jog or by touch, zoom into
-the dip, and lay a saved result under the live trace to compare before and after.
+circle), R and X, return loss, or what gets through to PORT 2. They move up to two markers with the
+jog or by touch, set the range, and lay a saved result under the live trace to compare before and after.
 
 **Why this priority**: the stock firmware's big charts and Smith chart are the one thing users
 miss from it. They make the unit useful beyond quick checks.
@@ -227,8 +249,8 @@ compare each result with a hand calculation or with NanoVNA-D measurements.
 2. **Given** Coax Test, **When** the cable is measured open and then shorted, **Then** it shows
    Z0, and the velocity factor once the real length is entered.
 3. **Given** a filter between the ports, **When** Filter Check runs, **Then** it names the filter
-   type, its passband and its loss, and the attenuation at the 2nd and 3rd harmonics of the band
-   in use.
+   type, its passband and its loss, and the attenuation at half, twice and three times the filter's
+   own frequency, where the range reaches.
 4. **Given** a choke between the ports, **When** Choke Check runs, **Then** every HF band shows
    the blocking in dB and in ohms, with a rating.
 5. **Given** a range without the THRU calibration step, **When** a PORT 2 screen opens, **Then**
@@ -272,14 +294,15 @@ simulator that the module screens pass their golden checks.
 
 The user installs modules for measurements that neither DipStick nor the stock firmware makes
 easy:
-- **Dip Finder**: every resonance around a band, with a small loop on PORT 1 as a dip meter for
+- **Dip Finder**: every resonance in the tools' range, with a small loop on PORT 1 as a dip meter for
   traps and coils.
 - **All LC matches**: every L-network that matches the load, with part values.
 - **Crystal parameters**: the motional parameters of a quartz crystal.
 - **Line Z0 from an open line**.
 - **Fault distance (TDR)**: a fault along a cable, from time-domain reflectometry.
 - **Antenna logger**: sweeps on a schedule, written to the card with the time.
-- **Component check**: L or C, Q, and self-resonance across frequency.
+- **RLC Meter**: whether a part is a capacitor, a coil or a resistor, its value, series resistance, Q
+  and self-resonance, and its impedance across frequency.
 
 **Why this priority**: valuable, but each is optional for a given user. As modules they cost the
 core nothing (M4).
@@ -289,7 +312,7 @@ a simulated crystal, a trap, an LC load), and on the unit against a reference pa
 
 **Acceptance Scenarios**:
 
-1. **Given** Dip Finder on a band with two resonances, **When** it scans, **Then** both are
+1. **Given** Dip Finder on a range with two resonances, **When** it scans, **Then** both are
    listed, deepest first, with SWR and the impedance of the highlighted one.
 2. **Given** a load that can be matched, **When** All LC matches runs, **Then** it lists every
    L-network solution with standard-value suggestions.
@@ -297,6 +320,8 @@ a simulated crystal, a trap, an LC load), and on the unit against a reference pa
    the series and parallel resonance, Rm, Lm, Cm, C0 and Q.
 4. **Given** the antenna logger with a card fitted, **When** it runs over hours, **Then** each
    sweep is written with its date and time, and the log can be read on a PC.
+5. **Given** RLC Meter with a capacitor on PORT 1, **When** the part is swapped for a coil, **Then** the
+   reading follows without a key; after PAUSE it stays as it was until RUN.
 
 ---
 
@@ -388,6 +413,9 @@ test. Then run each application against the unit.
   from the covering calibration's points at the sweep's own frequencies, never across a clock
   chip band change.
 
+- **FR-016**: Bulk calibration MUST calibrate all the bands the user ticks with OPEN, SHORT, LOAD and THRU
+  each put on once. A band's own calibration is used where it covers the sweep. (Owner, 2026-12-21.)
+
 **Antenna work (Story 2)**
 
 - **FR-010**: Antenna Check MUST show:
@@ -414,9 +442,15 @@ test. Then run each application against the unit.
 - **FR-021**: The layout MUST be portrait with the ports on top, as in DipStick, with a 180°
   flipped option. Charts (Story 4) open in portrait, and offer a landscape view that uses the full
   480 px width. In landscape, the jog and touch keep working the same way (the jog moves the
-  marker, and touch places it), and BACK returns to portrait.
+  marker, and touch places it), and BACK returns to portrait. The Smith chart is portrait only.
 - **FR-022**: Every screen MUST be fully usable with the jog alone and with touch alone. Long
-  press and BACK go back one level on every screen.
+  press and BACK go back one level on every screen. While the jog is held a value or a selection keeps
+  moving, faster with time, and the screen MUST follow it. A number the jog sets can also be typed.
+  (Owner, 2026-12-21 and 2026-12-23.)
+- **FR-029**: On a chart the keys MUST float over it and hide after a moment, in portrait and in landscape,
+  so the chart has the whole screen. A tap or a push brings them back; a turn does not, so the marker's
+  reading stays in view. Settings chooses where they hide and after how long. (Owner, 2026-12-22 and
+  2026-12-23.)
 - **FR-023**: Settings MUST include:
   - brightness;
   - orientation (normal or flipped);
@@ -429,10 +463,11 @@ test. Then run each application against the unit.
   - date and time;
   - entering update mode;
   - menu style (icons and labels, or labels only; FR-026);
+  - where a chart's keys hide, and after how long (FR-029);
   - language (English, or a language file on the card; FR-027);
   - About, with the credits.
-- **FR-024**: Every screen MUST have a help page reached by tapping its title. All of its text
-  fits.
+- **FR-024**: Every screen MUST have a help page reached by tapping its title or, with the jog, its help
+  mark. All of its text fits.
   The help pages are a text file on the SD card (`GRIMOIRE/HELP/EN.TXT`), shipped beside the firmware;
   without it help says where to get it. (Owner, 2026-12-23.)
 - **FR-025**: All on-screen text MUST be in English in v1, kept in one table (labels, notes) built into
@@ -450,9 +485,10 @@ test. Then run each application against the unit.
   the unit's flash and used from there, card or not. Installing MUST survive a power cut (the
   fallback fonts are used until an install is complete and verified). A firmware update MUST NOT
   erase installed fonts; fonts made for another text-table version are not used until reinstalled.
-- **FR-026**: The main menu MUST show every top-level screen on one screen, as tiles grouped
-  under the headings MEASURE, TOOLS and SETUP, with no second-level menu. TOOLS holds up to six
-  modules (or Cable Check) that the user chooses in the Modules list (owner, 2026-12-23). Each tile shows an
+- **FR-026**: The main menu MUST fit one screen without scrolling, as tiles grouped under the headings
+  MEASURE, TOOLS and SETUP. MEASURE and SETUP hold every screen of theirs. TOOLS holds up to six modules
+  (or Cable Check) that the user chooses in the Modules list; those not chosen are opened from there
+  (owner, 2026-12-23). Each tile shows an
   icon and a label; the menu style setting shows labels only instead. The jog moves through the
   tiles in reading order and a push opens one; a tap opens one. Icons follow FR-020: line
   drawings in one colour token, never the only carrier of meaning (the label is always there).
@@ -468,7 +504,7 @@ test. Then run each application against the unit.
   (Owner, 2026-12-22, as NanoVNA-D's traces.)
 - **FR-034**: The chart MUST offer the measuring bandwidth, from 4 kHz to 30 Hz. It applies to the
   chart only. A slow sweep shows its progress. (Owner, 2026-12-22.)
-- **FR-035**: Charts, Loss/Gain, Filter Check and Dip Finder MUST share one range, set in any of them
+- **FR-035**: Charts, Loss/Gain, Filter Check, Dip Finder and RLC Meter MUST share one range, set in any of them
   and kept, 100 kHz to 900 MHz until it is set. Filter Check and Dip Finder MUST find a filter or a dip
   narrower than the spacing of one sweep's points over that range. Antenna Check keeps its bands.
   (Owner, 2026-12-23.)
@@ -507,7 +543,11 @@ test. Then run each application against the unit.
 
 - **FR-060**: The following MUST be available as modules, built in or on the card (FR-055): Dip
   Finder, All LC matches, Crystal parameters, Line Z0, Fault distance (TDR), Antenna logger,
-  Component check.
+  RLC Meter.
+- **FR-062**: RLC Meter MUST tell a capacitor, a coil and a resistor apart, and show the value, series
+  resistance, Q, self-resonance, the frequency it was read at and the error to expect. What a reflection
+  measurement cannot tell MUST be given as a limit ("under", "over"), not as a figure. It measures all the
+  time, with PAUSE and RUN, and has a chart of the impedance on log scales. (Owner, 2026-12-23.)
 - **FR-061**: Results that can be saved MUST be written to the card with date and time, in a
   format a PC can read (Touchstone for sweeps, CSV for logs).
 
@@ -536,7 +576,8 @@ test. Then run each application against the unit.
   filter type and so on), with its calibration state.
 - **Saved result**: a band, a time and a compact SWR curve, kept on the SD card for comparison.
 - **Settings**: brightness, orientation, jog direction, touch calibration, clock chip, ITU
-  region, reference impedance, units, and the last band used.
+  region, reference impedance, units, the last band used, the tools' range, the chart's traces and keys,
+  the bands ticked for bulk calibration, and the menu's TOOLS.
 - **Module**: built in or a file on the card, with its ID, version, name, a one-line description,
   its interface version, its size and its integrity check.
 - **Log entry / snapshot**: a time-stamped measurement written to the card.
@@ -590,7 +631,8 @@ test. Then run each application against the unit.
   unknown" when the clock was not set.
 - **Reuse:** the firmware reuses code from NanoVNA-D, DipStick and hugen79's firmware under
   GPLv3, keeping each file's attribution (constitution I). The measurement core is expected to
-  come from that lineage, to meet SC-002.
+  come from that lineage, to meet SC-002. The interface code taken from DipStick is being rewritten
+  against the existing tests (owner, 2026-12-22); its credit stays while any of it is left.
 - **Prototype:** the module loader and USB drive prototype built on DipStick DT-2.0 test 7
   (branch `overlay-poc` of the DipStick worktree) is the starting point for Story 6. It has
   already been proven on a 4.3_MS unit: Linux enumerated, read, wrote and ejected the card, and

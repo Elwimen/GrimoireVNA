@@ -6,9 +6,11 @@ GrimoireVNA keeps DipStick's way of working: hold the unit, pick a band, read
 one big number. It adds a new look in black and gold, full-screen charts, and
 measurement modules loaded from the SD card.
 
-**Status: specification.** There is no firmware here yet. The specification
-is being written with [Spec Kit](https://github.com/github/spec-kit) in
-`specs/` and `.specify/memory/constitution.md`.
+**Status: in development, not released.** The firmware runs on one NanoVNA-H4
+(4.3, MS5351). Its accuracy against NanoVNA-D has not been checked in full yet, and
+the other two clock chips have only been tried in the simulator. The
+specification is in `specs/` and `.specify/memory/constitution.md`
+([Spec Kit](https://github.com/github/spec-kit)).
 
 ## Hardware
 

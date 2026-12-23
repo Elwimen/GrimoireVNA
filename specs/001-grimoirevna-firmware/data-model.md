@@ -22,6 +22,11 @@ Stored once in flash, in the settings record.
 | custom_range | low and high frequency, or none | Valid when the unit's lower limit ≤ low < high ≤ its upper limit (the range in FR-001). |
 | coax_type | an index, or custom with a velocity factor of 0.30–0.99 | Used by Cable Check. |
 | menu_style | icons and labels, labels only | Default icons and labels. How the main menu draws its tiles (FR-026). |
+| tools | up to six module ids, or Cable Check, in order | The main menu's TOOLS (FR-026). Default: Cable Check, Coax Test, Loss/Gain, Filter Check, Choke Check, RLC Meter. |
+| range_lo, range_hi | low below high, or none | The measuring tools' range (FR-035). None: 100 kHz to 900 MHz. |
+| chart_traces | four quantities, or off | The Traces chart (FR-033). |
+| keys_hide, keys_delay | never, landscape, portrait, both; 0.5–10 s | A chart's keys (FR-029). Default both, 1 s. A record from before `tools` with "landscape", the default then, becomes "both" once. |
+| bulk_bands | a set of bands | Ticked for bulk calibration (FR-016). |
 
 The settings record also keeps the NanoVNA-D values that its kept shell commands change and save
 (`threshold`, `tcxo`, `vbat_offset`, `bandwidth`, IF, serial speed, ...), as DipStick kept them in
