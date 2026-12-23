@@ -1,6 +1,6 @@
-about_si5351 8d6e174a
-about_swc5351 96b141eb
-about_unit d59521b7
+about_si5351 282840c1
+about_swc5351 7dfeaa70
+about_unit bfa8ce24
 layout_check 1d58cac6
 layout_check_uncal bd9f0265
 layout_settings 4e5fc2c1
@@ -55,7 +55,7 @@ saved_no_card 5b9da763
 saved_many b02be942
 menu_nocal 232a079b
 menu a3e7205b
-about dcf827f5
+about 437df002
 modules_ticks 3de74a91
 modules_choose_full 8e5ea7d0
 modules_choose b1eaa4ca
