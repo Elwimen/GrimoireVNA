@@ -48,6 +48,7 @@ void scenario_tools(void) {
   fonts_full();
   sim_add_cal("CAL00001.GVC", 1500000, 31000000, CAL_KIND_HF, config._band_mode, false);
   settings.last_band = 5;                    // 20m
+  settings.range_lo = 1500000; settings.range_hi = 31000000;   // the tools' range: HF
   sim_cal_thru = true;
 
   // Coax Test: a 10 m line of 75 ohm, velocity factor 0.66
@@ -73,21 +74,41 @@ void scenario_tools(void) {
   open_tool("LOSS");
   SIM_CHECK(sim_text_shown("Loss/Gain") && sim_text_contains("between PORT 1 and PORT 2"), "Loss/Gain: what to connect");
   action();
-  SIM_CHECK(sim_text_shown("S21 dB") && sim_text_contains("Loss on 20m: 6.00 dB") && sim_text_contains("-6.00 dB"), "a 6 dB attenuator: 6 dB of loss, the chart");
+  SIM_CHECK(sim_text_shown("S21 dB") && sim_text_contains("The same over the whole range") && sim_text_contains("-6.00 dB"), "a 6 dB attenuator: 6 dB of loss, the chart");
   shot("tool_lossgain");
 
-  // Filter Check: a 5-pole low-pass at 16 MHz, for 20m; HF calibrated only, then Wide too
+  // RANGE: the list with the range alone; what is set there is every tool's
+  sim_tap(120, 455); settle();
+  SIM_CHECK(screen_current() == &screen_chart_range && sim_text_shown("Range") && sim_text_shown("1.500 000 MHz") && !sim_text_shown("Bandwidth"), "RANGE: the range rows, not the chart's others");
+  shot("tool_range");
+  sim_tap(160, 455); settle();
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Loss/Gain"), "BACK: Loss/Gain again");
+
+  // Filter Check: a 5-pole low-pass at 16 MHz; HF, then the full range
   sim_port2 = SIM_P2_LOWPASS; sim_p2_f = 16e6;
   open_tool("FILT");
   action();
   shot("tool_filter_hf");
-  SIM_CHECK(sim_text_shown("Low-pass") && (sim_text_contains("below 16.0") || sim_text_contains("below 15.9")) && sim_text_contains("inside the passband"), "HF only: a low-pass, its cut-off, 20m inside");
-  SIM_CHECK(sim_text_shown("Half") && !sim_text_shown("2nd harmonic") && sim_text_contains("The harmonics need"), "HF only: no harmonics, and it says why");
-  sim_add_cal("CAL00002.GVC", 1500000, 1000000000, CAL_KIND_WIDE, config._band_mode, false);
+  SIM_CHECK(sim_text_shown("Low-pass") && (sim_text_contains("below 16.0") || sim_text_contains("below 15.9")) , "HF: a low-pass, its cut-off");
+  SIM_CHECK(sim_text_shown("At half") && !sim_text_shown("At 2x"), "HF: twice the cut-off is past the range, not given");
+  settings.range_lo = settings.range_hi = 0;                 // the full range, not calibrated yet
   action();
-  SIM_CHECK(sim_text_shown("Low-pass") && sim_text_shown("2nd harmonic") && sim_text_shown("3rd harmonic") && sim_text_shown("0 dB"),
-            "with Wide: the 2nd and 3rd harmonics; half in the passband reads 0 dB, not -0");
+  SIM_CHECK(sim_text_contains("No calibration covers this range"), "the full range without its calibration: says so");
+  sim_add_cal("FULL.GVC", 100000, 900000000, CAL_KIND_FULL, config._band_mode, false);
+  action();
+  SIM_CHECK(sim_text_shown("Low-pass") && sim_text_shown("At 2x") && sim_text_shown("At 3x") && sim_text_shown("0 dB") &&
+            (sim_text_contains("below 16.0") || sim_text_contains("below 15.9")),
+            "0.1-900 MHz: the same cut-off, and twice and three times it; half reads 0 dB, not -0");
   shot("tool_filter");
+  // A band-pass 400 kHz wide at 14.1 MHz in the full range: 1 part in 2,250 of it
+  sim_port2 = SIM_P2_BANDPASS; sim_p2_f = 14.1e6; sim_p2_bw = 0.4e6;
+  action();
+  shot("tool_filter_narrow");
+  SIM_CHECK(sim_text_shown("Band-pass") && sim_text_contains("13.9") && sim_text_contains("14.3"), "a 400 kHz band-pass at 14.1 MHz found in 0.1-900 MHz, its edges placed");
+  sim_p2_f = 433e6; sim_p2_bw = 20e6;
+  action();
+  shot("tool_filter_uhf");
+  SIM_CHECK(sim_text_shown("Band-pass") && (sim_text_contains("423.") || sim_text_contains("422.")) && (sim_text_contains("443.") || sim_text_contains("442.")), "and one at 433 MHz");
 
   // Choke Check: a choke of 3 k ohm from 7 MHz
   sim_port2 = SIM_P2_CHOKE; sim_p2_z = 3000;

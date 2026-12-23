@@ -65,10 +65,11 @@ static void enter(void) {
 //------------------------------------------------------------------------------
 // Drawing
 //------------------------------------------------------------------------------
-enum { K_BACK, K_ACTION };
+enum { K_BACK, K_ACTION, K_RANGE };           // on the bar: BACK, RANGE where the module has it, the action
 static const scr_keys_t *keys(void) {
   screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL } }, 1 };
-  if (view.action) { screens_keys.key[1] = (scr_key_t){ view.action, NULL, 14, 0, KEY_MAIN }; screens_keys.n = 2; }
+  if (view.range) screens_keys.key[screens_keys.n++] = (scr_key_t){ text(T_KEY_RANGE), NULL, 10, 0, KEY_NORMAL };
+  if (view.action) screens_keys.key[screens_keys.n++] = (scr_key_t){ view.action, NULL, 14, 0, KEY_MAIN };
   return &screens_keys;
 }
 
@@ -83,6 +84,7 @@ static uint32_t fnv_s(uint32_t h, const char *s) { return s ? fnv(h, s, (int)str
 static uint32_t view_hash(void) {
   uint32_t h = 2166136261u;
   h = fnv(h, &view.kind, 1);
+  h = fnv(h, &view.range, 1);
   h = fnv_s(h, view.title); h = fnv_s(h, view.note); h = fnv_s(h, view.action);
   for (int i = 0; i < view.n_rows; i++) {
     const gv_row_t *r = &view.rows[i];
@@ -222,10 +224,14 @@ static void draw(bool fresh, uint16_t redraw) {
 //------------------------------------------------------------------------------
 static void leave(void) { UI_DID("back"); modrun_stop(); screen_back(); }
 
+// What the key at place k of the bar is
+static int key_at(int k) { return k <= 0 ? K_BACK : view.range && k == 1 ? K_RANGE : K_ACTION; }
 static void press(int k) {
+  if (k == keys()->n) { screens_help(); return; }
+  k = key_at(k);
   if (k == K_BACK) leave();
+  else if (k == K_RANGE) { UI_DID("range"); key = -1; tool_range_open(); }
   else if (k == K_ACTION && view.action && mod()->action) { UI_DID("action"); key = -1; mod()->action(); }
-  else if (k == keys()->n) screens_help();
 }
 
 static void pick(int r) {
@@ -264,7 +270,7 @@ static void event(const input_event_t *ev) {
     case INPUT_PUSH:
       if (key >= 0) press(key);
       else if (view.kind == GV_VIEW_LIST && view.n_rows) pick(sel);
-      else key = (int8_t)(keys()->n > 1 ? K_ACTION : K_BACK);
+      else key = (int8_t)(keys()->n - 1);          // the action, the last key
       break;
     case INPUT_BACK: if (key >= 0 && view.kind != GV_VIEW_BIG) key = -1; else leave(); break;
     case INPUT_TAP: {

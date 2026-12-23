@@ -362,12 +362,13 @@ test. Then run each application against the unit.
 - **FR-002**: The firmware MUST support the Si5351, MS5351 and SWC5351 clock chips in one image.
   The chip is selected in Settings, and the help shows which hardware label has which chip.
 - **FR-003**: Calibration MUST offer the ranges HF (1.5–31 MHz), VHF/UHF (45–475 MHz),
-  LoRa/33cm (800–1000 MHz), a wide rough range (1.5–1000 MHz) and "this band only". Each range
+  LoRa/33cm (800–1000 MHz), the full range (100 kHz–900 MHz in 1,001 points; owner, 2026-12-23, in
+  place of a rough 1.5–1000 MHz one) and "this band only". Each range
   uses OPEN, SHORT, LOAD and an optional THRU step. A part that reads wrong for its step is
   refused.
 - **FR-004**: The firmware MUST use the narrowest calibration that covers the range being
-  measured. It MUST show, with every reading, whether that reading is calibrated, rough (from the
-  wide 1.5–1000 MHz range) or uncalibrated.
+  measured. It MUST show, with every reading, whether that reading is calibrated, rough (made
+  with another clock chip setting, or an older firmware's wide 1.5–1000 MHz range) or uncalibrated.
 - **FR-005**: Calibrations, settings and saved results MUST survive power-off and firmware
   updates. Settings are kept in flash; calibrations (FR-009) and saved results on the SD card.
   Stored data carries a version, and newer firmware migrates it.
@@ -464,6 +465,10 @@ test. Then run each application against the unit.
   (Owner, 2026-12-22, as NanoVNA-D's traces.)
 - **FR-034**: The chart MUST offer the measuring bandwidth, from 4 kHz to 30 Hz. It applies to the
   chart only. A slow sweep shows its progress. (Owner, 2026-12-22.)
+- **FR-035**: Charts, Loss/Gain, Filter Check and Dip Finder MUST share one range, set in any of them
+  and kept, 100 kHz to 900 MHz until it is set. Filter Check and Dip Finder MUST find a filter or a dip
+  narrower than the spacing of one sweep's points over that range. Antenna Check keeps its bands.
+  (Owner, 2026-12-23.)
 - **FR-032**: A saved result MUST be drawable under the live trace on the same band.
 
 **Cables and PORT 2 (Story 5)**

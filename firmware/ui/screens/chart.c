@@ -1,7 +1,7 @@
 /* GrimoireVNA: the charts, SWR, return loss, R and X, Smith, with two markers (T078, T079). GPL v3 or later. */
 // FR-030, FR-031, Story 4, contracts/ui-screens.md "Chart", the design canvas's Chart board. The
-// band Antenna Check last showed (settings.last_band, or the custom range), swept as it sweeps it:
-// half a band beside it on each side. Each completed sweep is drawn:
+// range the measuring tools share (tool_range: 100 kHz to 900 MHz until the user sets it). Each
+// completed sweep is drawn:
 //   - SWR against Settings' reference (1 to 3, 5 or 9, the smallest that holds the sweep's lowest
 //     part), return loss (0 to 40 or 60 dB), or R and X (R gold, X amber; a scale that holds both);
 //   - the band shaded; M1 (gold) and M2 (dashed); under the chart the sweep's edges and centre;
@@ -78,9 +78,18 @@ static freq_t lo, hi, s_lo, s_hi;
 // opens the Range list: START, STOP, CENTER and SPAN typed on the keypad (start keeps the stop, stop
 // the start, center the span, span the center), and "around the band" in band widths around the
 // band's middle (1: the band alone; 2: half a band each side, as Antenna Check sweeps it; 5; 10)
+// Around the band is Antenna Check's last band (settings.last_band, or the custom range); it sets the shared
+// range as typing does.
 enum { Z_1, Z_2, Z_5, Z_10, Z_TYPED, Z_N };
 static const uint8_t zoom_widths[Z_TYPED] = { 1, 2, 5, 10 };
-static uint8_t zoom = Z_2;
+static uint8_t zoom = Z_TYPED;
+static bool range_changed;                  // the shared range is saved on leaving the list
+
+void tool_range(freq_t *l, freq_t *h) {
+  bool set = settings.range_hi > settings.range_lo;
+  *l = set ? settings.range_lo : TOOL_RANGE_LO;
+  *h = set ? settings.range_hi : TOOL_RANGE_HI;
+}
 
 // The Traces chart (owner, 2026-12-22, as NanoVNA-D's four traces): up to four quantities over one
 // another, each on a scale of its own, in the setup list's rows. Told apart by colour and thickness.
@@ -112,7 +121,10 @@ static void range(void) {
     uint64_t half = (uint64_t)(hi - lo) * zoom_widths[zoom] / 2, mid = lo / 2 + hi / 2;
     s_lo = mid > FREQUENCY_MIN + half ? (freq_t)(mid - half) : FREQUENCY_MIN;
     s_hi = mid + half < FREQUENCY_MAX ? (freq_t)(mid + half) : FREQUENCY_MAX;
+    if (s_lo != settings.range_lo || s_hi != settings.range_hi) { settings.range_lo = s_lo; settings.range_hi = s_hi; range_changed = true; }
   }
+  // The band shaded only where it is a fair part of the chart
+  if (hi <= s_lo || lo >= s_hi || (s_hi - s_lo) / 12 > hi - lo) lo = hi = 0;
   measure_set_range(s_lo, s_hi, MEASURE_POINTS_MAX);
 }
 
@@ -178,7 +190,8 @@ static void enter(void) {
   want_keys();                               // the keys shown as it opens (and back from help or the range)
   if (screen_returning()) return;            // back from help: as it was
   if (LAND) { gfx_set_orientation(GFX_PORTRAIT); input_set_landscape(false); placeholder_landscape(false); }   // always opens in portrait
-  zoom = Z_2;                                // as Antenna Check sweeps the band
+  zoom = Z_TYPED;                            // the shared range, as it was left
+  tool_range(&s_lo, &s_hi);
   bw_others = config._bandwidth;
   range();
   kind = C_SWR; msel = 0; keys_on = keys_place = false; key_sel = K_CHART;
@@ -201,7 +214,8 @@ static void move_marker(int d) {
 }
 
 // SPAN: the Range list (below)
-static void open_range(void) { UI_DID("range"); screen_open(&screen_chart_range); }
+static bool from_tool;
+static void open_range(void) { UI_DID("range"); from_tool = false; screen_open(&screen_chart_range); }
 
 static void press(int k) {
   switch (k) {
@@ -435,7 +449,7 @@ static void draw(bool fresh, uint16_t redraw) {
   int n = ok ? measure_points() : 0;
   measure_cal_t cal = cal_now();
   gfx_begin(theme->bg);
-  scr_status_t st = { text((text_id_t)kind_title[kind]), !LAND, text((text_id_t)band_name(band)), (int8_t)cal,
+  scr_status_t st = { text((text_id_t)kind_title[kind]), !LAND, hi ? text((text_id_t)band_name(band)) : NULL, (int8_t)cal,
                       screens_cal_text(cal), (int16_t)screens_vbat() };
   scr_status(&st);
 
@@ -470,7 +484,8 @@ static void draw(bool fresh, uint16_t redraw) {
   }
   int cn = 0; uint32_t clo = 0, chi = 0, cat = 0;
   const uint16_t *cmp = check_compare_curve(&cn, &clo, &chi, &cat);
-  if (cmp && (clo != s_lo || chi != s_hi || kind > C_RL)) cmp = NULL;   // its span, SWR and RL only
+  // SWR and RL only, where its span lies in the chart's and is wide enough to see
+  if (cmp && (kind > C_RL || clo < s_lo || chi > s_hi || band_px(chi) - band_px(clo) < 24)) cmp = NULL;
   if (cmp) {                                 // the legend: SAVED and when, beside LIVE
     gfx_hline(CHT_X + 64, ly + m10->height / 2, 14, 1, theme->text_dim);
     const char *when = screens_fattime(cat);
@@ -500,14 +515,16 @@ static void draw(bool fresh, uint16_t redraw) {
     else plot_printf(s, sizeof s, "%d", (int)(v + (v < 0 ? -0.5f : 0.5f)));
     labs[g] = gfx_strdup(s);
   }
-  scr_chart_t c = { CHT_X, CHT_Y, CHT_W, CHT_H, ymin, ymax, 4, labs, (int16_t)band_px(lo), (int16_t)band_px(hi) };
+  scr_chart_t c = { CHT_X, CHT_Y, CHT_W, CHT_H, ymin, ymax, 4, labs, (int16_t)(hi ? band_px(lo) : 0), (int16_t)(hi ? band_px(hi) : 0) };
   scr_chart_frame(&c);
   if (cmp) {                                 // the saved curve first, under the live one
     for (int i = 0; i < cn && i < SCREENS_TRACE; i++) {
       float v = cmp[i] / 100.0f, g = (v - 1) / (v + 1);    // SWR to |G|, for return loss
       screens_trace[i] = kind == C_SWR ? v : (g > 1e-5f ? -vna_log10f_x_10(g * g) : 99.0f);
     }
-    scr_chart_trace(&c, screens_trace, cn, theme->text_dim, 1);
+    scr_chart_t own = c;
+    own.x = (int16_t)(c.x + band_px(clo)); own.w = (int16_t)(band_px(chi) - band_px(clo) + 1);
+    scr_chart_trace(&own, screens_trace, cn, theme->text_dim, 1);
   }
   if (ok) {
     if (kind == C_MULTI) {
@@ -654,6 +671,7 @@ static void set_range(uint64_t l, uint64_t h) {
   if (l < FREQUENCY_MIN) { h += FREQUENCY_MIN - l; l = FREQUENCY_MIN; }
   if (h > FREQUENCY_MAX) { l = l > h - FREQUENCY_MAX ? l - (h - FREQUENCY_MAX) : FREQUENCY_MIN; h = FREQUENCY_MAX; }
   s_lo = (freq_t)l; s_hi = (freq_t)h;
+  settings.range_lo = s_lo; settings.range_hi = s_hi; range_changed = true;
   zoom = Z_TYPED;
   range();
 }
@@ -698,7 +716,16 @@ static void row_push(int r) {
   keypad_open(row_title[r], now, T_KEYPAD_HOWTO, typed);
 }
 
+// from_tool (above): opened by a module's RANGE: the range rows alone
+static int r_n(void) { return from_tool ? R_BAND + 1 : R_N; }
 static void r_enter(void) { if (!screen_returning()) { rsel = 0; rkey = -1; } }
+void tool_range_open(void) {
+  from_tool = true;
+  tool_range(&s_lo, &s_hi);
+  zoom = Z_TYPED;
+  range();
+  screen_open(&screen_chart_range);
+}
 
 static const char *hz_text(freq_t f) {       // 14.175 000 MHz, as the keypad shows a frequency
   char s[24];
@@ -712,34 +739,35 @@ static const scr_keys_t *r_keys(void) {
 static void r_draw(bool fresh, uint16_t redraw) {
   (void)fresh; (void)redraw;
   gfx_begin(theme->bg);
-  scr_status_t st = { text(T_CHART_RANGE), true, text((text_id_t)band_name(band)), (int8_t)cal_now(), screens_cal_text(cal_now()), (int16_t)screens_vbat() };
+  scr_status_t st = { text(from_tool ? T_CHART_RANGE_ONLY : T_CHART_RANGE), true, zoom < Z_TYPED ? text((text_id_t)band_name(band)) : NULL, (int8_t)cal_now(), screens_cal_text(cal_now()), (int16_t)screens_vbat() };
   scr_status(&st);
   const char *v[R_N];
   v[R_START] = hz_text(s_lo); v[R_STOP] = hz_text(s_hi); v[R_CENTER] = hz_text(s_lo + (s_hi - s_lo) / 2); v[R_SPAN] = hz_text(s_hi - s_lo);
   static const char *const zn[Z_TYPED] = { "1\xC3\x97", "2\xC3\x97", "5\xC3\x97", "10\xC3\x97" };
-  v[R_BAND] = zoom < Z_TYPED ? zn[zoom] : "\xE2\x80\x94";
+  v[R_BAND] = zoom < Z_TYPED ? zn[zoom] : text(T_CHART_OFF);
   char s[12];
   plot_printf(s, sizeof s, "%u Hz", (unsigned)get_bandwidth_frequency(config._bandwidth));
   v[R_BW] = gfx_strdup(s);
   for (int t = 0; t < TRACES; t++) { int q = trace_q(t); v[R_T1 + t] = q_title[q] ? text((text_id_t)q_title[q]) : q_name[q]; }
-  for (int r = 0; r < R_N; r++) {
+  for (int r = 0; r < r_n(); r++) {
     screens_rows[r] = (scr_row_t){ text((text_id_t)row_title[r]), v[r], NULL, NULL, NULL, 0 };
   }
-  scr_list_t l = { screens_rows, R_N, (uint8_t)(rkey < 0 ? rsel : 255), 0, RNG_H, false };
-  scr_list(RNG_Y0, RNG_Y0 + R_N * RNG_H, &l);
-  screens_wrap(11, RNG_Y0 + R_N * RNG_H + 8, SCR_W - 22, font(F_TEXT_11), theme->text_dim, text(T_CHART_RANGE_NOTE));
+  scr_list_t l = { screens_rows, (uint8_t)r_n(), (uint8_t)(rkey < 0 ? rsel : 255), 0, RNG_H, false };
+  scr_list(RNG_Y0, RNG_Y0 + r_n() * RNG_H, &l);
+  screens_wrap(11, RNG_Y0 + r_n() * RNG_H + 8, SCR_W - 22, font(F_TEXT_11), theme->text_dim, text(T_CHART_RANGE_NOTE));
   scr_keys(r_keys());
   if (rkey >= 0) scr_jog_frame(r_keys(), rkey);
   gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
 }
 static void range_back(void) {
   UI_DID("range.back");
-  if (traces_changed) {                      // with the other screens' bandwidth in the record, not the chart's
+  if (from_tool) { if (range_changed) config_save(); range_changed = false; screen_back(); return; }
+  if (traces_changed || range_changed) {                      // with the other screens' bandwidth in the record, not the chart's
     uint16_t bw = config._bandwidth;
     config._bandwidth = bw_others;
     config_save();
     config._bandwidth = bw;
-    traces_changed = false;
+    traces_changed = range_changed = false;
   }
   screen_back();
 }
@@ -747,7 +775,7 @@ static void r_event(const input_event_t *ev) {
   switch (ev->kind) {
     case INPUT_TURN:
       if (rkey >= 0) { int k = rkey + ev->dir; rkey = (int8_t)(k < 0 ? -1 : k > 1 ? 1 : k); break; }   // BACK, the help mark
-      if (rsel + ev->dir >= R_N) { rkey = 0; break; }
+      if (rsel + ev->dir >= r_n()) { rkey = 0; break; }
       if (rsel + ev->dir >= 0) { rsel = (uint8_t)(rsel + ev->dir); UI_DID("range.move"); }
       break;
     case INPUT_PUSH:
@@ -758,8 +786,8 @@ static void r_event(const input_event_t *ev) {
     case INPUT_BACK: if (rkey >= 0) rkey = -1; else { range_back(); } break;
     case INPUT_TAP: {
       if (scr_key_at(r_keys(), ev->x, ev->y) == 0) { range_back(); break; }
-      scr_list_t l = { screens_rows, R_N, 0, 0, RNG_H, false };
-      int r = scr_row_at(&l, RNG_Y0, RNG_Y0 + R_N * RNG_H, ev->x, ev->y);
+      scr_list_t l = { screens_rows, (uint8_t)r_n(), 0, 0, RNG_H, false };
+      int r = scr_row_at(&l, RNG_Y0, RNG_Y0 + r_n() * RNG_H, ev->x, ev->y);
       rkey = -1;
       if (r >= 0) { if (r != rsel) UI_DID("range.move"); rsel = (uint8_t)r; row_push(r); }
       break;

@@ -9,6 +9,8 @@
 #include "gfx.h"
 #include "fontset.h"
 #include "calwizard.h"
+#include "calbulk.h"
+#include "measure.h"
 #include "calsel.h"
 #include "placeholder.h"
 #include "screens/screens.h"
@@ -41,8 +43,8 @@ void scenario_calibrate(void) {
   sim_loop(0);
   sim_push();
   SIM_CHECK(screen_current() == &screen_calibrate, "with no calibration, a push on the menu opens Calibrate (FR-007)");
-  SIM_CHECK(sim_text_shown("HF") && sim_text_shown("VHF / UHF") && sim_text_shown("LoRa / 33cm") && sim_text_shown("Wide (rough)") &&
-            sim_text_shown("NONE") && sim_text_shown("SD OK"), "the four ranges, none calibrated, the card in");
+  SIM_CHECK(sim_text_shown("HF") && sim_text_shown("VHF / UHF") && sim_text_shown("LoRa / 33cm") && sim_text_shown("Full range") &&
+            sim_text_shown("0.1 \xE2\x80\x93 900 MHz") && sim_text_shown("NONE") && sim_text_shown("SD OK"), "the four ranges, none calibrated, the card in");
   shot("cal_list_empty");
 
   // HF: OPEN, a LOAD at the SHORT step (refused), SHORT, LOAD, THRU skipped
@@ -144,5 +146,28 @@ void scenario_calibrate(void) {
   sim_loop(0);
   shot("cal_step_open_unit");
   calw_abort();
+  sim_world_reset();
+
+  // The full range (owner, 2026-12-23): 100 kHz to 900 MHz in 1,001 points, five sweeps for each part put on once
+  sim_world_reset(); fonts_full(true);
+  screen_reset(&screen_menu); screen_open(&screen_calibrate); sim_loop(0);
+  for (int k = 0; k < 3; k++) sim_turn(+1);
+  sim_push();
+  SIM_CHECK(screen_current() == &screen_cal_step && calb_step() == CALW_OPEN && calb_bands() == 5 && sim_text_shown("Calibrate Full range") &&
+            sim_text_shown("0.1 \xE2\x80\x93 900 MHz") && sim_text_shown("1001 points"), "START on Full range: the steps, 1001 points");
+  shot("cal_full_open");
+  sim_push(); sim_part = CALW_LOAD; sim_push();
+  SIM_CHECK(calb_step() == CALW_SHORT && sim_text_contains("That reads like a 50") && !sim_text_contains(": That"), "a LOAD at the SHORT step: refused, no band named");
+  sim_part = -1;
+  sim_push(); sim_push();
+  SIM_CHECK(calb_step() == CALW_THRU, "OPEN, SHORT and LOAD on every part");
+  int saves0 = sim_saves;
+  sim_push();
+  SIM_CHECK(calb_step() == CALW_FINISHED && sim_full_parts == 5 && sim_saves == saves0 + 1 && sim_text_contains("Saved to the card."), "THRU: five parts that join up, one calibration saved (%d)", sim_full_parts);
+  sim_push();
+  SIM_CHECK(screen_current() == &screen_calibrate && sim_text_shown("CALIBRATED"), "OK: the list, the full range calibrated");
+  shot("cal_list_full");
+  uint8_t kind;
+  SIM_CHECK(measure_cal_for(100000, 900000000, &kind) == MEASURE_CAL_OK && kind == CAL_KIND_FULL, "a sweep of all of it: calibrated, not rough");
   sim_world_reset();
 }

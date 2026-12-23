@@ -94,7 +94,7 @@ const char text_help_touchcal[] = "Checks where the screen thinks you tap. Tap t
     "\n"
     "## Without touch\n"
     "The jog reaches every function, so a panel that reads wrong never locks you out. A long push leaves a calibration half done.";
-const char text_help_chart[] = "The band Antenna Check last showed, with half a band each side, measured again and again: SWR, return loss, R and X, S21 (what gets from PORT 1 to PORT 2) and its phase, up to four traces at once, or the Smith chart. The band is shaded.\n"
+const char text_help_chart[] = "A range measured again and again, from 100 kHz to 900 MHz until you set it. Loss/Gain, Filter Check and Dip Finder use the same range. It shows SWR, return loss, R and X, S21 (what gets from PORT 1 to PORT 2) and its phase, up to four traces at once, or the Smith chart. The band last used in Antenna Check is shaded where it fits.\n"
     "\n"
     "## Smith\n"
     "The reflection on the chart of impedances, against the reference in Settings. Inside the dashed circle the SWR is under 2: that part of the trace is thick and gold.\n"

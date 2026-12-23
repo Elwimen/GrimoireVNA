@@ -61,6 +61,7 @@ extern int sim_port2;
 extern double sim_p2_db, sim_p2_f, sim_p2_bw, sim_p2_z;
 extern bool sim_cal_thru;
 extern uint32_t sim_bands;                  // band calibration files on the card (bulk calibration)
+extern int sim_full_parts;                  // the full range's calibration: parts saved in the last run
 extern int sim_spool_fail;                  // > 0: this many spool writes, then one fails; 0: the next fails
 extern int sim_n_cals, sim_saves, sim_holds, sim_part, sim_config_saves, sim_dfu;
 void sim_add_cal(const char *name, uint32_t lo, uint32_t hi, uint8_t kind, uint8_t chip, bool other_unit);

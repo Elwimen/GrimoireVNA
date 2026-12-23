@@ -68,13 +68,14 @@ void scenario_modules(void) {
   fonts_full();
   sim_add_cal("CAL00001.GVC", 1000000, 60000000, CAL_KIND_HF, config._band_mode, false);
   settings.last_band = 5;                    // 20 m in Antenna Check
+  settings.range_lo = 13000000; settings.range_hi = 15000000;
 
   // The list: the built-in modules, and a file that is not a module refused on its row
   SIM_CHECK(modrun_current() == NULL, "nothing runs at power-on (FR-052)");
   sim_mod_add("NOPE.GVM", not_module, sizeof not_module);
   open_list();
   SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == 7, "seven rows: six built in, one file on the card");
-  SIM_CHECK(sim_text_shown("Dip Finder") && sim_text_shown("Every dip around the band in use") && sim_text_shown("BUILT IN") && sim_text_shown("v1"),
+  SIM_CHECK(sim_text_shown("Dip Finder") && sim_text_shown("Every dip in the range") && sim_text_shown("BUILT IN") && sim_text_shown("v2"),
             "a row: name, what it does, version, built in");
   SIM_CHECK(sim_text_contains("Only load modules you trust"), "the note: only load modules you trust");
   SIM_CHECK(modrun_current() == NULL, "listing runs nothing");
@@ -96,7 +97,7 @@ void scenario_modules(void) {
 
   // A newer card copy, damaged: the built-in one is the row, the note says why the card's was refused
   sim_world_reset(); fonts_full();
-  sim_mod_add("DIPS2.GVM", make_gvm(0, "DIPS", 2, true), sizeof gvm[0]);
+  sim_mod_add("DIPS2.GVM", make_gvm(0, "DIPS", 3, true), sizeof gvm[0]);
   open_list();
   SIM_CHECK(modrun_rows() == 6 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
             "a damaged newer card copy: the built-in row, and why the card's was refused");
@@ -104,30 +105,34 @@ void scenario_modules(void) {
 
   // A newer card copy that passes: it is the row; it cannot start here, so it is refused and the built-in one runs
   sim_world_reset(); fonts_full();
-  sim_mod_add("DIPS2.GVM", make_gvm(1, "DIPS", 2, false), sizeof gvm[1]);
+  sim_mod_add("DIPS2.GVM", make_gvm(1, "DIPS", 3, false), sizeof gvm[1]);
   open_list();
-  SIM_CHECK(sim_text_shown("CARD") && sim_text_shown("v2") && sim_text_contains("A newer copy on the card"), "a newer card copy: its row, from the card");
+  SIM_CHECK(sim_text_shown("CARD") && sim_text_shown("v3") && sim_text_contains("A newer copy on the card"), "a newer card copy: its row, from the card");
   key_tap(MAIN_X);
-  SIM_CHECK(screen_current() == &screen_modules && sim_text_contains("copy was refused") && sim_text_contains("not start.") && sim_text_shown("v1"),
+  SIM_CHECK(screen_current() == &screen_modules && sim_text_contains("copy was refused") && sim_text_contains("not start.") && sim_text_shown("v2"),
             "the card copy did not start: refused, the built-in one on the row again");
   key_tap(MAIN_X);
   SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Dip Finder"), "the built-in one opens");
 
   // Dip Finder on 20 m: SCAN finds the dip; BACK stops it
-  settings.last_band = 5;
+  settings.last_band = 5; settings.range_lo = 13000000; settings.range_hi = 15000000;
   sim_add_cal("CAL00001.GVC", 1000000, 60000000, CAL_KIND_HF, config._band_mode, false);
   settle();
-  SIM_CHECK(sim_text_contains("Press SCAN") && sim_text_contains("20m."), "before SCAN: what it will do, on the band in use");
+  SIM_CHECK(sim_text_contains("Press SCAN") && sim_text_contains("13.000 to"), "before SCAN: what it will do, on the tools' range");
   key_tap(MAIN_X);
-  SIM_CHECK(sim_text_contains("14.0") && sim_text_contains("Swept 3x the band."), "SCAN: the dip near 14.07 MHz, the band swept three times over");
+  SIM_CHECK(sim_text_contains("14.0"), "SCAN: the dip near 14.07 MHz");
   shot("module_dips");
   key_tap(BACK_X);
   SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL && modrun_rows() == 6, "BACK: the module stopped, the list again");
 
-  // No band in use: Dip Finder says what to do
-  settings.last_band = 0xFF;
+  // The same antenna's dip in the full range: 1 part in 60,000 of it is under SWR 2
+  settings.range_lo = settings.range_hi = 0;
   row_tap(0); key_tap(MAIN_X); key_tap(MAIN_X);
-  SIM_CHECK(sim_text_contains("Pick a band"), "no band: pick one first");
+  SIM_CHECK(sim_text_contains("No calibration covers this range"), "the full range without its calibration: says so");
+  sim_add_cal("FULL.GVC", 100000, 900000000, CAL_KIND_FULL, config._band_mode, false);
+  key_tap(MAIN_X);
+  shot("module_dips_full");
+  SIM_CHECK(sim_text_contains("14.") && !sim_text_contains("No dip"), "with it: the dip at 14 MHz found in 0.1-900 MHz");
   key_tap(BACK_X);
 
   // The views of the test module: list, select opens the keypad, big number, chart and its marker

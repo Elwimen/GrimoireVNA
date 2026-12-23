@@ -64,6 +64,12 @@ void lcd_setBrightness(uint16_t percent);   // ui.c: the backlight, 0..100 %, at
 extern const screen_t screen_cable;          // cable.c: Cable Check (T087)
 extern const screen_t screen_chart;          // chart.c: SWR, return loss, R and X, markers (T078)
 extern const screen_t screen_chart_range;    // chart.c: the chart's start, stop, center, span (as NanoVNA-D)
+// The range the measuring tools share (Charts, Loss/Gain, Filter Check, Dip Finder): set in one, used by
+// all, kept in the settings; 100 kHz to 900 MHz until it is set (owner, 2026-12-23)
+#define TOOL_RANGE_LO 100000u
+#define TOOL_RANGE_HI 900000000u
+void tool_range(freq_t *lo, freq_t *hi);
+void tool_range_open(void);                  // chart.c: the list that sets it, from a module (its range rows only)
 extern const screen_t screen_touchcal;       // touchcal.c: touch calibration and test (T071)
 extern const screen_t screen_datetime;       // datetime.c: the clock, setting it (T070)
 extern const screen_t screen_about;          // about.c: version, hardware, clock chip, credits (T074)

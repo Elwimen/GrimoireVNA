@@ -127,11 +127,12 @@ static int a_copy_sweep(gv_point_t *dst, int max) {
 }
 
 static int a_cal_steps(void) { return measure_cal_steps(); }
+static void a_range(uint32_t *lo, uint32_t *hi) { freq_t l, h; tool_range(&l, &h); *lo = l; *hi = h; }
 
 static const gv_api_t table = {
   GV_MOD_API, sizeof(gv_api_t),
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
-  a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps,
+  a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

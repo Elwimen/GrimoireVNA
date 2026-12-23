@@ -49,6 +49,7 @@ extern const calw_ops_t calw_unit_ops;     // the wizard on this unit (calwizard
 uint32_t calstore_bands(void);
 int  calstore_band_in_use(void);
 int  calstore_bands_delete(void);           // every band file; lists again
+extern const calb_ops_t calb_full_ops;      // ... the full range's calibration, in parts (calwizard.h CALW_FULL)
 extern const calb_ops_t calb_unit_ops;      // bulk calibration on this unit (calbulk.h)
 extern void (*calb_unit_progress)(void);    // called as each band is measured or saved (the screen's redraw)
 extern uint8_t cal_steps;                 // CAL_STEP_* measured since the last reset (cal_apply.c)

@@ -284,7 +284,7 @@ static const uint8_t not_a_module[200] = { 'N', 'O', 'P', 'E' };
 static void modules_two(void) { sim_mod_add("NOPE.GVM", not_a_module, sizeof not_a_module); }   // Dip Finder, and a refused file
 static void dips_running(void) {             // Dip Finder opened on 20 m, with a calibration that covers it
   sim_add_cal("CAL00002.GVC", 1000000, 60000000, CAL_KIND_HF, 0, false);
-  settings.last_band = 5;
+  settings.last_band = 5; settings.range_lo = 13000000; settings.range_hi = 15000000;
   int card;
   modrun_scan(&card);
   modrun_start(0);
@@ -293,7 +293,7 @@ static const char *const modules_fns[] = { "help", "move", "open", "usbdrive", "
 static const char *const usbdrive_fns[] = { "done", NULL };
 static const char *const usbdrive_touch[] = { "help", NULL };
 static void test_running(void) { int card; modrun_scan(&card); modrun_start(1); }   // sim_testmod.c
-static const char *const module_dips_fns[] = { "help", "action", "back", NULL };   // one dip: no row to move to
+static const char *const module_dips_fns[] = { "help", "range", "action", "back", NULL };   // one dip: no row to move to
 static const char *const module_fns[] = { "help", "move", "select", "action", "marker", "back", NULL };
 // A help text long enough for three pages, as a language file's might be
 const char long_help[] =                     // also scenarios/help.c

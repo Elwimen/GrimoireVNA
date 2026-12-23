@@ -117,7 +117,8 @@ void calstore_ram(void) {
 }
 
 static int read_points(uint16_t first, uint16_t n, calfile_point_t *out, void *ctx) {
-  return calfiles_read_points((const char *)ctx, first, n, out);
+  (void)ctx;                                // the file calfiles_points_open() opened
+  return calfiles_points_get(first, n, out);
 }
 static void put_point(int i, const calfile_point_t v, void *ctx) {
   (void)ctx;
@@ -200,7 +201,12 @@ void calstore_prepare(void) {
     if (calfiles_read_head(band_name_buf, &bh) == CALFILES_OK && bh.lo <= lo && bh.hi >= hi) { h = &bh; name = band_name_buf; }
   } else if (r.index >= 0) { h = &list[r.index].head; name = list[r.index].name; }
   // Read it in, or sweep uncalibrated
-  if (h && calstore_fill(h, sweep_points, sweep_freq, level, read_points, put_point, (void *)name)) {
+  bool filled = false;
+  if (h && calfiles_points_open(name) == CALFILES_OK) {   // opened once: a wide sweep reads a full-range file in many places
+    filled = calstore_fill(h, sweep_points, sweep_freq, level, read_points, put_point, NULL);
+    calfiles_points_close();
+  }
+  if (filled) {
     if (b >= 0) band_in_use = (int8_t)b;
     else in_use = r.index;
     state = r.state;
@@ -311,12 +317,16 @@ static int b_spool_put(int k, uint8_t step) {
 static int b_spool_get(int k, uint8_t step) {
   return calfiles_spool(false, spool_at(k, step), cal_data[cal_type_of[step]], sweep_points * sizeof cal_data[0][0]);
 }
-static int b_compute_save(uint8_t b, uint32_t lo, uint32_t hi, uint8_t steps) {
+// The terms of lo..hi from raw() of the steps measured
+static void compute(uint32_t lo, uint32_t hi, uint8_t steps) {
   cal_frequency0 = lo; cal_frequency1 = hi; cal_sweep_points = sweep_points;
   cal_status = ((steps & CAL_STEP_OPEN) ? CALSTAT_OPEN : 0) | ((steps & CAL_STEP_SHORT) ? CALSTAT_SHORT : 0) |
                ((steps & CAL_STEP_LOAD) ? CALSTAT_LOAD : 0) | ((steps & CAL_STEP_THRU) ? CALSTAT_THRU : 0);
   cal_steps = steps;
   cal_done();
+}
+static int b_compute_save(uint8_t b, uint32_t lo, uint32_t hi, uint8_t steps) {
+  compute(lo, hi, steps);
   calfile_head_t h;
   memset(&h, 0, sizeof h);
   h.lo = lo; h.hi = hi; h.points = cal_sweep_points; h.steps = steps; h.kind = CAL_KIND_BAND;
@@ -332,6 +342,31 @@ static void b_hold(bool on) {
 static void b_progress(void) { if (calb_unit_progress) calb_unit_progress(); }
 const calb_ops_t calb_unit_ops = { band_range, w_set_range, w_collect, b_raw, w_points, b_spool_put, b_spool_get, calfiles_spool_drop,
                                    b_compute_save, b_hold, b_progress };
+
+// The full range (CALW_FULL): its parts in place of bulk calibration's bands, one file at the end
+static bool f_range(int k, uint32_t *lo, uint32_t *hi) {
+  if (k >= CALW_PARTS) return false;
+  const calw_range_t *r = &calw_ranges[CALW_FULL];
+  *lo = calsel_point_freq(r->lo, r->hi, CALW_FULL_POINTS, (uint16_t)(k * CALW_PART));
+  *hi = calsel_point_freq(r->lo, r->hi, CALW_FULL_POINTS, (uint16_t)((k + 1) * CALW_PART));
+  return true;
+}
+static void f_point(uint16_t k, calfile_point_t out, void *ctx) { put_ram((uint16_t)(k - *(const uint16_t *)ctx), out, NULL); }
+static int f_compute_save(uint8_t k, uint32_t lo, uint32_t hi, uint8_t steps) {
+  compute(lo, hi, steps);
+  calfile_head_t h;
+  memset(&h, 0, sizeof h);
+  h.lo = calw_ranges[CALW_FULL].lo; h.hi = calw_ranges[CALW_FULL].hi; h.points = CALW_FULL_POINTS; h.steps = steps; h.kind = CAL_KIND_FULL;
+  calfiles_unit_id(h.unit_id);
+  h.clock_chip = config._band_mode;
+  static uint32_t made_at;                  // the same in every part: it is in the head the CRC covers
+  if (!k) made_at = get_fattime();
+  h.made_at = made_at;
+  uint16_t first = (uint16_t)(k * CALW_PART), n = k == CALW_PARTS - 1 ? CALW_PART + 1 : CALW_PART;   // its last point is the next part's first
+  return calfiles_save_part(&h, first, n, f_point, &first);
+}
+const calb_ops_t calb_full_ops = { f_range, w_set_range, w_collect, b_raw, w_points, b_spool_put, b_spool_get, calfiles_spool_drop,
+                                   f_compute_save, b_hold, b_progress };
 
 int calstore_recall_slot(int slot) {
   char name[CALFILE_NAME_MAX];

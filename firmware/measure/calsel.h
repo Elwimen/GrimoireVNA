@@ -20,7 +20,8 @@
 enum { CALSEL_NONE = 0, CALSEL_ROUGH = 1, CALSEL_OK = 2 };
 
 // Calibration.kind
-enum { CAL_KIND_HF = 1, CAL_KIND_VHF_UHF = 2, CAL_KIND_LORA = 3, CAL_KIND_WIDE = 4, CAL_KIND_BAND = 5 };
+enum { CAL_KIND_HF = 1, CAL_KIND_VHF_UHF = 2, CAL_KIND_LORA = 3, CAL_KIND_WIDE = 4, CAL_KIND_BAND = 5,
+       CAL_KIND_FULL = 6 };        // 100 kHz to 900 MHz in 1,001 points (owner, 2026-12-23), in place of Wide, which older files have
 // Calibration.steps_done
 #define CAL_STEP_OPEN   0x01
 #define CAL_STEP_SHORT  0x02

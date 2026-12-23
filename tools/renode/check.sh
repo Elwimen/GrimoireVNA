@@ -102,8 +102,8 @@ KEPT_STEPS=(
   "fonts.multi.screen|$(tap 40 455); $(tap 40 455); emulation RunFor \"2\"; $(tap 33 455); emulation RunFor \"1\"; $(tap 264 80); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
   # T063: MENU, then the Saved tile: nothing saved on the blank card yet
   "fonts.saved.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 159 145); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
-  # T144: the menu, Charts, and a band-pass filter between the ports (the port model's): S21, then Traces
-  "chart.s21.screen|$(tap 40 455); emulation RunFor \"1\"; i2c1.codec Between \"bpf 14.1e6 0.2e6 3\"; $(tap 53 145); emulation RunFor \"3\"; $(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  # T144: the menu, Charts (0.1-900 MHz, not set yet), and a band-pass filter between the ports (the port model's): S21, then Traces
+  "chart.s21.screen|$(tap 40 455); emulation RunFor \"1\"; i2c1.codec Between \"bpf 433e6 60e6 3\"; $(tap 53 145); emulation RunFor \"3\"; $(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
   "chart.traces.screen|$(tap 95 455); emulation RunFor \"2\"; $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
 )
 
@@ -135,6 +135,24 @@ DRIVE_STEPS=(
   "drive.shell|$(ptap 160 455); usb HostEnumerate; emulation RunFor \"1\"; usb HostSerialDiscard; usb HostSerialWrite \"version\\r\"; emulation RunFor \"1\"; usb HostSerialReadLine"
   "drive.modules.screen|$(ptap 264 290); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
   "drive.module_opened.screen|$(ptap 250 455); emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+)
+
+# T145, T146: the full range calibrated on the screen (1,001 points, five sweeps a part), then the
+# tools' shared range, which is all of it: a filter 400 kHz wide at 14.1 MHz found in it, and Loss/Gain
+jog_push() { echo "gpioPortA OnGPIO 2 true; emulation RunFor \"0.1\"; gpioPortA OnGPIO 2 false; emulation RunFor \"$1\""; }
+jog_next() { echo "gpioPortA OnGPIO 3 true; emulation RunFor \"0.08\"; gpioPortA OnGPIO 3 false; emulation RunFor \"0.5\""; }
+FULL_STEPS=(
+  "|emulation RunFor \"4\"; $(jog_push 1.5); $(jog_next); $(jog_next); $(jog_next); $(jog_push 1.5)"
+  "full.start.screen|spi1.bus.lcd ScreenHash"
+  "|i2c1.codec Port0 \"open\"; $(jog_push 16)"
+  "|i2c1.codec Port0 \"short\"; $(jog_push 16)"
+  "|i2c1.codec Port0 \"load\"; $(jog_push 16)"
+  "|i2c1.codec Coax \"both\"; $(jog_push 24)"
+  "full.done.screen|spi1.bus.lcd ScreenHash"
+  "full.list.screen|$(jog_push 2); spi1.bus.lcd ScreenHash"
+  "|i2c1.codec Coax \"off\"; i2c1.codec Between \"bpf 14.1e6 0.4e6 3\"; $(ptap 50 455); $(ptap 53 310); $(ptap 250 455); emulation RunFor \"12\""
+  "full.filter.screen|spi1.bus.lcd ScreenHash"
+  "full.lossgain.screen|i2c1.codec Between \"atten 10\"; $(ptap 50 455); $(ptap 264 245); $(ptap 250 455); emulation RunFor \"5\"; spi1.bus.lcd ScreenHash"
 )
 
 result=out/check_result.txt
@@ -194,6 +212,11 @@ make -s -C ../../modules > out/modules.log 2>&1 \
   && mmd -i out/drive_new.img ::/GRIMOIRE ::/GRIMOIRE/MODULES && mcopy -i out/drive_new.img out/DIPS9.GVM ::/GRIMOIRE/MODULES/DIPS9.GVM \
   || { echo "FAILED: could not make the card with a copied module (modules/, mtools)"; exit 1; }
 session out/drive_flash.bin out/drive_sd.img drive "${DRIVE_STEPS[@]}"
+
+# The full range: a blank card, calibrated in the session
+rm -f out/full_flash.bin out/full_sd.img
+$SIM/make_sd.sh out/full_sd.img > /dev/null
+session out/full_flash.bin out/full_sd.img full "${FULL_STEPS[@]}"
 
 # The fonts drawn with a blank card are the ones installed: the same menu, pixel for pixel
 menu=$(grep '^fonts.menu.screen ' $result | cut -d' ' -f2); kept=$(grep '^fonts.kept_menu.screen ' $result | cut -d' ' -f2)

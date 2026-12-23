@@ -10,6 +10,9 @@
 // replaces only that band's earlier one (calstore.h: GRIMOIRE/CAL/BANDS/Bnn.GVC). BACK at any step
 // saves nothing and leaves the calibrations as they were.
 //
+// The full range (calwizard.h CALW_FULL) runs through this too: its parts are the run's "bands", and
+// the last one's save completes the one file.
+//
 // The unit is reached through calb_ops_t, so the host tests run this same code with a fake unit.
 #ifndef CALBULK_H
 #define CALBULK_H

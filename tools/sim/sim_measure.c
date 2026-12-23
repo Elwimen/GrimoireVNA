@@ -209,6 +209,33 @@ static void b_progress(void) { if (calb_unit_progress) calb_unit_progress(); }
 const calb_ops_t calb_unit_ops = { sim_band_range, w_set_range, w_collect, b_raw, w_points, b_put, b_get, b_drop,
                                    b_compute_save, w_hold, b_progress };
 
+// The full range in parts (calb_full_ops): one file on the card when the last part is saved
+int sim_full_parts;                         // parts saved so far in this run; -1: the ranges did not join up
+static bool f_range(int k, uint32_t *lo, uint32_t *hi) {
+  if (k >= CALW_PARTS) return false;
+  const calw_range_t *r = &calw_ranges[CALW_FULL];
+  *lo = calsel_point_freq(r->lo, r->hi, CALW_FULL_POINTS, (uint16_t)(k * CALW_PART));
+  *hi = calsel_point_freq(r->lo, r->hi, CALW_FULL_POINTS, (uint16_t)((k + 1) * CALW_PART));
+  return true;
+}
+static int f_compute_save(uint8_t k, uint32_t lo, uint32_t hi, uint8_t steps) {
+  static uint32_t end;
+  (void)steps;
+  if (sim_vbat > 0 && sim_vbat < 3300) return CALFILES_LOW_BATTERY;
+  if (!sim_card) return CALFILES_NO_CARD;
+  if (k == 0) sim_full_parts = 0;
+  if (k && lo != end) sim_full_parts = -1;
+  if (sim_full_parts < 0) return CALFILES_BAD;
+  end = hi; sim_full_parts++;
+  if (k == CALW_PARTS - 1) {
+    sim_add_cal(CALFILES_FULL, calw_ranges[CALW_FULL].lo, hi, CAL_KIND_FULL, config._band_mode, false);
+    sim_saves++;
+  }
+  return CALFILES_OK;
+}
+const calb_ops_t calb_full_ops = { f_range, w_set_range, w_collect, b_raw, w_points, b_put, b_get, b_drop,
+                                   f_compute_save, w_hold, b_progress };
+
 // As measure/calstore.c chooses: the card's calibrations through calsel_choose(), and the band file
 // that covers the sweep as one more
 static calsel_choice_t choose(freq_t lo, freq_t hi) {

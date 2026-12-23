@@ -163,6 +163,8 @@ void calfiles_band_name(int band, char out[16]) {
   plot_printf(out, 16, CALFILES_BANDS "/B%02d.GVC", band);
 }
 
+static int finish(bool ok, const calfile_head_t *head, const char *replace, const char *tmp, const char *gvc);
+
 // base: a name in CALFILES_DIR without its extension (it may start with a folder)
 static int save_as(const calfile_head_t *head, calfile_point_fn get, void *ctx, const char *replace, const char *base) {
   char tmp[48], gvc[48];
@@ -187,7 +189,11 @@ static int save_as(const calfile_head_t *head, calfile_point_fn get, void *ctx, 
   h.crc32 = crc;
   ok = ok && f_lseek(f, 0) == FR_OK && f_write(f, &h, sizeof h, &put) == FR_OK && put == sizeof h;
   if (f_close(f) != FR_OK) ok = false;
-  // Read it back before it may count
+  return finish(ok, head, replace, tmp, gvc);
+}
+
+// A file written to tmp becomes gvc: read back before it may count
+static int finish(bool ok, const calfile_head_t *head, const char *replace, const char *tmp, const char *gvc) {
   calfile_head_t back;
   if (!ok || !check_file(tmp, &back) || memcmp(&back, head, sizeof back)) { f_unlink(tmp); return CALFILES_IO; }
   // Then the old one goes, and the new one takes its name
@@ -216,6 +222,69 @@ int calfiles_read_points(const char *name, uint16_t first, uint16_t n, calfile_p
     r = CALFILES_IO;
   f_close(f);
   return r;
+}
+
+static uint16_t open_points;
+int calfiles_points_open(const char *name) {
+  if (!mount()) return CALFILES_NO_CARD;
+  char p[48];
+  path(p, name);
+  if (f_open(fs_file, p, FA_OPEN_EXISTING | FA_READ) != FR_OK) return CALFILES_IO;
+  gvc1_header_t h;
+  calfile_head_t head;
+  UINT got;
+  if (f_read(fs_file, &h, sizeof h, &got) != FR_OK || got != sizeof h || f_read(fs_file, &head, sizeof head, &got) != FR_OK ||
+      got != sizeof head || h.magic != GVC1_MAGIC || h.kind != GVC1_KIND_CAL || h.state != GVC1_STATE_VALID) {
+    f_close(fs_file);
+    return CALFILES_BAD;
+  }
+  open_points = head.points;
+  return CALFILES_OK;
+}
+int calfiles_points_get(uint16_t first, uint16_t n, calfile_point_t *out) {
+  UINT got, want = (UINT)n * sizeof(calfile_point_t);
+  if ((uint32_t)first + n > open_points) return CALFILES_BAD;
+  return f_lseek(fs_file, POINTS_AT + (uint32_t)first * sizeof(calfile_point_t)) == FR_OK &&
+         f_read(fs_file, out, want, &got) == FR_OK && got == want ? CALFILES_OK : CALFILES_IO;
+}
+void calfiles_points_close(void) { f_close(fs_file); }
+
+int calfiles_save_part(const calfile_head_t *head, uint16_t first, uint16_t n, calfile_point_fn get, void *ctx) {
+  static uint32_t crc;                      // of the head and the points so far
+  static uint16_t next;                     // the point the next part starts at: a part missing fails the rest
+  if (head->points < 2 || (first && first != next) || (uint32_t)first + n > head->points) { next = 0; return CALFILES_BAD; }
+  next = 0;
+  if (!first && !battery_save_ok()) return CALFILES_LOW_BATTERY;
+  if (!mount()) return CALFILES_NO_CARD;
+  if (!first && !make_dirs()) return CALFILES_IO;
+  char tmp[48], gvc[48];
+  path(gvc, CALFILES_FULL);
+  strcpy(tmp, gvc); strcpy(tmp + strlen(tmp) - 3, "TMP");
+  FIL *f = fs_file;
+  if (f_open(f, tmp, first ? FA_OPEN_EXISTING | FA_WRITE : FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) return CALFILES_IO;
+  gvc1_header_t h = { GVC1_MAGIC, GVC1_FORMAT, GVC1_KIND_CAL, GVC1_STATE_VALID,
+                      (uint32_t)(sizeof *head + (uint32_t)head->points * sizeof(calfile_point_t)), 0 };
+  UINT put;
+  bool ok = true;
+  if (!first) {                             // the header without its CRC: a file cut here does not check
+    crc = crc32_update(0, head, sizeof *head);
+    ok = f_write(f, &h, sizeof h, &put) == FR_OK && put == sizeof h && f_write(f, head, sizeof *head, &put) == FR_OK && put == sizeof *head;
+  } else ok = f_lseek(f, POINTS_AT + (uint32_t)first * sizeof(calfile_point_t)) == FR_OK;
+  for (uint16_t k = first; ok && k < first + n; k++) {
+    calfile_point_t pt;
+    get(k, pt, ctx);
+    crc = crc32_update(crc, pt, sizeof pt);
+    ok = f_write(f, pt, sizeof pt, &put) == FR_OK && put == sizeof pt;
+  }
+  bool last = first + n == head->points;
+  if (last) {
+    h.crc32 = crc;
+    ok = ok && f_lseek(f, 0) == FR_OK && f_write(f, &h, sizeof h, &put) == FR_OK && put == sizeof h;
+  }
+  if (f_close(f) != FR_OK) ok = false;
+  if (last || !ok) return finish(ok, head, NULL, tmp, gvc);
+  next = (uint16_t)(first + n);
+  return CALFILES_OK;
 }
 
 int calfiles_delete(const char *name) {

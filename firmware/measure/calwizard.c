@@ -7,7 +7,7 @@ const calw_range_t calw_ranges[CALW_BAND] = {
   [CALW_HF]      = { 1500000,   31000000,   CAL_KIND_HF },
   [CALW_VHF_UHF] = { 45000000,  475000000,  CAL_KIND_VHF_UHF },
   [CALW_LORA]    = { 800000000, 1000000000, CAL_KIND_LORA },
-  [CALW_WIDE]    = { 1500000,   1000000000, CAL_KIND_WIDE },
+  [CALW_FULL]    = { 100000,    900000000,  CAL_KIND_FULL },
 };
 
 // DipStick's check (see calwizard.h): the votes of every point, the majority decides

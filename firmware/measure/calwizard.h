@@ -20,9 +20,15 @@
 #include <stdint.h>
 
 // The ranges of FR-003 (This band only: the caller's range)
-enum { CALW_HF, CALW_VHF_UHF, CALW_LORA, CALW_WIDE, CALW_BAND, CALW_RANGES };
+enum { CALW_HF, CALW_VHF_UHF, CALW_LORA, CALW_FULL, CALW_BAND, CALW_RANGES };
 typedef struct { uint32_t lo, hi; uint8_t kind; } calw_range_t;      // kind: CAL_KIND_* (calsel.h)
 extern const calw_range_t calw_ranges[CALW_BAND];
+
+// The full range is measured in parts, each a sweep of CALW_PART + 1 points sharing its last with the
+// next one's first, by bulk calibration's flow (calbulk.h, calstore.c calb_full_ops)
+#define CALW_FULL_POINTS 1001
+#define CALW_PART        200
+#define CALW_PARTS       ((CALW_FULL_POINTS - 1) / CALW_PART)
 
 // The steps, in order
 enum { CALW_OPEN, CALW_SHORT, CALW_LOAD, CALW_THRU, CALW_FINISHED };

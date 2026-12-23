@@ -62,8 +62,9 @@ typedef struct {
   uint8_t  keys_hide;              // chart keys hide after a moment: SETTINGS_KEYS_* (owner, 2026-12-22)
   uint8_t  keys_delay;             // ... after this many tenths of a second (5..100)
   uint16_t chart_traces;           // the Traces chart's four, 4 bits each, the first lowest (chart.c); 0: the default
+  uint32_t range_lo, range_hi;     // the measuring tools' range (owner, 2026-12-23), both 0: 100 kHz to 900 MHz (tool_range)
 } settings_t;
-_Static_assert(sizeof(settings_t) == 76, "settings_t: a new field goes at the end (and the size here changes)");
+_Static_assert(sizeof(settings_t) == 84, "settings_t: a new field goes at the end (and the size here changes)");
 
 extern settings_t settings;
 

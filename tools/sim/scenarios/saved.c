@@ -62,6 +62,11 @@ void scenario_saved(void) {
   key_tap(260);
   SIM_CHECK(screen_current() == &screen_check && screen_depth() == 3 && sim_text_shown("CLEAR"), "from the menu: COMPARE opens Antenna Check on it");
   // T081: the chart shows the same saved curve under its live one, on SWR and return loss
+  settings.range_lo = 13500000; settings.range_hi = 15000000;   // a chart wider than the saved sweep: the curve on its own part of it
+  screen_open(&screen_chart); settle(); settle();
+  shot("chart_compare_wider");
+  sim_back(); settle();
+  settings.range_lo = 13825000; settings.range_hi = 14525000;
   screen_open(&screen_chart); settle(); settle();
   SIM_CHECK(sim_text_shown("SAVED 12-20 13:20"), "the chart: SAVED and when, in the legend (SWR)");
   shot("chart_compare");

@@ -67,6 +67,15 @@ int calfiles_save(const calfile_head_t *head, calfile_point_fn get, void *ctx, c
 
 // Points first .. first + n - 1 of a calibration (its head checked, not its CRC: calfiles_list does)
 int calfiles_read_points(const char *name, uint16_t first, uint16_t n, calfile_point_t *out);
+// The same for many reads of one file: opened once, on the shared fs_file, so nothing else may use the
+// card until calfiles_points_close()
+int calfiles_points_open(const char *name);
+int calfiles_points_get(uint16_t first, uint16_t n, calfile_point_t *out);
+void calfiles_points_close(void);
+// The full range's calibration, CALFILES_FULL, saved in parts in order: points first.. of head->points;
+// the last part completes it (read back, then renamed over the old one, as calfiles_save)
+#define CALFILES_FULL "FULL.GVC"
+int calfiles_save_part(const calfile_head_t *head, uint16_t first, uint16_t n, calfile_point_fn get, void *ctx);
 
 int calfiles_delete(const char *name);
 

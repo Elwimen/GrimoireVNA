@@ -55,6 +55,12 @@ static void choosing(void) {
   r = calsel_choose(c, 4, MHZ(1.5), MHZ(31), &unit);
   CHECK(r.index == 0, "a range exactly a calibration's: covered (%d)", r.index);
 
+  c[4] = cal(0.1, 900, CAL_KIND_FULL, ALL, 1, me, true);
+  r = calsel_choose(c, 5, MHZ(28), MHZ(50), &unit);
+  CHECK(r.index == 4 && r.state == CALSEL_OK, "28-50 MHz with the full range too: that one, calibrated, before Wide (%d, %d)", r.index, r.state);
+  r = calsel_choose(c, 5, MHZ(144), MHZ(146), &unit);
+  CHECK(r.index == 2 && r.state == CALSEL_OK, "2m: still VHF/UHF, the narrower (%d)", r.index);
+
   // Never chosen
   calsel_cal_t d[2] = { c[0], cal(14.0, 14.35, CAL_KIND_BAND, ALL, 1, other, true) };
   r = calsel_choose(d, 2, MHZ(14.1), MHZ(14.2), &unit);

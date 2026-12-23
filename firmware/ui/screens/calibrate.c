@@ -34,7 +34,7 @@
 //------------------------------------------------------------------------------
 // Calibrate: the ranges
 //------------------------------------------------------------------------------
-static const uint16_t range_name[CALW_BAND] = { T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_WIDE };
+static const uint16_t range_name[CALW_BAND] = { T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_FULL };
 
 typedef struct { int8_t range; int8_t file; } row_ref_t;    // a preset range (and its file), R_BANDS, or another unit's file (range -1)
 static row_ref_t refs[ROWS_MAX];
@@ -44,6 +44,8 @@ static int n_rows, sel, first, armed = -1;
 static bool card, clearing;               // clearing: the jog is on CLEAR, walking the rows that have a calibration
 static bool help_on;                        // the jog on the status bar's help mark, after CLEAR
 static bool bulk;                           // the step screen runs bulk calibration (calbulk.h), not the wizard
+static bool full;                           // ... for the full range's parts, not for bands
+static void step_open_full(void);
 
 static bool mine(const calfile_head_t *h) {
   uint8_t id[12];
@@ -162,8 +164,9 @@ static void start(void) {
   if (!card || sel >= n_rows || refs[sel].range == -1) return;
   if (refs[sel].range == R_BANDS) { UI_DID("open.bands"); screen_open(&screen_cal_bands); return; }
   UI_DID("start");
+  if (refs[sel].range == CALW_FULL) { step_open_full(); return; }
   calw_begin(&calw_unit_ops, (uint8_t)refs[sel].range, 0, 0);
-  bulk = false;
+  bulk = full = false;
   screen_open(&screen_cal_step);
 }
 
@@ -245,7 +248,13 @@ static uint8_t c_done(void) { return bulk ? calb_done_mask() : calw_done_mask();
 static void progress(void) { screen_draw(0); }   // a band measured or saved: the screen says which
 void cal_step_open_bulk(uint32_t mask) {
   if (!calb_begin(&calb_unit_ops, mask)) return;
-  bulk = true;
+  bulk = true; full = false;
+  calb_unit_progress = progress;
+  screen_open(&screen_cal_step);
+}
+static void step_open_full(void) {
+  calb_begin(&calb_full_ops, (1u << CALW_PARTS) - 1);
+  bulk = full = true;
   calb_unit_progress = progress;
   screen_open(&screen_cal_step);
 }
@@ -310,17 +319,19 @@ static void step_draw(bool fresh, uint16_t redraw) {
   uint8_t s = c_step();
   char t[64];
   gfx_begin(theme->bg);
-  if (bulk) plot_printf(t, sizeof t, "%s", text(T_CAL_BANDS_TITLE));
+  if (full) plot_printf(t, sizeof t, "%s %s", text(T_CAL_TITLE), text(T_CAL_RANGE_FULL));
+  else if (bulk) plot_printf(t, sizeof t, "%s", text(T_CAL_BANDS_TITLE));
   else plot_printf(t, sizeof t, "%s %s", text(T_CAL_TITLE), calw_range() < CALW_BAND ? text((text_id_t)range_name[calw_range()]) : text(T_CAL_RANGE_BAND));
   scr_status_t st = { gfx_strdup(t), true, NULL, 0, text(T_STATUS_SD_OK), (int16_t)screens_vbat() };
   scr_status(&st);
   const font_t *mono13 = font(F_MONO_13), *mono10 = font(F_MONO_10), *b11 = font(F_MONO_11B), *t20 = font(F_TITLE_20), *body = font(F_TEXT_13);
   int y = SCR_STATUS_H + 10;
-  if (bulk) {
+  if (full) gfx_text(8, y, mono13, theme->text, GFX_LEFT, screens_range(calw_ranges[CALW_FULL].lo, calw_ranges[CALW_FULL].hi));
+  else if (bulk) {
     plot_printf(t, sizeof t, text(T_CAL_BANDS_TICKED), (unsigned)calb_bands());
     gfx_text(8, y, mono13, theme->text, GFX_LEFT, gfx_strdup(t));
   } else gfx_text(8, y, mono13, theme->text, GFX_LEFT, screens_range(calw_lo(), calw_hi()));
-  plot_printf(t, sizeof t, text(T_CAL_POINTS), (unsigned)SWEEP_POINTS_MAX);
+  plot_printf(t, sizeof t, text(T_CAL_POINTS), (unsigned)(full ? CALW_FULL_POINTS : SWEEP_POINTS_MAX));
   gfx_text(SCR_W - 8, gfx_text_baseline(mono13, y, mono10), mono10, theme->text_dim, GFX_RIGHT, gfx_strdup(t));
   y += mono13->height + 10;
   // The four steps
@@ -339,13 +350,13 @@ static void step_draw(bool fresh, uint16_t redraw) {
   if (s == CALW_FINISHED) {
     gfx_text(8, y, t20, theme->text, GFX_LEFT, text(T_CAL_DONE_TITLE));
     y += t20->height + 6;
-    if (bulk) {
+    if (bulk && !full) {
       char a[128];
       if (calb_unsaved()) plot_printf(a, sizeof a, text(T_CAL_BANDS_DONE_SOME), (unsigned)calb_saved(), (unsigned)calb_unsaved());
       else plot_printf(a, sizeof a, text(T_CAL_BANDS_DONE), (unsigned)calb_saved());
       screens_wrap(8, y, SCR_W - 16, body, calb_unsaved() ? theme->accent : theme->text, gfx_strdup(a));
     } else {
-      int r = calw_saved();
+      int r = full ? calb_save_error() : calw_saved();
       screens_wrap(8, y, SCR_W - 16, body, r == 0 ? theme->text : theme->accent,
                    text(r == 0 ? T_CAL_DONE_SAVED : r == CALFILES_LOW_BATTERY ? T_CAL_DONE_BATTERY : T_CAL_DONE_FAILED));
     }
@@ -369,7 +380,8 @@ static void step_draw(bool fresh, uint16_t redraw) {
       int wy = SCR_KEYS_Y - 8 - warn_h, b = calb_band(calb_at());
       gfx_rect(8, wy, SCR_W - 16, warn_h, theme->surface);
       gfx_frame(8, wy, SCR_W - 16, warn_h, 1, theme->line_2);
-      plot_printf(a, sizeof a, text(calb_saving() ? T_CAL_BANDS_SAVING : T_CAL_BANDS_MEASURING), text((text_id_t)band_name(b)),
+      if (full) plot_printf(a, sizeof a, text(calb_saving() ? T_CAL_PARTS_SAVING : T_CAL_PARTS_MEASURING), (unsigned)(calb_at() + 1), (unsigned)calb_bands());
+      else plot_printf(a, sizeof a, text(calb_saving() ? T_CAL_BANDS_SAVING : T_CAL_BANDS_MEASURING), text((text_id_t)band_name(b)),
                   (unsigned)(calb_at() + 1), (unsigned)calb_bands());
       screens_wrap(16, wy + 5, SCR_W - 32, font(F_TEXT_13B), theme->text, gfx_strdup(a));
     } else if (last) {                      // the part that read wrong
@@ -384,7 +396,7 @@ static void step_draw(bool fresh, uint16_t redraw) {
         plot_printf(a, sizeof a, text(T_CAL_WRONG_PART), text(last == CALW_READS_OPEN ? T_CAL_PART_OPEN : last == CALW_READS_SHORT ? T_CAL_PART_SHORT : T_CAL_PART_LOAD));
         msg = gfx_strdup(a);
       }
-      if (bulk && last_band >= 0 && last != CALB_CARD) {   // the band where it read wrong
+      if (bulk && !full && last_band >= 0 && last != CALB_CARD) {   // the band where it read wrong
         char m[160];
         plot_printf(m, sizeof m, text(T_CAL_BANDS_AT), text((text_id_t)band_name(last_band)), msg);
         msg = gfx_strdup(m);
@@ -419,7 +431,7 @@ static void step_back(void) {
   if (done) UI_DID("ok");
   else { UI_DID("back"); if (bulk) calb_abort(); else calw_abort(); }
   if (bulk) calb_unit_progress = NULL;
-  bulk = false;
+  bulk = full = false;
   screen_back();
   if (from_list && screen_current() == &screen_cal_bands) screen_back();   // a run done: Calibrate (BACK part way: the bands again)
 }

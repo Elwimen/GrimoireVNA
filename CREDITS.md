@@ -30,7 +30,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 
 | GrimoireVNA file | Taken from | Changes |
 |---|---|---|
-| `third_party/ChibiOS/` | DS `ChibiOS/` | Only `os/{common,hal,rt,various}` kept; HAL ports limited to STM32 LLD and STM32F3xx; CMSIS headers limited to the STM32F303xC; `os/hal/src/hal_buffers.c` bqCopyTimeout: a read over more than one buffer copies each to its place (was over the start); `os/common/startup/ARMCMx/compilers/GCC/ld/rules_data.ld`: the heap leaves `__heap_reserve__` bytes at the top of its RAM (the module RAM, T136) |
+| `third_party/ChibiOS/` | DS `ChibiOS/` | Only `os/{common,hal,rt,various}` kept; HAL ports limited to STM32 LLD and STM32F3xx; CMSIS headers limited to the STM32F303xC; `os/hal/src/hal_buffers.c` bqCopyTimeout: a read over more than one buffer copies each to its place (was over the start); `os/common/startup/ARMCMx/compilers/GCC/ld/rules_data.ld`: the heap leaves `__heap_reserve__` bytes at the top of its RAM (the module RAM, T136); `.../GCC/rules.mk`: the dependency files beside the objects, not shared between build folders |
 | `third_party/FatFs/` | DS `FatFs/` | Source files and the H4 configuration only |
 | `third_party/fonts/*.ttf` | google/fonts | None |
 | `firmware/nanovna.h` | DS `nanovna.h` | Include paths flattened; `ENABLED_DUMP_COMMAND` moved here from `main.c` (T023); one-line GrimoireVNA note at the top |

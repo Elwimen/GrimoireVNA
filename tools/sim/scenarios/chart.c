@@ -1,6 +1,6 @@
 /* GrimoireVNA: simulator scenario, the charts (T077, for T078). GPL v3 or later. */
 // Story 4 on the simulated antenna with an HF calibration:
-//   - the Charts tile opens it on Antenna Check's band (20m with half a band each side);
+//   - the Charts tile opens it on the tools' shared range: 100 kHz to 900 MHz until it is set, then as set;
 //   - SWR, return loss, R and X, in turn by CHART and by the jog's push;
 //   - a marker read at Antenna Check's target gives the same SWR and impedance as Antenna Check;
 //   - the jog moves the selected marker by a point, a tap on the chart places it, MARKER and a
@@ -57,12 +57,21 @@ void scenario_chart(void) {
   screen_reset(&screen_menu); screen_open(&screen_check); settle();
   check_cov_reading(&cs, &cr, &cx);
 
+  // The Charts tile, before a range was ever set: all of 100 kHz to 900 MHz
+  screen_reset(&screen_menu); settle();
+  sim_tap(53, 32 + 18 + 65 + 30); settle();
+  SIM_CHECK(screen_current() == &screen_chart && frequency0 == 100000 && frequency1 == 900000000 && !sim_text_shown("20m"),
+            "Charts at first: 0.1-900 MHz (%u..%u), no band named", (unsigned)frequency0, (unsigned)frequency1);
+  shot("chart_full_range");
+  sim_tap(28, 455); settle();
+
   // The Charts tile
+  settings.range_lo = 13825000; settings.range_hi = 14525000;   // as Antenna Check sweeps 20m
   screen_reset(&screen_menu); settle();
   sim_tap(53, 32 + 18 + 65 + 30); settle();                   // MEASURE's second row, first tile: Charts
   SIM_CHECK(screen_current() == &screen_chart && frequency0 == 13825000 && frequency1 == 14525000,
             "the Charts tile: the chart on 20m, swept 13.825-14.525 MHz (%u..%u)", (unsigned)frequency0, (unsigned)frequency1);
-  SIM_CHECK(sim_text_shown("SWR") && sim_text_shown("20m") && sim_text_shown("M1") && sim_text_shown("M2"), "SWR, the band, both markers");
+  SIM_CHECK(sim_text_shown("SWR") && sim_text_shown("M1") && sim_text_shown("M2"), "SWR, the band, both markers");
   shot("chart_swr");
 
   // M1 at the target: the same reading as Antenna Check
@@ -193,8 +202,8 @@ void scenario_chart(void) {
   // start, CENTER the span, SPAN the center; around the band steps 1, 2, 5, 10 band widths
   uint32_t a0 = frequency0, b0 = frequency1;
   key_tap(3);
-  SIM_CHECK(screen_current() == &screen_chart_range && sim_text_shown("Start") && sim_text_shown("Center") && sim_text_shown("Span") &&
-            sim_text_shown("2\xC3\x97"), "SPAN: the Range list, around the band at 2x");
+  SIM_CHECK(screen_current() == &screen_chart_range && sim_text_shown("Start") && sim_text_shown("Center") && sim_text_shown("Span"),
+            "SPAN: the Range list");
   shot("chart_range");
   range_row(0); type_freq("13.9M");
   SIM_CHECK(screen_current() == &screen_chart_range && frequency0 == 13900000 && frequency1 == b0, "START typed: 13.9 MHz, the stop kept");
@@ -204,14 +213,15 @@ void scenario_chart(void) {
   SIM_CHECK(frequency0 == 20850000 && frequency1 == 21550000, "CENTER 21.2 MHz: the 700 kHz span kept (%u - %u)", (unsigned)frequency0, (unsigned)frequency1);
   range_row(3); type_freq("2M");
   SIM_CHECK(frequency0 == 20200000 && frequency1 == 22200000, "SPAN 2 MHz: the center kept (%u - %u)", (unsigned)frequency0, (unsigned)frequency1);
+  int saves_r = sim_config_saves;
   range_row(4);
   SIM_CHECK(sim_text_shown("1\xC3\x97") && frequency1 - frequency0 == (b0 - a0) / 2, "around the band: 1x, the band alone again");
   sim_back(); settle();
   SIM_CHECK(screen_current() == &screen_chart && sim_text_shown("350k"), "BACK: the chart, SPAN showing 350k");
+  SIM_CHECK(sim_config_saves == saves_r + 1 && settings.range_hi - settings.range_lo == 350000, "the range is kept in the settings");
   sim_tap(40, CHART_FREQ_ROW_Y); settle();
   SIM_CHECK(screen_current() == &screen_chart_range, "a tap on the frequency row: the Range list too");
-  range_row(4); range_row(4); range_row(4); range_row(4);   // 2x, 5x, 10x, 1x, then 2x as it opened
-  range_row(4);
+  range_row(4);                              // 1x, then 2x
   SIM_CHECK(frequency0 == a0 && frequency1 == b0, "around the band 2x: as Antenna Check sweeps it");
   // The bandwidth: the chart's own, the other screens' back on leaving. The traces: kept in the settings
   uint16_t bw0 = config._bandwidth;

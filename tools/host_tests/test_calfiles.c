@@ -147,6 +147,59 @@ static void basics(void) {
         "a flipped byte, a record cut short and a foreign file are listed but not readable; the rest are");
 }
 
+// The full range's file, saved in five parts of a 1,001-point calibration
+static int save_full(int seed, int parts) {
+  calfile_head_t h = head_of(100000, 900000000, 1001);
+  int r = CALFILES_OK;
+  for (int k = 0; k < parts && r == CALFILES_OK; k++) r = calfiles_save_part(&h, (uint16_t)(200 * k), k == 4 ? 201 : 200, term, &seed);
+  return r;
+}
+static void full_range(void) {
+  printf("a calibration saved in parts\n");
+  calfile_entry_t e[16];
+  CHECK(save_full(60, 5) == CALFILES_OK, "five parts saved");
+  int n = calfiles_list(e, 16);
+  const calfile_entry_t *f = find(e, n, CALFILES_FULL);
+  FILINFO fi;
+  CHECK(f && f->readable && f->head.points == 1001 && f_stat(CALFILES_DIR "/" CALFILES_FULL, &fi) == FR_OK && fi.fsize == 16 + 32 + 1001 * 40, "listed and readable, 1,001 points");
+  calfile_point_t p[4], q[4];
+  int seed = 60, wrong = 0;
+  CHECK(calfiles_points_open(CALFILES_FULL) == CALFILES_OK, "opened once for many reads");
+  for (int k = 0; k + 4 <= 1001; k += 199) {   // over every seam between two parts
+    for (int i = 0; i < 4; i++) term((uint16_t)(k + i), q[i], &seed);
+    if (calfiles_points_get((uint16_t)k, 4, p) != CALFILES_OK || memcmp(p, q, sizeof p)) wrong++;
+  }
+  term(1000, q[0], &seed);
+  CHECK(!wrong && calfiles_points_get(1000, 1, p) == CALFILES_OK && !memcmp(p[0], q[0], sizeof p[0]), "its points as saved, over the seams too");
+  CHECK(calfiles_points_get(1000, 2, p) == CALFILES_BAD, "past the end: refused");
+  calfiles_points_close();
+  calfile_head_t h = head_of(100000, 900000000, 1001);
+  seed = 70;
+  CHECK(calfiles_save_part(&h, 0, 200, term, &seed) == CALFILES_OK && calfiles_save_part(&h, 400, 200, term, &seed) == CALFILES_BAD &&
+        calfiles_save_part(&h, 200, 200, term, &seed) == CALFILES_BAD, "a part left out: the rest refused");
+  CHECK(seed_of(CALFILES_FULL) == 60, "the old one still there");
+  CHECK(calfiles_cleanup() == 1 && seed_of(CALFILES_FULL) == 60, "a start removes what was begun");
+  battery_low = true;
+  CHECK(save_full(80, 5) == CALFILES_LOW_BATTERY && seed_of(CALFILES_FULL) == 60, "battery too low: refused, the old one kept");
+  battery_low = false;
+
+  // A power cut after each sector write (every 7th, and the last ones, where the names change)
+  memcpy(pristine, disk, disk_size);
+  reboot(); writes = 0; save_full(7, 5);
+  long total = writes;
+  int bad = 0, old_n = 0, new_n = 0;
+  for (long cut = 0; cut <= total; cut += cut < total - 20 ? 7 : 1) {
+    memcpy(disk, pristine, disk_size); reboot();
+    budget = cut; save_full(7, 5); reboot();
+    calfiles_cleanup();
+    int s = seed_of(CALFILES_FULL);
+    n = calfiles_list(e, 16);
+    const calfile_entry_t *a = find(e, n, CALFILES_FULL);
+    if (!a || !a->readable || (s != 60 && s != 7)) bad++; else if (s == 7) new_n++; else old_n++;
+  }
+  CHECK(!bad && old_n && new_n, "power cut anywhere in %ld writes: the old calibration (%d) or the new (%d), never neither (%d)", total, old_n, new_n, bad);
+}
+
 // A power cut after each sector write of one save, then a start
 static void power_cuts(const char *what, const char *replace, int slot, const char *old_name, const char *new_prefix) {
   calfile_head_t h = head_of(45000000, 475000000, 101);
@@ -232,6 +285,11 @@ int main(int argc, char **argv) {
   memcpy(disk, pristine, disk_size);          // a blank card
   basics();
   bands();
+
+  static uint8_t *blank; blank = malloc(disk_size); memcpy(blank, pristine, disk_size);
+  memcpy(disk, pristine, disk_size); reboot();
+  full_range();
+  memcpy(pristine, blank, disk_size); free(blank);
 
   // The card each power cut starts from: an old calibration (seed 3) in SLOT2 and CAL00001..5
   memcpy(disk, pristine, disk_size);

@@ -53,6 +53,8 @@ typedef struct {
   int16_t marker;                    // the marker's point (set by the firmware before build(): the jog
                                      // and taps move it); the module may set -1 for none
   const char *marker_text;           // its reading, in the marker row
+  // Any view (check api->size covers `range` before setting it: an older firmware's view has no such field)
+  uint8_t range;                     // 1: a RANGE key, which sets the range api->range gives
 } gv_view_t;
 
 //------------------------------------------------------------------------------
@@ -87,6 +89,7 @@ typedef struct {
   void     (*set_tick)(uint32_t ms);              // tick() every ms (at least 1000; 0 stops)
   int      (*copy_sweep)(gv_point_t *dst, int max);   // the last sweep's frequencies and S11
   int      (*cal_steps)(void);   // the last sweep's calibration: bit 0 OPEN, 1 SHORT, 2 LOAD, 3 THRU (PORT 2 needs THRU)
+  void     (*range)(uint32_t *lo, uint32_t *hi);  // the range the measuring tools share, set by the user
 } gv_api_t;
 
 //------------------------------------------------------------------------------

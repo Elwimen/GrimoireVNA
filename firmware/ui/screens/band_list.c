@@ -60,7 +60,7 @@ static const char *edges(freq_t lo, freq_t hi) {
   return gfx_strdup(s);
 }
 
-static const uint16_t kind_name[] = { 0, T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_WIDE, T_CAL_RANGE_BAND };
+static const uint16_t kind_name[] = { 0, T_CAL_RANGE_HF, T_CAL_RANGE_VHF, T_CAL_RANGE_LORA, T_CAL_RANGE_WIDE, T_CAL_RANGE_BAND, T_CAL_RANGE_FULL };
 
 static const scr_list_t *list(void) {
   scr_row_t *rows = screens_rows;

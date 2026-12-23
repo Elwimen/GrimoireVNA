@@ -99,6 +99,7 @@ checks `size` before using an entry added after the version it was built for.
 | `int sweep(uint32_t lo, uint32_t hi, uint16_t points)` | Sweeps both ports with the calibration that covers the range. Returns the points swept, or 0 when none covers it. |
 | `void s11(int i, float *re, float *im)` / `void s21(...)` | Calibrated values at point i. |
 | `uint32_t freq(int i)` | The frequency of point i. |
+| `void range(lo, hi)` | The range the measuring tools share, set by the user (FR-035); a view with `range` set gets a RANGE key for it. |
 | `int cal_state(void)` | Calibrated, rough or none, for the last sweep. |
 | `int band(uint32_t *lo, uint32_t *hi, const char **name)` | The band in use: 1, or 0 when there is none. |
 | `float z_ref(void)` | 50 or 75 ohm, from Settings. |
