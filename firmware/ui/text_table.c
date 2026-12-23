@@ -2,26 +2,6 @@
 
 #include "text_table.h"
 
-extern const char text_help_check[];
-extern const char text_help_menu[];
-extern const char text_help_bands[];
-extern const char text_help_keypad[];
-extern const char text_help_tune[];
-extern const char text_help_multi[];
-extern const char text_help_saved[];
-extern const char text_help_calibrate[];
-extern const char text_help_cal_step[];
-extern const char text_help_settings[];
-extern const char text_help_about[];
-extern const char text_help_datetime[];
-extern const char text_help_touchcal[];
-extern const char text_help_chart[];
-extern const char text_help_cable[];
-extern const char text_help_modules[];
-extern const char text_help_module[];
-extern const char text_help_usbdrive[];
-extern const char text_help_cal_bands[];
-
 const char *const text_en[T_COUNT] = {
   [T_STATUS_HELP] = "?",
   [T_STATUS_CAL] = "CAL",
@@ -408,24 +388,7 @@ const char *const text_en[T_COUNT] = {
   [T_ABOUT_FONTS] = "Fonts: Bricolage Grotesque, Inter, JetBrains Mono (SIL OFL 1.1).",
   [T_ABOUT_LICENSE] = "Free software: GPL v3 or later. The full credits are in CREDITS.md with the source.",
   [T_HELP_TITLE] = "HELP",
-  [T_HELP_MISSING] = "The help pages are missing. Install the whole firmware file (.dfu) again.",
-  [T_HELP_CHECK] = text_help_check,
-  [T_HELP_MENU] = text_help_menu,
-  [T_HELP_BANDS] = text_help_bands,
-  [T_HELP_KEYPAD] = text_help_keypad,
-  [T_HELP_TUNE] = text_help_tune,
-  [T_HELP_MULTI] = text_help_multi,
-  [T_HELP_SAVED] = text_help_saved,
-  [T_HELP_CALIBRATE] = text_help_calibrate,
-  [T_HELP_CAL_STEP] = text_help_cal_step,
-  [T_HELP_SETTINGS] = text_help_settings,
-  [T_HELP_ABOUT] = text_help_about,
-  [T_HELP_DATETIME] = text_help_datetime,
-  [T_HELP_TOUCHCAL] = text_help_touchcal,
-  [T_HELP_CHART] = text_help_chart,
-  [T_HELP_CABLE] = text_help_cable,
-  [T_HELP_MODULES] = text_help_modules,
-  [T_HELP_MODULE] = text_help_module,
-  [T_HELP_USBDRIVE] = text_help_usbdrive,
-  [T_HELP_CAL_BANDS] = text_help_cal_bands,
+  [T_HELP_MISSING] = "Help is on the SD card. This card does not have it: copy the GRIMOIRE folder of the download onto it.",
+  [T_HELP_NO_CARD] = "Help is on the SD card. Put it in to read it.",
+  [T_HELP_BUSY] = "Help is on the SD card, and the PC has the card now. After DONE you can read it here.",
 };

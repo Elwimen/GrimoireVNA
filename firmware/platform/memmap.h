@@ -14,8 +14,8 @@
  *     0x08028000  part B       54 KB  written only by DFU, in two sections one after the other, each
  *                                     with a build mark at each end: first the fonts, icons and
  *                                     English texts (without them the unit goes to update mode), then
- *                                     "part C", the help pages and built-in modules (research R16;
- *                                     without them the unit runs, and says so where they are missing)
+ *                                     "part C", the built-in modules (research R16;
+ *                                     without them the unit runs, with the card's modules only)
  *     0x08035800  font area    40 KB  the installed fonts (research R18), written by the firmware
  *     0x0803F800  settings      2 KB  the GVC1 settings record, ending at the end of flash
  *   (DipStick DT-2.0 kept 7 calibration slots and a saved-results page from 0x0802D800;

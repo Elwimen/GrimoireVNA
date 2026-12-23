@@ -234,7 +234,7 @@ static void list_event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_calibrate = { "calibrate", list_enter, list_draw, list_event, T_HELP_CALIBRATE };
+const screen_t screen_calibrate = { "calibrate", list_enter, list_draw, list_event, "calibrate" };
 
 //------------------------------------------------------------------------------
 // The steps
@@ -464,4 +464,4 @@ static void step_event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_cal_step = { "cal_step", step_enter, step_draw, step_event, T_HELP_CAL_STEP };
+const screen_t screen_cal_step = { "cal_step", step_enter, step_draw, step_event, "cal_step" };

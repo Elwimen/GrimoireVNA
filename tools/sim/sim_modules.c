@@ -13,9 +13,23 @@ BUILTIN(dips) BUILTIN(testmod) BUILTIN(coax) BUILTIN(lossgain) BUILTIN(filter) B
 #define ENTRY(var) { &var##_header, var##_header_init, NULL, NULL }
 // As firmware/modules/builtin.c lists them, and the test module second
 const modrun_builtin_t modrun_builtins[] = { ENTRY(dips), ENTRY(testmod), ENTRY(coax), ENTRY(lossgain), ENTRY(filter), ENTRY(choke) };
-bool sim_partc_missing;                       // part C's marks do not check (partc_ok, builtin.c)
-bool partc_ok(void) { return !sim_partc_missing; }
+bool partc_ok(void) { return true; }
 int modrun_builtin_count(void) { return partc_ok() ? (int)(sizeof modrun_builtins / sizeof modrun_builtins[0]) : 0; }
+
+// The help pages: the file that goes on the card, read by the firmware's own code (storage/helpfile.c)
+#include <stdio.h>
+#include "helpfile.h"
+bool sim_help_missing;                       // a card without it
+static int next_byte(void *f) { return fgetc((FILE *)f); }
+int helpfile_load(const char *name, char *buf, int size) {
+  if (usbdrive_on) sim_drive_card_use++;
+  if (!sim_card) return HELPFILE_NO_CARD;
+  FILE *f = sim_help_missing ? NULL : fopen("../../card/" HELPFILE_PATH, "rb");
+  if (!f) return HELPFILE_MISSING;
+  int n = helpfile_page(next_byte, f, name, buf, size);
+  fclose(f);
+  return n;
+}
 
 #define SIM_MOD_FILES 8
 static struct { char name[13]; const uint8_t *data; uint32_t size; } files[SIM_MOD_FILES];

@@ -180,4 +180,4 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_bands = { "bands", enter, draw, event, T_HELP_BANDS };
+const screen_t screen_bands = { "bands", enter, draw, event, "bands" };

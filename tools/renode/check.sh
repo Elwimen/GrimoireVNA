@@ -144,6 +144,9 @@ jog_next() { echo "gpioPortA OnGPIO 3 true; emulation RunFor \"0.08\"; gpioPortA
 FULL_STEPS=(
   "|emulation RunFor \"4\"; $(jog_push 1.5); $(jog_next); $(jog_next); $(jog_next); $(jog_push 1.5)"
   "full.start.screen|spi1.bus.lcd ScreenHash"
+  # a help page from the card (storage/helpfile.h), and back
+  "full.help.screen|$(ptap 60 12); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
+  "|$(ptap 160 455)"
   "|i2c1.codec Port0 \"open\"; $(jog_push 16)"
   "|i2c1.codec Port0 \"short\"; $(jog_push 16)"
   "|i2c1.codec Port0 \"load\"; $(jog_push 16)"
@@ -216,6 +219,8 @@ session out/drive_flash.bin out/drive_sd.img drive "${DRIVE_STEPS[@]}"
 # The full range: a blank card, calibrated in the session
 rm -f out/full_flash.bin out/full_sd.img
 $SIM/make_sd.sh out/full_sd.img > /dev/null
+mmd -i out/full_sd.img ::/GRIMOIRE ::/GRIMOIRE/HELP && mcopy -i out/full_sd.img ../../card/GRIMOIRE/HELP/EN.TXT ::/GRIMOIRE/HELP/EN.TXT \
+  || { echo "FAILED: could not put the help file on the card image (mtools)"; exit 1; }
 session out/full_flash.bin out/full_sd.img full "${FULL_STEPS[@]}"
 
 # The fonts drawn with a blank card are the ones installed: the same menu, pixel for pixel

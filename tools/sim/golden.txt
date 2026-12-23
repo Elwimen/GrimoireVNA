@@ -93,7 +93,7 @@ usbdrive_waiting 8cf14ae0
 usbdrive_connected 46446212
 usbdrive_wp e7b6aaca
 usbdrive_ejected a8a8f445
-help_usbdrive_on 055622dc
+help_usbdrive_on 5dc7d18b
 modules_usb_row 7ebe6033
 usbdrive_nocard bb18676d
 tool_coax eec29fab
@@ -134,7 +134,7 @@ help_chart_1 af881502
 help_chart_2 153480de
 help_cable ca163b2b
 help_usbdrive 055622dc
-help_missing c3801a4b
+help_missing 3101fbfb
 help_long_1 edaf18bd
 help_long_2 57c317b7
 help_mark_jog 69f086d9

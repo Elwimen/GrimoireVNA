@@ -228,4 +228,4 @@ uint32_t cable_cov_state(void) { return (uint32_t)type_now() | (uint32_t)keys_on
 void cable_cov_result(cable_result_t *r, float *len) { *r = res; *len = have ? cable_length_m(&res, vf_now()) : 0; }
 #endif
 
-const screen_t screen_cable = { "cable", enter, draw, event, T_HELP_CABLE };
+const screen_t screen_cable = { "cable", enter, draw, event, "cable" };

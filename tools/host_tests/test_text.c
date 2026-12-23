@@ -8,7 +8,6 @@
 #include "text.c"
 #include "text_table.c"
 #include "text_keys.c"
-#include "text_help.c"
 
 static int fails = 0;
 #define CHECK(cond, ...) do { int ok_ = (cond); if (!ok_ || verbose) { printf("  %s ", ok_ ? "ok  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); } if (!ok_) fails++; } while (0)
@@ -57,7 +56,6 @@ int main(void) {
   printf("lookup\n");
   CHECK(strcmp(text(T_MENU_ANTENNA), "Antenna") == 0, "menu.antenna is \"Antenna\"");
   CHECK(strcmp(text(T_CAL_PART_LOAD), "50 \xCE\xA9 LOAD") == 0, "cal.part.load carries the Ohm sign as UTF-8");
-  CHECK(strchr(text(T_HELP_CHECK), '\n') != NULL, "help.check keeps its lines");
   CHECK(strcmp(text(T_COUNT), "") == 0 && strcmp(text((text_id_t)-1), "") == 0, "an id out of range gives an empty text");
 
   printf("a language table\n");

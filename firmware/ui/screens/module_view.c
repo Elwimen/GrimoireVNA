@@ -290,7 +290,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_module = { "module", enter, draw, event, T_HELP_MODULE };
+const screen_t screen_module = { "module", enter, draw, event, "module" };
 
 #ifdef UI_COVERAGE
 uint32_t module_cov_state(void) { build(); return view_hash() ^ (uint32_t)mk << 16; }   // what the module shows, too

@@ -70,6 +70,7 @@ void sim_world_reset(void);
 void sim_mod_reset(void);
 void sim_mod_add(const char *name, const uint8_t *data, uint32_t size);
 extern int sim_mod_written;
+extern bool sim_help_missing;               // the card has no help file
 // USB drive mode (sim_usbdrive.c): what the PC does (usbdrive_state_t, write protected, KB moved),
 // and what the firmware did: starts, stops, uses of the card while it is the PC's
 void sim_drive_reset(void);

@@ -437,7 +437,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_check = { "check", enter, draw, event, T_HELP_CHECK };
+const screen_t screen_check = { "check", enter, draw, event, "check" };
 
 void check_forget(void) { have = false; target = 0; cmp.on = false; }
 

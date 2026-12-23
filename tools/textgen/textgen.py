@@ -3,12 +3,13 @@
 #
 # Reads firmware/ui/text/en.txt (the format of every language file, research R17) and writes
 # firmware/ui/text_table.h (the ids, the table version), text_table.c (each id's English text) and
-# text_keys.c (each id's key, for language files) and text_help.c (the help pages). Apart, so the
-# short texts can go to part B (h4.ld), the help pages to part C, and the keys stay in part A.
+# text_keys.c (each id's key, for language files). Apart, so the texts can go to part B (h4.ld) and
+# the keys stay in part A. The help pages are a file for the SD card, card/GRIMOIRE/HELP/EN.TXT:
+# parse_help() reads it, for the fonts and the checks.
 # parse() is also used by the font generator, to subset the fonts to the
 # characters the texts use (T028).
 #
-#   tools/textgen/textgen.py            write the three files
+#   tools/textgen/textgen.py            write the files
 #   tools/textgen/textgen.py --check    fail if they are not what en.txt gives (CI, host tests)
 import os
 import re
@@ -19,8 +20,8 @@ SRC = os.path.join(ROOT, 'firmware', 'ui', 'text', 'en.txt')
 OUT_H = os.path.join(ROOT, 'firmware', 'ui', 'text_table.h')
 OUT_C = os.path.join(ROOT, 'firmware', 'ui', 'text_table.c')
 OUT_K = os.path.join(ROOT, 'firmware', 'ui', 'text_keys.c')   # the keys apart: the texts go to part B (h4.ld)
-OUT_P = os.path.join(ROOT, 'firmware', 'ui', 'text_help.c')   # the help pages apart: they go to part C (h4.ld)
-HELP_SHORT = ('help.title', 'help.missing')   # needed when part C is missing: with the short texts
+HELP = os.path.join(ROOT, 'card', 'GRIMOIRE', 'HELP', 'EN.TXT')   # the help pages, on the SD card (storage/helpfile.h)
+HELP_MAX = 2500                          # bytes a page (helpfile.h HELPFILE_MAX holds it)
 KEY = re.compile(r'^[a-z0-9]+(\.[a-z0-9_]+)*$')
 PLACEHOLDER = re.compile(r'%[us]')
 
@@ -77,6 +78,27 @@ def parse(path):
     return header, entries
 
 
+def parse_help(path=HELP):
+    """Return the list of (page, text) of a help file; raise TextError."""
+    pages = []
+    with open(path, encoding='utf-8') as f:
+        for n, line in enumerate(f.read().split('\n'), 1):
+            m = re.match(r'^\[([a-z0-9_]+)\]$', line)
+            if m:
+                if m[1] in [k for k, _ in pages]:
+                    raise TextError('%s:%d: page [%s] twice' % (path, n, m[1]))
+                pages.append((m[1], []))
+            elif line.startswith('['):
+                raise TextError('%s:%d: a line of a page cannot start with [' % (path, n))
+            elif pages:
+                pages[-1][1].append(line.rstrip())
+    pages = [(k, '\n'.join(b).strip('\n')) for k, b in pages]
+    for k, t in pages:
+        if not t or len(t.encode('utf-8')) > HELP_MAX:
+            raise TextError('%s: page [%s]: 1 to %d bytes' % (path, k, HELP_MAX))
+    return pages
+
+
 def c_string(text):
     out = '"'
     for b in text.encode('utf-8'):
@@ -108,41 +130,32 @@ def generate(header, entries):
     k = [note, '#include "text_table.h"', '', 'const char *const text_key[T_COUNT] = {']
     k += ['  [%s] = "%s",' % (enum_name(k_), k_) for k_, _ in entries]
     k += ['};', '']
-    # The help pages (keys help.*) are most of the bytes: they go in text_help.c, which is in part C,
-    # and the table in part B points at them. help.c reads them only when part C checks (partc_ok).
-    helps = [(k_, t) for k_, t in entries if k_.startswith('help.') and k_ not in HELP_SHORT]
-    pages = {k_ for k_, _ in helps}
-    p = [note, '#include "text_table.h"', '']
-    p += ['const char text_%s[] = %s;' % (k_.replace('.', '_'), c_string(t)) for k_, t in helps]
-    p += ['']
-    c = [note, '#include "text_table.h"', '']
-    c += ['extern const char text_%s[];' % k_.replace('.', '_') for k_, _ in helps]
-    c += ['', 'const char *const text_en[T_COUNT] = {']
-    c += ['  [%s] = %s,' % (enum_name(k_), 'text_' + k_.replace('.', '_') if k_ in pages else c_string(t))
-          for k_, t in entries]
+    c = [note, '#include "text_table.h"', '', 'const char *const text_en[T_COUNT] = {']
+    c += ['  [%s] = %s,' % (enum_name(k_), c_string(t)) for k_, t in entries]
     c += ['};', '']
-    return '\n'.join(h), '\n'.join(c), '\n'.join(k), '\n'.join(p)
+    return '\n'.join(h), '\n'.join(c), '\n'.join(k)
 
 
 def main():
     check = '--check' in sys.argv[1:]
     try:
         header, entries = parse(SRC)
+        parse_help()
     except TextError as e:
         sys.exit('textgen: %s' % e)
-    th, tc, tk, tp = generate(header, entries)
+    th, tc, tk = generate(header, entries)
     if check:
-        stale = [p for p, want in ((OUT_H, th), (OUT_C, tc), (OUT_K, tk), (OUT_P, tp))
+        stale = [p for p, want in ((OUT_H, th), (OUT_C, tc), (OUT_K, tk))
                  if not os.path.exists(p) or open(p, encoding='utf-8').read() != want]
         if stale:
             sys.exit('textgen: out of date, run tools/textgen/textgen.py: ' + ', '.join(os.path.relpath(p, ROOT) for p in stale))
         print('textgen: %d texts, table version %s, up to date' % (len(entries), header['version']))
         return
-    for p, text in ((OUT_H, th), (OUT_C, tc), (OUT_K, tk), (OUT_P, tp)):
+    for p, text in ((OUT_H, th), (OUT_C, tc), (OUT_K, tk)):
         with open(p, 'w', encoding='utf-8') as f:
             f.write(text)
-    print('textgen: %d texts, table version %s -> %s, %s, %s, %s' % (len(entries), header['version'],
-          os.path.relpath(OUT_H, ROOT), os.path.relpath(OUT_C, ROOT), os.path.relpath(OUT_K, ROOT), os.path.relpath(OUT_P, ROOT)))
+    print('textgen: %d texts, table version %s -> %s, %s, %s' % (len(entries), header['version'],
+          os.path.relpath(OUT_H, ROOT), os.path.relpath(OUT_C, ROOT), os.path.relpath(OUT_K, ROOT)))
 
 
 if __name__ == '__main__':

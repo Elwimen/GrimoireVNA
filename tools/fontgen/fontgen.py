@@ -280,6 +280,7 @@ def main():
     if not a.out and not a.fallback and not a.pack:
         ap.error('give --out DIR, --pack FILE or --fallback')
     _, entries = textgen.parse(textgen.SRC)
+    entries = entries + textgen.parse_help()
     used = ''.join(sorted(set(''.join(t for _, t in entries))))
     cmaps = {face: cmap_of(face) for face in TTF}
     if a.fallback:

@@ -14,12 +14,14 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/si5351_h4: test_si5351.c | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
+$(OUT)/helpfile: test_helpfile.c $(FW)/storage/helpfile.c $(FW)/storage/helpfile.h | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/msc: test_msc.c $(FW)/drivers/usb/msc.c $(FW)/drivers/usb/msc.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
@@ -32,7 +34,7 @@ $(OUT)/gfx: test_gfx.c $(FW)/ui/gfx.c $(FW)/ui/gfx.h $(FW)/ui/font.h | $(OUT)
 $(OUT)/theme: test_theme.c $(FW)/ui/theme.c $(FW)/ui/theme.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
-$(OUT)/text: test_text.c $(FW)/ui/text.c $(FW)/ui/text.h $(FW)/ui/text_table.c $(FW)/ui/text_keys.c $(FW)/ui/text_help.c $(FW)/ui/text_table.h | $(OUT)
+$(OUT)/text: test_text.c $(FW)/ui/text.c $(FW)/ui/text.h $(FW)/ui/text_table.c $(FW)/ui/text_keys.c $(FW)/ui/text_table.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 # The fonts are generated here from the TTFs and the text table (needs tools/requirements.txt)
@@ -75,7 +77,7 @@ $(OUT)/calwizard: test_calwizard.c $(FW)/measure/calwizard.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/calbulk: test_calbulk.c $(FW)/measure/calbulk.c $(FW)/measure/calwizard.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
-$(OUT)/bands: test_bands.c $(FW)/analysis/bands.c $(FW)/ui/text.c $(FW)/ui/text_table.c $(FW)/ui/text_keys.c $(FW)/ui/text_help.c $(HEADERS) | $(OUT)
+$(OUT)/bands: test_bands.c $(FW)/analysis/bands.c $(FW)/ui/text.c $(FW)/ui/text_table.c $(FW)/ui/text_keys.c $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/fontstore: test_fontstore.c $(OUT)/fontgen/fonts.c $(wildcard $(FW)/ui/fontstore.c) $(FW)/ui/fontfile.c $(FW)/lib/crc32.c $(FW)/ui/gfx.c flash_model.h $(HEADERS) | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I$(OUT)/fontgen -o $@ $< -lm

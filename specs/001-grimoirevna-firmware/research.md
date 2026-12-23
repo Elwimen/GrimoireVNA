@@ -389,7 +389,7 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   | Part A | 0x08000000 | ≤ 142 KB | start-up, code, most constants |
   | Stock factory calibration | 0x08023800 | 18 KB | **never written** (FR-006) |
   | Part B | 0x08028000 | with part C ≤ 54 KB | the fallback fonts, the icons and the English texts (moved there 2026-12-21 when part A filled; the owner chose to keep the stock calibration), with a build mark at each end |
-  | Part C | after part B's end | with part B ≤ 54 KB | built-in modules and the help pages (moved from part A 2026-12-22), with a build mark at each end (R16). Since 2026-12-22 (owner) parts B and C share one region, 0x08028000–0x080357FF, with no fixed border: each may use what the other leaves. Each keeps its own marks, so a unit whose part C was cut short still runs |
+  | Part C | after part B's end | with part B ≤ 54 KB | built-in modules (the help pages too, until they went to the SD card on 2026-12-23), with a build mark at each end (R16). Since 2026-12-22 (owner) parts B and C share one region, 0x08028000–0x080357FF, with no fixed border: each may use what the other leaves. Each keeps its own marks, so a unit whose part C was cut short still runs |
   | Font area | 0x08035800 | 40 KB | the installed fonts (R18), written by the firmware, never by DFU |
   | Storage | 0x0803F800 | 2 KB | settings (as DT-2.0) |
   | Fixed RAM | 0x20000000 | ≤ 26 KB (to 0x20006800) | data, bss, stacks |
@@ -422,7 +422,8 @@ scripts lived in the session's scratch folder. They were not added to the reposi
   3. Move non-core screens to modules.
 
   The build fails on any budget overrun (constitution II).
-- **Alternatives considered**: moving the help pages to the SD card only (rejected, because help
+- **Changed 2026-12-23** (owner): the help pages are on the SD card only (storage-format.md "Help file").
+- **Alternatives considered**: moving the help pages to the SD card only (rejected at first, because help
   must work without a card; translations of them do live on the card, R17); dropping SD and FatFs (rejected, because modules, backup and the USB drive
   need them).
 

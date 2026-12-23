@@ -6,8 +6,7 @@
 // modrun.c copies that image to the module RAM before init, so every built-in module has the whole
 // module RAM to itself, as a card module has. Part C starts and ends with a mark of this build,
 // as part B does; when they do not check (part C missing, cut short or another build's), no
-// built-in module is offered, and card modules still are. The help pages are in part C too
-// (ui/text_help.c): help.c asks partc_ok() before it reads one.
+// built-in module is offered, and card modules still are.
 #include <stdint.h>
 #include "modrun.h"
 

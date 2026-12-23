@@ -233,4 +233,4 @@ static void event(const input_event_t *ev) {
 uint32_t datetime_cov_state(void) { return field | (uint32_t)keys_on << 3 | (uint32_t)key_sel << 4 | (uint32_t)done << 8; }
 #endif
 
-const screen_t screen_datetime = { "datetime", enter, draw, event, T_HELP_DATETIME };
+const screen_t screen_datetime = { "datetime", enter, draw, event, "datetime" };

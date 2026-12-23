@@ -226,7 +226,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_settings = { "settings", enter, draw, event, T_HELP_SETTINGS };
+const screen_t screen_settings = { "settings", enter, draw, event, "settings" };
 
 #ifdef UI_COVERAGE
 uint32_t settings_cov_state(void) { return sel | (uint32_t)armed << 5 | (uint32_t)editing << 6; }   // the place, not the values

@@ -237,7 +237,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_keypad = { "keypad", enter, draw, event, T_HELP_KEYPAD };
+const screen_t screen_keypad = { "keypad", enter, draw, event, "keypad" };
 
 #ifdef UI_COVERAGE
 // For the simulator's coverage walk: what tells this screen's states apart, without the digits

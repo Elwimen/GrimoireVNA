@@ -10,7 +10,7 @@ R5, R15 · **Entities**: [data-model.md](../data-model.md)
 | Part A (firmware) | 0x08000000 – 0x080237FF | Written only by DFU |
 | **Stock factory calibration** | 0x08023800 – 0x08027FFF | **Never written or erased** by GrimoireVNA, its images or its tools |
 | Part B (firmware) | from 0x08028000, no fixed end (54 KB with part C) | Written only by DFU. Starts and ends with a build mark that part A checks before using anything in it. |
-| Part C (firmware) | straight after part B, up to 0x080357FF at most (54 KB with part B) | Built-in modules (research R16) and the help pages. Written only by DFU, with a build mark at each end. |
+| Part C (firmware) | straight after part B, up to 0x080357FF at most (54 KB with part B) | Built-in modules (research R16). Written only by DFU, with a build mark at each end. |
 | Font area | 0x08035800 – 0x0803F7FF, 40 KB | The installed fonts (FR-028, research R18): written by the firmware from a font file, never by DFU, so an update keeps them. Valid only once written, verified and marked. |
 | Settings | 0x0803F800, 2 KB | One `GVC1` settings record, ending at the end of flash (0x08040000) |
 
@@ -101,3 +101,10 @@ GRIMOIRE/
 - **Touchstone:** version 1 (`# Hz S RI R 50`, or `R 75` with the 75 ohm reference), one line per
   point.
 - Without a date and time, file names use a counter (`LOG00001.CSV`, `SNP00001.S1P`).
+
+## Help file
+
+`GRIMOIRE/HELP/EN.TXT` (source: `card/GRIMOIRE/HELP/EN.TXT`): UTF-8 text. A page starts at a line that is
+its screen's name in square brackets, `[menu]`, and ends at the next such line; the lines before the first
+page are not shown. In a page a line is a paragraph, `## ` starts a heading, an empty line leaves a gap. At
+most 2,500 bytes a page; no line of a page starts with `[`. Read when a page is drawn; never written.

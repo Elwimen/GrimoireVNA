@@ -99,7 +99,7 @@ __heap_reserve__ = ORIGIN(ram0) + LENGTH(ram0) - 0x20006800;   /* rules_data.ld:
      0x08028000  part B (flash1, 54 KB)   constant data only: the fallback fonts
                                           (ui/fonts/fallback.c, research R18)
                                           and texts; straight after it part C, the
-                                          built-in modules and the help pages
+                                          built-in modules
      0x08035800  the font area (flash3)   written by the firmware from a font file, never by an image
      0x0803F800  settings (flash4, 2 KB)  the GVC1 settings record
 
@@ -122,14 +122,14 @@ SECTIONS
         KEEP(*(.partb_head))
         *fallback.o(.rodata .rodata.*)
         *icons.o(.rodata .rodata.*)
-        *text_table.o(.rodata .rodata.*)         /* the English texts (part A was full, 2026-12-21); the help pages are in part C */
+        *text_table.o(.rodata .rodata.*)         /* the English texts (part A was full, 2026-12-21) */
         . = ALIGN(4);
         KEEP(*(.partb_tail))
         __partb_end = .;
     } > flash1
 }
 
-/* Part C (T136): the help pages, and the built-in modules (firmware/modules/builtin.c). Each one's code and constants
+/* Part C (T136): the built-in modules (firmware/modules/builtin.c). Each one's code and constants
    go here; its data and zeroed data go in an overlay at the module RAM (GV_MOD_BASE), all the
    built-in modules on the same addresses, as only one runs at a time, with their images in part C
    after the code. modrun.c copies a module's image to the module RAM before its init. Part C starts
@@ -143,7 +143,6 @@ SECTIONS
     {
         __gv_partc_start = .;
         KEEP(*(.gv_partc_head))
-        *text_help.o(.rodata .rodata.*)              /* the help pages (part A was full, 2026-12-22): help.c reads them only when partc_ok() */
         *dips.o(.text .text.* .rodata .rodata.*)
         *lossgain.o(.text .text.* .rodata .rodata.*)
         *filtercheck.o(.text .text.* .rodata .rodata.*)

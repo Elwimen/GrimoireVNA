@@ -651,7 +651,7 @@ void chart_cov_marker(int m, int *i, uint32_t *f, float *swr, float *r, float *x
 }
 #endif
 
-const screen_t screen_chart = { "chart", enter, draw, event, T_HELP_CHART };
+const screen_t screen_chart = { "chart", enter, draw, event, "chart" };
 
 //------------------------------------------------------------------------------
 // Range: start, stop, center, span (NanoVNA-D's stimulus) and around the band
@@ -794,7 +794,7 @@ static void r_event(const input_event_t *ev) {
     }
   }
 }
-const screen_t screen_chart_range = { "chart_range", r_enter, r_draw, r_event, T_HELP_CHART };
+const screen_t screen_chart_range = { "chart_range", r_enter, r_draw, r_event, "chart" };
 
 #ifdef UI_COVERAGE
 uint32_t chart_range_cov_state(void) { return rsel | (uint32_t)(rkey + 1) << 4 | (uint32_t)zoom << 8; }

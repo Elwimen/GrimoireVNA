@@ -20,7 +20,7 @@ typedef struct screen {
   void (*enter)(void);                         // made current by screen_open/screen_reset: its first state
   void (*draw)(bool fresh, uint16_t redraw);   // fresh: the screen is new, draw it all; redraw: REDRAW_* flags
   void (*event)(const input_event_t *ev);
-  uint16_t help;                               // its help page's text id (FR-024), 0 for none
+  const char *help;                            // its help page's name (FR-024, storage/helpfile.h), NULL for none
 } screen_t;
 
 #define SCREEN_STACK 6

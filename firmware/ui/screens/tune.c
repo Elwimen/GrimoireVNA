@@ -277,7 +277,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_tune = { "tune", enter, draw, event, T_HELP_TUNE };
+const screen_t screen_tune = { "tune", enter, draw, event, "tune" };
 
 #ifdef UI_COVERAGE
 uint32_t tune_cov_state(void) { return step | (uint32_t)keys_on << 4 | (uint32_t)keys_place << 5 | (uint32_t)key_sel << 8; }

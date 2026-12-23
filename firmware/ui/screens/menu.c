@@ -150,4 +150,4 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_menu = { "menu", enter, draw, event, T_HELP_MENU };
+const screen_t screen_menu = { "menu", enter, draw, event, "menu" };

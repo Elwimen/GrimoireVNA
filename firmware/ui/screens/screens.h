@@ -55,7 +55,7 @@ extern scr_keys_t screens_keys;
 #define SCREENS_TRACE 101
 extern float screens_trace[SCREENS_TRACE];
 extern const screen_t screen_help;           // help.c: a screen's help page, opened by a tap on its title (T073)
-void help_open(uint16_t id, const char *title);   // help page `id` over the current screen
+void help_open(const char *page, const char *title);   // help page `page` over the current screen
 void help_open_text(const char *body, const char *title);   // ... a help text not in the table (kept by the caller)
 uint32_t help_cov_state(void);
 int help_pages(void);

@@ -208,7 +208,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_multi = { "multi", enter, draw, event, T_HELP_MULTI };
+const screen_t screen_multi = { "multi", enter, draw, event, "multi" };
 
 #ifdef UI_COVERAGE
 uint32_t multi_cov_state(void) { return group | (uint32_t)sel << 4 | (uint32_t)(key + 1) << 8 | (uint32_t)(scanning + 1) << 12; }

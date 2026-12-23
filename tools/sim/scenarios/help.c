@@ -3,7 +3,7 @@
 //   - every help page, in the full fonts and in the fallback fonts a unit uses without the font
 //     file: at most 3 pages, nothing drawn in the rows above the key bar, the first page shot
 //     (every page of one that has more);
-//   - part C (where the pages are) missing: a page that says so, never the page's own text;
+//   - no help file on the card, no card, the card with the PC: a page that says so;
 //   - a tap on Antenna Check's title opens its help with that title; BACK shows the screen as it
 //     was (the jog's frame still on the key bar), without its enter();
 //   - the jog: on Antenna Check's key bar, the help mark is the walk's last place; a push there
@@ -15,6 +15,8 @@
 #include "gfx.h"
 #include "fontset.h"
 #include "text.h"
+#include "helpfile.h"
+#include "usbdrive.h"
 #include "placeholder.h"
 #include "screens/screen.h"
 #include "screens/screens.h"
@@ -30,7 +32,6 @@ static void fonts_full(bool on) {
 }
 static void settle(void) { sim_loop(0); sim_loop(0); }
 uint32_t check_cov_state(void);
-extern bool sim_partc_missing;              // sim_modules.c
 extern const char long_help[];              // coverage.c: a help text of several pages
 
 // Nothing drawn in the 6 rows above the key bar
@@ -41,13 +42,13 @@ static bool clear_above_keys(void) {
   return ok;
 }
 
-static const struct { const char *name; uint16_t id; const char *title; } pages[] = {
-  { "menu", T_HELP_MENU, "Menu" }, { "check", T_HELP_CHECK, "Antenna Check" }, { "bands", T_HELP_BANDS, "Bands" },
-  { "keypad", T_HELP_KEYPAD, "Frequency" }, { "tune", T_HELP_TUNE, "Tune" }, { "multi", T_HELP_MULTI, "Multi-band Scan" },
-  { "saved", T_HELP_SAVED, "Saved Results" }, { "calibrate", T_HELP_CALIBRATE, "Calibrate" },
-  { "cal_step", T_HELP_CAL_STEP, "Calibrate HF" }, { "settings", T_HELP_SETTINGS, "Settings" }, { "about", T_HELP_ABOUT, "About" },
-  { "datetime", T_HELP_DATETIME, "Date and time" }, { "touchcal", T_HELP_TOUCHCAL, "Touch calibration" },
-  { "chart", T_HELP_CHART, "SWR" }, { "cable", T_HELP_CABLE, "Cable Check" }, { "usbdrive", T_HELP_USBDRIVE, "USB drive" },
+static const struct { const char *name, *id, *title; } pages[] = {
+  { "menu", "menu", "Menu" }, { "check", "check", "Antenna Check" }, { "bands", "bands", "Bands" },
+  { "keypad", "keypad", "Frequency" }, { "tune", "tune", "Tune" }, { "multi", "multi", "Multi-band Scan" },
+  { "saved", "saved", "Saved Results" }, { "calibrate", "calibrate", "Calibrate" },
+  { "cal_step", "cal_step", "Calibrate HF" }, { "settings", "settings", "Settings" }, { "about", "about", "About" },
+  { "datetime", "datetime", "Date and time" }, { "touchcal", "touchcal", "Touch calibration" },
+  { "chart", "chart", "SWR" }, { "cable", "cable", "Cable Check" }, { "usbdrive", "usbdrive", "USB drive" },
 };
 
 static void every_page(bool unit) {
@@ -82,18 +83,33 @@ void scenario_help(void) {
   every_page(true);
   fonts_full(true);
 
-  // Part C missing or another build's: the help pages are not read, the page says what to do
-  sim_partc_missing = true;
+  // The pages are on the card: without the file, without a card, and with the card at the PC, help says so
   screen_reset(&screen_settings); settle();
+  sim_help_missing = true;
   sim_tap(30, 12); settle();
-  SIM_CHECK(screen_current() == &screen_help && sim_text_shown("HELP") && sim_text_contains("The help pages are missing"),
-            "part C missing: help says so");
-  SIM_CHECK(help_pages() == 1, "part C missing: one page");
+  SIM_CHECK(screen_current() == &screen_help && sim_text_shown("HELP") && sim_text_contains("copy the GRIMOIRE") && help_pages() == 1, "a card without the help file: what to do");
   memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0);
   sim_shot("help_missing");
+  sim_help_missing = false; sim_card = false;
+  sim_tap(160, 455); settle(); sim_tap(30, 12); settle();
+  SIM_CHECK(screen_current() == &screen_help && sim_text_contains("Put it in to read it"), "no card: put it in");
+  sim_card = true;
   sim_tap(160, 455); settle();
-  SIM_CHECK(screen_current() == &screen_settings, "part C missing: BACK from help");
-  sim_partc_missing = false;
+  SIM_CHECK(screen_current() == &screen_settings, "BACK from help");
+  screen_open(&screen_usbdrive); settle(); sim_tap(40, 12); settle();
+  SIM_CHECK(screen_current() == &screen_help && usbdrive_on && sim_text_contains("and the PC") && sim_drive_card_use == 0, "in USB drive mode: the card is the PC's, and is left alone");
+  sim_tap(160, 455); settle(); sim_push(); settle();
+  SIM_CHECK(screen_current() == &screen_settings && !usbdrive_on, "BACK, then DONE");
+
+  // Every screen's page is in the file
+  static const screen_t *const all[] = { &screen_menu, &screen_check, &screen_saved, &screen_multi, &screen_tune, &screen_bands, &screen_keypad,
+    &screen_cable, &screen_chart, &screen_chart_range, &screen_touchcal, &screen_datetime, &screen_about, &screen_calibrate, &screen_cal_step,
+    &screen_cal_bands, &screen_modules, &screen_module, &screen_usbdrive, &screen_settings };
+  for (unsigned k = 0; k < sizeof all / sizeof all[0]; k++) {
+    char b[HELPFILE_MAX];
+    int n = all[k]->help ? helpfile_load(all[k]->help, b, sizeof b) : 0;
+    SIM_CHECK(n > 40 && n < (int)sizeof b - 1, "%s: its help page \"%s\" is in the file (%d)", all[k]->name, all[k]->help ? all[k]->help : "-", n);
+  }
 
   // Paging, on a text longer than any page today (a translation may be): the jog turns pages,
   // a tap on the text shows the next one, after the last the first

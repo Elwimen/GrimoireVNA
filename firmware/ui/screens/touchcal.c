@@ -169,4 +169,4 @@ static void event(const input_event_t *ev) {
 uint32_t touchcal_cov_state(void) { return page | (uint32_t)key_sel << 2 | (uint32_t)pending << 5 | (uint32_t)saved << 6 | (uint32_t)too_close << 7 | (uint32_t)(dot_x >= 0) << 8; }
 #endif
 
-const screen_t screen_touchcal = { "touchcal", enter, draw, event, T_HELP_TOUCHCAL };
+const screen_t screen_touchcal = { "touchcal", enter, draw, event, "touchcal" };

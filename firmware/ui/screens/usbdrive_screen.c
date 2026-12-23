@@ -91,4 +91,4 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_usbdrive = { "usbdrive", enter, draw, event, T_HELP_USBDRIVE };
+const screen_t screen_usbdrive = { "usbdrive", enter, draw, event, "usbdrive" };

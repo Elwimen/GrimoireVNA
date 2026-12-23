@@ -216,7 +216,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_saved = { "saved", enter, draw, event, T_HELP_SAVED };
+const screen_t screen_saved = { "saved", enter, draw, event, "saved" };
 
 #ifdef UI_COVERAGE
 uint32_t saved_cov_state(void) { return (uint32_t)(n + 2) | (uint32_t)sel << 8 | (uint32_t)(key + 1) << 16 | (uint32_t)armed << 20; }

@@ -3,7 +3,11 @@
 // A tap on a screen's title (the "?" mark beside it, layouts.c) opens the help page its screen_t
 // names; BACK shows that screen again as it was (screen_open_over: no enter()).
 //
-// A help page is a multi-line text (ui/text/en.txt): each line a paragraph, "## " a heading, an
+// The pages are a file on the SD card (storage/helpfile.h). One is read each time it is drawn, into the
+// front of the LCD's buffer: free until gfx_render(), as FatFs has only its end, and the words that show
+// are in the display list by then. Without the file or the card the page says so.
+//
+// A help page is a multi-line text: each line a paragraph, "## " a heading, an
 // empty line a gap. It is laid out into pages that fit between the status bar and the key bar; the
 // status bar says HELP, the screen's title and "1 / 2", and a bar on the right shows where the page
 // is. The layout is worked out again for each draw (a few dozen lines), so nothing is kept in RAM
@@ -19,7 +23,8 @@
 #include "fontset.h"
 #include "screen.h"
 #include "screens.h"
-#include "modrun.h"
+#include "helpfile.h"
+#include "usbdrive.h"
 
 #define X0       12
 #define TEXT_W   (SCR_W - X0 - 15)          // the bar on the right: 3 px, 6 px from the edge
@@ -30,7 +35,9 @@
 #define HEAD_GAP 3                          // a heading to its text
 #define LEADING  2                          // added to the text font's line box (19 px in Inter 13)
 
-static const char *body;                    // the help text shown
+static const char *name;                    // the page shown (helpfile.h), or
+static const char *body;                    // the text given to help_open_text()
+static const char *src;                     // its text, while it is laid out
 static char title[28];                      // its screen's title, as the status bar showed it
 static uint8_t page, pages;
 
@@ -62,7 +69,7 @@ static int fit(const font_t *f, const char *s, int len, int w, char *out, int si
 static int layout(int want, bool draw) {
   const font_t *bf = font(F_TEXT_13), *head = font(F_TITLE_14);
   const int lh = bf->height + LEADING;
-  const char *s = body ? body : "";
+  const char *s = src ? src : "";
   int pg = 0, y = TOP;
   bool gap = false;                         // a gap is due before the next text
   char line[96];
@@ -113,22 +120,33 @@ void screens_help(void) {
   help_open(cur->help, scr_status_title());
 }
 
-// The pages are in part C: when it is missing or another build's, a page that says so
-void help_open(uint16_t id, const char *t) { help_open_text(text(partc_ok() ? (text_id_t)id : T_HELP_MISSING), t); }
+void help_open(const char *page_, const char *t) { help_open_text(NULL, t); name = page_; }
+
+// The text to lay out: the page from the card, or why there is none
+static void load(void) {
+  _Static_assert(HELPFILE_MAX <= sizeof(pixel_t) * SPI_BUFFER_SIZE - sizeof(FATFS) - sizeof(FIL), "a page fits before FatFs's part of the LCD buffer");
+  if (body) { src = body; return; }
+  char *buf = (char *)spi_buffer;
+  int r = usbdrive_on ? 0 : helpfile_load(name, buf, HELPFILE_MAX);   // in USB drive mode the card is the PC's
+  src = r > 0 ? buf : text(usbdrive_on ? T_HELP_BUSY : r == HELPFILE_NO_CARD ? T_HELP_NO_CARD : T_HELP_MISSING);
+}
 
 void help_open_text(const char *b, const char *t) {
-  body = b;
+  body = b; name = NULL;
   strncpy(title, t ? t : "", sizeof title - 1);
   title[sizeof title - 1] = 0;
   screen_open_over(&screen_help);
 }
 
+static uint8_t shown;
 static void enter(void) { page = 0; }
 
 static void draw(bool fresh, uint16_t redraw) {
-  (void)fresh; (void)redraw;
+  if (!fresh && page == shown && !(redraw & (REDRAW_CLRSCR | REDRAW_AREA))) return;   // the card is read only when there is something to draw
+  load();
   pages = (uint8_t)layout(-1, false);
   if (page >= pages) page = (uint8_t)(pages - 1);
+  shown = page;
   gfx_begin(theme->bg);
 
   // The status bar: HELP, the screen's title, the page
@@ -181,6 +199,6 @@ static void event(const input_event_t *ev) {
 }
 
 uint32_t help_cov_state(void) { return page; }
-int help_pages(void) { return layout(-1, false); }   // of the page shown, in the fonts in use
+int help_pages(void) { load(); return layout(-1, false); }   // of the page shown, in the fonts in use
 
-const screen_t screen_help = { "help", enter, draw, event, 0 };
+const screen_t screen_help = { "help", enter, draw, event, NULL };

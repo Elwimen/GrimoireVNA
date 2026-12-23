@@ -102,7 +102,8 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/storage/results.h`, `results.c` | GrimoireVNA (T063); written as `storage/calfiles.c` writes calibrations; the record's fields after DS `dt_saved_t` | New: saved results as GVC1 files on the card |
 | `firmware/lib/crc32.c`, `crc32.h` | GrimoireVNA (T031) | New: CRC-32 as zlib computes it |
 | `firmware/ui/fonts/README.md` | GrimoireVNA (T031) | New: the fonts, their roles and measured sizes |
-| `firmware/ui/text.c`, `text.h`, `text/en.txt`, `text_table.c`, `text_table.h`, `text_keys.c`, `text_help.c` | GrimoireVNA (T030) | New: the text table; `text_table.*`, `text_keys.c` and `text_help.c` (the keys and the help pages apart since 2026-12-21, so the short texts fit part B) are generated from `en.txt` |
+| `firmware/storage/helpfile.c`, `helpfile.h`, `card/GRIMOIRE/HELP/EN.TXT`, `tools/host_tests/test_helpfile.c` | GrimoireVNA (owner, 2026-12-23) | New: the help pages as a file on the SD card, and reading them |
+| `firmware/ui/text.c`, `text.h`, `text/en.txt`, `text_table.c`, `text_table.h`, `text_keys.c` | GrimoireVNA (T030) | New: the text table; `text_table.*`, `text_keys.c` (the keys apart since 2026-12-21) are generated from `en.txt` |
 | `tools/textgen/textgen.py` | GrimoireVNA (T030) | New: the text table generator |
 | `tools/icongen/icongen.py` | GrimoireVNA (T128) | New: the menu icons' SVG paths flattened and drawn with Pillow, reduced to 1-bit 28 px masks |
 | `firmware/ui/icons/src/*.svg` | GrimoireVNA (T127); the paths of the design canvas's Main board | New: the 15 main-menu icons, 24 x 24 line drawings |

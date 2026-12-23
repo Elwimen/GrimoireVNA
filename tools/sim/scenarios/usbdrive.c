@@ -94,6 +94,7 @@ void scenario_usbdrive(void) {
   // Its help over it: the drive stays on
   sim_push(); settle(); sim_tap(40, 12); settle();
   SIM_CHECK(screen_current() == &screen_help && usbdrive_on, "help over it: the drive stays on");
+  SIM_CHECK(sim_text_contains("and the PC"), "help there says the PC has the card");
   shot("help_usbdrive_on");
   sim_tap(160, 455); settle();
   SIM_CHECK(on() && sim_drive_starts == 4, "BACK from help: the same drive, not started again");

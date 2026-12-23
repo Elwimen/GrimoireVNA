@@ -433,8 +433,10 @@ test. Then run each application against the unit.
   - About, with the credits.
 - **FR-024**: Every screen MUST have a help page reached by tapping its title. All of its text
   fits.
-- **FR-025**: All on-screen text MUST be in English in v1, kept in one table (labels, notes, help
-  pages) built into the firmware, so that a translation can be added later without changing the
+  The help pages are a text file on the SD card (`GRIMOIRE/HELP/EN.TXT`), shipped beside the firmware;
+  without it help says where to get it. (Owner, 2026-12-23.)
+- **FR-025**: All on-screen text MUST be in English in v1, kept in one table (labels, notes) built into
+  the firmware, and the help file (FR-024), so that a translation can be added later without changing the
   screens.
 - **FR-027**: A language file on the SD card MUST be able to replace any text of the table by its
   id, labels and help pages alike, once chosen in Settings. Any id the file lacks, or a text that

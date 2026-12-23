@@ -179,7 +179,7 @@ void modules_open_id(const char *id) {
   screen_open(&screen_modules);             // not there, or refused: the list says why
 }
 
-const screen_t screen_modules = { "modules", enter, draw, event, T_HELP_MODULES };
+const screen_t screen_modules = { "modules", enter, draw, event, "modules" };
 
 #ifdef UI_COVERAGE
 uint32_t modules_cov_state(void) { return (uint32_t)(n + 2) | (uint32_t)sel << 8 | (uint32_t)(key + 1) << 16; }

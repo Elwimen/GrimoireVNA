@@ -18,7 +18,7 @@
 // copied to the module RAM before init; NULL in the simulator, where a module's data is the PC's)
 typedef struct { const gv_hdr_t *hdr; gv_init_t init; const uint8_t *data, *data_end; } modrun_builtin_t;
 extern const modrun_builtin_t modrun_builtins[];
-bool partc_ok(void);                         // part C is there and this build's (built-in modules, help pages)
+bool partc_ok(void);                         // part C is there and this build's (the built-in modules)
 int modrun_builtin_count(void);              // how many may run: none when part C is missing or another build's
 
 // One module found, as the list shows it

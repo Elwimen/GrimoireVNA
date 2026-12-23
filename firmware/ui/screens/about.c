@@ -84,4 +84,4 @@ static void event(const input_event_t *ev) {
   else if (ev->kind == INPUT_TAP && scr_key_at(keys(), ev->x, ev->y) == 0) back();
 }
 
-const screen_t screen_about = { "about", enter, draw, event, T_HELP_ABOUT };
+const screen_t screen_about = { "about", enter, draw, event, "about" };

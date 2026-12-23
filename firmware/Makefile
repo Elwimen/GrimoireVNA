@@ -57,8 +57,8 @@ CSRC = $(STARTUPSRC) $(KERNSRC) $(PORTSRC) $(OSALSRC) $(HALSRC) $(PLATFORMSRC) $
        drivers/usb/usbcfg.c drivers/usb/msc.c drivers/usb/usbdrive.c \
        main.c lib/common.c drivers/si5351.c drivers/tlv320aic3204.c measure/dsp.c measure/sweep.c measure/cal_apply.c ui/plot.c ui/ui.c \
        drivers/lcd_st7796s.c drivers/sd_spi.c drivers/buttons.c drivers/touch.c drivers/flash.c drivers/battery.c drivers/rtc.c platform/hardware.c platform/memmap.c measure/vna_math.c \
-       ui/gfx.c ui/theme.c ui/text.c ui/text_table.c ui/text_keys.c ui/text_help.c ui/placeholder.c ui/fonts/fallback.c ui/icons/icons.c ui/fontfile.c ui/fontstore.c lib/crc32.c ui/input.c ui/fontset.c ui/screens/layouts.c ui/screens/registry.c ui/input_hw.c \
-       ui/screens/screens.c ui/screens/menu.c ui/screens/calibrate.c ui/screens/calbands.c ui/screens/settings_screen.c ui/screens/keypad.c ui/screens/check.c ui/screens/band_list.c ui/screens/tune.c ui/screens/multi.c ui/screens/saved.c ui/screens/about.c ui/screens/help.c ui/screens/datetime.c ui/screens/touchcal.c ui/screens/chart.c ui/screens/cable_screen.c analysis/cable.c storage/results.c platform/dfu.c storage/gvc1.c measure/calsel.c storage/settings.c storage/calfiles.c measure/calstore.c measure/calwizard.c measure/calbulk.c \
+       ui/gfx.c ui/theme.c ui/text.c ui/text_table.c ui/text_keys.c ui/placeholder.c ui/fonts/fallback.c ui/icons/icons.c ui/fontfile.c ui/fontstore.c lib/crc32.c ui/input.c ui/fontset.c ui/screens/layouts.c ui/screens/registry.c ui/input_hw.c \
+       ui/screens/screens.c ui/screens/menu.c ui/screens/calibrate.c ui/screens/calbands.c ui/screens/settings_screen.c ui/screens/keypad.c ui/screens/check.c ui/screens/band_list.c ui/screens/tune.c ui/screens/multi.c ui/screens/saved.c ui/screens/about.c ui/screens/help.c ui/screens/datetime.c ui/screens/touchcal.c ui/screens/chart.c ui/screens/cable_screen.c analysis/cable.c storage/results.c platform/dfu.c storage/gvc1.c measure/calsel.c storage/settings.c storage/calfiles.c storage/helpfile.c measure/calstore.c measure/calwizard.c measure/calbulk.c \
        analysis/antenna.c analysis/bands.c \
        modules/loader.c modules/api.c modules/modrun.c modules/builtin.c ../modules/dips.c ../modules/lossgain.c ../modules/filtercheck.c ../modules/chokecheck.c ../modules/coaxtest.c analysis/port2.c storage/modfiles.c ui/screens/modules.c ui/screens/module_view.c ui/screens/usbdrive_screen.c
 
@@ -127,7 +127,7 @@ size-check: $(DFU)
 	@a=$$(stat -c %s $(BUILDDIR)/$(PROJECT).bin); b=$$(stat -c %s $(BUILDDIR)/$(PROJECT)-partB.bin); \
 	 t=$$(( 0x$$($(TRGT)nm $(BUILDDIR)/$(PROJECT).elf | awk '$$3 == "__gv_partc_start" {print $$1}') - 0x08028000 )); \
 	 h=$$(grep -oP '0x[0-9a-f]+(?=\s+__heap_base__ = )' $(BUILDDIR)/$(PROJECT).map | head -1); \
-	 printf "part A %6d / %d bytes\npart B %6d / %d bytes (fonts and texts %d, modules and help %d)\nfixed RAM ends %s (module RAM starts %s)\n" \
+	 printf "part A %6d / %d bytes\npart B %6d / %d bytes (fonts and texts %d, modules %d)\nfixed RAM ends %s (module RAM starts %s)\n" \
 	   $$a $(PART_A_MAX) $$b $(PART_B_MAX) $$t $$(( b - t )) $$h $(RAM_END_MAX); \
 	 [ $$a -le $(PART_A_MAX) ] && [ $$b -le $(PART_B_MAX) ] && [ $$(( h )) -le $$(( $(RAM_END_MAX) )) ] \
 	   || { echo "OVER BUDGET"; exit 1; }

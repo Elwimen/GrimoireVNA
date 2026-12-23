@@ -201,7 +201,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_cal_bands = { "cal_bands", enter, draw, event, T_HELP_CAL_BANDS };
+const screen_t screen_cal_bands = { "cal_bands", enter, draw, event, "cal_bands" };
 
 #ifdef UI_COVERAGE
 uint32_t cal_bands_cov_state(void) { return sel | (uint32_t)(key + 1) << 16 | (uint32_t)(mask != 0) << 24; }   // the place, not the ticks
