@@ -6,8 +6,11 @@
 #ifndef INPUT_HW_H
 #define INPUT_HW_H
 
+#include <stdbool.h>
+
 #define CALIBRATION_OFFSET 16             // the touch calibration marks' distance from the edges (ui.c)
 void touch_position(int *x, int *y);     // the last touch in landscape panel pixels (touch calibration applied)
 void ui_process(void);                   // main.c: what the interrupts asked for, to the current screen
+bool ui_hold_due(void);                  // the sweep: a held jog's next repeat is due (input.h)
 
 #endif

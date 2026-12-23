@@ -7,6 +7,7 @@
 
 #define HOLD_DELAY_MS   400
 #define WAIT_UP_MS      2000
+#define HOLD_READING_MS 400                        // how long a repeat waits for its reading (a slow sweep)
 
 static bool landscape;                          // the chart's landscape view (T080): the panel as it is
 void input_set_landscape(bool on) { landscape = on; }
@@ -26,30 +27,66 @@ static int turn_dir(const input_hw_t *hw, uint16_t status) {
   return d;
 }
 
-// Jog held up or down: repeat until it is let go
-static int hold(const input_hw_t *hw, int d, input_handler_t handler) {
-  uint32_t t0 = hw->now_ms(), last = t0;
-  int n = 0, delivered = 0;
-  while (hw->turn_held()) {
-    hw->sleep_ms(10);
-    uint32_t now = hw->now_ms();
-    if (now - t0 < HOLD_DELAY_MS) continue;
-    if (now - last < (n < 8 ? 120u : 60u)) continue;
-    last = now;
-    int steps = n < 24 ? 1 : n < 48 ? 3 : 8;      // faster after 2 s, faster still after 4 s
-    for (int i = 0; i < steps; i++) {
-      input_event_t ev = { INPUT_TURN, (int8_t)d, (uint8_t)(n < 255 ? n + 1 : 255), 0, 0 };
-      handler(&ev);
-      delivered++;
-    }
-    n++;
+// The jog held up or down. The main loop sweeps and draws between the repeats, so this is kept from
+// one input_poll() to the next.
+static struct {
+  int8_t dir;                                      // 0: not held
+  bool wait;                                       // the last repeat changed what is measured: its reading first
+  uint8_t n;                                       // repeats so far
+  uint32_t t0, last;                               // when it was turned, when it last repeated
+} held;
+
+static void turn(const input_hw_t *hw, int d, input_handler_t handler) {
+  held.dir = (int8_t)d; held.wait = false; held.n = 0;
+  held.t0 = held.last = hw->now_ms();
+  input_event_t ev = { INPUT_TURN, (int8_t)d, 0, 0, 0 };
+  handler(&ev);
+}
+
+static bool repeat_due(const input_hw_t *hw) {
+  uint32_t now = hw->now_ms();
+  return now - held.t0 >= HOLD_DELAY_MS && now - held.last >= (held.n < 8 ? 120u : 60u);
+}
+
+static int repeat(const input_hw_t *hw, input_handler_t handler) {
+  held.last = hw->now_ms();
+  uint32_t t = held.last - held.t0;
+  int steps = t < 2000 ? 1 : t < 4000 ? 3 : 8;     // faster after 2 s, faster still after 4 s
+  if (held.n < 255) held.n++;
+  bool had = hw->measured();
+  input_event_t ev = { INPUT_TURN, held.dir, held.n, 0, 0 };
+  for (int i = 0; i < steps; i++) handler(&ev);
+  held.wait = had && !hw->measured();
+  return steps;
+}
+
+bool input_waiting(void) { return held.dir && held.wait; }
+
+bool input_hold_due(const input_hw_t *hw) {
+  if (!held.dir || !hw->turn_held()) return false;
+  return held.wait ? hw->now_ms() - held.last >= HOLD_READING_MS : repeat_due(hw);
+}
+
+// One pass of a held jog; returns how many events it delivered. *requested loses what it handled
+static int hold(const input_hw_t *hw, uint8_t *requested, input_handler_t handler) {
+  if (*requested & INPUT_OP_LEVER) hw->sleep_ms(10);   // a press or a bounce: as it is once settled
+  uint16_t status = hw->turn_held();
+  if (!status) {                                   // let go; what was pressed since is a press of its own
+    hw->buttons_settle();                          // the release is not a new press
+    held.dir = 0;
+    return 0;
   }
-  hw->buttons_settle();                            // the release is not a new press
-  return delivered;
+  if (*requested & INPUT_OP_LEVER) {               // let go and turned again within one pass
+    *requested &= (uint8_t)~INPUT_OP_LEVER;
+    turn(hw, turn_dir(hw, status), handler);
+    return 1;
+  }
+  if (held.wait) { held.wait = false; return 0; }  // the reading is in, or late: drawn before the next repeat
+  return repeat_due(hw) ? repeat(hw, handler) : 0;
 }
 
 int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler) {
-  int delivered = 0;
+  int delivered = held.dir ? hold(hw, &requested, handler) : 0;
   if (requested & INPUT_OP_LEVER) {
     uint16_t status = hw->btn_check();
     if (status & EVT_BUTTON_SINGLE_CLICK) {
@@ -60,10 +97,9 @@ int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler)
     }
     int d = turn_dir(hw, status);
     if (d) {
-      input_event_t ev = { INPUT_TURN, (int8_t)d, 0, 0, 0 };
-      handler(&ev);
+      turn(hw, d, handler);
+      hw->sleep_ms(10);                            // the press's bounce is not a second turn
       delivered++;
-      delivered += hold(hw, d, handler);
     }
   }
   if (requested & INPUT_OP_TOUCH) {

@@ -18,6 +18,9 @@
 #include "screens/screens.h"
 #include "../fonts.h"
 #include "../sim.h"
+#include "../hw_quirks.h"
+#include "buttons.h"
+#include "input.h"
 
 static font_t full[F_COUNT];
 static void fonts_full(bool on) {
@@ -56,6 +59,25 @@ void scenario_tune(void) {
   SIM_CHECK(sim_text_shown("14.190 000") && sim_text_shown("1.41"), "a turn down 10 kHz: SWR 1.41, and the best seen with it");
   sim_turn(+1); settle();
   SIM_CHECK(sim_text_shown("14.200 000") && sim_text_shown("1.44"), "back up: 1.44 (the best starts again at a new frequency)");
+  // Held (owner, 2026-12-23): the frequency and its reading follow while the jog is still held
+  hwq_button(BUTTON_UP, 1, 1500);
+  uint32_t seen = 0, end = sim_now() + 1500;
+  int moves = 0, blank = 0;
+  while (sim_now() < end - 50) {
+    sim_loop(0);
+    if (input_waiting()) continue;
+    char s[24];
+    snprintf(s, sizeof s, "%u.%03u %03u", (unsigned)(frequency0 / 1000000u), (unsigned)(frequency0 / 1000u % 1000u), (unsigned)(frequency0 % 1000u));
+    SIM_CHECK(sim_text_shown(s), "held: %s on the screen", s);
+    if (frequency0 != seen) { moves++; seen = frequency0; blank += moves > 2 && !measure_fresh(); }
+  }
+  SIM_CHECK(moves > 5 && !blank, "held 1.5 s: %d frequencies shown while it is held, each repeat with its reading", moves);
+  sim_loop(0); sim_loop(0); sim_loop(0); sim_loop(0); sim_loop(0);
+  uint32_t stop = frequency0;
+  settle();
+  SIM_CHECK(frequency0 == stop, "let go: it stays (%u)", (unsigned)stop);
+  while (frequency0 > 14200000) sim_turn(-1);
+  settle();
   sim_push(); sim_push();
   SIM_CHECK(sim_text_shown("STEP 1 MHz"), "two pushes: 100 kHz, then 1 MHz");
   sim_push();

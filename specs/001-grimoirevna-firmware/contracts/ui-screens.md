@@ -16,7 +16,9 @@
   - up to 4 soft keys along the bottom. The rightmost is the main action. A key may span the full
     width when it is alone (DONE, BACK on help).
 - **Jog:** turning it moves the selection or the value. Pushing it opens or does the highlighted
-  thing. A long press is BACK. Holding the turn repeats and speeds up.
+  thing. A long press is BACK. Holding the turn repeats and speeds up. The screen follows while it is
+  held: each repeat is drawn, and one that changes what is measured (Tune's frequency) with its
+  reading, unless that takes over 0.4 s (owner, 2026-12-23).
 - **Jog to the key bar** (owner, 2026-12-20; SC-006): where the push steps through values (MODE on
   Antenna Check), the place after the last one is KEYS: a white frame on the key bar, where a
   turn walks the usable keys, a push presses the framed one and a long press leaves the bar (not

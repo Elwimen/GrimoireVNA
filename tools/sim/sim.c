@@ -129,12 +129,12 @@ void sim_advance(uint32_t ms) { hwq_advance(ms); }
 bool sim_draw_each = true;
 
 // One pass of main.c's loop: a sweep (up to 20 ms here) that stops when an interrupt asks for
-// input and completes (sim_measure.c), then ui_process() if one did, then drawing with REDRAW_PLOT
+// input and completes (sim_measure.c), or a held jog's repeat is due, then ui_process(), then drawing with REDRAW_PLOT
 static void pass(bool draw, uint16_t redraw) {
-  for (int i = 0; i < 20 && !(operation_requested & (OP_LEVER | OP_TOUCH)); i++) hwq_advance(1);
+  for (int i = 0; i < 20 && !(operation_requested & (OP_LEVER | OP_TOUCH)) && !ui_hold_due(); i++) hwq_advance(1);
   sim_fresh = true;                        // the sweep completed (the settings may change below)
-  if (operation_requested & (OP_LEVER | OP_TOUCH)) ui_process();
-  if (draw) screen_draw(redraw | REDRAW_PLOT);
+  ui_process();
+  if (draw && !input_waiting()) screen_draw(redraw | REDRAW_PLOT);
 }
 void sim_loop(uint16_t redraw) { pass(true, redraw); }
 // Run passes until the hand is off the unit and every request is handled

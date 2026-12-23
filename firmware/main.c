@@ -29,6 +29,7 @@
 #include "fontstore.h"
 #include "dfu.h"
 #include "sweep.h"
+#include "input.h"
 #include "cal_apply.h"
 #include "crc32.h"
 
@@ -303,8 +304,8 @@ static THD_FUNCTION(Thread1, arg)
     }
     request_to_redraw(REDRAW_BATTERY);
 #ifndef DEBUG_CONSOLE_SHOW
-    // plot trace and other indications as raster
-    draw_all();
+    // plot trace and other indications as raster; a held jog's step waits for its reading (ui/input.h)
+    if (!input_waiting()) draw_all();
 #endif
   }
 }

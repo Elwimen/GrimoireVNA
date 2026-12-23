@@ -27,6 +27,7 @@
 #include "touch.h"
 #include "input.h"
 #include "input_hw.h"
+#include "measure.h"
 #include "uiflags.h"
 #include "screens/registry.h"
 
@@ -63,7 +64,7 @@ void touch_position(int *x, int *y) {
 _Static_assert(INPUT_OP_LEVER == OP_LEVER && INPUT_OP_TOUCH == OP_TOUCH, "input.h: request bits");
 static uint32_t hw_now_ms(void)            { return ST2MS(chVTGetSystemTimeX()); }
 static void     hw_sleep_ms(uint32_t ms)    { chThdSleepMilliseconds(ms); }
-static bool     hw_turn_held(void)          { return (get_buttons() & (BUTTON_UP | BUTTON_DOWN)) != 0; }
+static uint16_t hw_turn_held(void)          { uint16_t b = get_buttons(); return b & BUTTON_UP ? EVT_UP : b & BUTTON_DOWN ? EVT_DOWN : 0; }
 // The buttons as they are now, a held push counted as released: a long push is BACK while it is
 // still held, and its release raises no interrupt (buttons.c), so recording it held would hide the
 // next push (found in Renode, T046)
@@ -73,7 +74,7 @@ static bool     hw_console_waiting(void)    { return console_waiting(); }
 static uint8_t  hw_flags(void)              { return UI_FLAGS; }
 static const input_hw_t input_hw = {
   hw_now_ms, hw_sleep_ms, btn_check, btn_wait_release, hw_turn_held, hw_buttons_settle,
-  hw_touch_check, touch_position, hw_console_waiting, hw_flags,
+  hw_touch_check, touch_position, hw_console_waiting, hw_flags, measure_fresh,
 };
 
 // The events go to the current screen (ui/screens/registry.c)
@@ -82,6 +83,8 @@ void ui_process(void) {
   touch_start_watchdog();                          // touch_check() disarmed it
   operation_requested = OP_NONE;
 }
+
+bool ui_hold_due(void) { return input_hold_due(&input_hw); }
 
 void handle_button_interrupt(uint16_t channel) {
   (void)channel;

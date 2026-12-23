@@ -23,20 +23,34 @@ static uint32_t f_now(void) { return now; }
 static void f_sleep(uint32_t ms) { now += ms; }
 static uint16_t f_check(void) { return check_status; }
 static uint16_t f_release(void) { return release_status; }
-static bool f_held(void) { return now < held_until; }
+static uint16_t f_held(void) { return now < held_until ? check_status : 0; }
 static void f_settle(void) { settled++; settled_at = (int)now; }
 static int f_touch(void) { return touch_i < touch_n ? touch_seq[touch_i++] : EVT_TOUCH_NONE; }
 static void f_point(int *x, int *y) { *x = lx; *y = ly; }
 static bool f_console(void) { return console; }
 static uint8_t f_flags(void) { return flags; }
-static const input_hw_t hw = { f_now, f_sleep, f_check, f_release, f_held, f_settle, f_touch, f_point, f_console, f_flags };
+static bool measured = true;         // a sweep of the current settings completed
+static bool f_measured(void) { return measured; }
+static const input_hw_t hw = { f_now, f_sleep, f_check, f_release, f_held, f_settle, f_touch, f_point, f_console, f_flags, f_measured };
 
 static input_event_t got[400];
 static uint32_t got_at[400];
 static int n_got;
 static void handler(const input_event_t *ev) { if (n_got < 400) { got_at[n_got] = now; got[n_got++] = *ev; } }
 
+// The main loop on a held jog: a press asks for the first poll, then a pass every 10 ms, until
+// the poll after the release
+static int passes;
+static void hold_loop(void) {
+  passes = 1;
+  input_poll(&hw, INPUT_OP_LEVER, handler);
+  while (held.dir) { now += 10; passes++; input_poll(&hw, 0, handler); }
+}
+// A screen whose turn changes what is measured (Tune)
+static void tuning(const input_event_t *ev) { handler(ev); measured = false; }
+
 static void reset(void) {
+  held.dir = 0; held.wait = false; measured = true;
   now = 0; check_status = release_status = 0; held_until = 0; settled = 0; touch_n = touch_i = 0;
   console = false; flags = 0; n_got = 0;
 }
@@ -72,22 +86,67 @@ int main(void) {
 
   printf("hold to repeat\n");
   reset(); check_status = EVT_UP; held_until = 390;
-  input_poll(&hw, INPUT_OP_LEVER, handler);
+  hold_loop();
   CHECK(n_got == 1 && settled == 1, "held 0.39 s: the turn only, then the buttons are settled");
   reset(); check_status = EVT_UP; held_until = 1000;
-  input_poll(&hw, INPUT_OP_LEVER, handler);
+  hold_loop();
   CHECK(n_got > 1 && got_at[1] >= 400 && got[1].repeat == 1, "held 1 s: repeats start at %u ms", n_got > 1 ? got_at[1] : 0);
   int gaps_ok = 1;
   for (int i = 2; i < n_got && i < 9; i++) if (got_at[i] - got_at[i - 1] < 120) gaps_ok = 0;
   CHECK(gaps_ok, "about 8 a second at first (120 ms apart)");
   reset(); check_status = EVT_DOWN; held_until = 5000;
-  input_poll(&hw, INPUT_OP_LEVER, handler);
-  int all_dir = 1, threes = 0, eights = 0;
+  hold_loop();
+  int all_dir = 1, ones = 1, threes = 1, eights = 1;
   for (int i = 0; i < n_got; i++) all_dir &= got[i].dir == -1;
-  for (int i = 1; i < n_got; i++) { if (got[i].repeat == 25) threes++; if (got[i].repeat == 49) eights++; }
+  for (int i = 1; i < n_got; i++) {          // the events of one repeat share its time
+    int k = 0;
+    for (int j = 1; j < n_got; j++) k += got_at[j] == got_at[i];
+    if (got_at[i] < 1990) ones &= k == 1;
+    else if (got_at[i] > 2010 && got_at[i] < 3990) threes &= k == 3;
+    else if (got_at[i] > 4010) eights &= k == 8;
+  }
   CHECK(all_dir, "every repeat keeps the direction");
-  CHECK(threes == 3 && eights == 8, "faster after 2 s (3 steps) and after 4 s (8 steps)");
+  CHECK(ones && threes && eights && got_at[n_got - 1] > 4800, "faster after 2 s (3 steps) and after 4 s (8 steps)");
   CHECK(settled == 1 && settled_at >= 5000, "after the release the buttons are settled (T020), at %d ms", settled_at);
+
+
+  printf("the screen follows a held jog\n");
+  reset(); check_status = EVT_UP; held_until = 1000;
+  input_poll(&hw, INPUT_OP_LEVER, handler);
+  CHECK(now < 50 && held.dir, "a held turn gives the main loop back at once (%u ms)", now);
+  now = 300;
+  CHECK(!input_hold_due(&hw), "the sweep is left alone before the first repeat");
+  now = 450;
+  CHECK(input_hold_due(&hw) && input_poll(&hw, 0, handler) == 1 && !input_waiting() && !input_hold_due(&hw),
+        "due at 0.4 s: one repeat, drawn at once when nothing new is measured");
+  now = 1100;
+  CHECK(!input_hold_due(&hw), "let go: nothing is due");
+  reset(); check_status = EVT_UP; held_until = 3000;
+  input_poll(&hw, INPUT_OP_LEVER, tuning);
+  now = 450; measured = true;                 // the first turn's sweep is long done
+  input_poll(&hw, 0, tuning);
+  CHECK(n_got == 2 && input_waiting(), "a repeat that changes what is measured waits for its reading");
+  now += 150;
+  CHECK(!input_hold_due(&hw), "its sweep is not stopped by the next repeat");
+  measured = true;
+  CHECK(input_poll(&hw, 0, tuning) == 0 && !input_waiting(), "the reading in: it is drawn before the next repeat");
+  CHECK(input_poll(&hw, 0, tuning) == 1 && input_waiting(), "then the next repeat");
+  now += 390;
+  CHECK(!input_hold_due(&hw), "a slow sweep gets 0.4 s");
+  now += 10;
+  CHECK(input_hold_due(&hw) && input_poll(&hw, 0, tuning) == 0 && !input_waiting(), "and is then drawn without a reading");
+  CHECK(input_poll(&hw, 0, tuning) == 1 && !input_waiting(), "the repeats after it do not wait: nothing was measured to keep up with");
+  // Let go and pressed again between two passes
+  reset(); check_status = EVT_UP; held_until = 5000;
+  input_poll(&hw, INPUT_OP_LEVER, handler);
+  now = 100; check_status = EVT_DOWN;
+  input_poll(&hw, INPUT_OP_LEVER, handler);
+  CHECK(n_got == 2 && got[1].dir == -1 && got[1].repeat == 0, "let go and turned the other way within one pass: a new turn");
+  reset(); check_status = EVT_UP; held_until = 50;
+  input_poll(&hw, INPUT_OP_LEVER, handler);
+  now = 100; check_status = EVT_BUTTON_SINGLE_CLICK; release_status = EVT_BUTTON_SINGLE_CLICK;
+  input_poll(&hw, INPUT_OP_LEVER, handler);
+  CHECK(n_got == 2 && got[1].kind == INPUT_PUSH, "let go and pushed within one pass: the push arrives");
 
   printf("taps\n");
   reset(); touch_seq[0] = EVT_TOUCH_PRESSED; touch_seq[1] = EVT_TOUCH_DOWN; touch_seq[2] = EVT_TOUCH_NONE; touch_n = 3;

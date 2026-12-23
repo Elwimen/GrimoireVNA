@@ -6,7 +6,9 @@
 //   - the jog's lever is mounted for landscape: its UP is "next" with the ports on top, and the
 //     flipped screen turns it round; Settings can reverse it;
 //   - held, a turn repeats after 0.4 s, about 8 a second, then 3 and 8 steps at a time after 2 s
-//     and 4 s; the handler is called for each step, so the screen follows;
+//     and 4 s; the handler is called for each step. The repeats come from one input_poll() to the
+//     next, so the main loop sweeps and draws between them and the screen follows live; a repeat
+//     that changes what is measured (Tune's frequency) is drawn with its reading, if that is quick;
 //   - after a hold, and after a push or long push, the buttons' last state is taken as it is now
 //     (buttons interrupt on the press only, and btn_wait_release() does not record the release:
 //     a stale last_button would hide the next press, T020; the simulator's model found the push
@@ -36,12 +38,13 @@ typedef struct {
   void     (*sleep_ms)(uint32_t ms);
   uint16_t (*btn_check)(void);          // buttons.c: EVT_* of the buttons newly pressed
   uint16_t (*btn_wait_release)(void);   // buttons.c: EVT_BUTTON_DOWN_LONG, EVT_BUTTON_SINGLE_CLICK or 0
-  bool     (*turn_held)(void);          // buttons.c get_buttons(): the jog held up or down now
+  uint16_t (*turn_held)(void);          // buttons.c get_buttons(): EVT_UP or EVT_DOWN while the jog is held so, else 0
   void     (*buttons_settle)(void);     // buttons.c: last_button = now, after a hold
   int      (*touch_check)(void);        // touch.c: EVT_TOUCH_*
   void     (*touch_point)(int *lx, int *ly);   // input_hw.c touch_position(): landscape panel pixels
   bool     (*console_waiting)(void);    // a USB command waits for the sweep thread
   uint8_t  (*flags)(void);              // UI_FLAG_* (uiflags.h)
+  bool     (*measured)(void);           // measure_fresh(): a sweep of the current settings completed
 } input_hw_t;
 
 typedef void (*input_handler_t)(const input_event_t *ev);
@@ -50,9 +53,12 @@ typedef void (*input_handler_t)(const input_event_t *ev);
 #define INPUT_OP_LEVER  0x01
 #define INPUT_OP_TOUCH  0x02
 
-// Process what the interrupts asked for (OP_LEVER, OP_TOUCH from nanovna.h), calling the handler
-// for each event; returns how many events it delivered
+// Process what the interrupts asked for (OP_LEVER, OP_TOUCH from nanovna.h), and a jog still held,
+// calling the handler for each event; returns how many events it delivered. Called on every pass
+// of the main loop, asked or not
 int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler);
+bool input_hold_due(const input_hw_t *hw);   // a held jog wants input_poll() now: the sweep stops for it
+bool input_waiting(void);                    // the last repeat's reading is not in yet: do not draw
 
 // Landscape panel pixels to portrait screen pixels for the rotation in flags
 void input_to_portrait(uint8_t flags, int lx, int ly, int *x, int *y);

@@ -33,6 +33,7 @@
 #include "measure.h"
 #include "cal_apply.h"
 #include "calstore.h"
+#include "input_hw.h"
 
 // current sweep point (used for continue sweep if user break)
 uint16_t p_sweep = 0;
@@ -194,7 +195,7 @@ HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
         measured[1][p_sweep][1] = data[3];
       }
     }
-    if (operation_requested && break_on_operation) break;
+    if (break_on_operation && (operation_requested || ui_hold_due())) break;
     st_delay = 0;
     // A slow sweep shows how far it is, every few points only: the LCD's SPI is heard in the measurement
     if (config._bandwidth >= BANDWIDTH_100 && p_sweep % 4 == 0) measure_progress(p_sweep, sweep_points);
