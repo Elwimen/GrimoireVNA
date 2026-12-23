@@ -1,0 +1,70 @@
+{
+  "regions": [
+    {"id": "flash", "name": "Flash part A", "base": "__mm_part_a_base", "size": "__mm_part_a_size", "row": 2048, "note": "Code and most constants. One row is one 2 KB flash page."},
+    {"id": "partb", "name": "Flash parts B and C", "base": "__mm_part_b_base", "size": "__mm_part_b_size", "row": 2048, "note": "Fallback fonts, texts, and the built-in modules."},
+    {"id": "ram", "name": "Fixed RAM", "base": "__mm_ram_base", "end": "__mm_fixed_ram_end", "row": 512, "note": "Variables and stacks, always there."},
+    {"id": "ccm", "name": "CCM RAM", "base": "__mm_ccm_base", "size": "__mm_ccm_size", "row": 256, "note": "CPU only, no DMA."},
+    {"id": "modram", "name": "Module RAM", "base": "__mm_fixed_ram_end", "bytes": 6144, "row": 128, "overlay": true, "note": "Shared: one module at a time, so the largest one counts."}
+  ],
+  "stacks": [
+    {"name": "Sweep thread", "area": "waThread1", "root": "Thread1", "thread": true, "interrupt": 204, "note": "Sweeps, draws, runs the USB commands and reads the card."},
+    {"name": "main() and the USB shell", "area": "main() stack", "root": "main", "interrupt": 204, "note": "Start-up, then waits for commands."},
+    {"name": "Idle thread", "area": "ch_idle_thread_wa", "root": "_idle_thread", "thread": true, "interrupt": 204, "note": "ChibiOS's: runs when nothing else does."},
+    {"name": "Interrupts", "area": "interrupt stack", "root": "Vector[0-9A-F]+|.*_Handler|SysTick_Handler", "note": "Every interrupt handler. Those of different priority can stack up on each other: this is the deepest single one."}
+  ],
+  "indirect": [
+    {"from": "screen_draw", "type": "screen_t", "member": ["draw"]},
+    {"from": "enter_top", "type": "screen_t", "member": ["enter"]},
+    {"from": "screen_event", "type": "screen_t", "member": ["event"]},
+    {"from": "input_poll|turn|repeat", "names": "screen_event"},
+    {"from": "input_poll|turn|repeat|repeat_due|turn_dir|input_hold_due", "type": "input_hw_t"},
+    {"from": "build", "file": "module_view", "type": "gv_mod_t", "member": ["build"]},
+    {"from": "press", "file": "module_view", "type": "gv_mod_t", "member": ["action", "key2"]},
+    {"from": "pick", "file": "module_view", "type": "gv_mod_t", "member": ["select"]},
+    {"from": "draw", "file": "module_view", "type": "gv_mod_t", "member": ["tick", "leave"]},
+    {"from": "draw|mhz|num", "file": "module_view", "type": "gv_api_t", "member": ["fmt_fixed", "cal_state"]},
+    {"from": ".*", "file": "^modules/", "type": "gv_api_t"},
+    {"from": "modrun_start", "names": ".*_header_init"},
+    {"from": "modrun_stop", "type": "gv_mod_t", "member": ["leave"]},
+    {"from": "keypad_relay", "names": "typed", "in": "^modules/"},
+    {"from": "finish|press", "file": "keypad", "names": "typed.*|keypad_relay", "in": "^firmware/"},
+    {"from": "port2_.*|cross", "file": "port2", "names": "a_freq|a_s21|curve_.*"},
+    {"from": "cable_.*|antenna_.*|swr_at|cross", "file": "analysis/(cable|antenna)", "names": "measure_freq|measure_s11|a_freq|a_s11|open_s11|s11"},
+    {"from": "gfx_render", "names": "screens_flush"},
+    {"from": "gvc1_.*|program_bytes|fontstore_.*", "type": "gvc1_flash_t"},
+    {"from": "fontstore_install", "given_by": "fontstore_start"},
+    {"from": "calstore_fill|calsel_interp", "given_by": "calstore_prepare"},
+    {"from": "calfiles_bands", "names": "band_seen"},
+    {"from": "save_as", "names": "put_ram|f_point"},
+    {"from": "helpfile_page", "names": "next_byte"},
+    {"from": "calw_.*|finish", "file": "calwizard", "type": "calw_ops_t"},
+    {"from": "calb_.*|at_band|b_finish", "type": "calb_ops_t"},
+    {"from": "b_progress", "names": "progress"},
+    {"from": "sweep", "names": "calculate_.*|fetch_.*"},
+    {"from": "Thread1", "type": "VNAShellCommand", "member": ["sc_function"], "where": {"member": "flags", "bits": 1, "set": true}},
+    {"from": "main|VNAShell_.*", "type": "VNAShellCommand", "member": ["sc_function"], "where": {"member": "flags", "bits": 1, "set": false}},
+    {"from": "chvprintf", "type": "SerialUSBDriverVMT"},
+    {"from": "chvprintf", "when": "plot_printf", "type": "printStreamVMT"},
+    {"from": "chvprintf", "when": "lcd_printf|lcd_printf_va", "names": "lcd_put"},
+    {"from": "screen_draw", "when": "progress|modview_redraw", "names": "step_draw|draw", "in": "screens/(calibrate|module_view)"},
+    {"from": "shell_write", "type": "SerialUSBDriverVMT", "member": ["write"]},
+    {"from": "msc_command", "given_by": "usbdrive_start"},
+    {"from": "_usb_.*|set_address|Vector.*", "type": "USBConfig"},
+    {"from": "Vector.*|_usb_.*", "type": "USBEndpointConfig"},
+    {"from": "get_descriptor", "file": "usbdrive", "type": "USBConfig", "member": ["get_descriptor_cb"]},
+    {"from": "q_Notify", "names": "notify1"},
+    {"from": "ibqReleaseEmptyBufferS", "names": "ibnotify"},
+    {"from": "obqPostFullBufferS", "names": "obnotify"},
+    {"from": "chSysTimerHandlerI", "names": "wakeup"}
+  ],
+  "stack_symbols": "^(waThread|ch_idle_thread_wa|.*_wa$)",
+  "frames": {
+    "_port_switch": [0, "its 100 bytes are part of an interrupt's figure: no interrupt comes while it runs"]
+  },
+  "ignore_indirect": {
+    "_port_thread_start": "jumps to a thread's own function: each thread is counted on its own",
+    "initloop": "C++ constructors: there are none",
+    "finiloop": "C++ destructors: there are none",
+    "__early_init": "jumps to the ROM bootloader (update mode)"
+  }
+}

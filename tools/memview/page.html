@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<!-- GrimoireVNA: the memory viewer's page. GPL v3 or later. -->
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firmware memory</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%232d81ff' d='M1 2h14v3H1zM1 7h8v3H1zM1 12h11v3H1z'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;
+ --bg:light-dark(#f2f1ee,#121316);--raise:light-dark(#faf9f7,#18191d);--surf:light-dark(#e9e8e4,#1b1c21);
+ --ink:light-dark(#101014,#f2f1ee);--mut:light-dark(#101014a8,#f2f1ee9e);
+ --line:light-dark(#10101429,#f2f1ee1f);--lines:light-dark(#10101466,#f2f1ee55);
+ --acc:light-dark(#1659c4,#2d81ff);--hot:light-dark(#b3261e,#ff6b7d);--warn:light-dark(#fbeedd,#2a2117);
+ --code:light-dark(#257de0,#338ced);--const:light-dark(#f47230,#e76624);--data:light-dark(#00b894,#00a888);--bss:light-dark(#f2a600,#d28e05);--stack:light-dark(#ee7fac,#e24d8b);--pad:light-dark(#a9a8a4,#55565c);
+ --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ink);text-decoration-color:var(--lines);text-underline-offset:2px}a:hover{color:var(--acc)}
+.pad{padding-left:max(2vw,16px);padding-right:max(2vw,16px)}
+.eb{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 12px}.eb b{color:var(--acc);font-weight:600}
+h1{font:700 clamp(30px,4.4vw,60px)/.95 Archivo,sans-serif;letter-spacing:-.03em;text-transform:uppercase;margin:0}
+h2{font:620 clamp(24px,2.6vw,34px)/1.05 Archivo,sans-serif;letter-spacing:-.03em;margin:0 0 8px}
+h3{font:620 18px/1.2 Archivo,sans-serif;letter-spacing:-.01em;margin:0;overflow-wrap:anywhere}
+.lead{color:var(--mut);max-width:80ch;margin:0 0 16px}
+.lbl,th{font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.mono{font:500 12px/1.5 var(--mono)}.num{text-align:right;font-variant-numeric:tabular-nums}
+/* hero: the regions */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);padding-block:26px 22px}
+.hero::before{content:"";position:absolute;left:30%;right:-40%;top:-120%;height:340%;pointer-events:none;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 89px,var(--line) 89px 90px);-webkit-mask-image:radial-gradient(circle,#000 15%,transparent 60%);mask-image:radial-gradient(circle,#000 15%,transparent 60%)}
+.hero>*{position:relative}.head{display:flex;gap:24px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border:1px solid var(--line);border-right:0;background:var(--bg)}
+.fig{padding:12px 16px 14px;border:0;border-right:1px solid var(--line);text-align:left;letter-spacing:0;text-transform:none;min-height:0;display:block}
+.fig:hover{background:var(--raise)}.fig[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:none;outline:2px solid var(--acc);outline-offset:-2px}
+.fig b{display:block;font:620 32px/1.1 Archivo,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.fig b small{font-size:15px;letter-spacing:0;color:var(--mut)}
+.meter{height:6px;margin-top:9px;background:var(--surf);border:1px solid var(--line);display:flex;gap:1px}.meter i{display:block;height:100%}
+/* bar */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding-block:8px}
+.bar nav{display:flex;flex-wrap:wrap}.bar nav button{border-color:transparent;color:var(--mut);padding:8px 11px}
+.bar nav button[aria-selected=true]{color:var(--ink);border-bottom:2px solid var(--acc)}
+.bar .sp{flex:1}
+button{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;border-radius:0;background:transparent;color:var(--ink);border:1px solid var(--lines);padding:7px 12px;min-height:36px;cursor:pointer}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input,select{font:500 13px var(--mono);color:var(--ink);background:var(--raise);border:1px solid var(--lines);border-radius:0;padding:7px 10px;min-height:36px}
+.chip{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);padding:2px 6px;color:var(--mut);white-space:nowrap}.chip.hot{border-color:var(--hot);color:var(--hot)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.sw{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.leg{display:flex;gap:4px 16px;flex-wrap:wrap}.leg span{font:500 12px var(--mono);color:var(--mut)}
+.free{background:repeating-linear-gradient(135deg,var(--line) 0 1px,transparent 1px 6px)}
+/* layout */
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0;align-items:start}
+.view{padding-block:26px 60px;padding-right:24px}
+.insp{position:sticky;top:53px;height:calc(100vh - 53px);overflow:auto;border-left:1px solid var(--line);padding:26px 14px 40px 22px}
+@media(max-width:1050px){.work{grid-template-columns:1fr}.view{padding-right:0}.insp{position:static;height:auto;border-left:0;border-top:2px solid var(--acc);padding-left:0}}
+canvas{display:block;width:100%;cursor:crosshair;touch-action:pan-y}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}.tab td{font:500 12px/1.45 var(--mono)}.tab th button{all:unset;cursor:pointer}.tab th button:hover{color:var(--ink)}.tab th[aria-sort] button{color:var(--acc)}
+.tab tbody tr{cursor:pointer}.tab tbody tr:hover{background:var(--raise)}.tab tbody tr.on{background:var(--surf);outline:1px solid var(--acc);outline-offset:-1px}
+.tab td.nm{color:var(--ink);overflow-wrap:anywhere;min-width:150px}.tab td.f{color:var(--mut);overflow-wrap:anywhere}
+.sym{all:unset;cursor:pointer;font:500 12px/1.5 var(--mono);text-decoration:underline;text-decoration-color:var(--lines);text-underline-offset:2px;overflow-wrap:anywhere}.sym:hover{color:var(--acc)}.sym:focus-visible{outline:2px solid var(--acc)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:12px 0}.kv dt{font:500 11px/1.65 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.kv dd{margin:0;font:500 12px/1.5 var(--mono);overflow-wrap:anywhere}
+.lst{list-style:none;margin:0 0 6px;padding:0}.lst li{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;font:500 12px/1.5 var(--mono)}.lst li>span:last-child{color:var(--mut);white-space:nowrap}
+.insp h4{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:20px 0 6px;padding-top:14px;border-top:1px solid var(--line)}.insp h4 b{color:var(--acc)}
+pre{font:500 11px/1.55 var(--mono);background:var(--surf);border:1px solid var(--line);padding:8px 10px;margin:6px 0;overflow:auto;max-height:260px}
+.card{position:relative;background:var(--raise);border:1px solid var(--line);padding:16px;margin-bottom:18px}.card::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:2px;background:var(--acc)}.card.bad::before{background:var(--hot)}
+.gauge{display:flex;height:22px;border:1px solid var(--lines);margin:12px 0 6px;position:relative;gap:2px}.gauge i{display:block}.gauge u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--hot)}
+.chain{display:grid;grid-template-columns:minmax(120px,260px) 54px 1fr 64px;gap:2px 10px;align-items:center;font:500 12px/1.5 var(--mono)}.chain .b{height:12px;position:relative}.chain .b i{position:absolute;top:0;bottom:0;background:var(--stack)}.chain .b s{position:absolute;top:0;bottom:0;left:0;background:var(--line)}
+.note{background:var(--warn);border-left:2px solid #e8833a;padding:10px 14px;margin:0 0 14px}
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--bg);border:1px solid var(--lines);padding:7px 10px;font:500 12px/1.5 var(--mono);max-width:380px;overflow-wrap:anywhere;display:none}.tip small{color:var(--mut);font-size:11px}
+.bars{display:grid;grid-template-columns:minmax(120px,280px) 1fr 74px;gap:4px 10px;align-items:center}.bars .t{height:14px}.bars .t i{display:block;height:100%;min-width:1px}
+details summary{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acc);cursor:pointer;margin:8px 0}
+[hidden]{display:none!important}
+</style></head><body>
+<header class="hero pad"><div class="head"><div><p class="eb"><b>Firmware</b> / <span id="ver">Reading the build</span></p><h1>What is in memory</h1></div><div class="leg" id="leg"></div></div><div class="figs" id="figs"></div></header>
+<div class="bar pad"><nav role="tablist" id="tabs"></nav><span class="sp"></span><input id="q" type="search" placeholder="Find a symbol or 0x address" aria-label="Find a symbol, a file or an address" size="27"><span class="chip" id="live" role="status">…</span><button id="theme">Light</button></div>
+<div id="err" class="note pad" hidden></div>
+<div class="work pad"><main class="view" id="view"></main><aside class="insp" id="insp" aria-label="Selected symbol"></aside></div>
+<div class="tip" id="tip"></div>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hex=(v,n=8)=>'0x'+(v>>>0).toString(16).toUpperCase().padStart(n,'0'),N=v=>v.toLocaleString('en-US'),B=v=>N(v)+' B',KB=v=>v>=1024?(v/1024).toFixed(v<10240?2:1)+' KB':v+' B';
+const KIND={code:'Code',const:'Constants',data:'Data: starts with a value',bss:'BSS: starts at zero',stack:'Stacks',pad:'Padding'},SHORT={code:'code',const:'const',data:'data',bss:'bss',stack:'stack',pad:'pad'};
+const TABS=[['map','Map'],['tree','What eats it'],['stack','Stack'],['syms','Symbols'],['heap','Heap'],['const','Linker constants'],['delta','Changes']];
+let twin={},M=null,S=[],R={},G={},tab='map',reg='ram',sel=null,rowB={},tree=[],q='',filt={k:'',r:'',sort:'z',dir:-1,preset:'',n:200},hist=[];
+const colors={};const readColors=()=>{const c=getComputedStyle(document.documentElement),x=document.createElement('canvas').getContext('2d'),d=document.createElement('i');document.body.append(d);for(const k of['code','const','data','bss','stack','pad','bg','ink','mut','line','lines','acc','surf']){d.style.color=`var(--${k})`;colors[k]=getComputedStyle(d).color}d.remove()};
+const nm=i=>`<button class="sym" data-s="${i}">${E(S[i].n)}${twin[S[i].n]>1?` <small style="color:var(--mut)">${E(S[i].file.split('/').pop())}</small>`:''}</button>`;
+const isRam=s=>s.a>=0x10000000&&s.a<0x10010000||s.a>=0x20000000;
+
+function link(){ // who touches whom, both ways
+ twin={};for(const s of S)twin[s.n]=(twin[s.n]||0)+1;
+ G={calls:{},callers:{},uses:{},users:{},pts:{},ptd:{},via:{},viad:{}};const add=(o,a,b)=>(o[a]??=[]).push(b);
+ for(const[a,b]of M.calls){add(G.calls,a,b);add(G.callers,b,a)}for(const[a,b]of M.uses){add(G.uses,a,b);add(G.users,b,a)}
+ for(const[a,b]of M.points){add(G.pts,a,b);add(G.ptd,b,a)}for(const[a,b]of M.via){add(G.via,a,b);add(G.viad,b,a)}
+ for(const s of S){s.ub=(s.fn?[...(G.callers[s.id]||[]),...(G.viad[s.id]||[]),...(G.ptd[s.id]||[])]:G.users[s.id]||[]).filter((v,i,a)=>a.indexOf(v)===i).length;
+  s.ram=s.fn?(G.uses[s.id]||[]).reduce((t,i)=>t+(isRam(S[i])?S[i].z:0),0):0}
+ R={};for(const r of M.regions){R[r.id]=r;for(const i of r.ids)S[i].r=r.id}}
+
+const steps=i=>{const c=[];let g=0;while(i!=null&&g++<200){const k=M.copies[i],b=k?k[0]:i;c.push(b);i=k?k[1]:S[b].next}return c};
+
+function figs(){$('ver').textContent=`${M.version||'unknown'} · built ${new Date(M.built*1000).toLocaleString()} · ${M.map}`;
+ $('figs').innerHTML=M.regions.map(r=>{const k={};const ids=r.views?(r.views.reduce((a,b)=>b.used>a.used?b:a,{used:0,ids:[]})).ids:r.ids;for(const i of ids)k[S[i].k]=(k[S[i].k]||0)+S[i].z;const p=100*r.used/r.z;
+  return`<button class="fig" data-r="${r.id}" aria-pressed="${r.id===reg}"><span class="lbl">${E(r.name)}</span><b>${p.toFixed(1)}<small> %</small></b><span class="mono" style="color:var(--mut)">${B(r.used)} of ${N(r.z)}</span><br><span class="mono">${B(r.z-r.used)} free</span><span class="meter">${Object.keys(KIND).filter(x=>k[x]).map(x=>`<i style="width:${100*k[x]/r.z}%;background:var(--${x})"></i>`).join('')}</span></button>`}).join('');
+ $('leg').innerHTML=Object.entries(KIND).map(([k,v])=>`<span><i class="sw" style="--c:var(--${k})"></i>${v}</span>`).join('')+'<span><i class="sw free" style="outline:1px solid var(--lines)"></i>Free</span>'}
+const tabs=()=>$('tabs').innerHTML=TABS.map(([i,n])=>`<button role="tab" data-t="${i}" aria-selected="${i===tab}">${n}${i==='delta'&&M?.delta.length?` (${M.delta.length})`:''}</button>`).join('');
+const head=(n,t,l)=>`<p class="eb"><b>${n}</b> / ${E(TABS.find(x=>x[0]===tab)[1])}</p><h2>${t}</h2><p class="lead">${l}</p>`;
+const regBtns=()=>M.regions.map(r=>`<button data-r="${r.id}" aria-pressed="${r.id===reg}">${E(r.name)}</button>`).join('');
+
+/* ---- the address map: rows of N bytes, one block a symbol ---- */
+let hits=[];
+const GUT=86,RH=22;
+function setCanvas(c,h){const w=c.clientWidth,d=devicePixelRatio||1;c.style.height=h+'px';c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return[x,w]}
+function vMap(){const r=R[reg],b=rowB[reg]||r.row;
+ $('view').innerHTML=head('01',E(r.name)+' <span class="mono" style="letter-spacing:0">'+hex(r.a)+' – '+hex(r.a+r.z-1)+'</span>',E(r.note)+' Every block is to scale. Click one to see who uses it.')+
+ `<div class="row">${regBtns()}</div><div class="row"><span class="lbl">Bytes in a row</span><button data-z="-1" aria-label="Zoom in: fewer bytes in a row">+</button><button data-z="1" aria-label="Zoom out: more bytes in a row">−</button><span class="mono">${b}</span>${r.views?`<span class="lbl" style="margin-left:14px">Module</span><select id="ov">${r.views.map((v,i)=>`<option value="${i}" ${i===(r.ov||0)?'selected':''}>${E(v.name)}: ${v.used} B</option>`).join('')}</select>`:''}</div><canvas id="cv" role="img" aria-label="Address map of ${E(r.name)}. The Symbols tab lists the same as a table."></canvas>`;
+ drawMap()}
+function drawMap(){const c=$('cv');if(!c||tab!=='map')return;const r=R[reg],b=rowB[reg]||r.row,rows=Math.ceil(r.z/b),[x,w]=setCanvas(c,rows*RH+2),W=w-GUT,px=a=>GUT+a/b*W;hits=[];
+ const ids=r.views?r.views[r.ov||0].ids:r.ids;x.textBaseline='middle';x.font='500 10px "JetBrains Mono",monospace';
+ for(let k=0;k<rows;k++){const y=k*RH,len=Math.min(b,r.z-k*b);x.fillStyle=colors.mut;x.fillText(hex(r.a+k*b),0,y+RH/2);x.strokeStyle=colors.line;x.save();x.beginPath();x.rect(GUT,y+1,px(len)-GUT,RH-3);x.clip();x.beginPath();for(let q=GUT-RH;q<w;q+=6){x.moveTo(q,y+RH);x.lineTo(q+RH,y)}x.stroke();x.restore()}
+ const rel=related();
+ const block=(i,fn)=>{const s=S[i];let a=s.a-r.a,e=Math.min(a+s.z,r.z);while(a<e){const k=Math.floor(a/b),z=Math.min(e,(k+1)*b);fn(px(a-k*b),k*RH+1,Math.max(.6,px(z-k*b)-px(a-k*b)),RH-3,a===s.a-r.a);a=z}};
+ for(const i of ids)block(i,(X,Y,Wd,H)=>{const s=S[i];x.fillStyle=colors.bg;x.fillRect(X,Y,Wd,H);x.globalAlpha=sel!=null&&i!==sel&&!rel.has(i)?.42:1;x.fillStyle=colors[s.k];x.fillRect(X,Y,Math.max(.5,Wd-(Wd>3?1:0)),H);x.globalAlpha=1;hits.push([X,Y,Wd,H,i]);
+  if(Wd>34){const n=s.n,m=Math.floor((Wd-8)/6.1);if(m>=4){x.fillStyle=s.k==='pad'||(sel!=null&&i!==sel&&!rel.has(i))?colors.ink:'#0b0b0b';x.fillText(n.length>m?n.slice(0,m-1)+'…':n,X+4,Y+H/2+.5)}}});
+ for(const i of ids)if(rel.has(i)||i===sel)block(i,(X,Y,Wd,H)=>{x.strokeStyle=i===sel?colors.ink:colors.acc;x.lineWidth=i===sel?3:2;x.strokeRect(X+1,Y+1,Math.max(2,Wd-2),H-2)})}
+function related(){const s=new Set();if(sel!=null)for(const o of[G.calls,G.callers,G.uses,G.users,G.via,G.viad,G.pts,G.ptd])for(const i of o[sel]||[])s.add(i);return s}
+
+/* ---- the treemap ---- */
+function squarify(items,x,y,w,h){const out=[];let rest=items.filter(i=>i.z>0).sort((a,b)=>b.z-a.z),tot=rest.reduce((t,i)=>t+i.z,0);if(!tot||w<=0||h<=0)return out;const sc=w*h/tot;let k=0;
+ while(k<rest.length){const side=Math.min(w,h);let row=[],sum=0,worst=1e9;while(k<rest.length){const a=rest[k].z*sc,s2=sum+a,mx=Math.max(a,...row.map(r=>r.z*sc)),mn=Math.min(a,...row.map(r=>r.z*sc)),r=Math.max(side*side*mx/(s2*s2),s2*s2/(side*side*mn));if(row.length&&r>worst)break;row.push(rest[k]);sum=s2;worst=r;k++}
+  const t=sum/side;let p=0;for(const r of row){const l=r.z*sc/t;out.push(w>=h?[r,x,y+p,t,l]:[r,x+p,y,l,t]);p+=l}if(w>=h){x+=t;w-=t}else{y+=t;h-=t}}return out}
+function group(ids){const root={n:'',z:0,c:{}};for(const i of ids){const s=S[i];let n=root;n.z+=s.z;const p=s.file.replace(/^firmware\//,'').replace(/^third_party\//,'').split('/');const parts=p.length>1?[p.slice(0,-1).join('/'),p.at(-1)]:[p[0].startsWith('(')?p[0]:'(top)',p[0]];for(const q of parts){n=n.c[q]??={n:q,z:0,c:{}};n.z+=s.z}n.c['#'+i]={n:s.n,z:s.z,i}}return root}
+function vTree(){const r=R[reg],ids=(r.views?r.views[r.ov||0].ids:r.ids);let n=group(ids);const path=[];for(const p of tree){if(!n.c[p])break;n=n.c[p];path.push(p)}tree=path;
+ const list=[];(function f(n){if(n.i!=null)list.push(S[n.i]);else Object.values(n.c).forEach(f)})(n);list.sort((a,b)=>b.z-a.z);const top=list.slice(0,20),mx=top[0]?.z||1;
+ const fl={};for(const s of list)fl[s.file]=(fl[s.file]||0)+s.z;const ft=Object.entries(fl).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ $('view').innerHTML=head('02','What eats up '+E(r.name),'Folders, then files, then symbols, by size. Click a folder or a file to look inside, a symbol to see who uses it.')+
+ `<div class="row">${regBtns()}</div><div class="row"><button data-up="0">All</button>${path.map((p,i)=>`<span class="lbl">›</span><button data-up="${i+1}">${E(p)}</button>`).join('')}<span class="mono" style="color:var(--mut)">${B(n.z)}</span></div><canvas id="cv" role="img" aria-label="Treemap of ${E(r.name)} by folder, file and symbol; the lists below hold the same"></canvas>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:30px;margin-top:28px"><div><p class="lbl">Biggest symbols</p><div class="bars">${top.map(s=>`${nm(s.id)}<span class="t"><i style="width:${100*s.z/mx}%;background:var(--${s.k})"></i></span><span class="mono num">${B(s.z)}</span>`).join('')}</div></div>
+ <div><p class="lbl">Biggest files</p><div class="bars">${ft.map(([f,z])=>`<button class="sym" data-f="${E(f)}">${E(f.replace('third_party/',''))}</button><span class="t"><i style="width:${100*z/ft[0][1]}%;background:var(--lines)"></i></span><span class="mono num">${B(z)}</span>`).join('')}</div></div></div>`;
+ drawTree(n)}
+function drawTree(n){const c=$('cv'),h=Math.max(420,Math.min(680,innerHeight*.68)),[x,w]=setCanvas(c,h);hits=[];x.textBaseline='middle';
+ const label=(t,X,Y,W,col,bold)=>{x.font=`${bold?600:500} 11px "JetBrains Mono",monospace`;const m=Math.floor((W-8)/6.7);if(m<3)return;x.fillStyle=col;x.fillText(t.length>m?t.slice(0,m-1)+'…':t,X+4,Y)};
+ const go=(n,X,Y,W,H,path)=>{for(const[k,a,b,cw,ch]of squarify(Object.entries(n.c).map(([key,v])=>({...v,key})),X,Y,W,H)){
+  if(k.i!=null){const s=S[k.i];x.fillStyle=colors[s.k];x.globalAlpha=sel!=null&&k.i!==sel?.55:1;x.fillRect(a,b,Math.max(.5,cw-1),Math.max(.5,ch-1));x.globalAlpha=1;hits.push([a,b,cw,ch,k.i]);if(cw>30&&ch>13)label(k.n,a,b+Math.min(ch/2,9),cw,s.k==='pad'||(sel!=null&&k.i!==sel)?colors.ink:'#0b0b0b');if(k.i===sel){x.strokeStyle=colors.ink;x.lineWidth=3;x.strokeRect(a+1.5,b+1.5,cw-4,ch-4)}}
+  else{x.fillStyle=colors.surf;x.fillRect(a,b,cw-1,ch-1);x.strokeStyle=colors.lines;x.lineWidth=1;x.strokeRect(a+.5,b+.5,Math.max(0,cw-2),Math.max(0,ch-2));const th=ch>34&&cw>40?16:0,p=[...path,k.key];if(th){label(`${k.n} ${KB(k.z)}`,a,b+9,cw,colors.ink,!path.length);hits.push([a,b,cw,16,null,p,k])}
+   if(cw>5&&ch>5+th)go(k,a+2,b+2+th,cw-5,ch-5-th,p);else hits.push([a,b,cw,ch,null,p,k])}}};
+ go(n,0,0,w,h,tree)}
+
+/* ---- stacks ---- */
+function chainHtml(c,limit){let t=0;const tot=c.reduce((a,i)=>a+S[i].f,0),mx=Math.max(tot,limit||0)||1;return`<div class="chain">${c.map(i=>{const f=S[i].f,o=t;t+=f;return`${nm(i)}<span class="num" ${f>=200?'style="color:var(--hot)"':''}>${f}</span><span class="b"><s style="width:${100*o/mx}%"></s><i style="left:${100*o/mx}%;width:${Math.max(f?.4:0,100*f/mx)}%"></i></span><span class="num" style="color:var(--mut)">${N(t)}</span>`}).join('')}</div>`}
+function vStack(){const fr=S.filter(s=>s.fn&&s.f).sort((a,b)=>b.f-a.f).slice(0,20);
+ $('view').innerHTML=head('03','How deep the stacks can go','The deepest chain of calls the code allows, frame by frame. It is an upper limit worked out from the code, not a measurement: some chains may never happen together. Frames are the compiler’s own numbers; library functions are counted from their instructions.')+
+ M.stacks.map(k=>{const use=k.size-k.overhead-k.interrupt,over=k.worst-use,c=steps(k.roots[0]),mx=Math.max(k.size,k.worst+k.overhead+k.interrupt),w=v=>100*v/mx+'%';
+ return`<div class="card ${over>0?'bad':''}"><div style="display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap"><h3>${E(k.name)}</h3><span class="chip ${over>0?'hot':''}">${over>0?`⚠ ${N(over)} B too deep`:`${N(-over)} B to spare`}</span></div><p class="lead" style="margin:4px 0 0">${E(k.note)}</p>
+ <div class="gauge" role="img" aria-label="${k.worst} bytes of calls in a stack of ${k.size}"><i style="width:${w(k.worst)};background:var(--stack)"></i><i style="width:${w(k.interrupt)};background:var(--mut)"></i><i style="width:${w(k.overhead)};background:var(--lines)"></i>${over>0?`<u style="left:${w(k.size)}"></u>`:''}</div>
+ <div class="leg"><span><i class="sw" style="--c:var(--stack)"></i>Deepest calls ${B(k.worst)}</span>${k.interrupt?`<span><i class="sw" style="--c:var(--mut)"></i>An interrupt’s saved registers ${B(k.interrupt)}</span>`:''}${k.overhead?`<span><i class="sw" style="--c:var(--lines)"></i>Thread record ${B(k.overhead)}</span>`:''}<span>Size ${B(k.size)} (${nm(k.area)})</span></div>
+ ${k.open.length?`<p class="note" style="margin-top:12px">At least this deep. ${k.open.length} calls through a pointer are not followed: ${k.open.map(nm).join(', ')}. Add a rule in tools/memview/config.json.</p>`:''}${k.loops.length?`<p class="note" style="margin-top:12px">Loops in the calls, counted once: ${k.loops.map(([a,b])=>nm(a)+' → '+nm(b)).join(', ')}</p>`:''}
+ <details ${over>0||k===M.stacks[0]?'open':''}><summary>The deepest chain: ${c.length} function${c.length>1?'s':''}</summary>${chainHtml(c,use)}</details>${k.roots.length>1?`<details><summary>All ${k.roots.length} handlers</summary><ul class="lst">${k.roots.map(i=>`<li>${nm(i)}<span>${B(S[i].d)}</span></li>`).join('')}</ul></details>`:''}</div>`}).join('')+
+ `<p class="eb" style="margin-top:34px"><b>03.1</b> / Biggest single frames</p><div class="bars">${fr.map(s=>`${nm(s.id)}<span class="t"><i style="width:${100*s.f/fr[0].f}%;background:var(--stack)"></i></span><span class="mono num">${B(s.f)}</span>`).join('')}</div>`}
+
+/* ---- symbols ---- */
+const PRE={ram:['Biggest in RAM',s=>isRam(s)&&s.k!=='pad','z'],frame:['Biggest stack frames',s=>s.fn,'f'],depth:['Deepest calls',s=>s.fn,'d'],glob:['Functions by RAM they touch',s=>s.fn&&s.ram,'ram'],busy:['Most used variables',s=>!s.fn&&isRam(s)&&s.k!=='pad','ub'],alone:['Variables no code names',s=>!s.fn&&isRam(s)&&!s.ub&&s.k!=='pad','z'],const:['Biggest constants',s=>s.k==='const','z']};
+const COLS=[['a','Address'],['n','Name'],['k','Kind'],['z','Size',1],['ub','Used by',1],['ram','RAM touched',1],['f','Frame',1],['d','Depth',1],['t','Type'],['file','File']];
+function rowsNow(){const t=q.trim().toLowerCase(),ad=/^0x[0-9a-f]+$/.test(t)?parseInt(t,16):null;return S.filter(s=>(!filt.k||s.k===filt.k)&&(!filt.r||s.r===filt.r)&&(!filt.preset||PRE[filt.preset][1](s))&&(!t||(ad!=null?s.a<=ad&&ad<s.a+s.z:(s.n+' '+s.file+' '+(s.t||'')).toLowerCase().includes(t)))).sort((a,b)=>{const x=a[filt.sort]??(filt.sort==='t'?'':0),y=b[filt.sort]??(filt.sort==='t'?'':0);return(x<y?-1:x>y?1:a.a-b.a)*filt.dir})}
+function vSyms(){const v=rowsNow(),tot=v.reduce((t,s)=>t+s.z,0);
+ $('view').innerHTML=head('04','Every symbol','Functions, variables and constants. “RAM touched” is the size of the variables a function names itself; “Depth” is its deepest chain of calls, itself included.')+
+ `<div class="row"><button data-p="" aria-pressed="${!filt.preset}">All</button>${Object.entries(PRE).map(([k,p])=>`<button data-p="${k}" aria-pressed="${filt.preset===k}">${p[0]}</button>`).join('')}</div><div class="row"><select id="fk" aria-label="Kind"><option value="">Every kind</option>${Object.keys(KIND).map(k=>`<option ${filt.k===k?'selected':''} value="${k}">${KIND[k]}</option>`).join('')}</select><select id="fr" aria-label="Region"><option value="">Every region</option>${M.regions.map(r=>`<option ${filt.r===r.id?'selected':''} value="${r.id}">${E(r.name)}</option>`).join('')}</select><span class="mono">${N(v.length)} symbols, ${B(tot)}</span></div>
+ <div class="scroll"><table class="tab"><thead><tr>${COLS.map(([k,n,r])=>`<th class="${r?'num':''}" ${filt.sort===k?`aria-sort="${filt.dir>0?'ascending':'descending'}"`:''}><button data-o="${k}">${n}${filt.sort===k?(filt.dir>0?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>${v.slice(0,filt.n).map(s=>`<tr data-s="${s.id}" class="${s.id===sel?'on':''}"><td>${hex(s.a)}</td><td class="nm"><button class="sym" data-s="${s.id}">${E(s.n)}</button></td><td style="white-space:nowrap"><i class="sw" style="--c:var(--${s.k})"></i>${SHORT[s.k]}</td><td class="num">${N(s.z)}</td><td class="num">${s.ub||''}</td><td class="num">${s.ram?N(s.ram):''}</td><td class="num">${s.fn?s.f:''}</td><td class="num">${s.fn?N(s.d):''}</td><td class="f">${E(s.t||'')}</td><td class="f">${E(s.file)}</td></tr>`).join('')}</tbody></table></div>${v.length>filt.n?`<div class="row" style="margin-top:12px"><button data-more>Show ${N(Math.min(500,v.length-filt.n))} more</button></div>`:''}`}
+
+function vHeap(){const h=M.heap;$('view').innerHTML=head('05',h.length?'Who allocates':'There is no heap',h.length?'Functions that hand out memory while running, and who calls them.':'Nothing in this firmware allocates memory while it runs: no malloc, no ChibiOS heap, core or pool allocator is linked in. All memory is fixed when it is built, so it cannot run out or fragment.')+
+ (h.length?h.map(i=>`<div class="card"><h3>${nm(i)}</h3><ul class="lst">${(G.callers[i]||[]).map(j=>`<li>${nm(j)}<span>${E(S[j].file)}</span></li>`).join('')||'<li>No direct caller</li>'}</ul></div>`).join(''):'')+
+ `<div class="figs" style="max-width:520px"><div class="fig"><span class="lbl">Fixed RAM left over</span><b>${N(M.heap_free)}<small> B</small></b><span class="mono" style="color:var(--mut)">where a heap would go</span></div></div><p class="lead" style="margin-top:16px">This page fills by itself when an allocator is linked in.</p>`}
+function vConst(){const t=q.trim().toLowerCase(),v=M.absolute.filter(([n])=>!t||n.toLowerCase().includes(t));$('view').innerHTML=head('06','Linker constants','Values the linker fixes: region limits, stack sizes, where start values are kept. A #define leaves no trace in a build, so those are not here; constant tables are under Symbols.')+`<div class="row"><button data-goconst>Constant tables</button></div><div class="scroll"><table class="tab"><thead><tr><th>Name</th><th>Hex</th><th class="num">Decimal</th></tr></thead><tbody>${v.map(([n,x])=>`<tr style="cursor:default"><td class="nm">${E(n)}</td><td>${hex(x)}</td><td class="num">${N(x)}</td></tr>`).join('')}</tbody></table></div>`}
+function vDelta(){const d=M.delta,sum=k=>d.filter(x=>k.includes(x[2])).reduce((t,x)=>t+x[5]-x[4],0),sg=v=>(v>0?'+':v<0?'−':'')+N(Math.abs(v));$('view').innerHTML=head('07','What grew and what shrank',M.compared?'Against the build before, or the one given with --baseline.':'Nothing to compare yet. Leave this running and build: the difference shows up here. Or start it with --baseline and a copy of an older build folder.')+
+ (M.compared?`<div class="figs" style="max-width:640px;margin-bottom:20px"><div class="fig"><span class="lbl">Flash</span><b>${sg(sum(['code','const','data']))}<small> B</small></b></div><div class="fig"><span class="lbl">RAM</span><b>${sg(sum(['data','bss','stack']))}<small> B</small></b></div></div>`+(d.length?`<div class="scroll"><table class="tab"><thead><tr><th>Name</th><th>Kind</th><th class="num">Before</th><th class="num">Now</th><th class="num">Change</th><th>File</th></tr></thead><tbody>${d.slice(0,400).map(x=>{const s=S.find(s=>s.file===x[0]&&s.k===x[2]&&s.n.replace(/\.\d+$/,'')===x[1]);return`<tr ${s?`data-s="${s.id}"`:''}><td class="nm">${s?nm(s.id):E(x[1])}</td><td>${x[2]}</td><td class="num">${x[4]?N(x[4]):'new'}</td><td class="num">${x[5]?N(x[5]):'gone'}</td><td class="num">${sg(x[5]-x[4])}</td><td class="f">${E(x[0])}</td></tr>`}).join('')}</tbody></table></div>`:'<p>No symbol changed size.</p>'):'')}
+
+/* ---- the inspector ---- */
+const list=(t,ids,val,n=12)=>{ids=[...new Set(ids||[])];if(!ids.length)return'';const li=i=>{const v=val(S[i]),b=nm(i);return`<li>${v===E(S[i].file.split('/').pop())?b.replace(/ <small.*<\/small>/,''):b}<span>${v}</span></li>`};return`<h4><b>${ids.length}</b> / ${t}</h4><ul class="lst">${ids.slice(0,n).map(li).join('')}</ul>${ids.length>n?`<details><summary>${ids.length-n} more</summary><ul class="lst">${ids.slice(n).map(li).join('')}</ul></details>`:''}`};
+function insp(){const o=$('insp');if(sel==null){const w=M.stacks.filter(k=>k.worst+k.overhead+k.interrupt>k.size);o.innerHTML=`<p class="eb"><b>00</b> / Nothing selected</p><h3>Click a block or a name</h3><p class="lead" style="margin-top:8px">You see its address and size, which functions use it, what it uses, its stack, and its bytes.</p>${w.length?`<div class="note">⚠ ${w.map(k=>E(k.name)).join(', ')}: the deepest calls are over the stack’s size. <button class="sym" data-t="stack">See Stack</button></div>`:''}`;return}
+ const s=S[sel],by=(a,b)=>S[b].z-S[a].z,src=s.src?`<a href="vscode://file/${E(encodeURI(M.root+'/'+s.src[0]))}:${s.src[1]}" title="Open in VS Code">${E(s.src[0])}:${s.src[1]}</a>`:E(s.file),file=x=>E(x.file.split('/').pop());
+ const vars=(G.uses[sel]||[]).filter(i=>isRam(S[i])).sort(by),cons=(G.uses[sel]||[]).filter(i=>!isRam(S[i])).sort(by);
+ o.innerHTML=`<p class="eb"><i class="sw" style="--c:var(--${s.k})"></i>${KIND[s.k]}</p><h3>${E(s.n)}</h3><dl class="kv"><dt>Address</dt><dd>${hex(s.a)} – ${hex(s.a+s.z-1)}</dd><dt>Size</dt><dd>${B(s.z)}${s.r?`, ${(100*s.z/R[s.r].z).toFixed(2)} % of ${E(R[s.r].name)}`:''}</dd>${s.t?`<dt>Type</dt><dd>${E(s.t)}</dd>`:''}<dt>Source</dt><dd>${src}</dd>${s.o?`<dt>Object</dt><dd>${E(s.o)}</dd>`:''}<dt>Section</dt><dd>${E(s.sec)}${s.g?'':' (local)'}</dd>${s.fn?`<dt>Stack</dt><dd>${s.f} B its own (${s.fq==='gcc'?'from the compiler':s.fq==='counted'?'counted from its instructions':E(s.fq)}), ${B(s.d)} with its deepest calls</dd>`:''}</dl>
+ <div class="row">${hist.length?'<button data-back>← Back</button>':''}${s.r?`<button data-show>Show on map</button>`:''}<button data-clear>Clear</button></div>`+
+ (s.merged?'<p class="lead">The linker keeps equal strings of all files only once, together. Which function uses which is not recorded.</p>':'')+(s.k==='pad'?'<p class="lead">Unused bytes that line the next symbol up.</p>':'')+
+ (s.fn?list('Variables it uses',vars,x=>B(x.z))+list('Constants it uses',cons,x=>B(x.z))+list('Called by',G.callers[sel],file)+list('Called through a pointer by',G.viad[sel],file)+list('Its address is kept in',G.ptd[sel],file)+list('Calls',(G.calls[sel]||[]).slice().sort((a,b)=>S[b].d-S[a].d),x=>B(x.d)+' deep')+list('Calls through a pointer',(G.via[sel]||[]).slice().sort((a,b)=>S[b].d-S[a].d),x=>B(x.d)+' deep')+(s.open?'<p class="note" style="margin-top:12px">It calls through a pointer that is not followed: its real depth can be more.</p>':'')+`<h4>Deepest chain from here</h4><div style="overflow-x:auto">${chainHtml(steps(sel))}</div>`:
+ list('Used by',(G.users[sel]||[]).slice().sort((a,b)=>S[b].z-S[a].z),file,20)+(G.users[sel]||s.k==='pad'||s.k==='stack'||s.merged?'':'<p class="lead" style="margin-top:14px">No code names it directly. It may be reached through a pointer, or only by the linker script.</p>')+list('Points at functions',G.pts[sel],file)+list('Points at',G.uses[sel],x=>B(x.z))+
+ (s.m?`<h4><b>${s.m.m.length}</b> / Members${s.m.stride?` of each of ${Math.floor(s.z/s.m.stride)} (${s.m.stride} B)`:''}</h4><ul class="lst">${s.m.m.map(m=>`<li><span>+${m[0]} ${E(m[3])}</span><span>${E(m[2].length>26?m[2].slice(0,25)+'…':m[2])}, ${m[1]} B</span></li>`).join('')}</ul>`:''))+'<div id="by"></div>';
+ if(['const','data'].includes(s.k)&&s.out){const id=sel;fetch('/api/bytes?id='+id).then(r=>r.json()).then(d=>{if(id!==sel||!d.hex)return;const b=d.hex.match(/../g).map(x=>parseInt(x,16));let t='';for(let i=0;i<b.length;i+=8){const r=b.slice(i,i+8);t+=(s.a+i).toString(16).toUpperCase().padStart(8,'0')+'  '+r.map(v=>v.toString(16).padStart(2,'0')).join(' ').padEnd(25)+r.map(v=>v>31&&v<127?String.fromCharCode(v):'·').join('')+'\n'}
+  let v='';if([1,2,4].includes(s.z)){let n=0;b.forEach((x,i)=>n+=x*2**(8*i));v=`<p class="mono">= ${N(n)} (${hex(n,2*s.z)})</p>`}$('by').innerHTML=`<h4>${s.k==='data'?'Start value':'Bytes'}${d.of>b.length?`, the first ${b.length}`:''}</h4>${v}<pre>${E(t)}</pre>`}).catch(()=>{})}}
+
+/* ---- wiring ---- */
+const VIEWS={map:vMap,tree:vTree,stack:vStack,syms:vSyms,heap:vHeap,const:vConst,delta:vDelta};
+const show=()=>{if(!M)return;tabs();document.querySelectorAll('#figs .fig').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===reg));VIEWS[tab]();save()};
+const save=()=>{const s=sel!=null?S[sel]:null;history.replaceState(null,'','#'+new URLSearchParams({t:tab,r:reg,...(s?{s:s.n,f:s.file,o:s.out}:{})}))};
+function pick(i,keep){if(!keep&&sel!=null&&sel!==i)hist.push(sel);sel=i;insp();$('insp').scrollTop=0;if(tab==='map')drawMap();else if(tab==='tree')vTree();else if(tab==='syms')document.querySelectorAll('.tab tr').forEach(r=>r.classList.toggle('on',+r.dataset.s===i&&i!=null));save()}
+function onMap(){const s=S[sel];if(!s.r)return;reg=s.r;tab='map';const r=R[reg];if(r.views)r.ov=Math.max(0,r.views.findIndex(v=>v.ids.includes(sel)));show();const y=$('cv').getBoundingClientRect().top+scrollY+Math.floor((s.a-r.a)/(rowB[reg]||r.row))*RH;scrollTo({top:y-innerHeight/2,behavior:'smooth'})}
+document.addEventListener('click',e=>{const b=e.target.closest('button,tr[data-s]');if(!b||!M)return;const d=b.dataset;
+ if(d.s!=null)pick(+d.s);else if(d.t){tab=d.t;show();scrollTo({top:Math.min(scrollY,$('view').offsetTop-60)})}else if(d.r){reg=d.r;tree=[];if(tab!=='tree')tab='map';show()}
+ else if(d.z){const r=R[reg],v=(rowB[reg]||r.row)*2**+d.z;if(v>=32&&v<=8192){rowB[reg]=v;show()}}else if(d.up!=null){tree=tree.slice(0,+d.up);show()}
+ else if(d.p!=null){filt.preset=d.p;filt.n=200;if(d.p){filt.sort=PRE[d.p][2];filt.dir=-1;filt.k=filt.r=''}show()}else if(d.o){if(filt.sort===d.o)filt.dir*=-1;else{filt.sort=d.o;filt.dir=['a','n','k','t','file'].includes(d.o)?1:-1}show()}
+ else if('more'in d){filt.n+=500;show()}else if('back'in d){pick(hist.pop(),1)}else if('clear'in d){hist=[];sel=null;pick(null,1)}else if('show'in d)onMap();
+ else if('goconst'in d){filt={...filt,preset:'const',k:'',r:'',sort:'z',dir:-1};tab='syms';show()}else if(d.f!=null){q=$('q').value=d.f;filt={...filt,preset:'',k:'',r:reg,sort:'z',dir:-1};tab='syms';show()}});
+document.addEventListener('change',e=>{const v=e.target.value;if(e.target.id==='fk'){filt.k=v;show()}if(e.target.id==='fr'){filt.r=v;show()}if(e.target.id==='ov'){R[reg].ov=+v;show()}});
+let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;filt.n=200;if(tab!=='const')tab='syms';show()},120)});
+const hit=e=>{const r=e.target.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(x>=h[0]-1&&x<h[0]+Math.max(3,h[2])&&y>=h[1]&&y<h[1]+h[3])return h}};
+$('view').addEventListener('pointermove',e=>{const t=$('tip');if(e.target.id!=='cv'){t.style.display='none';return}const h=hit(e);if(!h){t.style.display='none';return}const s=h[4]!=null?S[h[4]]:null;
+ t.innerHTML=s?`<i class="sw" style="--c:var(--${s.k})"></i>${E(s.n)}<br><small>${hex(s.a)} · ${B(s.z)}<br>${E(s.file)}${s.ub?`<br>used by ${s.ub}`:''}</small>`:`${E(h[5].join(' / '))}<br><small>${B(h[6].z)}</small>`;t.style.display='block';t.style.left=Math.min(innerWidth-t.offsetWidth-8,e.clientX+14)+'px';t.style.top=Math.min(innerHeight-t.offsetHeight-8,e.clientY+14)+'px'});
+$('view').addEventListener('pointerleave',()=>$('tip').style.display='none');
+$('view').addEventListener('click',e=>{if(e.target.id!=='cv')return;const h=hit(e);if(!h)return;if(h[4]!=null)pick(h[4]);else{tree=h[5];show()}});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(tab==='map')drawMap();else if(tab==='tree')vTree()},100)});
+const theme=t=>{document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'Light':'Dark';try{localStorage.memview=t}catch{}readColors();if(M&&(tab==='map'||tab==='tree'))show()};
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+let serial=0,busy=false;
+async function load(){const m=await(await fetch('/api/model')).json(),old=sel!=null?S[sel]:null;const ov={};for(const k in R)ov[k]=R[k].ov;M=m;S=m.syms;hist=[];link();for(const k in ov)if(R[k]?.views&&ov[k]<R[k].views.length)R[k].ov=ov[k];
+ const p=new URLSearchParams(location.hash.slice(1)),w=old||(p.get('s')&&{n:p.get('s'),file:p.get('f'),out:p.get('o')});if(!serial){if(VIEWS[p.get('t')])tab=p.get('t');if(R[p.get('r')])reg=p.get('r')}
+ const f=w&&S.find(s=>s.n===w.n&&s.file===w.file&&s.out===w.out);sel=f?f.id:null;serial=m.serial;figs();show();insp()}
+async function poll(){if(busy)return;busy=true;try{const s=await(await fetch('/api/state')).json();$('err').hidden=!s.error;$('err').textContent=s.error||'';if(s.serial&&s.serial!==serial)await load();$('live').textContent=s.error?'Build not ready':'Live: follows the build';$('live').className='chip'}catch(e){$('live').textContent='Viewer stopped';$('live').className='chip hot'}busy=false}
+let t0='dark';try{t0=localStorage.memview||'dark'}catch{}theme(t0);poll();setInterval(poll,2000);document.fonts?.ready.then(()=>{if(tab==='map')drawMap()});
+</script></body></html>

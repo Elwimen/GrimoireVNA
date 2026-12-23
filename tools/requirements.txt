@@ -1,3 +1,4 @@
-# Python packages the tools need (fontgen: the bitmap fonts; textgen needs none)
+# Python packages the tools need (fontgen: the bitmap fonts; memview: pyelftools; textgen needs none)
 pillow
 fonttools
+pyelftools
