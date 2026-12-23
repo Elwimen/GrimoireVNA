@@ -12,6 +12,7 @@
 #include "fontset.h"
 #include "screen.h"
 #include "screens.h"
+#include "chip.h"
 
 #define X0      12
 #define XV      118                         // the values' column
@@ -57,7 +58,11 @@ static void draw(bool fresh, uint16_t redraw) {
   y = row(y, T_ABOUT_BUILT, BUILD_DAY);
   y = rule(y);
   y = row(y, T_ABOUT_HARDWARE, text(T_ABOUT_BOARD));
-  y = row(y, T_ABOUT_PROCESSOR, text(T_ABOUT_MCU));
+  char s[32];
+  plot_printf(s, sizeof s, text(T_ABOUT_MCU), (unsigned)chip_flash_kb());
+  y = row(y, T_ABOUT_PROCESSOR, gfx_strdup(s));
+  chip_ram_text(s, sizeof s);
+  y = row(y, T_ABOUT_RAM, gfx_strdup(s));
   uint8_t c = config._band_mode < 3 ? config._band_mode : 1;
   y = row(y, T_SETTINGS_CLOCK_CHIP, text((text_id_t)chip_name[c]));
   y = rule(y);

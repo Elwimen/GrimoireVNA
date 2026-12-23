@@ -281,6 +281,10 @@ measure_cal_t measure_cal_for(freq_t lo, freq_t hi, uint8_t *kind) {
 // Settings (T048, T050): the clock chip, saving the settings record, update mode
 //------------------------------------------------------------------------------
 #include "dfu.h"
+// platform/chip.c: the chip of the owner's unit
+#include "chip.h"
+uint16_t chip_flash_kb(void) { return 256; }
+void chip_ram_text(char *s, int size) { snprintf(s, (size_t)size, "40 KB (tested)"); }
 int sim_config_saves, sim_dfu;
 // storage/settings.c's record, as a fresh unit has it (sim_world_reset)
 #include "settings.h"

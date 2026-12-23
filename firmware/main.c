@@ -28,6 +28,7 @@
 #include "calstore.h"
 #include "fontstore.h"
 #include "dfu.h"
+#include "chip.h"
 #include "sweep.h"
 #include "input.h"
 #include "cal_apply.h"
@@ -1923,6 +1924,9 @@ VNA_SHELL_FUNCTION(cmd_info)
   int i = 0;
   while (info_about[i])
     shell_printf("%s" VNA_SHELL_NEWLINE_STR, info_about[i++]);
+  char s[32];
+  chip_ram_text(s, sizeof s);
+  shell_printf("Chip: %u KB flash, RAM %s" VNA_SHELL_NEWLINE_STR, (unsigned)chip_flash_kb(), s);
 }
 #endif
 
@@ -2701,6 +2705,7 @@ int main(void)
  */
   halInit();
   chSysInit();
+  chip_check();
 
 /*
  * Init used hardware

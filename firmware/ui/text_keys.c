@@ -378,6 +378,7 @@ const char *const text_key[T_COUNT] = {
   [T_ABOUT_HARDWARE] = "about.hardware",
   [T_ABOUT_BOARD] = "about.board",
   [T_ABOUT_PROCESSOR] = "about.processor",
+  [T_ABOUT_RAM] = "about.ram",
   [T_ABOUT_MCU] = "about.mcu",
   [T_ABOUT_CREDITS] = "about.credits",
   [T_ABOUT_CREDIT_EDY555] = "about.credit.edy555",
