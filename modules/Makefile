@@ -14,7 +14,7 @@ CFLAGS  = $(ARCH) -I. -Os -std=c11 -Wall -Wextra -ffreestanding -fno-common -ffu
           -fdata-sections -ffast-math -fsingle-precision-constant
 LDFLAGS = $(ARCH) -nostdlib -nostartfiles -T mod.ld -Wl,--gc-sections,--no-warn-rwx-segments,-Map=$(basename $@).map
 
-CARD := dips rlc
+CARD := dips
 MODS := $(CARD)
 OUT  := $(foreach m,$(MODS),build/$(shell echo $(m) | tr a-z A-Z).GVM)
 

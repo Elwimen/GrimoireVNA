@@ -11,6 +11,11 @@
 //     straight line over w^2, and its start at zero is the part without the pull.
 //   - S11 is taken to be right to 0.01: the error given is that over the gain, and a series
 //     resistance under what that hides is given as "under", the Q then as "over".
+//   - The self-resonance is then swept again, closely, for its exact frequency.
+// CHART: the impedance on log scales, where a capacitor falls, a coil rises, a resistor is flat, and
+// the self-resonance is the valley (capacitor) or the peak (coil); at the marker, what the part is
+// there: the ohms, and the capacitance or inductance they make.
+// Built in only: with the chart it is over a card module's 6 KB.
 #include "gv_mod.h"
 
 #define PER_PART 40
@@ -20,15 +25,21 @@
 #define TWO_PI   6.2831853f
 
 static const gv_api_t *api;
-static struct { uint32_t f; float re, im; } c[PER_PART * PARTS];
+// The curve: S11 in 1/16384 (2 is the edge), its frequencies by part
+#define UNIT 16384.0f
+static int16_t c[PER_PART * PARTS][2];
+static struct { uint32_t f0, step; } part[PARTS];
 static int n;
+#define N_CHART 101
+static float lz[N_CHART];                      // log10 of |Z|, log frequency scale
+static uint8_t chart;
 static uint8_t busy, state, type, near;        // near: read over half its self-resonance, the range starts too high
 enum { S_NONE, S_DONE, S_NOCAL, S_OPEN, S_SHORT, S_NEAR };
 enum { T_C, T_L, T_R };
 static float value, r_s, r_min, q, err;        // farad, henry or ohm; ohm; ohm; -; percent
 static uint32_t f_at, f_res;                   // where it was read; the self-resonance (0: not in the range)
 static const char near_note[] = "Read close to its self-resonance: rough. Set a range that starts lower with RANGE.";
-static char big[12], rv[4][20], note[96];
+static char big[12], rv[4][20], note[160];
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 static float absf(float x) { return x < 0 ? -x : x; }
@@ -40,14 +51,65 @@ static uint32_t part_end(uint32_t f, uint32_t hi) {
   return d > hi || hi - d < d / 5 ? hi : d;
 }
 
-// The impedance at point i, and how much S11 moves for a relative change of it: 100 |Z| / |Z + 50|^2
-static float z_at(int i, float *r, float *x) {
-  float re = c[i].re, im = c[i].im, d = (1 - re) * (1 - re) + im * im;
+static uint32_t c_f(int i) { return part[i / PER_PART].f0 + part[i / PER_PART].step * (uint32_t)(i % PER_PART); }
+
+// The impedance S11 re, im is, and how much S11 moves for a relative change of it: 100 |Z| / |Z + 50|^2
+static float z_of(float re, float im, float *r, float *x) {
+  float d = (1 - re) * (1 - re) + im * im;
   if (d < 1e-9f) d = 1e-9f;
   *r = 50 * (1 - re * re - im * im) / d;
   *x = 100 * im / d;
   float a = *r + 50, m = a * a + *x * *x;
   return m > 1 ? 100 * __builtin_sqrtf(*r * *r + *x * *x) / m : 0;
+}
+static float z_at(int i, float *r, float *x) { return z_of(c[i][0] / UNIT, c[i][1] / UNIT, r, x); }
+static float r_hidden(float r, float x) { return G_ERR * ((r + 50) * (r + 50) + x * x) / 100; }   // the ohms S11 cannot tell
+
+static float log2_(float v) {                  // v > 0
+  union { float f; uint32_t u; } b = { v };
+  int e = (int)(b.u >> 23) - 127;
+  b.u = (b.u & 0x7FFFFF) | 0x3F800000;
+  float t = (b.f - 1) / (b.f + 1), s = t * t;
+  return (float)e + 2.8853901f * t * (1 + s * (1 / 3.0f + s * (0.2f + s / 7)));
+}
+static float exp2_(float v) {
+  union { float f; uint32_t u; } b;
+  int e = (int)v;                              // v >= 0 here
+  float y = (v - (float)e) * 0.6931472f;
+  b.u = (uint32_t)(e + 127) << 23;
+  return b.f * (1 + y * (1 + y / 2 * (1 + y / 3 * (1 + y / 4 * (1 + y / 5 * (1 + y / 6))))));
+}
+static uint32_t chart_f(int k) {
+  float l0 = log2_((float)c_f(0)), l1 = log2_((float)c_f(n - 1));
+  return (uint32_t)exp2_(l0 + (l1 - l0) * (float)k / (N_CHART - 1));
+}
+// The impedance at f, between the curve's points
+static void z_near(uint32_t f, float *r, float *x) {
+  int i = 0;
+  while (i < n - 2 && c_f(i + 1) < f) i++;
+  float t = ((float)f - (float)c_f(i)) / (float)(c_f(i + 1) - c_f(i)), g[2];
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  for (int k = 0; k < 2; k++) g[k] = ((float)c[i][k] + t * (float)(c[i + 1][k] - c[i][k])) / UNIT;
+  z_of(g[0], g[1], r, x);
+}
+
+// The self-resonance swept closely, d to each side of where the curve has it: X's change of sign
+static void refine(float want, uint32_t d) {
+  uint32_t lo = f_res - d, hi = f_res + d;
+  if (lo < c_f(0)) lo = c_f(0);
+  if (hi > c_f(n - 1)) hi = c_f(n - 1);
+  int got = api->sweep(lo, hi, 201);
+  float r, x, re, im, last = 0;
+  for (int i = 0; i < got; i++) {
+    api->s11(i, &re, &im);
+    z_of(re, im, &r, &x);
+    if (type == T_L) x /= r * r + x * x + 1e-9f;
+    if (i && last * want > 0 && x * want <= 0) {
+      f_res = api->freq(i - 1) + (uint32_t)((float)(api->freq(i) - api->freq(i - 1)) * last / (last - x));
+      return;
+    }
+    last = x;
+  }
 }
 
 static void analyze(void) {
@@ -62,7 +124,7 @@ static void analyze(void) {
   for (int i = i0; i < n && k < 5; i++, k++) { z_at(i, &r, &x); sr += r; sx += x; }
   type = absf(sx) <= absf(sr) ? T_R : sx < 0 ? T_C : T_L;
   int i1 = i0;                                 // from here on it is what `type` says
-  for (int i = i0; type == T_R && i < n - 1 && c[i + 1].f < 10000000; i++) {
+  for (int i = i0; type == T_R && i < n - 1 && c_f(i + 1) < 10000000; i++) {
     float r1, x1;
     z_at(i, &r, &x); z_at(i + 1, &r1, &x1);
     if (x * x1 > 0 && absf(x) > absf(r) && absf(x1) > absf(r1)) { type = x < 0 ? T_C : T_L; i1 = i; }
@@ -72,11 +134,11 @@ static void analyze(void) {
 
   if (type == T_R) {
     value = sr / k;
-    f_at = c[i0].f;
+    f_at = c_f(i0);
     err = 100 * G_ERR / z_at(i0, &r, &x);
     for (int i = i0 + k; i < n && !f_res; i++) {   // here: up to where it stays a resistor
       z_at(i, &r, &x);
-      if (absf(__builtin_sqrtf(r * r + x * x) - value) > 0.1f * value) f_res = c[i].f;
+      if (absf(__builtin_sqrtf(r * r + x * x) - value) > 0.1f * value) f_res = c_f(i);
     }
     return;
   }
@@ -89,7 +151,8 @@ static void analyze(void) {
     z_at(i, &r, &x); z_at(i + 1, &r1, &x1);
     float y = type == T_C ? x : x / (r * r + x * x);
     if (i > i1 && x * want < 0 && x1 * want < 0) {
-      f_res = c[i - 1].f + (uint32_t)((float)(c[i].f - c[i - 1].f) * absf(last) / (absf(last) + absf(y)));
+      f_res = c_f(i - 1) + (uint32_t)((float)(c_f(i) - c_f(i - 1)) * absf(last) / (absf(last) + absf(y)));
+      refine(want, c_f(i) - c_f(i - 1));
       break;
     }
     last = y;
@@ -98,19 +161,19 @@ static void analyze(void) {
   // The best point, then the mean over those nearly as good
   int best = i1;
   float gb = 0;
-  for (int i = i1; i < n && (!f_res || c[i].f <= f_res / 2); i++) {
+  for (int i = i1; i < n && (!f_res || c_f(i) <= f_res / 2); i++) {
     float g = z_at(i, &r, &x);
     if (x * want > 0 && g > gb) { gb = g; best = i; }
   }
   if (gb == 0) gb = z_at(i1, &r, &x);
 
   // No resonance in the range: the straight line's pull at the best point's w^2 (t = 1 there)
-  float pull1 = f_res ? (float)c[best].f / (float)f_res : 0;
+  float pull1 = f_res ? (float)c_f(best) / (float)f_res : 0;
   pull1 *= pull1;
   if (!f_res) {
     float s0 = 0, st = 0, sy = 0, stt = 0, sty = 0;
     for (int i = i1; i < n; i++) {
-      float g = z_at(i, &r, &x), t = (float)c[i].f / (float)c[best].f, y;
+      float g = z_at(i, &r, &x), t = (float)c_f(i) / (float)c_f(best), y;
       if (x * want <= 0 || g < 0.3f * gb) continue;
       y = type == T_C ? -x * t : 50 * t * 50 / x;   // over w: the scale does not matter
       g *= g; t *= t;
@@ -125,8 +188,8 @@ static void analyze(void) {
   }
   float sw = 0, sv = 0;
   sr = 0;
-  for (int i = i1; i < n && (i <= best || !f_res || c[i].f <= f_res / 2); i++) {
-    float g = z_at(i, &r, &x), w = TWO_PI * (float)c[i].f, t = (float)c[i].f / (float)c[best].f;
+  for (int i = i1; i < n && (i <= best || !f_res || c_f(i) <= f_res / 2); i++) {
+    float g = z_at(i, &r, &x), w = TWO_PI * (float)c_f(i), t = (float)c_f(i) / (float)c_f(best);
     if (x * want <= 0 || g < 0.8f * gb) continue;
     float pull = 1 - pull1 * t * t;
     if (pull < 0.1f) continue;
@@ -137,9 +200,9 @@ static void analyze(void) {
   if (sw <= 0) { state = S_NEAR; return; }
   value = sv / sw;
   r_s = sr / sw;
-  f_at = c[best].f;
+  f_at = c_f(best);
   float w = TWO_PI * (float)f_at, xb = type == T_C ? 1 / (w * value) : w * value;
-  r_min = G_ERR * (xb * xb + 2500) / 100;
+  r_min = r_hidden(0, xb);
   q = xb / (r_s > r_min ? r_s : r_min);
   near = f_res && f_at > f_res / 2;
   err = 100 * G_ERR / (gb * (1 - pull1) * (1 - pull1));   // the pull is only as well known as the resonance
@@ -156,19 +219,58 @@ static void measure(void) {
     b = parts == PARTS - 1 ? hi : part_end(a, hi);
     int got = api->sweep(a, b, 201);
     if (!got) { busy = 0; state = S_NOCAL; return; }
-    for (int k = 0; k < PER_PART; k++) {
-      int i = k * got / PER_PART;
-      c[n].f = api->freq(i);
-      api->s11(i, &c[n].re, &c[n].im);
-      n++;
+    part[parts].f0 = api->freq(0);
+    part[parts].step = api->freq(got / PER_PART) - api->freq(0);
+    for (int k = 0; k < PER_PART; k++, n++) {
+      float g[2];
+      api->s11(k * (got / PER_PART), &g[0], &g[1]);
+      for (int j = 0; j < 2; j++) c[n][j] = (int16_t)((g[j] > 1.99f ? 1.99f : g[j] < -1.99f ? -1.99f : g[j]) * UNIT);
     }
   }
   analyze();
+  for (int k = 0; k < N_CHART; k++) {
+    float r, x;
+    z_near(chart_f(k), &r, &x);
+    lz[k] = log2_(r * r + x * x + 1e-6f) * 0.15051500f;   // log10 of the square root
+  }
   busy = 0;
 }
 
 // Three figures: 4.70, 47.0, 470
 static char *fig3(char *p, float v) { return api->fmt_fixed(p, v, v < 9.995f ? 2 : v < 99.95f ? 1 : 0); }
+
+// A value of the type, in the unit that gives it one to three figures before the point
+static const char *scaled(char *p, int t, float s) {
+  static const char *const unit[3][3] = { { "pF", "nF", "\xC2\xB5" "F" }, { "nH", "\xC2\xB5H", "mH" }, { GV_OHM, "k" GV_OHM, "k" GV_OHM } };
+  s *= t == T_C ? 1e12f : t == T_L ? 1e9f : 1;
+  int u = 0;
+  while (u < 2 && s >= 999.5f) { s /= 1000; u++; }
+  fig3(p, s);
+  return unit[t][u];
+}
+static char *ohms(char *p, float r, float hid) {
+  char v[12];
+  const char *u = scaled(v, T_R, r > hid ? r : hid);
+  return cat(cat(cat(r > hid ? p : cat(p, "under "), v), " "), u);
+}
+
+static void build_chart(gv_view_t *v) {
+  int m = v->marker >= 0 && v->marker < N_CHART ? v->marker : N_CHART / 2;
+  uint32_t f = chart_f(m);
+  float r, x, w = TWO_PI * (float)f;
+  z_near(f, &r, &x);
+  v->kind = GV_VIEW_CHART;
+  v->series[0] = lz; v->n_series = 1; v->points = N_CHART;
+  v->log = 1; v->ymin = -1; v->ymax = 4; v->ylabel = "|Z| " GV_OHM;
+  v->x_lo = c_f(0); v->x_hi = c_f(n - 1);
+  char *p = cat(ohms(cat(mhz(note, f), "  "), __builtin_sqrtf(r * r + x * x), 0), "  "), e[12];
+  const char *u = scaled(e, x < 0 ? T_C : T_L, x < 0 ? -1 / (w * x) : x / w);
+  p = cat(cat(cat(p, e), " "), u);
+  v->marker_text = note;
+  p = cat(ohms(cat(p + 1, "Resistance here "), r, r_hidden(r, x)), ". Falling: capacitor. Rising: coil.");
+  if (state == S_DONE && type != T_R && f_res) cat(mhz(cat(p, " Self-resonance "), f_res), ".");
+  v->note = note + __builtin_strlen(note) + 1;
+}
 
 static void build(gv_view_t *v) {
   v->title = "RLC Meter";
@@ -176,6 +278,10 @@ static void build(gv_view_t *v) {
   v->range = !busy;
   v->kind = GV_VIEW_LIST;
   if (busy) { v->note = "Measuring..."; return; }
+  if (n && state != S_NOCAL) {
+    v->key2 = chart ? "VALUE" : "CHART";
+    if (chart) { build_chart(v); return; }
+  }
   if (state != S_DONE) {
     v->note = state == S_NOCAL ? "No calibration covers this range. Calibrate the full range, or set a smaller one with RANGE." :
               state == S_OPEN  ? "Nothing to read: no part, or one too small or too large for this range." :
@@ -184,26 +290,20 @@ static void build(gv_view_t *v) {
               "Connect one part to PORT 1, from the centre pin to the shell, with short leads. Then MEASURE.";
     return;
   }
-  // The value in the unit that gives it one to three figures before the point
-  static const char *const unit[3][3] = { { "pF", "nF", "\xC2\xB5" "F" }, { "nH", "\xC2\xB5H", "mH" }, { GV_OHM, "k" GV_OHM, "k" GV_OHM } };
-  float s = type == T_C ? value * 1e12f : type == T_L ? value * 1e9f : value;
-  int u = 0;
-  while (u < 2 && s >= 999.5f) { s /= 1000; u++; }
-  fig3(big, s);
+  v->big_unit = scaled(big, type, value);
   v->kind = GV_VIEW_BIG;
   v->big_label = type == T_C ? "CAPACITOR" : type == T_L ? "COIL" : "RESISTOR";
   v->big_value = big;
-  v->big_unit = unit[type][u];
   int k = 0;
   if (type != T_R) {
     int hid = r_s <= r_min;
-    cat(fig3(hid ? cat(rv[0], "under ") : rv[0], hid ? r_min : r_s), " " GV_OHM);
+    ohms(rv[0], r_s, r_min);
     v->rows[k++] = (gv_row_t){ "Series resistance", rv[0], 0, 0, 0 };
     api->fmt_fixed(hid ? cat(rv[1], "over ") : rv[1], q, q < 10 ? 1 : 0);
     v->rows[k++] = (gv_row_t){ "Q", rv[1], 0, 0, 0 };
   }
   if (f_res) mhz(rv[2], f_res);
-  else mhz(cat(rv[2], "over "), c[n - 1].f);
+  else mhz(cat(rv[2], "over "), c_f(n - 1));
   v->rows[k++] = (gv_row_t){ type == T_R ? "Within 10 % up to" : "Self-resonance", rv[2], 0, 0, 0 };
   mhz(rv[3], f_at);
   v->rows[k++] = (gv_row_t){ "Read at", rv[3], 0, 0, 0 };
@@ -215,12 +315,13 @@ static void build(gv_view_t *v) {
 }
 
 static void action(void) { measure(); }
+static void key2(void) { chart = !chart; }
 
-static const gv_mod_t mod = { build, action, 0, 0, 0 };
+static const gv_mod_t mod = { build, action, 0, 0, 0, key2 };
 static const gv_mod_t *init(const gv_api_t *a) {
   api = a;
-  if (a->size < sizeof *a) return 0;           // a firmware without range()
-  busy = 0; state = S_NONE; n = 0;
+  if (a->size < sizeof *a || a->view_size < sizeof(gv_view_t)) return 0;   // an older firmware
+  busy = 0; chart = 0; state = S_NONE; n = 0;
   return &mod;
 }
 

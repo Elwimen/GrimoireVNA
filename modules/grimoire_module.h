@@ -55,6 +55,11 @@ typedef struct {
   const char *marker_text;           // its reading, in the marker row
   // Any view (check api->size covers `range` before setting it: an older firmware's view has no such field)
   uint8_t range;                     // 1: a RANGE key, which sets the range api->range gives
+  // Check api->view_size covers these before setting them
+  uint8_t log;                       // chart: log scales. The series, ymin and ymax are log10 values (ymin, ymax
+                                     // whole, at most 5 apart: -1 is labelled 0.1, 3 is 1k), and the points are
+                                     // evenly spaced on a log frequency scale from x_lo to x_hi
+  const char *key2;                  // one more key, left of the action: calls the module's key2()
 } gv_view_t;
 
 //------------------------------------------------------------------------------
@@ -90,6 +95,7 @@ typedef struct {
   int      (*copy_sweep)(gv_point_t *dst, int max);   // the last sweep's frequencies and S11
   int      (*cal_steps)(void);   // the last sweep's calibration: bit 0 OPEN, 1 SHORT, 2 LOAD, 3 THRU (PORT 2 needs THRU)
   void     (*range)(uint32_t *lo, uint32_t *hi);  // the range the measuring tools share, set by the user
+  uint16_t view_size;                // sizeof gv_view_t in the firmware
 } gv_api_t;
 
 //------------------------------------------------------------------------------
@@ -101,6 +107,7 @@ typedef struct {
   void (*select)(int row);           // jog push or a tap on a row (list views)
   void (*tick)(void);                // with api->set_tick (may be NULL)
   void (*leave)(void);               // BACK: about to be dropped (may be NULL)
+  void (*key2)(void);                // the view's key2; called only when the view has one
 } gv_mod_t;
 
 typedef const gv_mod_t *(*gv_init_t)(const gv_api_t *api);

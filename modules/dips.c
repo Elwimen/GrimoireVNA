@@ -105,7 +105,7 @@ static void build(gv_view_t *v) {
 
 static void action(void) { scan(); }
 
-static const gv_mod_t mod = { build, action, 0, 0, 0 };
+static const gv_mod_t mod = { build, action, 0, 0, 0, 0 };
 
 static const gv_mod_t *init(const gv_api_t *a) {
   api = a;

@@ -85,6 +85,26 @@ static void rlc(void) {
   SIM_CHECK(sim_text_contains("Nothing to read"), "nothing connected");
   part(res, 0, 0, 0.01);
   SIM_CHECK(sim_text_contains("reads as a short"), "a short");
+  // CHART: the impedance at the marker, what it makes, and the resonance; VALUE goes back
+  part(cap, 100e-12, 5e-9, 2);
+  sim_tap(180, 455); settle();
+  SIM_CHECK(sim_text_shown("|Z| \xCE\xA9") && sim_text_shown("VALUE") && sim_text_shown("10k") && sim_text_contains("Self-resonance 225.") && sim_text_contains(" pF"), "CHART: the capacitor's impedance, its resonance");
+  shot("tool_rlc_chart_c");
+  SIM_CHECK(sim_text_contains("9.38 MHz  169 \xCE\xA9  100 pF"), "the marker in the middle, 9.4 MHz: 169 ohm, 100 pF");
+  for (int i = 0; i < 40; i++) sim_turn(+1);
+  settle();
+  SIM_CHECK(sim_text_contains(" nH"), "the marker past the resonance: a coil there");
+  part(coil, 1e-12, 1e-6, 3);
+  SIM_CHECK(sim_text_shown("VALUE") && sim_text_contains("Self-resonance 159."), "MEASURE keeps the chart: the coil's");
+  shot("tool_rlc_chart_l");
+  part(res, 0, 3e-9, 47);
+  shot("tool_rlc_chart_r");
+  sim_tap(180, 455); settle();
+  SIM_CHECK(sim_text_shown("RESISTOR") && sim_text_shown("CHART"), "VALUE: back to the reading");
+  // The close sweep: a sharp resonance to 0.1 %
+  part(cap, 47e-12, 9.1e-9, 0.1);            // 243.36 MHz
+  SIM_CHECK(sim_text_contains("243.3 MHz") || sim_text_contains("243.4 MHz"), "the self-resonance to 0.1 MHz");
+
   // A range around the part's resonance only (383-483 MHz, as the owner's unit had): not called exact
   settings.range_lo = 383000000; settings.range_hi = 483000000;
   part(coil, 25e-12, 6.08e-9, 0.1);

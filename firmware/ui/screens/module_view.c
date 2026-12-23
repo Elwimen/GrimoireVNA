@@ -65,10 +65,11 @@ static void enter(void) {
 //------------------------------------------------------------------------------
 // Drawing
 //------------------------------------------------------------------------------
-enum { K_BACK, K_ACTION, K_RANGE };           // on the bar: BACK, RANGE where the module has it, the action
+enum { K_BACK, K_ACTION, K_RANGE, K_KEY2 };   // on the bar: BACK, RANGE and key2 where the module has them, the action
 static const scr_keys_t *keys(void) {
   screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 10, 0, KEY_NORMAL } }, 1 };
   if (view.range) screens_keys.key[screens_keys.n++] = (scr_key_t){ text(T_KEY_RANGE), NULL, 10, 0, KEY_NORMAL };
+  if (view.key2) screens_keys.key[screens_keys.n++] = (scr_key_t){ view.key2, NULL, 10, 0, KEY_NORMAL };
   if (view.action) screens_keys.key[screens_keys.n++] = (scr_key_t){ view.action, NULL, 14, 0, KEY_MAIN };
   return &screens_keys;
 }
@@ -84,7 +85,7 @@ static uint32_t fnv_s(uint32_t h, const char *s) { return s ? fnv(h, s, (int)str
 static uint32_t view_hash(void) {
   uint32_t h = 2166136261u;
   h = fnv(h, &view.kind, 1);
-  h = fnv(h, &view.range, 1);
+  h = fnv(h, &view.range, 1); h = fnv(h, &view.log, 1); h = fnv_s(h, view.key2);
   h = fnv_s(h, view.title); h = fnv_s(h, view.note); h = fnv_s(h, view.action);
   for (int i = 0; i < view.n_rows; i++) {
     const gv_row_t *r = &view.rows[i];
@@ -156,18 +157,36 @@ static void draw_chart(void) {
   const font_t *m10 = font(F_MONO_10), *m13 = font(F_MONO_13);
   if (view.ylabel) gfx_text(CHT_X + CHT_W, SCR_STATUS_H + 6, m10, theme->text_dim, GFX_RIGHT, view.ylabel);
   float lo = view.ymin, hi = view.ymax > view.ymin ? view.ymax : view.ymin + 1;
-  const char *labs[5];
-  for (int i = 0; i < 5; i++) labs[i] = num(lo + (hi - lo) * (float)i / 4);
-  scr_chart_t c = { CHT_X, CHT_Y, CHT_W, CHT_H, lo, hi, 4, labs, 0, 0 };
+  static const char *const decade[] = { "0.1", "1", "10", "100", "1k", "10k", "100k" };
+  const char *labs[6];
+  int grid = view.log ? (int)(hi - lo) : 4;
+  if (grid > 5) grid = 5;
+  for (int i = 0; i <= grid; i++) {
+    int d = (int)lo + 1 + i;
+    labs[i] = !view.log ? num(lo + (hi - lo) * (float)i / 4) : d >= 0 && d < 7 ? decade[d] : "";
+  }
+  scr_chart_t c = { CHT_X, CHT_Y, CHT_W, CHT_H, lo, hi, (uint8_t)grid, labs, 0, 0 };
   scr_chart_frame(&c);
+  int fy = CHT_Y + CHT_H + 4;
+  bool decades = false;                      // a log scale's 1, 10, 100 MHz: lines, and labels where the ends leave room
+  if (view.log && view.x_lo && view.x_hi > view.x_lo) {
+    float l0 = vna_log10f_x_10((float)view.x_lo), l1 = vna_log10f_x_10((float)view.x_hi);
+    for (int d = 0; d < 3; d++) {
+      int px = (int)((60 + 10 * d - l0) / (l1 - l0) * (CHT_W - 1));
+      if (px <= 0 || px >= CHT_W - 1) continue;
+      gfx_vline(CHT_X + px, CHT_Y, CHT_H, 1, theme->line);
+      if (px < 60 || px > CHT_W - 60) continue;
+      gfx_text(CHT_X + px, fy, m10, theme->text_dim, GFX_CENTER, decade[d + 1]);
+      decades = true;
+    }
+  }
   for (int s = view.n_series - 1; s >= 0; s--)
     if (view.series[s] && view.points > 1) scr_chart_trace(&c, view.series[s], view.points, s ? theme->accent_deep : theme->accent, 2);
   if (view.marker >= 0 && view.marker < view.points) scr_chart_marker(&c, chart_px(&c, view.marker), "M", true);
-  int fy = CHT_Y + CHT_H + 4;
   if (view.x_hi > view.x_lo) {
     gfx_text(CHT_X, fy, m10, theme->text_dim, GFX_LEFT, mhz(view.x_lo));
     gfx_text(CHT_X + CHT_W, fy, m10, theme->text_dim, GFX_RIGHT, mhz(view.x_hi));
-    gfx_text(CHT_X + CHT_W / 2, fy, m10, theme->text_dim, GFX_CENTER, "MHz");
+    if (!decades) gfx_text(CHT_X + CHT_W / 2, fy, m10, theme->text_dim, GFX_CENTER, "MHz");
   }
   int ry = fy + m10->height + 8;
   if (view.marker_text) gfx_text(11, ry, m13, theme->text, GFX_LEFT, view.marker_text);
@@ -232,12 +251,18 @@ static void draw(bool fresh, uint16_t redraw) {
 static void leave(void) { UI_DID("back"); modrun_stop(); screen_back(); }
 
 // What the key at place k of the bar is
-static int key_at(int k) { return k <= 0 ? K_BACK : view.range && k == 1 ? K_RANGE : K_ACTION; }
+static int key_at(int k) {
+  if (k <= 0) return K_BACK;
+  if (view.range && --k == 0) return K_RANGE;
+  if (view.key2 && --k == 0) return K_KEY2;
+  return K_ACTION;
+}
 static void press(int k) {
   if (k == keys()->n) { screens_help(); return; }
   k = key_at(k);
   if (k == K_BACK) leave();
   else if (k == K_RANGE) { UI_DID("range"); key = -1; tool_range_open(); }
+  else if (k == K_KEY2) { UI_DID("key2"); key = -1; if (mod()->key2) mod()->key2(); }
   else if (k == K_ACTION && view.action && mod()->action) { UI_DID("action"); key = -1; mod()->action(); }
 }
 

@@ -331,7 +331,7 @@ part on the unit.
 - [ ] T107 [P] [US7] Write `modules/linez0.c`: line Z0 from an open line
 - [ ] T108 [P] [US7] Write `modules/tdr.c`: fault distance using `copy_sweep` and an FFT. If it can't fit in 6 KB, record that and move it to a core screen (research R13).
 - [ ] T109 [P] [US7] Write `modules/logger.c`: the antenna logger, writing CSV to `GRIMOIRE/LOGS/` on the tick, with "time unknown" (data-model.md, Log entry and snapshot)
-- [x] T110 [P] [US7] Component check: `modules/rlc.c`, RLC Meter (owner, 2026-12-23): capacitor, coil or resistor, its value, series resistance, Q and self-resonance over the shared range, with the error to expect; built in and as a card file. Tests: simulated parts with strays and noise in `tools/sim/scenarios/tools.c`. On the unit against known parts: still to do (T112)
+- [x] T110 [P] [US7] Component check: `modules/rlc.c`, RLC Meter (owner, 2026-12-23): capacitor, coil or resistor, its value, series resistance, Q and self-resonance over the shared range, with the error to expect, and its impedance on log scales (CHART; owner, 2026-12-23); built in only (over 6 KB). Tests: simulated parts with strays and noise in `tools/sim/scenarios/tools.c`. On the unit against known parts: still to do (T112)
 - [ ] T111 [US7] Write `firmware/storage/snapshot.c`: Touchstone `.s1p` and `.s2p` files in `GRIMOIRE/SNAP/` with their date and time (FR-061; contracts/storage-format.md)
 - [ ] T112 [US7] Add an on-unit check for each module, against its reference part, to `docs/hardware-tests/M4.md`
 

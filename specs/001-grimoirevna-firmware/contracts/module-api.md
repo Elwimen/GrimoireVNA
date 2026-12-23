@@ -84,7 +84,9 @@ A module never draws pixels. `build()` fills one of these views:
 |---|---|
 | `GV_VIEW_LIST` | Title, up to 10 rows (label, value, good or warn colour, 0–5 rating), a note, an action key (8 in the prototype; 10 since 2026-12-22, for Choke Check's HF bands). |
 | `GV_VIEW_BIG` | Title, one big value with its unit and rating, up to 4 detail rows, a note, an action key. Laid out like Antenna Check. |
-| `GV_VIEW_CHART` | Title, up to 101 points of one or two traces (y values per x step), the axis labels, one marker row, a note, an action key. Drawn like the SWR chart, including the landscape option. |
+| `GV_VIEW_CHART` | Title, up to 101 points of one or two traces (y values per x step), the axis labels, one marker row, a note, an action key. Drawn like the SWR chart, including the landscape option. With `log` set both scales are logarithmic: the values are log10, labelled 0.1 to 10k (RLC Meter's impedance chart). |
+
+Any view may add one more key left of the action (`key2`), which calls the module's `key2()`.
 
 Every text a module gives is copied or used before `build()` returns, or must stay valid until the
 next `build()`.
@@ -110,6 +112,7 @@ checks `size` before using an entry added after the version it was built for.
 | `int now(gv_time_t *t)` | Date and time. Returns 0 when the clock has not been set. |
 | `void set_tick(uint32_t ms)` | Calls `tick()` every ms (minimum 1000; 0 to stop), for the logger. |
 | `int cal_steps(void)` | The calibration of the last sweep: which steps it was made with (bit 0 OPEN, 1 SHORT, 2 LOAD, 3 THRU). PORT 2 measurements need THRU (FR-042). Added 2026-12-22, before API v1 shipped. |
+| `uint16_t view_size` | The size of the firmware's `gv_view_t`: a module checks it before setting `log` or `key2`. Added 2026-12-23, before API v1 shipped. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)

@@ -22,7 +22,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Loss/Gain (`lossgain.c`), built in only | LOSS | 1 | see below | 0.6 KB |
 | Filter Check (`filtercheck.c`), built in only | FILT | 1 | see below | 0.3 KB |
 | Choke Check (`chokecheck.c`), built in only | CHOK | 1 | see below | 0.3 KB |
-| RLC Meter (`rlc.c`) | RLCM | 1 | 5.8 KB together | 2.1 KB |
+| RLC Meter (`rlc.c`), built in only (over 6 KB as a card file) | RLCM | 1 | see `size-check` | 1.4 KB |
 
 "Built in only": the module calls the firmware's analysis code (`analysis/cable.c`, `port2.c`,
 the band tables) directly, so it is not built as a card file (`modules/Makefile` CARD). The four
