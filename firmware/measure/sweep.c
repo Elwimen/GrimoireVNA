@@ -133,6 +133,8 @@ HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
   if (p_sweep>=sweep_points || break_on_operation == false) RESET_SWEEP;
   if (break_on_operation && mask == 0)
     return false;
+  static uint16_t failed_before;           // orders to the generator or the codec that did not get there (drivers/i2c.h)
+  if (p_sweep == 0) failed_before = i2c_errors.failed;
   float data[4];
   float c_data[CAL_TYPE_COUNT][2];
   // Blink LED while scanning
@@ -204,6 +206,8 @@ HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
 //  STOP_PROFILE;
   // blink LED while scanning
   palSetPad(GPIOC, GPIOC_LED);
+  // A point was measured on the wrong frequency or port: the main loop shows nothing of it and sweeps again
+  if (break_on_operation && i2c_errors.failed != failed_before) return false;
   return p_sweep == sweep_points;
 }
 

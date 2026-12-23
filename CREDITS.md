@@ -44,7 +44,7 @@ T098, T100, T101). "DS" is DipStick DT-2.0 test 7 with the `overlay-poc` prototy
 | `firmware/platform/dma_v1.c` | DS `NANOVNA_STM32_F303/dma_v1.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/exti_v1.c` | DS `NANOVNA_STM32_F303/exti_v1.c` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/gpio_v2.c` | DS `NANOVNA_STM32_F303/gpio_v2.c` | Moved; one-line GrimoireVNA note at the top |
-| `firmware/platform/i2c_v2.c` | DS `NANOVNA_STM32_F303/i2c_v2.c` | Moved; one-line GrimoireVNA note at the top |
+| `firmware/drivers/i2c.h`, `i2c.c` | GrimoireVNA (2026-12-23) | New, in place of NanoVNA-D's `i2c_v2.c`: every wait has an end, orders are tried again, errors counted. The bus timings are NanoVNA-D's. That its waits could stop an H4 was found by B18rexracer and HamRadioDude (DipStick issue 325) |
 | `firmware/chconf.h` | DS `chconf.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/halconf.h` | DS `halconf.h` | Moved; one-line GrimoireVNA note at the top |
 | `firmware/platform/hardware.c` | DS `hardware.c` | Include paths flattened; no longer includes the flash and RTC code (T021); one-line GrimoireVNA note at the top |

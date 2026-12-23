@@ -56,7 +56,7 @@ CSRC = $(STARTUPSRC) $(KERNSRC) $(PORTSRC) $(OSALSRC) $(HALSRC) $(PLATFORMSRC) $
        ui/fonts/Font11x14.c \
        drivers/usb/usbcfg.c drivers/usb/msc.c drivers/usb/usbdrive.c \
        main.c lib/common.c drivers/si5351.c drivers/tlv320aic3204.c measure/dsp.c measure/sweep.c measure/cal_apply.c ui/plot.c ui/ui.c \
-       drivers/lcd_st7796s.c drivers/sd_spi.c drivers/buttons.c drivers/touch.c drivers/flash.c drivers/battery.c drivers/rtc.c platform/hardware.c platform/memmap.c platform/chip.c measure/vna_math.c \
+       drivers/lcd_st7796s.c drivers/sd_spi.c drivers/buttons.c drivers/touch.c drivers/flash.c drivers/battery.c drivers/rtc.c drivers/i2c.c platform/hardware.c platform/memmap.c platform/chip.c measure/vna_math.c \
        ui/gfx.c ui/theme.c ui/text.c ui/text_table.c ui/text_keys.c ui/placeholder.c ui/fonts/fallback.c ui/icons/icons.c ui/fontfile.c ui/fontstore.c lib/crc32.c ui/input.c ui/fontset.c ui/screens/layouts.c ui/screens/registry.c ui/input_hw.c \
        ui/screens/screens.c ui/screens/menu.c ui/screens/calibrate.c ui/screens/calbands.c ui/screens/settings_screen.c ui/screens/keypad.c ui/screens/check.c ui/screens/band_list.c ui/screens/tune.c ui/screens/multi.c ui/screens/saved.c ui/screens/about.c ui/screens/help.c ui/screens/datetime.c ui/screens/touchcal.c ui/screens/chart.c ui/screens/cable_screen.c analysis/cable.c storage/results.c platform/dfu.c storage/gvc1.c measure/calsel.c storage/settings.c storage/calfiles.c storage/helpfile.c measure/calstore.c measure/calwizard.c measure/calbulk.c \
        analysis/antenna.c analysis/bands.c \
@@ -97,6 +97,10 @@ UDEFS = -DARM_MATH_CM4 -DVERSION=\"$(VERSION)\" -DNANOVNA_F303 \
         -DVNA_AUTO_SELECT_RTC_SOURCE
 ifeq ($(DEBUG),1)
   UDEFS += -DGRIMOIRE_DEBUG
+endif
+# The i2cspeed command (tools/dev/i2c_speed.py), for trying the bus: never in a release
+ifeq ($(I2C_SPEED_TEST),1)
+  UDEFS += -DI2C_SPEED_TEST
 endif
 UADEFS =
 UINCDIR =

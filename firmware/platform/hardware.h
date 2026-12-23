@@ -81,10 +81,7 @@ void adcStartMeasure(ADC_TypeDef *adc, uint32_t sqr0, uint16_t *samples); // Con
 #error "Need define I2C bus TIMINGR settings"
 #endif
 
-void i2c_start(void);
-void i2c_set_timings(uint32_t timings);
-bool i2c_transfer(uint8_t addr, const uint8_t *w, size_t wn);
-bool i2c_receive(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn);
+#include "i2c.h"   // drivers/i2c.c
 
 /*
  * rtc.c (drivers/rtc.c)

@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -47,6 +47,9 @@ $(OUT)/fonts: test_fonts.c $(OUT)/fontgen/fonts.c $(FW)/ui/gfx.c $(FW)/ui/text.c
 # Every test is rebuilt when a firmware or stub header changes (a stale binary once hid a break)
 HEADERS = $(wildcard $(FW)/*.h $(FW)/*/*.h $(FW)/*/*/*.h ../sim/stub/*.h)
 $(addprefix $(OUT)/,$(TESTS)): $(HEADERS)
+
+$(OUT)/i2c: test_i2c.c $(FW)/drivers/i2c.c | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 
 $(OUT)/input: test_input.c $(FW)/ui/input.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm

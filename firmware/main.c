@@ -100,8 +100,6 @@ bool console_waiting(void) { return shell_function != 0; }
 //#define ENABLE_PORT_COMMAND
 // Enable si5351 register write, used for debug
 //#define ENABLE_SI5351_REG_WRITE
-// Enable i2c timing command, used for debug
-//#define ENABLE_I2C_TIMINGS
 // Enable band setting command, used for debug
 //#define ENABLE_BAND_COMMAND
 // Enable scan_bin command (need use ex scan in future)
@@ -1905,14 +1903,15 @@ VNA_SHELL_FUNCTION(cmd_si5351reg)
 }
 #endif
 
-#ifdef ENABLE_I2C_TIMINGS
-VNA_SHELL_FUNCTION(cmd_i2ctime)
+#ifdef I2C_SPEED_TEST
+// i2cspeed {chip} {TIMINGR} {rounds}
+VNA_SHELL_FUNCTION(cmd_i2cspeed)
 {
-  (void)argc;
-  uint32_t tim =  STM32_TIMINGR_PRESC(0U)  |
-                  STM32_TIMINGR_SCLDEL(my_atoui(argv[0])) | STM32_TIMINGR_SDADEL(my_atoui(argv[1])) |
-                  STM32_TIMINGR_SCLH(my_atoui(argv[2])) | STM32_TIMINGR_SCLL(my_atoui(argv[3]));
-  set_I2C_timings(tim);
+  if (argc != 3) return;
+  i2c_speed_t o;
+  i2c_speed_test((uint8_t)my_atoui(argv[0]), my_atoui(argv[1]), (int)my_atoui(argv[2]), &o);
+  shell_printf("holds %u write %u read %u noanswer %u stuck %u ticks %u" VNA_SHELL_NEWLINE_STR, (unsigned)o.holds, (unsigned)o.write_bad,
+               (unsigned)o.read_bad, (unsigned)o.no_answer, (unsigned)o.stuck, (unsigned)o.ticks);
 }
 #endif
 
@@ -1927,6 +1926,8 @@ VNA_SHELL_FUNCTION(cmd_info)
   char s[32];
   chip_ram_text(s, sizeof s);
   shell_printf("Chip: %u KB flash, RAM %s" VNA_SHELL_NEWLINE_STR, (unsigned)chip_flash_kb(), s);
+  shell_printf("I2C: %u kHz, stuck %u, refused %u, failed %u" VNA_SHELL_NEWLINE_STR, i2c_errors.slow ? 400u : 900u,
+               (unsigned)i2c_errors.stuck, (unsigned)i2c_errors.refused, (unsigned)i2c_errors.failed);
 }
 #endif
 
@@ -2401,11 +2402,11 @@ static const VNAShellCommand commands[] =
 #ifdef ENABLE_SI5351_TIMINGS
     {"t"           , cmd_si5351time  , CMD_WAIT_MUTEX},
 #endif
-#ifdef ENABLE_I2C_TIMINGS
-    {"i"           , cmd_i2ctime     , CMD_WAIT_MUTEX},
-#endif
 #ifdef ENABLE_BAND_COMMAND
     {"b"           , cmd_band        , CMD_WAIT_MUTEX},
+#endif
+#ifdef I2C_SPEED_TEST
+    {"i2cspeed"    , cmd_i2cspeed    , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP},
 #endif
     {NULL          , NULL            , 0}
 };
@@ -2789,7 +2790,7 @@ int main(void)
 /*
  * I2C bus run on work speed
  */
-  i2c_set_timings(STM32_I2C_TIMINGR);
+  i2c_full_speed();
 
 /*
  * Startup sweep thread
