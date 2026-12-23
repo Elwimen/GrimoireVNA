@@ -60,7 +60,11 @@ static bool check_file(const char *p, calfile_head_t *head) {
   return ok;
 }
 
-static bool exists(const char *p) {
+// A function of its own, never inlined: what it keeps on the stack is free again before a rename,
+// which takes half of the sweep thread's stack (results.c says more; tools/memview shows it)
+#define OWN_FRAME __attribute__((noinline))
+
+static OWN_FRAME bool exists(const char *p) {
   FILINFO fi;
   return f_stat(p, &fi) == FR_OK;
 }
@@ -117,7 +121,7 @@ int calfiles_list(calfile_entry_t *out, int max) {
 }
 
 // The next CALnnnnn number: one past the highest on the card (.GVC or .TMP)
-static unsigned next_number(void) {
+static OWN_FRAME unsigned next_number(void) {
   DIR d;
   FILINFO fi;
   unsigned top = 0;
@@ -165,15 +169,8 @@ void calfiles_band_name(int band, char out[16]) {
 
 static int finish(bool ok, const calfile_head_t *head, const char *replace, const char *tmp, const char *gvc);
 
-// base: a name in CALFILES_DIR without its extension (it may start with a folder)
-static int save_as(const calfile_head_t *head, calfile_point_fn get, void *ctx, const char *replace, const char *base) {
-  char tmp[48], gvc[48];
-  path(tmp, base); strcat(tmp, ".TMP");
-  path(gvc, base); strcat(gvc, ".GVC");
-
-  // Write: the header (its CRC after the body), the head, the points
-  FIL *f = fs_file;
-  if (f_open(f, tmp, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) return CALFILES_IO;
+// The whole file, open and empty: the header (its CRC after the body), the head, the points. Closes it
+static OWN_FRAME bool write_all(FIL *f, const calfile_head_t *head, calfile_point_fn get, void *ctx) {
   gvc1_header_t h = { GVC1_MAGIC, GVC1_FORMAT, GVC1_KIND_CAL, GVC1_STATE_VALID,
                       (uint32_t)(sizeof *head + (uint32_t)head->points * sizeof(calfile_point_t)), 0 };
   UINT put;
@@ -189,15 +186,29 @@ static int save_as(const calfile_head_t *head, calfile_point_fn get, void *ctx, 
   h.crc32 = crc;
   ok = ok && f_lseek(f, 0) == FR_OK && f_write(f, &h, sizeof h, &put) == FR_OK && put == sizeof h;
   if (f_close(f) != FR_OK) ok = false;
-  return finish(ok, head, replace, tmp, gvc);
+  return ok;
 }
+
+// base: a name in CALFILES_DIR without its extension (it may start with a folder)
+static int save_as(const calfile_head_t *head, calfile_point_fn get, void *ctx, const char *replace, const char *base) {
+  char tmp[48], gvc[48];
+  path(tmp, base); strcat(tmp, ".TMP");
+  path(gvc, base); strcat(gvc, ".GVC");
+  if (f_open(fs_file, tmp, FA_CREATE_ALWAYS | FA_WRITE) != FR_OK) return CALFILES_IO;
+  return finish(write_all(fs_file, head, get, ctx), head, replace, tmp, gvc);
+}
+
+static OWN_FRAME bool holds(const char *p, const calfile_head_t *head) {
+  calfile_head_t back;
+  return check_file(p, &back) && !memcmp(&back, head, sizeof back);
+}
+static OWN_FRAME void drop(const char *name) { char old[40]; path(old, name); f_unlink(old); }
 
 // A file written to tmp becomes gvc: read back before it may count
 static int finish(bool ok, const calfile_head_t *head, const char *replace, const char *tmp, const char *gvc) {
-  calfile_head_t back;
-  if (!ok || !check_file(tmp, &back) || memcmp(&back, head, sizeof back)) { f_unlink(tmp); return CALFILES_IO; }
+  if (!ok || !holds(tmp, head)) { f_unlink(tmp); return CALFILES_IO; }
   // Then the old one goes, and the new one takes its name
-  if (replace && replace[0]) { char old[40]; path(old, replace); f_unlink(old); }
+  if (replace && replace[0]) drop(replace);
   if (exists(gvc)) f_unlink(gvc);
   if (f_rename(tmp, gvc) != FR_OK) return CALFILES_IO;
   return CALFILES_OK;

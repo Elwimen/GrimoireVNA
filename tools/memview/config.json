@@ -35,7 +35,7 @@
     {"from": "fontstore_install", "given_by": "fontstore_start"},
     {"from": "calstore_fill|calsel_interp", "given_by": "calstore_prepare"},
     {"from": "calfiles_bands", "names": "band_seen"},
-    {"from": "save_as", "names": "put_ram|f_point"},
+    {"from": "save_as|write_all", "names": "put_ram|f_point"},
     {"from": "helpfile_page", "names": "next_byte"},
     {"from": "calw_.*|finish", "file": "calwizard", "type": "calw_ops_t"},
     {"from": "calb_.*|at_band|b_finish", "type": "calb_ops_t"},

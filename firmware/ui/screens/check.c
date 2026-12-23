@@ -113,7 +113,7 @@ static measure_cal_t cal_now(void) {
 }
 
 static bool can_save(void);
-static void save(void);
+static int save(uint32_t *seq);
 
 static const scr_keys_t *keys(void) {
   bool uncal = cal_now() == MEASURE_CAL_NONE;
@@ -146,7 +146,12 @@ static void press(int k) {
     case K_PREV:   step_band(-1); break;
     case K_NEXT:   step_band(+1); break;
     case K_BAND:   if (cmp.on) { UI_DID("clear"); cmp.on = false; } else { UI_DID("bands"); screen_open(&screen_bands); } break;
-    case K_ACTION: if (cal_now() == MEASURE_CAL_NONE) cal(); else if (can_save()) save(); break;
+    case K_ACTION: if (cal_now() == MEASURE_CAL_NONE) cal(); else if (can_save()) {
+                     uint32_t seq;
+                     int rc = save(&seq);          // the result is off the stack before the next screen reads the card
+                     saved_open(rc, seq);
+                   }
+                   break;
     case K_N:      screens_help(); return;
   }
   // a key that went off (the end of the bands) does not keep the frame
@@ -445,7 +450,7 @@ void check_forget(void) { have = false; target = 0; cmp.on = false; }
 static bool can_save(void) { return have && !(res.flags & ANT_OPEN) && shown_cal != MEASURE_CAL_NONE; }
 
 // The result as it stands, kept on the card; Saved Results says how that went
-static void save(void) {
+static __attribute__((noinline)) int save(uint32_t *seq) {
   result_t r;
   memset(&r, 0, sizeof r);
   r.band = settings.last_band;
@@ -464,7 +469,8 @@ static void save(void) {
   }
   UI_DID("save");
   int rc = results_save(&r);
-  saved_open(rc, r.seq);
+  *seq = r.seq;
+  return rc;
 }
 
 // Saved Results' COMPARE: Antenna Check on the result's band, its curve under the live one

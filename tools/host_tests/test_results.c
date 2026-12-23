@@ -115,6 +115,21 @@ static void basics(void) {
   battery_low = true; long w = writes; r = sample(8);
   CHECK(results_save(&r) == RESULTS_LOW_BATTERY && writes == w, "the battery too low: refused, nothing written");
   battery_low = false;
+
+  printf("what power cuts left\n");
+  FILINFO fi;
+  r = sample(8); results_save(&r);                          // a whole one, its rename undone: the cut came just before it
+  char was[40], tmp[40];
+  snprintf(was, sizeof was, "GRIMOIRE/RESULTS/RES%05u.GVC", (unsigned)r.seq);
+  snprintf(tmp, sizeof tmp, "GRIMOIRE/RESULTS/RES%05u.TMP", (unsigned)r.seq);
+  f_rename(was, tmp);
+  f_open(f, "GRIMOIRE/RESULTS/RES00200.TMP", FA_CREATE_ALWAYS | FA_WRITE); f_write(f, junk, 50, &put); f_close(f);
+  f_open(f, "GRIMOIRE/RESULTS/RESABCDE.TMP", FA_CREATE_ALWAYS | FA_WRITE); f_write(f, junk, 50, &put); f_close(f);
+  CHECK(results_cleanup() == 2, "two of ours cleaned up in one go");
+  CHECK(results_read(r.seq, &back) == RESULTS_OK && same(&back, &r), "the whole one is a result again");
+  CHECK(f_stat("GRIMOIRE/RESULTS/RES00200.TMP", &fi) != FR_OK, "the cut-short one is gone");
+  CHECK(f_stat("GRIMOIRE/RESULTS/RESABCDE.TMP", &fi) == FR_OK, "a file that is not ours stays");
+  CHECK(results_cleanup() == 0, "nothing left to do");
 }
 
 int main(int argc, char **argv) {

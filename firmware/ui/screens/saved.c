@@ -147,12 +147,16 @@ static bool usable(int k) { return keys()->key[k].kind != KEY_OFF; }
 
 static void leave(void) { UI_DID("back"); from_check = false; said = 1; screen_back(); }
 
-static void compare(void) {
-  if (n <= 0) return;
+// Its own stack frame: the result is gone before the next screen opens
+static __attribute__((noinline)) bool take(void) {
   result_t r;
-  if (results_read(nums[sel], &r) != RESULTS_OK) return;
-  UI_DID("compare");
+  if (results_read(nums[sel], &r) != RESULTS_OK) return false;
   check_compare(&r);
+  return true;
+}
+static void compare(void) {
+  if (n <= 0 || !take()) return;
+  UI_DID("compare");
   bool back = from_check;
   from_check = false; said = 1;
   if (back) screen_back();                  // the Antenna Check this came from
