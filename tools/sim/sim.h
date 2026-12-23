@@ -52,6 +52,8 @@ extern uint32_t sim_rtc_dr, sim_rtc_tr;     // the RTC's date and time registers
 extern bool sim_fresh;
 #include <complex.h>
 double complex sim_antenna_z(freq_t f);
+extern double complex (*sim_component)(double f);   // a part on PORT 1 instead of the antenna: its Z
+extern double sim_noise;                   // S11 off by this much, differently at each point
 // The card's calibrations and the part on PORT 1 for the wizard (sim_measure.c)
 #include "calfiles.h"
 extern bool sim_card;

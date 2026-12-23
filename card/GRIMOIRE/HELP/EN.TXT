@@ -165,6 +165,9 @@ A module's own screen. The module decides what it measures and shows; its main k
 ## Jog and keys
 Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.
 
+## RLC Meter
+One part from PORT 1's centre pin to its shell: capacitor, coil or resistor, its value, series resistance, Q and self-resonance. It reads best near 50 Ω of reactance: over the full range about 1 pF to 1 µF, 1 nH to 1 mH, 3 Ω to 1 kΩ. A resistance too small to tell reads "under", the Q then "over". Leads add about 1 nH per mm. A very large capacitor or coil can pass its self-resonance below the range and read as the other kind. Never connect a charged capacitor.
+
 [usbdrive]
 The SD card shows as a drive on a PC, to copy modules, calibrations and results without taking the card out. Sweeps and the serial port stop until DONE.
 

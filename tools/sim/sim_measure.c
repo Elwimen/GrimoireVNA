@@ -43,7 +43,9 @@ uint16_t measure_points(void) { return sweep_points; }
 freq_t measure_freq(int i) { return (uint32_t)i < sweep_points ? getFrequency((uint16_t)i) : 0; }
 
 double sim_load_r;                         // > 0: a plain resistance on the port (a dummy load) instead of the antenna
-double complex sim_antenna_z(freq_t f) { return sim_load_r > 0 ? sim_load_r : 59.0 + I * 140.0 * (f / 1e6 - 14.074); }
+double complex (*sim_component)(double f);   // set: a part on the port instead (RLC Meter)
+double sim_noise;                          // S11 off by up to this, differently at each point
+double complex sim_antenna_z(freq_t f) { return sim_component ? sim_component(f) : sim_load_r > 0 ? sim_load_r : 59.0 + I * 140.0 * (f / 1e6 - 14.074); }
 
 // A coax cable on PORT 1 in place of the antenna (Cable Check, Coax Test): its length (m, > 0: on),
 // velocity factor, loss (dB per 100 m at 10 MHz, rising as sqrt f) and far end (+1 open, -1 short,
@@ -68,6 +70,7 @@ void measure_s11(int i, float *re, float *im) {
     return;
   }
   double complex z = sim_antenna_z(f), g = (z - 50) / (z + 50);
+  if (sim_noise > 0) g += sim_noise * cexp(I * 2.4 * (i * i + i + f / 1e6));
   *re = (float)creal(g); *im = (float)cimag(g);
 }
 // What is between PORT 1 and PORT 2 (Loss/Gain, Filter Check, Choke Check): SIM_P2_* and its values

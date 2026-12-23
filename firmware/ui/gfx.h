@@ -67,6 +67,7 @@ void gfx_bits(int x, int y, const uint8_t *bits, int n, int stride, int scale, g
 // Text, UTF-8: y is the top of the font's line box; x is the anchor for the alignment.
 // A character the font lacks is drawn as '?'.
 void gfx_text(int x, int y, const font_t *f, gfx_color_t c, int align, const char *s);
+bool gfx_has(const font_t *f, const char *s);   // f has every character of s (some fonts hold numbers and a few units only)
 int  gfx_text_width(const font_t *f, const char *s);
 // The y for text in font f whose capitals sit centred in a box (box_y, box_h high): by the
 // letters' ink, not the line box, so a font with more room above its letters (the fallback

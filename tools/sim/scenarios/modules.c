@@ -74,13 +74,13 @@ void scenario_modules(void) {
   SIM_CHECK(modrun_current() == NULL, "nothing runs at power-on (FR-052)");
   sim_mod_add("NOPE.GVM", not_module, sizeof not_module);
   open_list();
-  SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == 7, "seven rows: six built in, one file on the card");
+  SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == 8, "eight rows: seven built in, one file on the card");
   SIM_CHECK(sim_text_shown("Dip Finder") && sim_text_shown("Every dip in the range") && sim_text_shown("BUILT IN") && sim_text_shown("v2"),
             "a row: name, what it does, version, built in");
   SIM_CHECK(sim_text_contains("Only load modules you trust"), "the note: only load modules you trust");
   SIM_CHECK(modrun_current() == NULL, "listing runs nothing");
   shot("modules_list");
-  for (int i = 0; i < 6; i++) { sim_turn(+1); settle(); }   // down to the card's file (the list scrolls)
+  for (int i = 0; i < 7; i++) { sim_turn(+1); settle(); }   // down to the card's file (the list scrolls)
   SIM_CHECK(sim_text_shown("NOPE.GVM") && sim_text_shown("Not a GrimoireVNA module.") && sim_text_shown("REFUSED"),
             "a file that is not a module: refused on its row, with the reason");
   key_tap(MAIN_X);
@@ -90,7 +90,7 @@ void scenario_modules(void) {
   sim_world_reset(); fonts_full();
   sim_card = false;
   open_list();
-  SIM_CHECK(modrun_rows() == 6 && sim_text_shown("Dip Finder") && sim_text_contains("No SD card"), "no card: the built-in modules listed, the note says so");
+  SIM_CHECK(modrun_rows() == 7 && sim_text_shown("Dip Finder") && sim_text_contains("No SD card"), "no card: the built-in modules listed, the note says so");
   shot("modules_nocard");
   key_tap(MAIN_X);
   SIM_CHECK(screen_current() == &screen_module && modrun_current() != NULL, "no card: a built-in module opens");
@@ -99,7 +99,7 @@ void scenario_modules(void) {
   sim_world_reset(); fonts_full();
   sim_mod_add("DIPS2.GVM", make_gvm(0, "DIPS", 3, true), sizeof gvm[0]);
   open_list();
-  SIM_CHECK(modrun_rows() == 6 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
+  SIM_CHECK(modrun_rows() == 7 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
             "a damaged newer card copy: the built-in row, and why the card's was refused");
   shot("modules_card_refused");
 
@@ -123,7 +123,7 @@ void scenario_modules(void) {
   SIM_CHECK(sim_text_contains("14.0"), "SCAN: the dip near 14.07 MHz");
   shot("module_dips");
   key_tap(BACK_X);
-  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL && modrun_rows() == 6, "BACK: the module stopped, the list again");
+  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL && modrun_rows() == 7, "BACK: the module stopped, the list again");
 
   // The same antenna's dip in the full range: 1 part in 60,000 of it is under SWR 2
   settings.range_lo = settings.range_hi = 0;

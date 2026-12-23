@@ -202,6 +202,11 @@ void gfx_text_mid2(const font_t *f1, const font_t *f2, int gap, int box_y, int b
 
 int gfx_text_baseline(const font_t *f, int y, const font_t *g) { return y + f->ascent - g->ascent; }
 
+bool gfx_has(const font_t *f, const char *s) {
+  while (*s) if (!glyph_of(f, gfx_utf8_next(&s))) return false;
+  return true;
+}
+
 int gfx_text_width(const font_t *f, const char *s) {
   int w = 0;
   while (*s) {

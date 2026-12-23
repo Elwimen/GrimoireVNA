@@ -94,7 +94,7 @@ usbdrive_connected 46446212
 usbdrive_wp e7b6aaca
 usbdrive_ejected a8a8f445
 help_usbdrive_on 5dc7d18b
-modules_usb_row 7ebe6033
+modules_usb_row f3790ccd
 usbdrive_nocard bb18676d
 tool_coax eec29fab
 tool_lossgain f2ab7c3a
@@ -104,6 +104,12 @@ tool_filter 0f6323d5
 tool_filter_narrow b7fc9f7d
 tool_filter_uhf 7fc9a9aa
 tool_choke e8637d08
+tool_rlc_start f8520bb2
+tool_rlc_c d2210c53
+tool_rlc_rough d39824c7
+tool_rlc_l bd89c528
+tool_rlc_r f1ea5551
+tool_rlc_noise 1bf86a89
 tool_nothru 041effc3
 datetime_unknown da340b8a
 datetime_keys 369d7a88

@@ -70,6 +70,7 @@ void sim_world_reset(void) {
   sim_drive_reset();
   sim_settings_reset();
   { extern double sim_load_r; sim_load_r = 0; }
+  sim_component = NULL; sim_noise = 0;
   { extern double sim_cable_m, sim_cable_vf, sim_cable_db100, sim_cable_z0; extern int sim_cable_end;
     sim_cable_m = 0; sim_cable_vf = 0.66; sim_cable_db100 = 4.6; sim_cable_z0 = 0; sim_cable_end = 1; }
   { extern int sim_n_results; sim_n_results = 0; }

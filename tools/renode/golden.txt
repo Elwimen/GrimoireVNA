@@ -24,7 +24,7 @@ wizard_list.screen 68c99f57
 wizard_menu.screen c71342ec
 wizard_tune.screen 9580ec8e
 meas.wizard_z25 data 0 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | ch> 
-modules.list.screen 12158de1
+modules.list.screen 0bc38ae2
 modules.dips.screen 94b5db7e
 end.pixels 0x0000000000F03480
 fonts.area_magic 0x31465647
@@ -51,7 +51,7 @@ drive.unplugged.screen 1d1ad4ac
 drive.replugged 1 passed, 0 failed, 0 resets, 0 differ, 0 toggle errors
 drive.ejected.screen 715a7fac
 drive.shell version | 1.2.52 | ch> 
-drive.modules.screen db5f8082
+drive.modules.screen 05397b05
 drive.module_opened.screen 94b5db7e
 full.start.screen 7e16d415
 full.help.screen ad8307af

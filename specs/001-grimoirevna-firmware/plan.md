@@ -152,7 +152,7 @@ firmware/
 ├── modules/                 # module loader (built-in and card) and API v1 implementation (firmware side)
 └── shell/                   # NanoVNA-D compatible commands (+ GrimoireVNA's own)
 modules/                     # module kit: grimoire_module.h, mod.ld, crt.c, Makefile, gvm_pack.py
-├── dips.c  lcmatch.c  crystal.c  linez0.c  tdr.c  logger.c  component.c
+├── dips.c  lcmatch.c  crystal.c  linez0.c  tdr.c  logger.c  rlc.c
 third_party/
 ├── ChibiOS/                 # vendored as in DT-2.0
 ├── FatFs/

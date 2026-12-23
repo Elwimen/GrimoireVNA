@@ -26,11 +26,13 @@ BUILTIN(lossgain, lossgain)
 BUILTIN(filtercheck, filter)
 BUILTIN(chokecheck, choke)
 BUILTIN(coaxtest, coax)
+BUILTIN(rlc, rlc)
 #define ENTRY(obj, var) { &var##_header, var##_header_init, __load_start_gvb_##obj, __load_stop_gvb_##obj }
 
 // In the module list's order; the PORT 2 tools and Coax Test also have their own menu tiles
 const modrun_builtin_t modrun_builtins[] = {
   ENTRY(dips, dips), ENTRY(coaxtest, coax), ENTRY(lossgain, lossgain), ENTRY(filtercheck, filter), ENTRY(chokecheck, choke),
+  ENTRY(rlc, rlc),
 };
 #define BUILTINS (int)(sizeof modrun_builtins / sizeof modrun_builtins[0])
 

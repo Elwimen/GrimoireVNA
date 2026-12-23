@@ -4,6 +4,7 @@
 //   - Loss/Gain: a 6 dB attenuator reads 6 dB of loss on the band in use, as a chart;
 //   - Filter Check: a low-pass is named, its cut-off placed, the 2nd and 3rd harmonics shown blocked;
 //   - Choke Check: every HF band's blocking in dB and ohms, rated;
+//   - RLC Meter: capacitors, coils and resistors with their strays: value, resistance, Q, resonance;
 //   - without the THRU step the PORT 2 tools say it is needed (scenario 5); each opens from its tile.
 #include <string.h>
 #include "ch.h"
@@ -39,6 +40,61 @@ static void open_tool(const char *id) {
   screen_reset(&screen_menu);
   modules_open_id(id);
   settle();
+}
+
+// Parts for RLC Meter: a capacitor (its leads' inductance and resistance in series), a coil (its
+// winding's capacitance across it), a resistor (leads in series)
+static double p_c, p_l, p_r;
+static double complex cap(double f)  { double w = 2 * M_PI * f; return p_r + I * (w * p_l - 1 / (w * p_c)); }
+static double complex coil(double f) { double w = 2 * M_PI * f; double complex z = p_r + I * w * p_l; return p_c > 0 ? z / (1 + I * w * p_c * z) : z; }
+static double complex res(double f)  { return p_r + I * 2 * M_PI * f * p_l; }
+static double complex nothing(double f) { return 1 / (I * 2 * M_PI * f * 1e-15); }
+static void part(double complex (*z)(double), double c, double l, double r) {
+  sim_component = z; p_c = c; p_l = l; p_r = r;
+  action();
+}
+static void rlc(void) {
+  open_tool("RLCM");
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("RLC Meter") && sim_text_contains("Connect one part to PORT 1"), "RLC Meter: what to connect");
+  shot("tool_rlc_start");
+  part(cap, 100e-12, 5e-9, 2);
+  SIM_CHECK(sim_text_shown("CAPACITOR") && sim_text_shown("100") && sim_text_shown("pF") && sim_text_contains("2.0") && sim_text_shown("Self-resonance") &&
+            (sim_text_contains("224.") || sim_text_contains("225.") || sim_text_contains("226.")), "100 pF, 2 ohm, 5 nH of leads: 100 pF, resonant at 225 MHz");
+  shot("tool_rlc_c");
+  part(cap, 100e-12, 5e-9, 0.05);
+  SIM_CHECK(sim_text_shown("100") && sim_text_contains("under 0.") && sim_text_contains("over "), "a good capacitor: resistance under, Q over what can be told");
+  part(cap, 4.7e-12, 3e-9, 0.2);
+  SIM_CHECK(sim_text_shown("CAPACITOR") && sim_text_shown("4.70"), "4.7 pF");
+  part(cap, 1e-6, 8e-9, 0.05);
+  SIM_CHECK(sim_text_shown("CAPACITOR") && sim_text_shown("1.00") && sim_text_shown("\xC2\xB5" "F") && sim_text_contains("far from 50"), "1 uF at the range's low end: read, and called rough");
+  shot("tool_rlc_rough");
+  part(coil, 1e-12, 1e-6, 3);
+  SIM_CHECK(sim_text_shown("COIL") && sim_text_shown("1.00") && sim_text_shown("\xC2\xB5H") && (sim_text_contains("158.") || sim_text_contains("159.") || sim_text_contains("160.")),
+            "1 uH, 3 ohm, 1 pF across it: 1.00 uH, resonant at 159 MHz");
+  shot("tool_rlc_l");
+  part(coil, 0, 22e-9, 0.1);
+  SIM_CHECK(sim_text_shown("COIL") && sim_text_shown("22.0") && sim_text_shown("nH") && sim_text_contains("over 88"), "22 nH: no resonance in the range");
+  part(coil, 8e-12, 100e-6, 5);
+  SIM_CHECK(sim_text_shown("COIL") && (sim_text_shown("100") || sim_text_shown("99.9")) && sim_text_contains("5.6"), "100 uH, resonant at 5.6 MHz");
+  part(res, 0, 3e-9, 47);
+  SIM_CHECK(sim_text_shown("RESISTOR") && sim_text_shown("47.0") && sim_text_shown("Within 10 % up to"), "47 ohm");
+  shot("tool_rlc_r");
+  part(res, 0, 3e-9, 1000);
+  SIM_CHECK(sim_text_shown("RESISTOR") && sim_text_shown("1.00") && sim_text_shown("k\xCE\xA9"), "1 k ohm");
+  part(nothing, 0, 0, 0);
+  SIM_CHECK(sim_text_contains("Nothing to read"), "nothing connected");
+  part(res, 0, 0, 0.01);
+  SIM_CHECK(sim_text_contains("reads as a short"), "a short");
+  // S11 off by 0.005 everywhere: every value still within its stated error, no part misnamed
+  sim_noise = 0.005;
+  part(cap, 100e-12, 5e-9, 2);
+  SIM_CHECK(sim_text_shown("CAPACITOR") && (sim_text_shown("100") || sim_text_shown("99.9") || sim_text_shown("99.8") || sim_text_shown("99.7") || sim_text_shown("99.6") || sim_text_shown("99.5") || sim_text_shown("101")), "100 pF with noise");
+  shot("tool_rlc_noise");
+  part(coil, 1e-12, 1e-6, 3);
+  SIM_CHECK(sim_text_shown("COIL") && (sim_text_shown("1.00") || sim_text_shown("1.01") || sim_text_shown("999") || sim_text_shown("998") || sim_text_shown("997")), "1 uH with noise");
+  part(nothing, 0, 0, 0);
+  SIM_CHECK(sim_text_contains("Nothing to read"), "nothing connected, with noise");
+  sim_noise = 0; sim_component = NULL;
 }
 
 void scenario_tools(void) {
@@ -116,6 +172,8 @@ void scenario_tools(void) {
   action();
   SIM_CHECK(sim_text_shown("160m") && sim_text_shown("10m") && sim_text_contains("dB") && sim_text_contains("k\xCE\xA9"), "every HF band: dB and ohms");
   shot("tool_choke");
+
+  rlc();                                     // needs no THRU, but the full range
 
   // Without the THRU step (scenario 5)
   sim_cal_thru = false;
