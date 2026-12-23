@@ -66,6 +66,17 @@ static double cross2(double a, double b) {
   return (a + b) / 2;
 }
 
+static void no_match(void) {
+  printf("nothing in the band matches\n");
+  ant = (typeof(ant)){ 3, 12, 14.1037e6, 0, 0 };             // 3 ohm at resonance: SWR 16.7 at best
+  antenna_result_t r;
+  run(&r, 13.6, 14.6, 101, 14.175, 14.0, 14.35, MEASURE_CAL_OK);
+  CHECK(r.swr_dip > 10 && r.hint != ANT_SHORTEN && r.hint != ANT_LENGTHEN && r.hint != ANT_ON_TARGET, "best SWR %.1f: no advice", (double)r.swr_dip);
+  ant.r = 6;
+  run(&r, 13.6, 14.6, 101, 14.175, 14.0, 14.35, MEASURE_CAL_OK);
+  CHECK(r.swr_dip < 10 && r.hint == ANT_SHORTEN, "best SWR %.1f, below the target: shorten", (double)r.swr_dip);
+}
+
 static void dip_and_bandwidth(void) {
   printf("dip and 2:1 bandwidth (20 m dipole, R 40 ohm, Q 12, resonant at 14.1037 MHz, between points)\n");
   ant = (typeof(ant)){ 40, 12, 14.1037e6, 0, 0 };
@@ -199,6 +210,7 @@ static void reference(void) {
 
 int main(void) {
   reference();
+  no_match();
   dip_and_bandwidth();
   hint();
   edges_and_no_bandwidth();

@@ -127,7 +127,7 @@ void antenna_analyze(const antenna_sweep_t *s, freq_t target, freq_t band_lo, fr
   // The verdicts: none on an uncalibrated sweep (FR-007)
   if (cal == MEASURE_CAL_NONE) return;
   out->rating = antenna_rating(out->swr_target);
-  if (!target || (out->flags & ANT_FLAT)) return;
+  if (!target || (out->flags & ANT_FLAT) || smin >= ANT_NO_MATCH) return;   // nowhere near a match: longer or shorter would be a guess
   // The hint (DipStick's Antenna Check action row)
   float ratio = (float)out->f_dip / (float)target;
   float pct = (ratio < 1.0f ? 1.0f - ratio : ratio - 1.0f) * 100.0f;

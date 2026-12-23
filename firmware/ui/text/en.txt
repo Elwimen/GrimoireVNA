@@ -94,6 +94,7 @@ check.resonant = Resonant at the target
 check.shorten = Shorten: best is %u kHz low
 check.lengthen = Lengthen: best is %u kHz high
 check.flat = No dip: a load, or a long lossy feed line.
+check.no_match = No match here: the best SWR is 10 or more.
 check.open = Nothing connected, or a short: no reading.
 check.custom = Custom
 
@@ -394,6 +395,7 @@ mod.err.api = Made for another GrimoireVNA version.
 mod.err.damaged = The module file is damaged.
 mod.err.crc = The module file is damaged (CRC).
 mod.err.too_big = The module is too big for this firmware.
+mod.err.ram = Needs more memory than this unit has.
 mod.err.no_start = The module did not start.
 mod.card_refused = The card's copy was refused: %s
 mod.from_card = A newer copy on the card runs instead of the built-in one.

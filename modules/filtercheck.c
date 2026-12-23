@@ -17,6 +17,7 @@ static uint32_t cf[PER_PART * PARTS];
 static port2_filter_t fl;
 static float at[3];                            // at half, 2x and 3x the filter's frequency; 1: not in the range
 static uint8_t busy, state;
+static uint32_t lo, hi;                        // the range measured: RANGE may have changed since
 enum { S_NONE, S_DONE, S_NOCAL, S_NOTHRU };
 static char rv[6][24], note[96];
 
@@ -33,7 +34,6 @@ static uint32_t part_end(uint32_t f, uint32_t hi) {
 }
 
 static void measure(void) {
-  uint32_t lo, hi;
   api->range(&lo, &hi);
   busy = 1;
   api->redraw();
@@ -133,8 +133,6 @@ static void build(gv_view_t *v) {
     else v->rows[r++] = (gv_row_t){ hl[k], rv[2 + k], at[k] <= -40, at[k] > -20, rate(at[k]) };
   }
   v->n_rows = (uint8_t)r;
-  uint32_t lo, hi;
-  api->range(&lo, &hi);
   char *p = mhz(cat(note, "Swept "), lo);
   p = cat(mhz(cat(p, " to "), hi), " MHz.");
   if (fl.type >= PORT2_BAND && fl.type != PORT2_NOTCH) cat(p, " At half, 2x and 3x its own frequency.");

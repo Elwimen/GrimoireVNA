@@ -387,6 +387,7 @@ static void draw(bool fresh, uint16_t redraw) {
   if (uncal) hint = text(T_CHECK_NO_VERDICT);
   else if (open) hint = text(T_CHECK_OPEN);
   else if (have && (res.flags & ANT_FLAT)) hint = text(T_CHECK_FLAT);
+  else if (have && res.swr_dip >= ANT_NO_MATCH) hint = text(T_CHECK_NO_MATCH);
   else if (have && res.hint == ANT_ON_TARGET) hint = text(T_CHECK_RESONANT);
   else if (have && (res.hint == ANT_SHORTEN || res.hint == ANT_LENGTHEN)) {
     dir = res.hint == ANT_SHORTEN ? -1 : 1;

@@ -58,6 +58,7 @@ void antenna_gamma(float re, float im, float z0, float *gr, float *gi);
 // An SWR the sweep cannot tell from total reflection (|S11| above 0.99, NanoVNA-D's limit): kept
 // finite, since the firmware is built with -ffast-math
 #define ANT_SWR_OPEN    1000.0f
+#define ANT_NO_MATCH  10.0f     // the best SWR from here on: no advice (as DipStick 2.0 has it, its issue 324)
 
 typedef struct {
   freq_t   target, f_dip, bw_lo, bw_hi;             // Hz
