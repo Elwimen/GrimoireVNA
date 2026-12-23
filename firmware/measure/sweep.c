@@ -156,7 +156,8 @@ HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
     // CH0:REFLECTION, reset and begin measure
     if (mask & SWEEP_CH0_MEASURE) {
       tlv320aic3204_select(0);
-      DSP_START(delay+st_delay);
+      const int settle = delay+st_delay;
+      DSP_START(settle);
       delay = DELAY_CHANNEL_CHANGE;
       // Get calibration data
       if (mask & SWEEP_APPLY_CALIBRATION)
@@ -164,6 +165,7 @@ HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
       //================================================
       // Place some code thats need execute while delay
       //================================================
+      if (!i2c_finish()) DSP_START(settle);   // an order had to be sent again: settle from now
       DSP_WAIT;
       (*sample_func)(&data[0]);             // calculate reflection coefficient
       if (mask & SWEEP_APPLY_CALIBRATION)   // Apply calibration
@@ -179,6 +181,7 @@ HOT_CODE bool sweep(bool break_on_operation, uint16_t mask)
       //================================================
       // Place some code thats need execute while delay
       //================================================
+      if (!i2c_finish()) DSP_START(delay+st_delay);
       DSP_WAIT;
       (*sample_func)(&data[2]);              // Measure transmission coefficient
       if (mask & SWEEP_APPLY_CALIBRATION)    // Apply calibration

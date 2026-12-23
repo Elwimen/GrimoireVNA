@@ -20,7 +20,8 @@ USE_THUMB = yes
 USE_VERBOSE_COMPILE ?= no
 USE_SMART_BUILD = yes
 USE_FPU = hard
-USE_PROCESS_STACKSIZE = 0x200
+# main() and the USB commands: 64 over ChibiOS's 512, the deepest calls are 532 with an interrupt (tools/memview)
+USE_PROCESS_STACKSIZE = 0x240
 USE_EXCEPTIONS_STACKSIZE = 0x100
 
 ifeq ($(VERSION),)

@@ -81,41 +81,49 @@ static void fresh(void) {
   i2c_start(); i2c_full_speed();
 }
 
+// An order and its end
+static bool send(uint8_t a, const uint8_t *w, size_t k) { uint16_t f = i2c_errors.failed; i2c_transfer(a, w, k); i2c_finish(); return i2c_errors.failed == f; }
+
 int main(void) {
   fresh();
-  CHECK(i2c_transfer(0x60, msg, 5) && whole() && orders == 1 && starts == 1 && !i2c_errors.refused && !i2c_errors.stuck, "an order arrives whole, once");
+  CHECK(send(0x60, msg, 5) && whole() && orders == 1 && starts == 1 && !i2c_errors.refused && !i2c_errors.stuck, "an order arrives whole, once");
   CHECK((cr2 & 0x3FF) == 0xC0, "at the chip's address");
   uint8_t r[3];
   CHECK(i2c_receive(0x60, msg, 1, r, 3) && r[0] == 0xA2 && r[2] == 0xA0, "and an answer is read");
   for (int at = 0; at <= 5; at++) {
     fresh(); refuse_at = at; faults = 1;
-    CHECK(i2c_transfer(0x60, msg, 5) && whole() && i2c_errors.refused == 1 && !i2c_errors.failed && starts == 2, "%s %d refused once: tried again, whole", at ? "byte" : "the address, byte", at);
+    CHECK(send(0x60, msg, 5) && whole() && i2c_errors.refused == 1 && !i2c_errors.failed && starts == 2, "%s %d refused once: tried again, whole", at ? "byte" : "the address, byte", at);
   }
-  fresh(); refuse_at = 5; faults = 1; i2c_transfer(0x60, msg, 5);
   const uint8_t other[2] = { 9, 8 };
-  CHECK(i2c_transfer(0x60, other, 2) && taken_n == 2 && taken[0] == 9 && i2c_errors.refused == 1, "an error on a last byte does not cost the next order");
+  fresh(); refuse_at = 5; faults = 1; i2c_transfer(0x60, msg, 5);
+  CHECK(orders == 0 && !i2c_errors.refused, "a last byte refused: not seen yet when i2c_transfer() is back");
+  i2c_transfer(0x60, other, 2);
+  CHECK(orders == 2 && taken[0] == 9 && i2c_errors.refused == 1, "the next order first sends it again, then goes itself");
+  CHECK(i2c_finish(), "whose end is clean");
+  fresh(); refuse_at = 5; faults = 1; i2c_transfer(0x60, msg, 5);
+  CHECK(!i2c_finish() && whole() && i2c_finish(), "or i2c_finish() does, and says that it is late");
   fresh(); refuse_at = 0; faults = 99;
-  CHECK(!i2c_transfer(0x60, msg, 5) && starts == I2C_TRIES && i2c_errors.failed == 1 && i2c_errors.refused == 3, "no chip there: given up after three tries, and says so");
+  CHECK(!send(0x60, msg, 5) && starts == I2C_TRIES && i2c_errors.failed == 1 && i2c_errors.refused == 3, "no chip there: given up after three tries, and says so");
   fresh(); hold = 1; now = 0;
-  CHECK(i2c_transfer(0x60, msg, 5) && whole() && clocked == 1 && i2c_errors.stuck == 1 && now < 300, "a bus held down is clocked free, and the order goes through");
+  CHECK(send(0x60, msg, 5) && whole() && clocked == 1 && i2c_errors.stuck == 1 && now < 300, "a bus held down is clocked free, and the order goes through");
   fresh(); silent = 1; faults = 1; now = 0;
-  CHECK(i2c_transfer(0x60, msg, 5) && whole() && i2c_errors.stuck == 1 && now < 300, "a start that nothing follows: not waited for without an end");
+  CHECK(send(0x60, msg, 5) && whole() && i2c_errors.stuck == 1 && now < 300, "a start that nothing follows: not waited for without an end");
   fresh(); silent = 1; faults = 99; now = 0;
-  CHECK(!i2c_transfer(0x60, msg, 5) && i2c_errors.failed == 1 && now < 1000, "silent for good: given up (%u ticks)", now);
+  CHECK(!send(0x60, msg, 5) && i2c_errors.failed == 1 && now < 1000, "silent for good: given up (%u ticks)", now);
   fresh(); silent = 1; faults = 1;
   CHECK(i2c_receive(0x60, msg, 1, r, 3) && r[2] == 0xA0, "the same when reading");
 
   fresh();
   CHECK(timing == STM32_I2C_TIMINGR, "at full speed");
-  for (int i = 0; i < I2C_SLOW_AFTER - 1; i++) { refuse_at = 2; faults = 1; i2c_transfer(0x60, msg, 5); }
+  for (int i = 0; i < I2C_SLOW_AFTER - 1; i++) { refuse_at = 2; faults = 1; send(0x60, msg, 5); }
   CHECK(timing == STM32_I2C_TIMINGR && !i2c_errors.slow, "still, after %d errors", I2C_SLOW_AFTER - 1);
   refuse_at = 2; faults = 1;
-  CHECK(i2c_transfer(0x60, msg, 5) && whole() && timing == STM32_I2C_INIT_T && i2c_errors.slow, "the next one: slow from there on");
+  CHECK(send(0x60, msg, 5) && whole() && timing == STM32_I2C_INIT_T && i2c_errors.slow, "the next one: slow from there on");
   i2c_full_speed();
   CHECK(timing == STM32_I2C_INIT_T, "and it stays so");
   fresh(); i2c_start();
-  for (int i = 0; i < 20; i++) { refuse_at = 1; faults = 1; i2c_transfer(0x18, msg, 2); }
-  i2c_full_speed(); refuse_at = 1; faults = 1; i2c_transfer(0x18, msg, 2);
+  for (int i = 0; i < 20; i++) { refuse_at = 1; faults = 1; send(0x18, msg, 2); }
+  i2c_full_speed(); refuse_at = 1; faults = 1; send(0x18, msg, 2);
   CHECK(!i2c_errors.slow && timing == STM32_I2C_TIMINGR && i2c_errors.refused == 21, "errors at the slow speed do not count against the full one");
   printf("%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

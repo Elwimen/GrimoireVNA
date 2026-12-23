@@ -118,7 +118,7 @@ static const gvc1_flash_t unit_flash = { fl_erase, fl_program, fl_map, battery_s
 #endif
 
 int config_save(void) {
-  settings_capture(&settings);              // in place: main()'s 512-byte stack saves them too
+  settings_capture(&settings);              // in place: main()'s small stack saves them too
   return gvc1_flash_save(SETTINGS_FLASH, SAVE_CONFIG_ADDR, SAVE_CONFIG_SIZE, GVC1_KIND_SETTINGS, &settings, sizeof settings) ? 0 : -1;
 }
 

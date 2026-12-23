@@ -55,5 +55,22 @@ check(n > 1000 and not miss, f'{n} direct calls in the disassembly, all in the c
 lost = [s['n'] for s in S if s.get('open')]
 check(not lost, f'every call through a pointer has a rule in config.json {lost or ""}')
 check(not any(k['loops'] for k in m['stacks']), 'no loops in the calls: the depths are whole')
+# Only one thread gives orders on the I2C bus once it runs: no command left to the USB thread may
+out = {}
+for a, b, _ in m['calls']:
+    out.setdefault(a, set()).add(b)
+def reaches(i, names):
+    seen, todo = set(), [i]
+    while todo:
+        k = todo.pop()
+        if k not in seen:
+            seen.add(k)
+            todo += out.get(k, ())
+    return any(S[k]['n'] in names for k in seen)
+flags = dict(re.findall(r'\{"\w+"\s*,\s*(cmd_\w+)\s*,\s*([^}]*)\}', open(os.path.join(fw, 'main.c')).read()))
+both = [s['n'] for s in S if s['fn'] and s['n'] in flags and ('CMD_WAIT_MUTEX' not in flags[s['n']] or 'CMD_RUN_IN_UI' in flags[s['n']]) and reaches(s['id'], ('i2c_transfer', 'i2c_receive'))]
+check(len(flags) > 30 and not both, f'no USB command uses the I2C bus beside the sweep {both or ""}')
+over = [f"{k['name']}: {k['worst'] + k['overhead'] + k['interrupt'] - k['size']} B" for k in m['stacks'] if k['worst'] + k['overhead'] + k['interrupt'] > k['size']]
+check(not over, f'the deepest calls fit every stack {over or ""}')
 print('FAILED' if fails else 'ALL PASSED')
 sys.exit(fails > 0)

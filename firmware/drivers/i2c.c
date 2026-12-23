@@ -49,7 +49,15 @@ static bool wait(uint32_t flags, bool on) {
   }
 }
 
-static result_t once(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn) {
+// The end of an order: only now is the last byte known to have been taken
+static result_t ended(void) {
+  if (!wait(I2C_ISR_STOPF | BAD, true)) return STUCK;
+  if (REG(ISR) & BAD) return REFUSED;
+  REG_SET(ICR, CLEAR);
+  return DONE;
+}
+
+static result_t sent(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn) {
   const uint32_t to = (uint32_t)addr << 1;
   if (!wait(I2C_ISR_BUSY, false)) return STUCK;
   REG_SET(CR1, REG(CR1) | I2C_CR1_PE);
@@ -74,11 +82,12 @@ static result_t once(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size
       r[i] = (uint8_t)REG(RXDR);
     }
   }
-  // The end of it: only now is the last byte known to have been taken
-  if (!wait(I2C_ISR_STOPF | BAD, true)) return STUCK;
-  if (REG(ISR) & BAD) return REFUSED;
-  REG_SET(ICR, CLEAR);
   return DONE;
+}
+
+static result_t once(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn) {
+  result_t e = sent(addr, w, wn, r, rn);
+  return e == DONE ? ended() : e;
 }
 
 static void set_timings(uint32_t t) {
@@ -88,27 +97,59 @@ static void set_timings(uint32_t t) {
   REG_SET(CR1, I2C_CR1_PE);
 }
 
-static bool order(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn) {
-  for (int k = 0; k < I2C_TRIES; k++) {
+// What an error asks for: counted, the bus freed, the slow speed after too many
+static void recover(result_t e) {
+  uint16_t *n = e == STUCK ? &i2c_errors.stuck : &i2c_errors.refused;
+  if (*n < 0xFFFF) (*n)++;
+  uint32_t t = REG(TIMINGR);
+  if (!i2c_errors.slow && t == STM32_I2C_TIMINGR && ++fast_errors >= I2C_SLOW_AFTER) {
+    i2c_errors.slow = true;
+    t = STM32_I2C_INIT_T;
+  }
+  REG_SET(CR1, 0);
+  if (e == STUCK) clock_out();
+  set_timings(t);
+}
+
+static bool order(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn, int tries) {
+  while (tries-- > 0) {
     result_t e = once(addr, w, wn, r, rn);
     if (e == DONE) return true;
-    uint16_t *n = e == STUCK ? &i2c_errors.stuck : &i2c_errors.refused;
-    if (*n < 0xFFFF) (*n)++;
-    uint32_t t = REG(TIMINGR);
-    if (!i2c_errors.slow && t == STM32_I2C_TIMINGR && ++fast_errors >= I2C_SLOW_AFTER) {
-      i2c_errors.slow = true;
-      t = STM32_I2C_INIT_T;
-    }
-    REG_SET(CR1, 0);
-    if (e == STUCK) clock_out();
-    set_timings(t);
+    recover(e);
   }
   if (i2c_errors.failed < 0xFFFF) i2c_errors.failed++;
   return false;
 }
 
-bool i2c_transfer(uint8_t addr, const uint8_t *w, size_t wn) { return order(addr, w, wn, NULL, 0); }
-bool i2c_receive(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn) { return order(addr, w, wn, r, rn); }
+// The last order while its end is still on the bus: the sweep has other work to do meanwhile
+static struct { uint8_t n, addr, w[16]; } last;
+
+bool i2c_finish(void) {
+  if (!last.n) return true;
+  uint8_t n = last.n;
+  last.n = 0;
+  result_t e = ended();
+  if (e == DONE) return true;
+  recover(e);
+  order(last.addr, last.w, n, NULL, 0, I2C_TRIES - 1);
+  return false;
+}
+
+bool i2c_transfer(uint8_t addr, const uint8_t *w, size_t wn) {
+  i2c_finish();
+  if (wn > sizeof last.w) return order(addr, w, wn, NULL, 0, I2C_TRIES);
+  result_t e = sent(addr, w, wn, NULL, 0);
+  if (e != DONE) { recover(e); return order(addr, w, wn, NULL, 0, I2C_TRIES - 1); }
+  last.addr = addr;
+  for (size_t i = 0; i < wn; i++) last.w[i] = w[i];
+  last.n = (uint8_t)wn;
+  return true;
+}
+
+bool i2c_receive(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn) {
+  i2c_finish();
+  return order(addr, w, wn, r, rn, I2C_TRIES);
+}
 
 void i2c_start(void) {
 #ifndef I2C_TEST
@@ -116,7 +157,7 @@ void i2c_start(void) {
 #endif
   set_timings(STM32_I2C_INIT_T);
 }
-void i2c_full_speed(void) { if (!i2c_errors.slow) set_timings(STM32_I2C_TIMINGR); }
+void i2c_full_speed(void) { i2c_finish(); if (!i2c_errors.slow) set_timings(STM32_I2C_TIMINGR); }
 
 #ifdef I2C_SPEED_TEST
 // Generator: the divider of an output its package does not have (registers 66..73). Codec: page 0's
@@ -124,6 +165,7 @@ void i2c_full_speed(void) { if (!i2c_errors.slow) set_timings(STM32_I2C_TIMINGR)
 void i2c_speed_test(uint8_t chip, uint32_t t, int rounds, i2c_speed_t *o) {
   const uint8_t addr = chip ? 0x18 : 0x60, reg = chip ? 65 : 66, page0[2] = { 0, 0 };
   const int len = chip ? 1 : 8;
+  i2c_finish();
   const uint32_t was = REG(TIMINGR);
   uint8_t keep[8], b[9], got[8], page = 0;
   *o = (i2c_speed_t){ 0 };

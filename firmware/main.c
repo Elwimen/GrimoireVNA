@@ -1926,7 +1926,7 @@ VNA_SHELL_FUNCTION(cmd_info)
   char s[32];
   chip_ram_text(s, sizeof s);
   shell_printf("Chip: %u KB flash, RAM %s" VNA_SHELL_NEWLINE_STR, (unsigned)chip_flash_kb(), s);
-  shell_printf("I2C: %u kHz, stuck %u, refused %u, failed %u" VNA_SHELL_NEWLINE_STR, i2c_errors.slow ? 400u : 900u,
+  shell_printf("I2C: %s speed, stuck %u, refused %u, failed %u" VNA_SHELL_NEWLINE_STR, i2c_errors.slow ? "slow" : "full",
                (unsigned)i2c_errors.stuck, (unsigned)i2c_errors.refused, (unsigned)i2c_errors.failed);
 }
 #endif
@@ -2274,6 +2274,8 @@ typedef struct {
 // Command execution need in sweep thread, and need break sweep for run
 #define CMD_BREAK_SWEEP 2
 // Command can run in shell thread (if sweep thread process UI, not sweep)
+// Never with a command that gives the generator or the codec orders: a tool on the screen sweeps from there
+// too, and two threads on the I2C bus cut into each other's orders (tools/memview/check.py looks for it)
 #define CMD_RUN_IN_UI   4
 // Command can run in load script
 #define CMD_RUN_IN_LOAD 8
@@ -2297,9 +2299,9 @@ static const VNAShellCommand commands[] =
 #endif
     {"data"        , cmd_data        , 0},
     {"frequencies" , cmd_frequencies , 0},
-    {"freq"        , cmd_freq        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
+    {"freq"        , cmd_freq        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_LOAD},
     {"sweep"       , cmd_sweep       , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
-    {"power"       , cmd_power       , CMD_RUN_IN_LOAD},
+    {"power"       , cmd_power       , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_LOAD},
 #ifdef USE_VARIABLE_OFFSET
     {"offset"      , cmd_offset      , CMD_WAIT_MUTEX|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
 #endif

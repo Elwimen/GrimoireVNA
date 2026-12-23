@@ -29,7 +29,7 @@ void gvc1_seal(gvc1_header_t *h, uint8_t kind, const void *body, uint32_t length
 
 // Program bytes at addr (even), n bytes; an odd last byte is padded with 0xFF
 static void program_bytes(const gvc1_flash_t *fl, uint32_t addr, const uint8_t *src, uint32_t n) {
-  uint16_t buf[16];                          // small: the settings are also saved on main()'s 512-byte stack
+  uint16_t buf[16];                          // small: the settings are also saved on main()'s small stack
   while (n) {
     uint32_t hw = 0;
     while (hw < 16 && n) {
