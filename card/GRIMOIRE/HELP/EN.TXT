@@ -175,6 +175,10 @@ Turn to move through the rows, or the marker on a chart. Push on a row to pick i
 It measures all the time; PAUSE keeps a reading, RUN goes on. One part from PORT 1's centre pin to its shell: capacitor, coil or resistor, its value, series resistance, Q and self-resonance. It reads best near 50 Ω of reactance: over the full range about 1 pF to 1 µF, 1 nH to 1 mH, 3 Ω to 1 kΩ. A resistance too small to tell reads "under", the Q then "over". Leads add about 1 nH per mm. A very large capacitor or coil can pass its self-resonance below the range and read as the other kind. Never connect a charged capacitor.
 CHART draws the impedance over frequency. Falling: a capacitor. Rising: a coil. Flat: a resistor. A valley or a peak: the self-resonance. The marker gives the ohms there, and the capacitance or inductance they make.
 
+## LC Match
+Every pair of one coil and one capacitor, or two alike, that matches what is on PORT 1 at one frequency. FREQ sets it, MEASURE reads the load. The first row is the load. Turn to a pair for where its parts go, and for standard parts with the SWR they give. "Ground" is from the line to the shield, "series" is in the line. L in series with C to ground also weakens harmonics.
+Measure where the parts will be: a cable in between changes the load. Real coils lose some power. To transmit, the parts must stand the voltage and current, which can be high.
+
 [usbdrive]
 The SD card shows as a drive on a PC, to copy modules, calibrations and results without taking the card out. Sweeps and the serial port stop until DONE.
 

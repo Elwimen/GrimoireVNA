@@ -71,6 +71,7 @@ void sim_world_reset(void);
 // The modules (sim_modules.c): files in GRIMOIRE/MODULES on the card, kept by the caller
 void sim_mod_reset(void);
 void sim_mod_add(const char *name, const uint8_t *data, uint32_t size);
+extern bool sim_card_modules;               // the modules that come on the card (LC Match) listed too
 extern int sim_mod_written;
 extern bool sim_help_missing;               // the card has no help file
 // USB drive mode (sim_usbdrive.c): what the PC does (usbdrive_state_t, write protected, KB moved),
@@ -103,6 +104,7 @@ void scenario_about(void);
 void scenario_modules(void);
 void scenario_usbdrive(void);
 void scenario_tools(void);
+void scenario_lcmatch(void);
 extern double sim_cable_m, sim_cable_vf, sim_cable_db100, sim_cable_z0;
 extern int sim_cable_end;
 void scenario_calbulk(void);

@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile lcmatch
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -22,6 +22,8 @@ $(OUT)/si5351_h4: test_si5351.c | $(OUT)
 	$(CC) $(CFLAGS) -DNANOVNA_F303 $(INC) -o $@ $< -lm
 $(OUT)/helpfile: test_helpfile.c $(FW)/storage/helpfile.c $(FW)/storage/helpfile.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+$(OUT)/lcmatch: test_lcmatch.c ../../modules/lcmatch.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/msc: test_msc.c $(FW)/drivers/usb/msc.c $(FW)/drivers/usb/msc.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 

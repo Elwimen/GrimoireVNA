@@ -123,6 +123,12 @@ tool_rlc_chart_r d43af922
 tool_rlc_near_unit 9c014658
 tool_rlc_noise 13b0dfa9
 tool_nothru 041effc3
+lcmatch_start dcda65eb
+lcmatch_load 7d4e6ecf
+lcmatch_net 30979b4d
+lcmatch_last b2c7e22a
+lcmatch_keypad 6a430f15
+lcmatch_open e66d8f2f
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487

@@ -184,6 +184,7 @@ int main(int argc, char **argv) {
   scenario_modules();
   scenario_usbdrive();
   scenario_tools();
+  scenario_lcmatch();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();
