@@ -174,7 +174,7 @@ static const scr_keys_t *keys(void) {
 static int places(void) { return keys()->n + (LAND ? 0 : 1); }   // the keys, and in portrait the help mark
 // The keys on the screen: always where they do not hide; else for KEYS_MS after they were wanted, or
 // while the jog's frame is on them
-static bool keys_shown(void) { return !HIDING || keys_on || ST2MS(chVTGetSystemTimeX() - keys_at) < KEYS_MS; }
+static bool keys_shown(void) { return !HIDING || keys_on || chVTGetSystemTimeX() - keys_at < MS2ST(KEYS_MS); }   // (ST2MS() runs over after 43 s)
 static void want_keys(void) { keys_at = chVTGetSystemTimeX(); }
 static int last_chart(void) { return LAND ? C_MULTI : C_SMITH; }   // the Smith chart is round: portrait only
 

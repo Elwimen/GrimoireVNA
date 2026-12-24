@@ -218,6 +218,23 @@ make -s -C ../../modules > out/modules.log 2>&1 \
   || { echo "FAILED: could not make the card with a copied module (modules/, mtools)"; exit 1; }
 session out/drive_flash.bin out/drive_sd.img drive "${DRIVE_STEPS[@]}"
 
+# The clock runs over every 11.9 hours: jumped to just before that, four times over, the sweep goes on. The
+# firmware before 2026-12-24 stood still from the first of them on (measure/sweep.c, the I2S interrupt)
+clock_to() { printf 'sysbus WriteDoubleWord 0x40000024 0x%X; sysbus WriteDoubleWord 0x40000034 0x%X' $(($1)) $(($1 + 16)); }
+WRAP_STEPS=("|emulation RunFor \"4\"")
+for at in 0xFFFFB000 0xFFFFA123 0xFFFF9777 0xFFFF8456; do
+  # forwards only, in steps of less than half its range: set back, it is the past to a reading under way.
+  # The kernel's next alarm (CCR1) goes along: jumped over, it would not come for 11.9 hours, and a
+  # thread asleep would stay so. The clock of a real unit does not jump
+  WRAP_STEPS+=("|$(clock_to 0x60000000); emulation RunFor \"0.05\"; $(clock_to 0xC0000000); emulation RunFor \"0.05\"")
+  WRAP_STEPS+=("|$(clock_to $at); emulation RunFor \"0.55\"")
+  WRAP_STEPS+=("wrap.$at.point|sysbus ReadWord \`sysbus GetSymbolAddress \"p_sweep\"\`")
+  WRAP_STEPS+=("wrap.$at.point_later|emulation RunFor \"0.037\"; sysbus ReadWord \`sysbus GetSymbolAddress \"p_sweep\"\`")
+done
+rm -f out/wrap_flash.bin out/wrap_sd.img
+$SIM/make_sd.sh out/wrap_sd.img > /dev/null
+session out/wrap_flash.bin out/wrap_sd.img wrap "${WRAP_STEPS[@]}"
+
 # The full range: a blank card, calibrated in the session
 rm -f out/full_flash.bin out/full_sd.img
 $SIM/make_sd.sh out/full_sd.img > /dev/null

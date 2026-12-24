@@ -254,11 +254,14 @@ static THD_FUNCTION(Thread1, arg)
   partb_check();               // H4: nothing is drawn from part B unless it is there and this build's
   while (1) {
     bool completed = false;
-    uint16_t mask = get_sweep_mask();
+    uint16_t mask = 0;
     if (usbdrive_on) {
       usbdrive_poll();             // GrimoireVNA: the PC has the card (T098); no sweep, which reads calibrations from it
     } else if (sweep_mode&(SWEEP_ENABLE|SWEEP_ONCE)) {
       calstore_prepare();          // GrimoireVNA: the calibration from the card, when the settings changed (T043)
+      // What the sweep corrects with is known only now: asked before, the first sweep after a change went by
+      // the calibration before it. Tune showed the raw 4.7 as BEST SEEN that way (2026-12-23)
+      mask = get_sweep_mask();
       completed = sweep(true, mask);
       sweep_mode&=~SWEEP_ONCE;
     } else {

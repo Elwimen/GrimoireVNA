@@ -62,7 +62,14 @@ void touch_position(int *x, int *y) {
 
 // Input (ui/input.c) on the unit's own hardware
 _Static_assert(INPUT_OP_LEVER == OP_LEVER && INPUT_OP_TOUCH == OP_TOUCH, "input.h: request bits");
-static uint32_t hw_now_ms(void)            { return ST2MS(chVTGetSystemTimeX()); }
+// Milliseconds that go on evenly: ST2MS() of the clock itself runs over every 43 seconds
+static uint32_t hw_now_ms(void) {
+  static uint32_t ms;
+  static systime_t at;
+  uint32_t d = (chVTGetSystemTimeX() - at) / MS2ST(1);
+  ms += d; at += d * MS2ST(1);
+  return ms;
+}
 static void     hw_sleep_ms(uint32_t ms)    { chThdSleepMilliseconds(ms); }
 static uint16_t hw_turn_held(void)          { uint16_t b = get_buttons(); return b & BUTTON_UP ? EVT_UP : b & BUTTON_DOWN ? EVT_DOWN : 0; }
 // The buttons as they are now, a held push counted as released: a long push is BACK while it is

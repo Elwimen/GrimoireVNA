@@ -99,13 +99,13 @@ uint16_t btn_wait_release(void) {
     }
 
     if (dt > BUTTON_DOWN_LONG_TICKS &&
-        ticks > last_button_repeat_ticks) {
+        ticks - last_button_repeat_ticks > BUTTON_REPEAT_TICKS) {
       uint16_t status = 0;
       if (cur_button & BUTTON_DOWN)
         status |= EVT_DOWN | EVT_REPEAT;
       if (cur_button & BUTTON_UP)
         status |= EVT_UP | EVT_REPEAT;
-      last_button_repeat_ticks = ticks + BUTTON_REPEAT_TICKS;
+      last_button_repeat_ticks = ticks;
       return status;
     }
   }

@@ -82,7 +82,7 @@ static const scr_keys_t *keys(void) {
   return &screens_keys;
 }
 
-static bool keys_shown(void) { return !HIDING || key >= 0 || ST2MS(chVTGetSystemTimeX() - keys_at) < settings.keys_delay * 100u; }
+static bool keys_shown(void) { return !HIDING || key >= 0 || chVTGetSystemTimeX() - keys_at < MS2ST(settings.keys_delay * 100u); }   // (ST2MS() runs over after 43 s)
 
 static uint32_t fnv(uint32_t h, const void *p, int n) {
   const uint8_t *b = p;
@@ -234,7 +234,7 @@ static void draw(bool fresh, uint16_t redraw) {
     if (gv_api_file_busy()) return;
   }
   uint32_t ms = gv_api_tick_ms();
-  if (ms && mod() && mod()->tick && ST2MS(chVTGetSystemTimeX() - tick_at) >= ms) {
+  if (ms && mod() && mod()->tick && (chVTGetSystemTimeX() - tick_at) / MS2ST(1) >= ms) {
     tick_at = chVTGetSystemTimeX();
     mod()->tick();
     if (gv_api_file_busy()) return;

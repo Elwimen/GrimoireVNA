@@ -53,6 +53,14 @@ drive.ejected.screen 715a7fac
 drive.shell version | 1.2.52 | ch> 
 drive.modules.screen 6191fb48
 drive.module_opened.screen 94b5db7e
+wrap.0xFFFFB000.point 0x001D
+wrap.0xFFFFB000.point_later 0x002B
+wrap.0xFFFFA123.point 0x0054
+wrap.0xFFFFA123.point_later 0x0060
+wrap.0xFFFF9777.point 0x0089
+wrap.0xFFFF9777.point_later 0x0098
+wrap.0xFFFF8456.point 0x00C2
+wrap.0xFFFF8456.point_later 0x0002
 full.start.screen 7e16d415
 full.help.screen ad8307af
 full.done.screen 2a6d8db8
