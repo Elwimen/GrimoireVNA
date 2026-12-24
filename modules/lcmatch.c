@@ -12,6 +12,7 @@
 //   So two to four networks. A part the match holds without is left out; what is then the same
 //   network twice is given once.
 //   - Standard parts: of the E12 values on either side of each part, the two with the lowest SWR together.
+// The highlighted network is drawn too, with the standard parts, on a firmware that has gv_view_t.circuit.
 // The parts are taken as ideal: real coils lose a little and both have leads.
 #include "gv_mod.h"
 
@@ -33,7 +34,8 @@ enum { S_NONE, S_BUSY, S_NOCAL, S_BAD, S_MATCHED, S_DONE };
 static uint8_t state;
 static uint32_t f;                             // Hz
 static float z0, r, x, load_swr;               // the reference; the load against it
-static char row_l[14], load_v[28], row_v[MAX_NET][28], note[200];
+static char row_l[14], load_v[28], row_v[MAX_NET][28], note[200], cir_v[2][12];
+static gv_part_t cir[2];
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 static float absf(float v) { return v < 0 ? -v : v; }
@@ -184,6 +186,23 @@ static const char *name(const net_t *t) {
   return two[t->at_load][s][g];
 }
 
+// The network as a circuit, with the parts s: L1, L2, C1 in the order from the radio
+static void draw(gv_view_t *v, const net_t *t, const std_t *s) {
+  static const char *const names[2][2] = { { "C1", "C2" }, { "L1", "L2" } };
+  int n = 0, count[2] = { 0, 0 };
+  for (int k = 0; k < 2; k++) {
+    int ground = k == t->at_load;
+    float part = ground ? t->bp : t->xs;
+    if (part == 0) continue;
+    int coil = is_coil(part, ground);
+    part_text(cir_v[n], ground ? s->p : s->s, coil, 1);
+    cir[n] = (gv_part_t){ coil ? GV_COIL : GV_CAPACITOR, (uint8_t)ground, names[coil][count[coil]++], cir_v[n] };
+    n++;
+  }
+  v->circuit = cir; v->n_circuit = (uint8_t)n;
+  v->from = "RADIO"; v->to = "ANTENNA";
+}
+
 static void build(gv_view_t *v) {
   v->kind = GV_VIEW_LIST;
   v->title = "LC Match";
@@ -213,11 +232,17 @@ static void build(gv_view_t *v) {
   int k = v->sel;
   if (k < 1 || k > n_net) {
     p = api->fmt_fixed(cat(note, "SWR "), load_swr, load_swr < 10 ? 2 : 1);
-    cat(p, state == S_MATCHED ? ": already matched, nothing to add." : " without a match. L: coil, C: capacitor. The names go from the radio to the antenna. Turn to one for its parts.");
+    cat(p, state == S_MATCHED ? ": already matched, nothing to add." : " without a match. L: coil, C: capacitor. The names go from the radio to the antenna. Turn to one for its circuit.");
     return;
   }
   const net_t *t = &net[k - 1];
   std_t s = standard(t);
+  if (api->view_size >= sizeof(gv_view_t)) {
+    draw(v, t, &s);
+    float g = swr(s.g);
+    cat(api->fmt_fixed(cat(note, "Drawn with standard parts, SWR "), g, g < 10 ? 2 : 1), ". The row has the exact values.");
+    return;
+  }
   p = net_text(cat(note, "From the radio: "), t, t->xs != 0 ? value(t->xs, 0) : 0, t->bp != 0 ? value(t->bp, 1) : 0, 0, ", then ", 1);
   p = net_text(cat(p, ". Standard parts: "), t, s.s, s.p, 1, " and ", 0);
   float sw = swr(s.g);
@@ -231,7 +256,7 @@ static void key2(void) { api->keypad("Match at", f / 1000, F_MIN / 1000, F_MAX /
 static const gv_mod_t mod = { build, measure, 0, 0, 0, key2 };
 static const gv_mod_t *init(const gv_api_t *a) {
   api = a;
-  if (a->size < sizeof *a || a->view_size < sizeof(gv_view_t)) return 0;   // an older firmware
+  if (a->size < sizeof *a || a->view_size < offsetof(gv_view_t, circuit)) return 0;   // an older firmware
   uint32_t lo, hi;
   f = a->band(&lo, &hi, 0) ? (lo + (hi - lo) / 2) / 1000 * 1000 : F_FIRST;
   if (f < F_MIN || f > F_MAX) f = F_FIRST;
@@ -239,4 +264,4 @@ static const gv_mod_t *init(const gv_api_t *a) {
   return &mod;
 }
 
-GV_MODULE_HEADER(lcmatch_header, "LC Match", "Coil and capacitor pairs for a match", "LCMA", 1, init);
+GV_MODULE_HEADER(lcmatch_header, "LC Match", "Coil and capacitor pairs for a match", "LCMA", 2, init);

@@ -89,6 +89,10 @@ A module never draws pixels. `build()` fills one of these views:
 | `GV_VIEW_BIG` | Title, one big value with its unit and rating, up to 4 detail rows, a note, an action key. Laid out like Antenna Check. |
 | `GV_VIEW_CHART` | Title, up to 101 points of one or two traces (y values per x step), the axis labels, one marker row, a note, an action key. Drawn like the SWR chart, including the landscape option. With `log` set both scales are logarithmic: the values are log10, labelled 0.1 to 10k (RLC Meter's impedance chart). |
 
+A list view of up to 6 rows may add a circuit (`circuit`, `n_circuit`, `from`, `to`): up to 4 coils, capacitors
+and resistors, in series or to ground, each with a name and a value, drawn under the note from left to right
+(LC Match; added 2026-12-24, before API v1 shipped; a module checks `view_size` first).
+
 Any view may add one more key left of the action (`key2`), which calls the module's `key2()`.
 
 Every text a module gives is copied or used before `build()` returns, or must stay valid until the

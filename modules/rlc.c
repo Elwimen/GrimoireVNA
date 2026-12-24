@@ -344,7 +344,7 @@ static void key2(void) { chart = !chart; }
 static const gv_mod_t mod = { build, action, 0, tick, 0, key2 };
 static const gv_mod_t *init(const gv_api_t *a) {
   api = a;
-  if (a->size < sizeof *a || a->view_size < sizeof(gv_view_t)) return 0;   // an older firmware
+  if (a->size < sizeof *a || a->view_size < offsetof(gv_view_t, circuit)) return 0;   // an older firmware
   paused = chart = 0; d.state = S_NONE; n = shown = 0; lo = hi = 0;
   return &mod;
 }

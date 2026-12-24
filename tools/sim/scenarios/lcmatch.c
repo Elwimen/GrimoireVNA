@@ -55,10 +55,21 @@ void scenario_lcmatch(void) {
   SIM_CHECK(sim_text_shown("25.0 -j30.0 \xCE\xA9") && sim_text_contains("SWR 2.8"), "the load, and its SWR");
   shot("lcmatch_load");
   sim_turn(+1); settle();
-  SIM_CHECK(sim_text_contains("From the radio: ") && sim_text_contains("Standard parts: "), "a turn: the first network in full");
+  SIM_CHECK(sim_text_contains("Drawn with standard parts, SWR 1.04") && sim_text_shown("L1") && sim_text_shown("270 nH") && sim_text_shown("L2") && sim_text_shown("1.0 \xC2\xB5H") && sim_text_shown("RADIO") && sim_text_shown("ANTENNA"),
+            "a turn: the first network drawn, L1 270 nH, L2 1.0 uH");
   shot("lcmatch_net");
-  sim_turn(+1); sim_turn(+1); sim_turn(+1); settle();
+  sim_turn(+1); settle();
+  SIM_CHECK(sim_text_shown("C1") && sim_text_shown("L1"), "the next: C1 and L1");
+  shot("lcmatch_cl");
+  sim_turn(+1); settle();
+  shot("lcmatch_lowpass");
+  sim_turn(+1); settle();
   shot("lcmatch_last");
+  measure(50 + 50 * I);
+  for (int i = 0; i < 4 && !sim_text_shown("C series"); i++) sim_turn(-1);
+  settle();
+  SIM_CHECK(sim_text_shown("C1") && sim_text_shown("220 pF") && !sim_text_shown("L1"), "50 + j50 ohm: one capacitor alone, drawn alone");
+  shot("lcmatch_one");
 
   // FREQ: a new frequency, and nothing of the old answer
   sim_tap(160, 455);

@@ -23,7 +23,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Filter Check (`filtercheck.c`), built in only | FILT | 1 | see below | 0.3 KB |
 | Choke Check (`chokecheck.c`), built in only | CHOK | 1 | see below | 0.3 KB |
 | RLC Meter (`rlc.c`) | RLCM | 1 | see `size-check` | 1.4 KB; as a card file 7 KB, for units with 40 KB of RAM |
-| LC Match (`lcmatch.c`), card file only | LCMA | 1 | - | 4.4 KB in all, code too: any unit |
+| LC Match (`lcmatch.c`), card file only | LCMA | 2 | - | 4.9 KB in all, code too: any unit |
 
 "Built in only": the module calls the firmware's analysis code (`analysis/cable.c`, `port2.c`,
 the band tables) directly, so it is not built as a card file (`modules/Makefile` CARD). The four

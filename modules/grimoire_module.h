@@ -31,6 +31,15 @@ typedef struct {
   uint8_t rating;                    // 1-5: five squares beside the value; 0 none
 } gv_row_t;
 
+// A part of a circuit the firmware draws under a list view, from the left (`from`) to the right (`to`)
+enum { GV_COIL, GV_CAPACITOR, GV_RESISTOR };
+#define GV_PARTS       4
+typedef struct {
+  uint8_t kind;                      // GV_COIL...
+  uint8_t ground;                    // 1: from the line to ground; 0: in series
+  const char *name, *value;          // "L1", "270 nH"
+} gv_part_t;
+
 typedef struct {
   uint8_t kind;                      // GV_VIEW_*
   const char *title;                 // the status bar, e.g. "Dip Finder"
@@ -62,6 +71,10 @@ typedef struct {
                                      // whole, at most 5 apart: -1 is labelled 0.1, 3 is 1k), and the points are
                                      // evenly spaced on a log frequency scale from x_lo to x_hi
   const char *key2;                  // one more key, left of the action: calls the module's key2()
+  // A list view with up to 6 rows: a circuit under the note (GV_PARTS parts at most). Check view_size as above
+  const gv_part_t *circuit;          // NULL: none
+  uint8_t n_circuit;
+  const char *from, *to;             // what its ends go to, e.g. "RADIO" and "ANTENNA"
 } gv_view_t;
 
 //------------------------------------------------------------------------------

@@ -93,7 +93,7 @@ modules_card_refused 572f683b
 modules_big_refused 4b8570d6
 module_dips 7acbe6cf
 module_dips_full 5376b683
-module_list_view cccd6aba
+module_list_view 73d69e53
 module_big 32f7d779
 module_chart 12007aea
 usbdrive_waiting 8cf14ae0
@@ -124,9 +124,12 @@ tool_rlc_near_unit 9c014658
 tool_rlc_noise 13b0dfa9
 tool_nothru 041effc3
 lcmatch_start dcda65eb
-lcmatch_load 7d4e6ecf
-lcmatch_net 30979b4d
-lcmatch_last b2c7e22a
+lcmatch_load c7b51c4b
+lcmatch_net ce720d6b
+lcmatch_cl 7a38132b
+lcmatch_lowpass 6e32ae7e
+lcmatch_last 5e9d3cff
+lcmatch_one 56b115f9
 lcmatch_keypad 6a430f15
 lcmatch_open e66d8f2f
 datetime_unknown da340b8a

@@ -23,6 +23,9 @@ static void build(gv_view_t *v) {
   }
   v->n_rows = 3;
   v->note = "Push on a row to type its value.";
+  static const gv_part_t parts[] = { { GV_RESISTOR, 0, "R1", "47 " GV_OHM }, { GV_CAPACITOR, 1, "C1", "220 pF" },
+                                     { GV_COIL, 0, "L1", "10 nH" }, { GV_RESISTOR, 1, "R2", "4700 " GV_OHM } };
+  v->circuit = parts; v->n_circuit = 4; v->from = "IN"; v->to = "OUT";
   if (kind == GV_VIEW_BIG) {
     api->fmt_fixed(big, (float)val[2] + 0.3f, 1);
     v->big_label = "R"; v->big_value = big; v->big_unit = GV_OHM; v->big_rating = 4;

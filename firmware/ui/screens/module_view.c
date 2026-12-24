@@ -21,6 +21,7 @@
 #include "screen.h"
 #include "screens.h"
 #include "modrun.h"
+#include "circuit.h"
 #include "settings.h"
 
 #define LIST_Y0  (SCR_STATUS_H + 5)
@@ -56,6 +57,8 @@ static void build(void) {
   if (view.n_rows > GV_ROWS) view.n_rows = GV_ROWS;
   if (view.n_series > 2) view.n_series = 2;
   if (view.points > GV_CHART_MAX) view.points = GV_CHART_MAX;
+  if (!view.circuit) view.n_circuit = 0;
+  if (view.n_circuit > GV_PARTS) view.n_circuit = GV_PARTS;
   if (view.kind == GV_VIEW_CHART && view.points && mk >= view.points) {   // not placed yet: the middle
     mk = (int16_t)(view.points / 2);
     build();
@@ -110,6 +113,11 @@ static uint32_t view_hash(void) {
   h = fnv(h, &view.n_series, 1); h = fnv(h, &view.points, 2);
   h = fnv(h, &view.ymin, 4); h = fnv(h, &view.ymax, 4); h = fnv_s(h, view.ylabel);
   h = fnv(h, &view.x_lo, 4); h = fnv(h, &view.x_hi, 4); h = fnv(h, &view.marker, 2); h = fnv_s(h, view.marker_text);
+  for (int i = 0; i < view.n_circuit; i++) {
+    const gv_part_t *c = &view.circuit[i];
+    h = fnv(h, &c->kind, 1); h = fnv(h, &c->ground, 1); h = fnv_s(h, c->name); h = fnv_s(h, c->value);
+  }
+  h = fnv_s(h, view.from); h = fnv_s(h, view.to);
   uint8_t ui[3] = { sel, (uint8_t)key, keys_shown() };
   int16_t vb = (int16_t)screens_vbat();
   h = fnv(h, ui, 3); h = fnv(h, &vb, 2);
@@ -252,6 +260,7 @@ static void draw(bool fresh, uint16_t redraw) {
     int y1 = LIST_Y0 + rows_fit(LIST_Y0, SCR_KEYS_Y - 60) * ROW_H;
     draw_rows(LIST_Y0, y1, true);
     draw_note(y1 + 8);
+    if (view.n_circuit && view.n_rows <= 6 && partc_ok()) scr_circuit(&view);
   }
   if (keys_shown()) {
     if (HIDING) gfx_rect(0, SCR_KEYS_Y, SCR_W, SCR_H - SCR_KEYS_Y, theme->bg);
