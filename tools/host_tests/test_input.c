@@ -31,7 +31,9 @@ static bool f_console(void) { return console; }
 static uint8_t f_flags(void) { return flags; }
 static bool measured = true;         // a sweep of the current settings completed
 static bool f_measured(void) { return measured; }
-static const input_hw_t hw = { f_now, f_sleep, f_check, f_release, f_held, f_settle, f_touch, f_point, f_console, f_flags, f_measured };
+static bool menu_there;             // holding the finger there opens a menu
+static bool f_holds(int x, int y) { (void)x; (void)y; return menu_there; }
+static const input_hw_t hw = { f_now, f_sleep, f_check, f_release, f_held, f_settle, f_touch, f_point, f_console, f_flags, f_measured, f_holds };
 
 static input_event_t got[400];
 static uint32_t got_at[400];
@@ -52,7 +54,7 @@ static void tuning(const input_event_t *ev) { handler(ev); measured = false; }
 static void reset(void) {
   held.dir = 0; held.wait = false; measured = true;
   now = 0; check_status = release_status = 0; held_until = 0; settled = 0; touch_n = touch_i = 0;
-  console = false; flags = 0; n_got = 0;
+  console = false; menu_there = false; flags = 0; n_got = 0;
 }
 
 int main(void) {
@@ -172,6 +174,25 @@ int main(void) {
   reset(); touch_seq[0] = EVT_TOUCH_DOWN; touch_n = 1;
   input_poll(&hw, INPUT_OP_TOUCH, handler);
   CHECK(n_got == 0, "a touch still down from before is not a new tap");
+
+  printf("holding a finger\n");
+  #define FINGER(n) do { reset(); menu_there = true; touch_seq[0] = EVT_TOUCH_PRESSED; for (int i = 1; i < (n); i++) touch_seq[i] = EVT_TOUCH_DOWN; touch_n = (n); } while (0)
+  FINGER(20);
+  input_poll(&hw, INPUT_OP_TOUCH, handler);
+  CHECK(n_got == 1 && got[0].kind == INPUT_TAP && got[0].x == 319 - 50 && got[0].y == 100 && got_at[0] == 190, "a menu there, let go after 0.2 s: a tap, as the finger lifts (%u ms)", got_at[0]);
+  FINGER(100);
+  input_poll(&hw, INPUT_OP_TOUCH, handler);
+  CHECK(n_got == 1 && got[0].kind == INPUT_HOLD && got[0].x == 319 - 50 && got[0].y == 100 && got_at[0] == 500, "held: INPUT_HOLD at 0.5 s, the finger still down (%u ms)", got_at[0]);
+  CHECK(now > 900 && now < 1000, "and its lifting is waited for: no tap of its own (%u ms)", now);
+  FINGER(400);
+  input_poll(&hw, INPUT_OP_TOUCH, handler);
+  CHECK(n_got == 1 && now == 2500, "stuck down: let go 2 s after the menu opened (%u ms)", now);
+  FINGER(100); menu_there = false;
+  input_poll(&hw, INPUT_OP_TOUCH, handler);
+  CHECK(n_got == 1 && got[0].kind == INPUT_TAP && got_at[0] == 0, "no menu there: a tap at once, however long");
+  FINGER(100); console = true;
+  input_poll(&hw, INPUT_OP_TOUCH, handler);
+  CHECK(n_got == 1 && got[0].kind == INPUT_TAP && now == 0, "a USB command waiting: a tap at once");
 
   printf("%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

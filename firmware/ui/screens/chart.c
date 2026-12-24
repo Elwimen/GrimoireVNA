@@ -39,6 +39,7 @@
 #include "input.h"
 #include "screen.h"
 #include "screens.h"
+#include "flyout.h"
 
 // The size follows the orientation here (portrait, or the landscape view): read at run time
 #undef SCR_W
@@ -165,7 +166,7 @@ static const char *short_hz(freq_t f) {
   return gfx_strdup(s);
 }
 static const scr_keys_t *keys(void) {
-  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 9, 0, KEY_NORMAL }, { kind_short[kind], text(T_KEY_CHART), 12, 0, KEY_MAIN },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 9, 0, KEY_NORMAL }, { kind_short[kind], text(T_KEY_CHART), 12, 0, KEY_MAIN, true },
                       { msel ? "M2" : "M1", text(T_KEY_MARKER), 10, 0, KEY_NORMAL },
                       { short_hz(s_hi - s_lo), text(T_KEY_SPAN), 10, 0, KEY_NORMAL },
                       { text(T_KEY_WIDE), text(T_KEY_VIEW), 9, 0, kind == C_SMITH ? KEY_OFF : KEY_NORMAL } }, (uint8_t)(LAND ? 4 : 5) };
@@ -173,8 +174,8 @@ static const scr_keys_t *keys(void) {
 }
 static int places(void) { return keys()->n + (LAND ? 0 : 1); }   // the keys, and in portrait the help mark
 // The keys on the screen: always where they do not hide; else for KEYS_MS after they were wanted, or
-// while the jog's frame is on them
-static bool keys_shown(void) { return !HIDING || keys_on || chVTGetSystemTimeX() - keys_at < MS2ST(KEYS_MS); }   // (ST2MS() runs over after 43 s)
+// while the jog's frame is on them; under an open menu, and for KEYS_MS after it
+static bool keys_shown(void) { if (flyout_shown()) keys_at = chVTGetSystemTimeX(); return !HIDING || keys_on || chVTGetSystemTimeX() - keys_at < MS2ST(KEYS_MS); }   // (ST2MS() runs over after 43 s)
 static void want_keys(void) { keys_at = chVTGetSystemTimeX(); }
 static int last_chart(void) { return LAND ? C_MULTI : C_SMITH; }   // the Smith chart is round: portrait only
 
@@ -651,7 +652,15 @@ void chart_cov_marker(int m, int *i, uint32_t *f, float *swr, float *r, float *x
 }
 #endif
 
-const screen_t screen_chart = { "chart", enter, draw, event, "chart" };
+// CHART held: every chart
+FLYOUT_CODE static void options(flyout_t *m, int x, int y) {
+  if (x >= 0) m->id = keys_shown() && scr_key_at(keys(), x, y) == K_CHART;   // hidden keys: a touch only shows them
+  m->n = (uint8_t)(last_chart() + 1); m->sel = kind;
+  for (int i = 0; i < m->n; i++) m->opt[i] = text((text_id_t)kind_title[i]);
+}
+FLYOUT_CODE static void pick(int id, int i) { (void)id; keys_on = keys_place = false; want_keys(); kind = (uint8_t)i; UI_DID("chart"); }
+
+const screen_t screen_chart = { "chart", enter, draw, event, "chart", options, pick };
 
 //------------------------------------------------------------------------------
 // Range: start, stop, center, span (NanoVNA-D's stimulus) and around the band
@@ -689,27 +698,21 @@ static const uint16_t row_title[R_N] = { T_CHART_START, T_CHART_STOP, T_CHART_CE
                                           T_CHART_BANDWIDTH, T_CHART_TRACE_1, T_CHART_TRACE_2, T_CHART_TRACE_3, T_CHART_TRACE_4 };
 static const uint16_t q_title[Q_N] = { T_CHART_OFF, T_CHART_OFF, T_CHART_SWR, T_CHART_RL, 0, 0, T_CHART_S21, T_CHART_PHASE };
 static int bw_index(void) { for (int i = 0; i < BWS; i++) if (config._bandwidth <= bws[i]) return i; return BWS - 1; }
-static void row_push(int r) {
-  if (r == R_BAND) {                         // around the band: the next width
-    zoom = zoom >= Z_10 ? Z_1 : (uint8_t)(zoom + 1);
-    UI_DID("range.band");
-    range();
-    return;
-  }
-  if (r == R_BW) {                           // the next narrower, then the widest again
-    set_bandwidth(bws[(bw_index() + 1) % BWS]);
-    UI_DID("range.bandwidth");
-    range();
-    return;
-  }
-  if (r >= R_T1) {                           // the trace's next quantity; kept in the settings
-    int t = r - R_T1, q = trace_q(t) + 1;
-    if (q >= Q_N) q = Q_OFF;
-    settings.chart_traces = (uint16_t)((traces() & ~(15u << (4 * t))) | (unsigned)q << (4 * t));
+// Row r's value i: the band's widths, the bandwidths, or a trace's quantity (from Off), kept in the settings
+static void row_set(int r, int i) {
+  if (r == R_BAND) { zoom = (uint8_t)i; UI_DID("range.band"); range(); }
+  else if (r == R_BW) { set_bandwidth(bws[i]); UI_DID("range.bandwidth"); range(); }
+  else {
+    int t = r - R_T1;
+    settings.chart_traces = (uint16_t)((traces() & ~(15u << (4 * t))) | (unsigned)(i + Q_OFF) << (4 * t));
     traces_changed = true;
     UI_DID("range.trace");
-    return;
   }
+}
+static void row_push(int r) {                // the next value, round again; or the keypad
+  if (r == R_BAND) { row_set(r, zoom >= Z_10 ? Z_1 : zoom + 1); return; }
+  if (r == R_BW) { row_set(r, (bw_index() + 1) % BWS); return; }
+  if (r >= R_T1) { row_set(r, (trace_q(r - R_T1) - Q_OFF + 1) % (Q_N - Q_OFF)); return; }
   edit_row = (uint8_t)r;
   freq_t now = r == R_START ? s_lo : r == R_STOP ? s_hi : r == R_CENTER ? s_lo + (s_hi - s_lo) / 2 : s_hi - s_lo;
   UI_DID("range.keypad");
@@ -736,6 +739,13 @@ static const scr_keys_t *r_keys(void) {
   screens_keys = (scr_keys_t){ { { text(T_KEY_BACK), NULL, 1, 0, KEY_NORMAL } }, 1 };
   return &screens_keys;
 }
+static const char *const zn[Z_TYPED] = { "1\xC3\x97", "2\xC3\x97", "5\xC3\x97", "10\xC3\x97" };
+static const char *bw_text(uint16_t bw) {
+  char s[12];
+  plot_printf(s, sizeof s, "%u Hz", (unsigned)get_bandwidth_frequency(bw));
+  return gfx_strdup(s);
+}
+static const char *q_text(int q) { return q_title[q] ? text((text_id_t)q_title[q]) : q_name[q]; }
 static void r_draw(bool fresh, uint16_t redraw) {
   (void)fresh; (void)redraw;
   gfx_begin(theme->bg);
@@ -743,12 +753,9 @@ static void r_draw(bool fresh, uint16_t redraw) {
   scr_status(&st);
   const char *v[R_N];
   v[R_START] = hz_text(s_lo); v[R_STOP] = hz_text(s_hi); v[R_CENTER] = hz_text(s_lo + (s_hi - s_lo) / 2); v[R_SPAN] = hz_text(s_hi - s_lo);
-  static const char *const zn[Z_TYPED] = { "1\xC3\x97", "2\xC3\x97", "5\xC3\x97", "10\xC3\x97" };
   v[R_BAND] = zoom < Z_TYPED ? zn[zoom] : text(T_CHART_OFF);
-  char s[12];
-  plot_printf(s, sizeof s, "%u Hz", (unsigned)get_bandwidth_frequency(config._bandwidth));
-  v[R_BW] = gfx_strdup(s);
-  for (int t = 0; t < TRACES; t++) { int q = trace_q(t); v[R_T1 + t] = q_title[q] ? text((text_id_t)q_title[q]) : q_name[q]; }
+  v[R_BW] = bw_text(config._bandwidth);
+  for (int t = 0; t < TRACES; t++) v[R_T1 + t] = q_text(trace_q(t));
   for (int r = 0; r < r_n(); r++) {
     screens_rows[r] = (scr_row_t){ text((text_id_t)row_title[r]), v[r], NULL, NULL, NULL, 0 };
   }
@@ -794,7 +801,21 @@ static void r_event(const input_event_t *ev) {
     }
   }
 }
-const screen_t screen_chart_range = { "chart_range", r_enter, r_draw, r_event, "chart" };
+// A row that steps through values, held: all of them. The menu's id is the row + 1
+FLYOUT_CODE static void r_options(flyout_t *m, int x, int y) {
+  if (x >= 0) {
+    int r = y >= RNG_Y0 ? (y - RNG_Y0) / RNG_H : 0;
+    m->id = (uint8_t)(r >= R_BAND && r < r_n() ? r + 1 : 0);
+  }
+  if (!m->id) return;
+  int r = m->id - 1;
+  m->n = r == R_BAND ? Z_TYPED : r == R_BW ? BWS : Q_N - Q_OFF;
+  m->sel = (uint8_t)(r == R_BAND ? zoom : r == R_BW ? bw_index() : trace_q(r - R_T1) - Q_OFF);
+  for (int i = 0; i < m->n; i++) m->opt[i] = r == R_BAND ? zn[i] : r == R_BW ? bw_text(bws[i]) : q_text(i + Q_OFF);
+}
+FLYOUT_CODE static void r_pick(int id, int i) { rkey = -1; rsel = (uint8_t)(id - 1); row_set(id - 1, i); }
+
+const screen_t screen_chart_range = { "chart_range", r_enter, r_draw, r_event, "chart", r_options, r_pick };
 
 #ifdef UI_COVERAGE
 uint32_t chart_range_cov_state(void) { return rsel | (uint32_t)(rkey + 1) << 4 | (uint32_t)zoom << 8; }

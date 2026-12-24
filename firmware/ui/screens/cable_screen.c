@@ -26,6 +26,7 @@
 #include "cable.h"
 #include "screen.h"
 #include "screens.h"
+#include "flyout.h"
 
 #define SW_LO     1500000u                   // the HF calibration's range (FR-003)
 #define SW_HI     31000000u
@@ -50,7 +51,7 @@ static measure_cal_t cal_now(void) { return measure_cal_covers(SW_LO, SW_HI) ? m
 
 static const scr_keys_t *keys(void) {
   screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 10, 0, KEY_NORMAL },
-                      { type_now() == CUSTOM ? text(T_CABLE_CUSTOM) : cable_types[type_now()].name, text(T_KEY_COAX), 16, 0, KEY_MAIN } }, K_N };
+                      { type_now() == CUSTOM ? text(T_CABLE_CUSTOM) : cable_types[type_now()].name, text(T_KEY_COAX), 16, 0, KEY_MAIN, true } }, K_N };
   return &screens_keys;
 }
 
@@ -228,4 +229,14 @@ uint32_t cable_cov_state(void) { return (uint32_t)type_now() | (uint32_t)keys_on
 void cable_cov_result(cable_result_t *r, float *len) { *r = res; *len = have ? cable_length_m(&res, vf_now()) : 0; }
 #endif
 
-const screen_t screen_cable = { "cable", enter, draw, event, "cable" };
+// Held, COAX or its row: every type
+FLYOUT_CODE static void options(flyout_t *m, int x, int y) {
+  if (x >= 0) m->id = scr_key_at(keys(), x, y) == K_COAX || (y >= COAX_Y && y < COAX_Y + COAX_H);
+  m->n = CABLE_TYPES + 1; m->sel = (uint8_t)type_now();
+  for (int i = 0; i < CABLE_TYPES; i++) m->opt[i] = cable_types[i].name;
+  m->opt[CUSTOM] = text(T_CABLE_CUSTOM);
+}
+FLYOUT_CODE static void pick(int id, int i) { (void)id; keys_on = setting = false; set_type(i); }
+_Static_assert(CABLE_TYPES + 1 <= FLYOUT_MAX, "the coax types fit a menu");
+
+const screen_t screen_cable = { "cable", enter, draw, event, "cable", options, pick };

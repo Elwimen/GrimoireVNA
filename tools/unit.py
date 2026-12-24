@@ -6,7 +6,7 @@
       The screen as it is now, upright (portrait). `capture` reads the panel in landscape
       (firmware/main.c cmd_capture); this turns it back. PNG needs Pillow; .ppm needs nothing.
 
-  unit.py tap X Y [--port ...] [--alt] [--hold 1.0]
+  unit.py tap X Y [--port ...] [--alt] [--hold 0.3]
       A tap at portrait pixel X, Y (0..319, 0..479, as the screens and the simulator count them),
       sent as `touch` and `release` (drivers/touch.c remote_touch_set). Those take landscape panel
       pixels, which ui/input.c input_to_portrait turns as the screen is turned: --alt for a unit
@@ -135,7 +135,7 @@ def main():
     b = sub.add_parser("tap")
     b.add_argument("x", type=int)
     b.add_argument("y", type=int)
-    b.add_argument("--hold", type=float, default=1.0)
+    b.add_argument("--hold", type=float, default=0.3)
     for p in (a, b):
         p.add_argument("--port")
         p.add_argument("--alt", action="store_true", help="the unit is set to the other way up")

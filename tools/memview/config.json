@@ -16,6 +16,8 @@
     {"from": "screen_draw", "type": "screen_t", "member": ["draw"]},
     {"from": "enter_top", "type": "screen_t", "member": ["enter"]},
     {"from": "screen_event", "type": "screen_t", "member": ["event"]},
+    {"from": "fill", "file": "flyout", "type": "screen_t", "member": ["options"]},
+    {"from": "event", "file": "flyout", "type": "screen_t", "member": ["pick"]},
     {"from": "input_poll|turn|repeat", "names": "screen_event"},
     {"from": "input_poll|turn|repeat|repeat_due|turn_dir|input_hold_due", "type": "input_hw_t"},
     {"from": "build", "file": "module_view", "type": "gv_mod_t", "member": ["build"]},

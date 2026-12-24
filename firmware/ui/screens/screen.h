@@ -43,6 +43,7 @@ typedef struct {
   uint8_t weight;          // share of the free width; 0: a fixed `width`
   uint8_t width;           // pixels, when weight is 0 (the arrow keys: 36)
   key_kind_t kind;         // KEY_MAIN: the gold main action (rightmost); KEY_OFF: shown, not usable
+  bool menu;               // holding it opens a menu (flyout.h): a corner mark
 } scr_key_t;
 
 #define SCR_KEYS_MAX 5

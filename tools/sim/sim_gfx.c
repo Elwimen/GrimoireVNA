@@ -79,6 +79,14 @@ static void ink_box(const prim_t *p, int *x0, int *y0, int *x1, int *y1) {
 }
 
 // Texts whose ink overlaps another's (owner, 2026-12-21: overlapping strings are a problem)
+// Not where a rectangle drawn between the two covers all they share (a menu over the screen, flyout.c)
+static bool covered(int i, int j, int x0, int y0, int x1, int y1) {
+  for (int k = i + 1; k < j; k++) {
+    const prim_t *r = &prims[k];
+    if (r->type == P_RECT && r->x <= x0 && r->y <= y0 && r->x + r->w >= x1 && r->y + r->h >= y1) return true;
+  }
+  return false;
+}
 static void overlap_check(void) {
   for (int i = 0; i < n_prims; i++) {
     if (prims[i].type != P_TEXT) continue;
@@ -88,7 +96,8 @@ static void overlap_check(void) {
       if (prims[j].type != P_TEXT) continue;
       int c0, d0, c1, d1;
       ink_box(&prims[j], &c0, &d0, &c1, &d1);
-      if (a0 < c1 && c0 < a1 && b0 < d1 && d0 < b1) {      // any ink in common
+      if (a0 < c1 && c0 < a1 && b0 < d1 && d0 < b1 &&      // any ink in common
+          !covered(i, j, a0 > c0 ? a0 : c0, b0 > d0 ? b0 : d0, a1 < c1 ? a1 : c1, b1 < d1 ? b1 : d1)) {
         char s[64];
         snprintf(s, sizeof s, "\"%.24s\" / \"%.24s\"", prims[i].u.t.s, prims[j].u.t.s);
         look_add(SIM_LOOK_OVERLAP, 0, 0, s);

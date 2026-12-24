@@ -23,6 +23,12 @@ tap() {
   echo "usb HostSerialWrite \"touch $lx $ly\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"release $lx $ly\\r\"; emulation RunFor \"1.5\""
 }
 
+# The same on a key that opens a menu when held (CHART): let go before that
+short() {
+  local lx=$2 ly=$((319 - $1))
+  echo "usb HostSerialWrite \"touch $lx $ly\\r\"; emulation RunFor \"0.25\"; usb HostSerialWrite \"release $lx $ly\\r\"; emulation RunFor \"1.5\""
+}
+
 # label | monitor commands; the last command of a labelled step prints the value
 STEPS=(
   "|emulation RunFor \"4\""
@@ -105,8 +111,11 @@ KEPT_STEPS=(
   # T063: MENU, then the Saved tile: nothing saved on the blank card yet
   "fonts.saved.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 159 145); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
   # T144: the menu, Charts (0.1-900 MHz, not set yet), and a band-pass filter between the ports (the port model's): S21, then Traces
-  "chart.s21.screen|$(tap 40 455); emulation RunFor \"1\"; i2c1.codec Between \"bpf 433e6 60e6 3\"; $(tap 53 145); emulation RunFor \"3\"; $(wake); $(tap 95 455); emulation RunFor \"2\"; $(wake); $(tap 95 455); emulation RunFor \"2\"; $(wake); $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
-  "chart.traces.screen|$(wake); $(tap 95 455); emulation RunFor \"2\"; $(wake); $(tap 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  "chart.s21.screen|$(tap 40 455); emulation RunFor \"1\"; i2c1.codec Between \"bpf 433e6 60e6 3\"; $(tap 53 145); emulation RunFor \"3\"; $(wake); $(short 95 455); emulation RunFor \"2\"; $(wake); $(short 95 455); emulation RunFor \"2\"; $(wake); $(short 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  "chart.traces.screen|$(wake); $(short 95 455); emulation RunFor \"2\"; $(wake); $(short 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  # CHART held on the panel: the menu of every chart; a tap on S21 phase in it
+  "chart.menu.screen|$(wake); adc2 TouchPixel 95 455; emulation RunFor \"0.8\"; adc2 TouchRelease; emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
+  "chart.picked.screen|adc2 TouchPixel 95 340; emulation RunFor \"0.1\"; adc2 TouchRelease; emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
 )
 
 # A touch on the panel itself: in USB drive mode there is no shell to tap through

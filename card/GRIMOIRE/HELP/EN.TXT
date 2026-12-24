@@ -12,7 +12,7 @@ Five squares and a word, from POOR to EXCELLENT. Without a calibration for this 
 Best SWR below the target: the antenna is long, shorten it. Above the target: lengthen it. The curve shows the band shaded and the 2:1 line dashed.
 
 ## Jog and keys
-Turn the jog to move the target. Push it for the next MODE segment. ◀ and ▶ step the band; tap BAND for the list. A long push goes back.
+Turn the jog to move the target. Push it for the next MODE segment. ◀ and ▶ step the band; tap BAND for the list. A long push goes back. Hold the MODE tag for a menu of the modes.
 
 [menu]
 Every measurement and tool, one tile each.
@@ -48,13 +48,13 @@ One frequency, measured again and again: for adjusting an antenna while you watc
 The SWR, large, and the best SWR since the frequency last changed, on a gauge with the 2:1 mark. Below: impedance, |Z|, phase, return loss, the series L or C, and Q.
 
 ## Jog and keys
-Turn the jog to change the frequency by the step (the underlined digit). Push for the next step; after 1 MHz, the frame goes to the keys. Tap FREQ or the frequency to type one; - and + step it.
+Turn the jog to change the frequency by the step (the underlined digit). Push for the next step; after 1 MHz, the frame goes to the keys. Tap FREQ or the frequency to type one; - and + step it. Hold the STEP tag for a menu of the steps.
 
 [multi]
 Every band of a group, swept in turn: the best SWR on each, and where. A band no calibration covers is not swept and shows NO CAL.
 
 ## Jog and keys
-Turn to move through the bands, push to open Antenna Check on one. GROUP takes the next group, SCAN sweeps again. Past the last band the jog goes on to the keys.
+Turn to move through the bands, push to open Antenna Check on one. GROUP takes the next group, SCAN sweeps again. Past the last band the jog goes on to the keys. Hold GROUP for a menu of the groups.
 
 [saved]
 The results saved on the card, newest first: band, when, best SWR and where.
@@ -100,7 +100,7 @@ Where the chart's keys hide after a moment: in the landscape view, in portrait, 
 Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.
 
 ## Jog and keys
-Turn to move. Push to change the row: then turn to set it, and push again when done. Or tap a row, then tap it again for its next value; on a number (brightness, region) the keypad opens to type it.
+Turn to move. Push to change the row: then turn to set it, and push again when done. Or tap a row, then tap it again for its next value; on a number (brightness, region) the keypad opens to type it. Hold the clock chip or the chart keys row for a menu of its values.
 
 [about]
 The firmware's version, the hardware, the clock chip set in Settings, and the people whose work it is built on.
@@ -136,7 +136,7 @@ SPAN, or a tap on the frequencies under the chart, opens the range: START, STOP,
 M1 (gold) and M2 (dashed) read the same point as their row below: frequency, SWR, impedance and return loss. Turn the jog to move the selected marker, or tap the chart to put it there. MARKER, or a tap on a row, selects the other.
 
 ## Jog and keys
-Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. WIDE turns the chart across the screen (not the Smith chart, which is round); there the keys show for a second after a tap, a turn or a key, over the chart's bottom, and a tap brings them back. BACK there turns it back, the markers kept. A long push goes back.
+Push for the next chart; after the last the frame goes to the keys. CHART shows the next chart. WIDE turns the chart across the screen (not the Smith chart, which is round); there the keys show for a second after a tap, a turn or a key, over the chart's bottom, and a tap brings them back. BACK there turns it back, the markers kept. A long push goes back. Hold CHART for a menu of every chart, or a row of the setup list for its values.
 
 [cable]
 A coax cable on PORT 1, its far end open or shorted: its length, and how much it loses on each band.
@@ -148,7 +148,7 @@ From the time a signal takes to go down the cable and back, and the cable's velo
 Half the return loss, one way, at each HF band's middle. It is only right with nothing on the far end.
 
 ## Jog and keys
-Turn to choose the coax type. On Custom push, then turn to set the velocity factor. COAX steps the type; on Custom it opens the keypad.
+Turn to choose the coax type. On Custom push, then turn to set the velocity factor. COAX steps the type; on Custom it opens the keypad. Hold COAX for a menu of every type.
 
 [modules]
 The measurements that are not built into every screen: each one a module, built in or copied to the card in GRIMOIRE/MODULES.

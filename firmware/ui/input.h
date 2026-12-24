@@ -15,21 +15,23 @@
 //     case, T035);
 //   - a push held 0.5 s or more is BACK;
 //   - after a tap, wait for the finger to lift, but not past 2 s, and not while a USB command
-//     waits for the sweep thread (DipStick issues #93 and #37).
+//     waits for the sweep thread (DipStick issues #93 and #37);
+//   - a tap comes as the finger lands. Only where holding it opens a menu (owner, 2026-12-24) it comes as
+//     the finger lifts, or as INPUT_HOLD once it has been down for 0.5 s.
 #ifndef INPUT_H
 #define INPUT_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef enum { INPUT_TURN, INPUT_PUSH, INPUT_BACK, INPUT_TAP } input_kind_t;
+typedef enum { INPUT_TURN, INPUT_PUSH, INPUT_BACK, INPUT_TAP, INPUT_HOLD } input_kind_t;
 
 typedef struct {
   input_kind_t kind;
   int8_t dir;              // INPUT_TURN: +1 next (down a list, more), -1 back, after the swaps above
                            // (a screen whose jog sets a value may turn it round, as DipStick did)
   uint8_t repeat;          // INPUT_TURN: 0 for the turn itself, 1.. while held
-  int16_t x, y;            // INPUT_TAP: portrait pixels, 0..319, 0..479
+  int16_t x, y;            // INPUT_TAP, INPUT_HOLD: portrait pixels, 0..319, 0..479
 } input_event_t;
 
 // What input needs from the unit (the firmware's are in input_hw.c; the tests bring their own)
@@ -45,6 +47,7 @@ typedef struct {
   bool     (*console_waiting)(void);    // a USB command waits for the sweep thread
   uint8_t  (*flags)(void);              // UI_FLAG_* (uiflags.h)
   bool     (*measured)(void);           // measure_fresh(): a sweep of the current settings completed
+  bool     (*holds)(int x, int y);      // flyout_at(): holding the finger there opens a menu
 } input_hw_t;
 
 typedef void (*input_handler_t)(const input_event_t *ev);

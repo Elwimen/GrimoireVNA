@@ -2,6 +2,7 @@
 // See registry.h. No hardware or firmware header beyond input.h, so the simulator builds it as is.
 #include <stddef.h>
 #include "registry.h"
+#include "flyout.h"
 
 static const screen_t *stack[SCREEN_STACK];
 static bool over[SCREEN_STACK];                  // opened with screen_open_over()
@@ -11,6 +12,7 @@ static bool returning;                           // enter() runs because screen_
 
 static void enter_top(void) {
   const screen_t *s = stack[depth - 1];
+  flyout_close();
   if (s->enter) s->enter();
   fresh = true;
 }
@@ -38,6 +40,7 @@ void screen_open_over(const screen_t *s) { push(s, true); }
 void screen_back(void) {
   if (depth <= 1) return;
   depth--;
+  flyout_close();
   if (over[depth]) { fresh = true; return; }   // the screen below as it was
   returning = true;
   enter_top();
@@ -57,6 +60,8 @@ void screen_draw(uint16_t redraw) {
 }
 
 void screen_event(const input_event_t *ev) {
-  if (!depth || help_filter(ev)) return;
+  if (!depth) return;
+  if (flyout_event(ev)) { fresh = true; return; }   // the menu opened, moved or gone: all drawn again
+  if (help_filter(ev)) return;
   if (stack[depth - 1]->event) stack[depth - 1]->event(ev);
 }

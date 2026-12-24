@@ -4,6 +4,7 @@
 // borders, the main key gold; list rows with a 3 px gold edge when selected; the big number in
 // JetBrains Mono 72 px; charts on ink with a hairline grid.
 #include "screen.h"
+#include "flyout.h"
 #include "theme.h"
 #include "fontset.h"
 
@@ -123,7 +124,9 @@ void scr_keys(const scr_keys_t *k) {
     } else if (key->label) {
       gfx_text(x + w / 2, mid(KEY_TOP, KEY_H, lf), lf, ink, GFX_CENTER, key->label);
     }
+    if (key->menu) for (int r = 0; r < 4; r++) gfx_hline(x + w - 11 + r, KEY_TOP + 4 + r, 7 - 2 * r, 1, main ? theme->on_accent : theme->text_dim);
   }
+  flyout_draw();                              // the last thing drawn on every screen: a menu over all of it
 }
 
 int scr_key_at(const scr_keys_t *k, int x, int y) {

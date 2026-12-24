@@ -6,6 +6,7 @@
 #include "touch.h"
 
 #define HOLD_DELAY_MS   400
+#define HOLD_TOUCH_MS 500             // a finger down this long: INPUT_HOLD
 #define WAIT_UP_MS      2000
 #define HOLD_READING_MS 400                        // how long a repeat waits for its reading (a slow sweep)
 
@@ -108,6 +109,13 @@ int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler)
       hw->touch_point(&lx, &ly);
       input_to_portrait(hw->flags(), lx, ly, &x, &y);
       input_event_t ev = { INPUT_TAP, 0, 0, (int16_t)x, (int16_t)y };
+      if (hw->holds(x, y)) {
+        uint32_t t = hw->now_ms();
+        while (hw->touch_check() != EVT_TOUCH_NONE && !hw->console_waiting()) {
+          if (hw->now_ms() - t >= HOLD_TOUCH_MS) { ev.kind = INPUT_HOLD; break; }
+          hw->sleep_ms(10);
+        }
+      }
       handler(&ev);
       delivered++;
       // Not "until RELEASED": what the tap started may have seen the release already

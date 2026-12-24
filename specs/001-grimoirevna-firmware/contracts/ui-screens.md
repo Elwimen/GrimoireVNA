@@ -36,6 +36,13 @@
 - **Touch:** a tap on a row selects and opens it. A tap on a key presses it. A tap on the title
   opens help. A tap on a chart places the marker. Taps on a big number or a target open the
   related keypad or menu, as in DipStick.
+- **Hold for a menu** (owner, 2026-12-24): a key, tag or row that steps through three or more values opens
+  a menu of them all when a finger is held on it for half a second: CHART, the Chart setup list's band
+  widths, bandwidth and traces, MODE, Tune's STEP, COAX, GROUP, and in Settings the clock chip and the keys
+  to hide. A tap on an option takes it, a tap elsewhere closes the menu; the jog moves, takes with a
+  push and closes with a long push. A tap still takes the next value (as the finger lifts, there
+  only; everywhere else a tap acts as it lands). A key with a menu has a small corner mark. The menu
+  is a shortcut: every value is also reached by stepping, with the jog as with touch.
 - **Coverage:** every function on every screen can be reached with the jog alone and with touch
   alone (SC-006). The simulator tests both for every screen.
 - **Looks:** only the constitution's tokens and the three fonts. Text contrast at least 4.5:1.

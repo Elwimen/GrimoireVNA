@@ -34,12 +34,14 @@
 #include "uiflags.h"
 #include "screen.h"
 #include "screens.h"
+#include "flyout.h"
 
 enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNITS, ROW_REF, ROW_KEYS, ROW_DELAY, ROW_DATETIME, ROW_TOUCH, ROW_DFU, ROW_ABOUT, ROWS };
 #define LIST_Y0  (SCR_STATUS_H + 5)
 #define ROW_H    25                         // 14 rows, and room under them for one message
 
 static const uint16_t chip_name[3] = { T_SETTINGS_CHIP_SI5351, T_SETTINGS_CHIP_MS5351, T_SETTINGS_CHIP_SWC5351 };
+static const uint16_t keys_name[4] = { T_SETTINGS_KEYS_OFF, T_SETTINGS_KEYS_LANDSCAPE, T_SETTINGS_KEYS_PORTRAIT, T_SETTINGS_KEYS_BOTH };
 static uint8_t sel;
 static bool armed, not_saved;
 static bool editing;                        // the jog sets the selected row's value
@@ -70,7 +72,6 @@ static const scr_list_t *list(void) {
   rows[ROW_REGION] = (scr_row_t){ text(T_SETTINGS_REGION), region, NULL, NULL, NULL, 0 };
   rows[ROW_UNITS]  = (scr_row_t){ text(T_SETTINGS_UNITS), text(settings.units ? T_SETTINGS_UNITS_FEET : T_SETTINGS_UNITS_METRES), NULL, NULL, NULL, 0 };
   rows[ROW_REF]    = (scr_row_t){ text(T_SETTINGS_REFERENCE), text((UI_FLAGS & UI_FLAG_Z75) ? T_SETTINGS_REFERENCE_75 : T_SETTINGS_REFERENCE_50), NULL, NULL, NULL, 0 };
-  static const uint16_t keys_name[4] = { T_SETTINGS_KEYS_OFF, T_SETTINGS_KEYS_LANDSCAPE, T_SETTINGS_KEYS_PORTRAIT, T_SETTINGS_KEYS_BOTH };
   rows[ROW_KEYS]   = (scr_row_t){ text(T_SETTINGS_KEYS), text((text_id_t)keys_name[settings.keys_hide & 3]), NULL, NULL, NULL, 0 };
   plot_printf(s, sizeof s, "%u.%u s", (unsigned)(settings.keys_delay / 10), (unsigned)(settings.keys_delay % 10));
   rows[ROW_DELAY]  = (scr_row_t){ text(T_SETTINGS_KEYS_DELAY), gfx_strdup(s), NULL, NULL, NULL, 0 };
@@ -226,7 +227,27 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_settings = { "settings", enter, draw, event, "settings" };
+// The clock chip and the keys to hide, held (the row, or CHANGE on it): their values. The other rows
+// have two values, where a tap is the shorter way, or a number to type. The menu's id is the row + 1
+FLYOUT_CODE static void options(flyout_t *m, int x, int y) {
+  if (x >= 0) {
+    int r = scr_key_at(keys(), x, y) == 3 ? sel : scr_row_at(list(), LIST_Y0, SCR_KEYS_Y, x, y);
+    m->id = (uint8_t)(r == ROW_CHIP || r == ROW_KEYS ? r + 1 : 0);
+  }
+  if (!m->id) return;
+  bool chip = m->id == ROW_CHIP + 1;
+  m->n = chip ? 3 : 4;
+  m->sel = chip ? config._band_mode : settings.keys_hide;
+  for (int i = 0; i < m->n; i++) m->opt[i] = text((text_id_t)(chip ? chip_name : keys_name)[i]);
+}
+FLYOUT_CODE static void pick(int id, int i) {
+  sel = (uint8_t)(id - 1); armed = editing = false;
+  if (sel == ROW_CHIP) { UI_DID("chip"); measure_set_chip((uint8_t)i); }
+  else { UI_DID("keys_hide"); settings.keys_hide = (uint8_t)i; }
+  save();
+}
+
+const screen_t screen_settings = { "settings", enter, draw, event, "settings", options, pick };
 
 #ifdef UI_COVERAGE
 uint32_t settings_cov_state(void) { return sel | (uint32_t)armed << 5 | (uint32_t)editing << 6; }   // the place, not the values

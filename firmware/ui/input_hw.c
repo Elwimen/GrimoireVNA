@@ -30,6 +30,7 @@
 #include "measure.h"
 #include "uiflags.h"
 #include "screens/registry.h"
+#include "screens/flyout.h"
 
 // Use size optimization (UI not need fast speed, better have smallest size)
 #pragma GCC optimize ("Os")
@@ -81,7 +82,7 @@ static bool     hw_console_waiting(void)    { return console_waiting(); }
 static uint8_t  hw_flags(void)              { return UI_FLAGS; }
 static const input_hw_t input_hw = {
   hw_now_ms, hw_sleep_ms, btn_check, btn_wait_release, hw_turn_held, hw_buttons_settle,
-  hw_touch_check, touch_position, hw_console_waiting, hw_flags, measure_fresh,
+  hw_touch_check, touch_position, hw_console_waiting, hw_flags, measure_fresh, flyout_at,
 };
 
 // The events go to the current screen (ui/screens/registry.c)

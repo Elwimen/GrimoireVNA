@@ -23,6 +23,7 @@
 #include "antenna.h"
 #include "screen.h"
 #include "screens.h"
+#include "flyout.h"
 
 #define POINTS      MEASURE_POINTS_MIN       // DipStick's short CW sweep
 #define MAG_MAX     10000.0f                 // ohms; above it S11 is all but 1 and what is left is noise (an open port)
@@ -280,7 +281,16 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_tune = { "tune", enter, draw, event, "tune" };
+// The STEP tag held: every step
+FLYOUT_CODE static void options(flyout_t *m, int x, int y) {
+  static const char *const name[N_STEPS] = { "100 Hz", "1 kHz", "10 kHz", "100 kHz", "1 MHz" };
+  if (x >= 0) m->id = x >= SCR_W - 110 && y >= FREQ_Y && y < FREQ_Y + 50;
+  m->n = N_STEPS; m->sel = step;
+  memcpy(m->opt, name, sizeof name);
+}
+FLYOUT_CODE static void pick(int id, int i) { (void)id; keys_on = keys_place = false; step = (uint8_t)i; UI_DID("step"); }
+
+const screen_t screen_tune = { "tune", enter, draw, event, "tune", options, pick };
 
 #ifdef UI_COVERAGE
 uint32_t tune_cov_state(void) { return step | (uint32_t)keys_on << 4 | (uint32_t)keys_place << 5 | (uint32_t)key_sel << 8; }

@@ -21,6 +21,7 @@
 #include "bands.h"
 #include "screen.h"
 #include "screens.h"
+#include "flyout.h"
 
 #define POINTS    51                        // DipStick's scan sweep
 #define ROWS_MAX  10
@@ -123,7 +124,7 @@ static const scr_list_t *list(void) {
 
 enum { K_MENU, K_GROUP, K_SCAN, K_N };
 static const scr_keys_t *keys(void) {
-  screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL }, { text((text_id_t)band_group_name(group)), text(T_KEY_GROUP), 1, 0, KEY_NORMAL },
+  screens_keys = (scr_keys_t){ { { text(T_KEY_MENU), NULL, 0, 62, KEY_NORMAL }, { text((text_id_t)band_group_name(group)), text(T_KEY_GROUP), 1, 0, KEY_NORMAL, true },
                       { text(T_KEY_SCAN), NULL, 0, 90, scanning >= 0 ? KEY_OFF : KEY_MAIN } }, K_N };
   return &screens_keys;
 }
@@ -159,12 +160,19 @@ static void open_band(void) {
   settings.last_band = (uint8_t)band_of(sel);
   screen_open(&screen_check);
 }
-static void next_group(void) {
+static void set_group(int g) {
   UI_DID("group");
-  group = (uint8_t)((group + 1) % BAND_GROUPS);
+  group = (uint8_t)g;
   sel = first = 0;
   scan();
 }
+static void next_group(void) { set_group((group + 1) % BAND_GROUPS); }
+FLYOUT_CODE static void options(flyout_t *m, int x, int y) {   // GROUP held
+  if (x >= 0) m->id = scr_key_at(keys(), x, y) == K_GROUP;
+  m->n = BAND_GROUPS; m->sel = group;
+  for (int i = 0; i < BAND_GROUPS; i++) m->opt[i] = text((text_id_t)band_group_name(i));
+}
+FLYOUT_CODE static void pick(int id, int i) { (void)id; key = -1; set_group(i); }
 static void leave(void) { UI_DID("menu"); screen_back(); }
 
 static void press(int k) {
@@ -208,7 +216,7 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_multi = { "multi", enter, draw, event, "multi" };
+const screen_t screen_multi = { "multi", enter, draw, event, "multi", options, pick };
 
 #ifdef UI_COVERAGE
 uint32_t multi_cov_state(void) { return group | (uint32_t)sel << 4 | (uint32_t)(key + 1) << 8 | (uint32_t)(scanning + 1) << 12; }

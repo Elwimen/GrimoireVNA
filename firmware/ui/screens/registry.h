@@ -15,12 +15,23 @@
 #include <stdint.h>
 #include "input.h"
 
+// A menu of options that holding a key, a tag or a row opens (ui/screens/flyout.c)
+#define FLYOUT_MAX 10                          // Cable Check's coax types
+typedef struct {
+  uint8_t id;                                  // the screen's own number for what is held, from 1; 0: nothing there
+  uint8_t n, sel;                              // the options, and the one in use now
+  const char *opt[FLYOUT_MAX];                 // texts, valid for this frame
+} flyout_t;
+
 typedef struct screen {
   const char *name;                            // for the simulator and the logs
   void (*enter)(void);                         // made current by screen_open/screen_reset: its first state
   void (*draw)(bool fresh, uint16_t redraw);   // fresh: the screen is new, draw it all; redraw: REDRAW_* flags
   void (*event)(const input_event_t *ev);
   const char *help;                            // its help page's name (FR-024, storage/helpfile.h), NULL for none
+  // With x >= 0: sets m->id for what is at x, y. Then (both) fills the options of m->id. NULL: no menus
+  void (*options)(flyout_t *m, int x, int y);
+  void (*pick)(int id, int i);                 // option i of menu id chosen
 } screen_t;
 
 #define SCREEN_STACK 6

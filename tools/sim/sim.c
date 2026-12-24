@@ -149,15 +149,17 @@ void sim_hold(int dir, int ms) { hwq_button(dir > 0 ? BUTTON_UP : BUTTON_DOWN, 1
 void sim_push(void) { hwq_button(BUTTON_PUSH, 1, 100); settle(); }
 void sim_back(void) { hwq_button(BUTTON_PUSH, 1, 800); settle(); }
 
+static uint32_t finger_ms = 120;
 void sim_tap(int x, int y) {
   // Portrait to the landscape panel's pixels: input_to_portrait() the other way
   int lx, ly;
   if (gfx_orientation() == GFX_LANDSCAPE) { lx = x; ly = y; }   // the chart's landscape view: as drawn
   else if (UI_FLAGS & UI_FLAG_ROT_ALT) { lx = 480 - 1 - y; ly = x; }
   else                                 { lx = y;           ly = 320 - 1 - x; }
-  hwq_finger(lx, ly, 1, 120);
+  hwq_finger(lx, ly, 1, finger_ms);
   settle();
 }
+void sim_finger_hold(int x, int y) { finger_ms = 800; sim_tap(x, y); finger_ms = 120; }
 
 //------------------------------------------------------------------------------
 int sim_fails;
@@ -185,6 +187,7 @@ int main(int argc, char **argv) {
   scenario_usbdrive();
   scenario_tools();
   scenario_lcmatch();
+  scenario_flyout();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();

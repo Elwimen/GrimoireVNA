@@ -28,6 +28,7 @@
 #include "results.h"
 #include "screen.h"
 #include "screens.h"
+#include "flyout.h"
 
 #define DEFAULT_BAND  5                     // 20m
 #define TARGET_Y      (SCR_STATUS_H + 8)
@@ -443,7 +444,26 @@ static void event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_check = { "check", enter, draw, event, "check" };
+// The MODE tag held: the band's modes (those that have a target in it)
+FLYOUT_CODE static int mode_at(int i) { int m = BAND_MODE_BAND; while (i--) m = band_mode_next(band, region(), m, +1); return m; }
+FLYOUT_CODE static void options(flyout_t *f, int x, int y) {
+  if (x >= 0) f->id = band >= 0 && x >= SCR_W - 80 && y >= TARGET_Y - 4 && y < TARGET_Y + 16;
+  if (!f->id) return;
+  do {
+    int m = mode_at(f->n);
+    if (m == mode) f->sel = f->n;
+    f->opt[f->n++] = text((text_id_t)band_mode_name(m));
+  } while (f->n < BAND_MODES && mode_at(f->n) != BAND_MODE_BAND);
+}
+FLYOUT_CODE static void pick(int id, int i) {
+  (void)id;
+  keys_on = keys_place = false;
+  mode = (uint8_t)mode_at(i);
+  target = band_target(band, region(), mode);
+  UI_DID("mode");
+}
+
+const screen_t screen_check = { "check", enter, draw, event, "check", options, pick };
 
 void check_forget(void) { have = false; target = 0; cmp.on = false; }
 

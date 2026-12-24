@@ -152,6 +152,7 @@ SECTIONS
         *coaxtest.o(.text .text.* .rodata .rodata.*)
         *rlc.o(.text .text.* .rodata .rodata.*)
         *port2.o(.text .text.* .rodata .rodata.*)     /* the PORT 2 analysis, used only by the modules */
+        *(.partc_text.*)                                /* the menu a held key opens (ui/screens/flyout.h) */
         *circuit.o(.text .text.* .rodata .rodata.*)   /* the circuit a module's view shows */
         . = ALIGN(4);
     } > flash1
