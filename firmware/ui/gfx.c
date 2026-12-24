@@ -344,7 +344,16 @@ static void draw_line(const prim_t *p) {
     int dx = x1 - x0, dy = y1 - y0;
     int steps = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
     if (steps == 0) steps = 1;
-    for (int s = 0; s <= steps; s++) {
+    // Only the steps near this band: a noisy phase, up and down the whole chart at every point, walked in
+    // full for each of the 40 bands was seen to wipe down the screen (owner, 2026-12-24)
+    int s0 = 0, s1 = steps;
+    if (dy) {
+      int a = (band_y - t - 2 - y0) * steps / dy, b = (band_y + band_h + t + 2 - y0) * steps / dy;
+      if (a > b) { int k = a; a = b; b = k; }
+      if (a - 1 > s0) s0 = a - 1;
+      if (b + 1 < s1) s1 = b + 1;
+    }
+    for (int s = s0; s <= s1; s++) {
       int x = x0 + (dx * s + (dx >= 0 ? steps / 2 : -steps / 2)) / steps;
       int y = y0 + (dy * s + (dy >= 0 ? steps / 2 : -steps / 2)) / steps;
       fill(x - h0, y - h0, t, t, p->c);
