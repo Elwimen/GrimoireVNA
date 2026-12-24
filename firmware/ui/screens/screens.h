@@ -91,7 +91,7 @@ extern const screen_t screen_settings;       // settings_screen.c: the clock chi
 float screens_z0(void);
 // The battery for the status bar, rounded so its last digit does not redraw the screen (mV, or <= 0)
 int screens_vbat(void);
-// gfx_render()'s flush to the LCD: the band is spi_buffer, which lcd_bulk sends
+// gfx_render()'s flush to the LCD: a half of spi_buffer, sent by DMA; h 0: wait for the last one
 void screens_flush(int y, int h, const uint16_t *buf);
 #include "gfx.h"
 // Text wrapped at spaces into width w from (x, y); returns the height it took

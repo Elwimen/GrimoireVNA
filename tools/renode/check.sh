@@ -243,6 +243,9 @@ done
 rm -f out/wrap_flash.bin out/wrap_sd.img
 $SIM/make_sd.sh out/wrap_sd.img > /dev/null
 session out/wrap_flash.bin out/wrap_sd.img wrap "${WRAP_STEPS[@]}"
+# Which point it is at shifts with every change of how long drawing takes: kept is only that it moved
+awk '/^wrap\..*\.point /{ at = $2; next }
+     /^wrap\..*\.point_later /{ sub(/\.point_later$/, "", $1); print $1, at != $2 ? "sweeps on" : "STANDS STILL"; next } 1' "$result" > "$result.tmp" && mv -f "$result.tmp" "$result"
 
 # The full range: a blank card, calibrated in the session
 rm -f out/full_flash.bin out/full_sd.img

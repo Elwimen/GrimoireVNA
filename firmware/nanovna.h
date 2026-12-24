@@ -1358,6 +1358,7 @@ typedef struct {
 
 void lcd_init(void);
 void lcd_bulk(int x, int y, int w, int h);
+void lcd_bulk_start(int x, int y, int w, int h, const pixel_t *buffer);
 void lcd_fill(int x, int y, int w, int h);
 
 #if DISPLAY_CELL_BUFFER_COUNT == 1

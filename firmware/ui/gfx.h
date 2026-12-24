@@ -80,7 +80,9 @@ int  gfx_text_baseline(const font_t *f, int y, const font_t *g);
 // Copy a string into the frame's text pool (for strings built on the stack)
 const char *gfx_strdup(const char *s);
 
-// Render rows [y0, y1) through a pixel buffer of buf_pixels pixels. flush() receives each
+// Render rows [y0, y1) through a pixel buffer of buf_pixels pixels, used as two halves in turn: flush()
+// may return while a band is still being sent, if it first waits for the one before. A last call with
+// h 0 asks it to wait for the last band: the buffer is the caller's again then. flush() receives each
 // finished band, gfx_width() pixels wide: byte-swapped RGB565, ready for the LCD.
 typedef void (*gfx_flush_t)(int y, int h, const uint16_t *buf);
 void gfx_render(int y0, int y1, uint16_t *buf, int buf_pixels, gfx_flush_t flush);

@@ -345,7 +345,7 @@ static void draw_line(const prim_t *p) {
     int steps = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
     if (steps == 0) steps = 1;
     // Only the steps near this band: a noisy phase, up and down the whole chart at every point, walked in
-    // full for each of the 40 bands was seen to wipe down the screen (owner, 2026-12-24)
+    // full for each of the bands was seen to wipe down the screen (owner, 2026-12-24)
     int s0 = 0, s1 = steps;
     if (dy) {
       int a = (band_y - t - 2 - y0) * steps / dy, b = (band_y + band_h + t + 2 - y0) * steps / dy;
@@ -396,8 +396,10 @@ void gfx_render(int y0, int y1, uint16_t *buf, int buf_pixels, gfx_flush_t flush
   if (bh < 1 || !prims) return;
   if (y0 < 0) y0 = 0;
   if (y1 > scr_h) y1 = scr_h;
+  int half = 0;                              // pixels from one half of the buffer to the other
+  if (bh > 1) { bh /= 2; half = bh * scr_w; }
   band = buf;
-  for (band_y = y0; band_y < y1; band_y += bh) {
+  for (band_y = y0; band_y < y1; band_y += bh, band = band == buf ? buf + half : buf) {
     band_h = (band_y + bh <= y1) ? bh : y1 - band_y;
     fill(0, band_y, scr_w, band_h, bg_color);
     for (int i = 0; i < n_prims; i++) {
@@ -413,6 +415,7 @@ void gfx_render(int y0, int y1, uint16_t *buf, int buf_pixels, gfx_flush_t flush
         case P_BITS:  draw_bits(p); break;
       }
     }
-    flush(band_y, band_h, buf);
+    flush(band_y, band_h, band);
   }
+  flush(y1, 0, buf);
 }

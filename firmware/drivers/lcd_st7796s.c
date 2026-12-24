@@ -484,6 +484,9 @@ void lcd_bulk_continue(int x, int y, int w, int h) {
 }
 #endif
 
+// Start sending a buffer to a region (once the one before is out); lcd_bulk_finish() waits for it
+void lcd_bulk_start(int x, int y, int w, int h, const pixel_t *buffer) { lcd_bulk_buffer(x, y, w, h, (pixel_t *)buffer); }
+
 // Copy spi_buffer to region, wait completion after
 void lcd_bulk(int x, int y, int w, int h) {
   lcd_bulk_buffer(x, y, w, h, spi_buffer);  // Send data

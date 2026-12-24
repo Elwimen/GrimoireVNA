@@ -26,8 +26,8 @@ void measure_progress(int done, int of) {
 }
 
 void screens_flush(int y, int h, const uint16_t *buf) {
-  (void)buf;
-  lcd_bulk(0, y, gfx_width(), h);
+  if (h) lcd_bulk_start(0, y, gfx_width(), h, (const pixel_t *)buf);   // sent by DMA while the next band is drawn
+  else lcd_bulk_finish();
 }
 
 static int wrap(int x, int y, int w, const font_t *f, gfx_color_t c, const char *s, bool draw) {

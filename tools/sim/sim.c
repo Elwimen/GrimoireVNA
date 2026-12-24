@@ -84,20 +84,29 @@ static int frame_w = 320, frame_h = 480;
 int sim_frame_w(void) { return frame_w; }
 int sim_frame_h(void) { return frame_h; }
 
-void lcd_bulk(int x, int y, int w, int h) {
+// The DMA reads the band while the CPU goes on: here at the last moment, when the next one starts or the
+// end is waited for, so a band written over too early shows as a wrong picture
+static struct { const pixel_t *buf; int y, w, h; } sending;
+void lcd_bulk_finish(void) {
+  if (!sending.buf) return;
+  for (int i = 0; i < sending.w * sending.h; i++) {
+    uint16_t v = ((const uint16_t *)sending.buf)[i];
+    sim_frame[sending.y * sending.w + i] = (uint16_t)((v >> 8) | (v << 8));     // the band is byte-swapped for the LCD
+  }
+  sending.buf = NULL;
+}
+void lcd_bulk_start(int x, int y, int w, int h, const pixel_t *buffer) {
   (void)x;
+  lcd_bulk_finish();
   hwq_lcd_transfer();                       // SPI1, shared with the SD card
-  hwq_dma(spi_buffer, (size_t)w * h * sizeof(pixel_t), "lcd_bulk");
+  hwq_dma(buffer, (size_t)w * h * sizeof(pixel_t), "lcd_bulk");
   frame_w = w;
   frame_h = gfx_height();
-  for (int i = 0; i < w * h; i++) {
-    uint16_t v = ((uint16_t *)spi_buffer)[i];
-    sim_frame[y * w + i] = (uint16_t)((v >> 8) | (v << 8));     // the band is byte-swapped for the LCD
-  }
+  sending.buf = buffer; sending.y = y; sending.w = w; sending.h = h;
 }
+void lcd_bulk(int x, int y, int w, int h) { lcd_bulk_start(x, y, w, h, spi_buffer); lcd_bulk_finish(); }
 
-static void flush(int y, int h, const uint16_t *buf) { hwq_dma(buf, (size_t)gfx_width() * h * 2, "gfx_render's band"); lcd_bulk(0, y, gfx_width(), h); }
-void sim_render(void) { gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, flush); }
+void sim_render(void) { gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush); }
 
 uint32_t sim_frame_hash(void) { return golden_hash(sim_frame, (size_t)frame_w * frame_h * 2); }
 
