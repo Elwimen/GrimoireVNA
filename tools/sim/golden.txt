@@ -43,6 +43,7 @@ bands_vhf bde431bb
 check_flat_unit b2b7830f
 tune 9f491829
 tune_keys de5ea103
+tune_open cfff21e4
 tune_uncal 906bc2e3
 tune_uncal_unit 5cd341fb
 multi_hf e3664075

@@ -25,6 +25,7 @@
 #include "screens.h"
 
 #define POINTS      MEASURE_POINTS_MIN       // DipStick's short CW sweep
+#define MAG_MAX     10000.0f                 // ohms; above it S11 is all but 1 and what is left is noise (an open port)
 #define DEFAULT_F   14200000u
 #define FREQ_Y      (SCR_STATUS_H + 8)
 static const freq_t steps[] = { 100, 1000, 10000, 100000, 1000000 };
@@ -126,6 +127,7 @@ static const char *fmt(const char *f_, float v, int dec) {
   float a = neg ? -v : v;
   if (a > 99999) a = 99999;
   int c = (int)(a * p + 0.5f);
+  if (!c) neg = 0;                           // no "-0.0"
   plot_printf(s, sizeof s, f_, neg ? "\xE2\x88\x92" : "", c / p, dec, c % p);
   return gfx_strdup(s);
 }
@@ -234,18 +236,19 @@ static void draw(bool fresh, uint16_t redraw) {
   if (ch > 60) ch = 60;
   gfx_rect(8, y, SCR_W - 16, 3 * ch + 4, theme->line);
   float mag = vna_sqrtf(v.r * v.r + v.x * v.x), w = 2 * VNA_PI * (float)f;
+  bool z = have && mag < MAG_MAX;            // else a dash for what comes from the impedance
   char zs[32];
-  if (have && v.r < 99999) {
+  if (z) {
     plot_printf(zs, sizeof zs, "%s %s j%s", fmt("%s%d.%0*d", v.r, 1), v.x < 0 ? "\xE2\x88\x92" : "+", fmt("%s%d.%0*d", v.x < 0 ? -v.x : v.x, 1));
   } else strcpy(zs, "\xE2\x80\x93");
-  stat(9, y + 1, cw, ch, T_CHECK_IMPEDANCE, gfx_strdup(zs), have ? "\xCE\xA9" : NULL);
-  stat(9 + cw + 1, y + 1, cw, ch, T_TUNE_MAG, have ? fmt("%s%d.%0*d", mag, 1) : wait, have ? "\xCE\xA9" : NULL);
-  stat(9, y + ch + 2, cw, ch, T_TUNE_PHASE, have ? fmt("%s%d.%0*d", vna_atan2f_deg(v.x, v.r), 1) : wait, have ? "\xC2\xB0" : NULL);
+  stat(9, y + 1, cw, ch, T_CHECK_IMPEDANCE, gfx_strdup(zs), z ? "\xCE\xA9" : NULL);
+  stat(9 + cw + 1, y + 1, cw, ch, T_TUNE_MAG, z ? fmt("%s%d.%0*d", mag, 1) : have ? ">9999" : wait, have ? "\xCE\xA9" : NULL);
+  stat(9, y + ch + 2, cw, ch, T_TUNE_PHASE, z ? fmt("%s%d.%0*d", vna_atan2f_deg(v.x, v.r), 1) : wait, z ? "\xC2\xB0" : NULL);
   stat(9 + cw + 1, y + ch + 2, cw, ch, T_TUNE_RETURN_LOSS, have && rd.g > 1e-6f ? fmt("%s%d.%0*d", -vna_log10f_x_10(rd.g * rd.g), 1) : wait, have ? "dB" : NULL);
   bool l = v.x >= 0;
   float series = l ? v.x / w * 1e6f : (v.x < -1e-6f ? -1.0f / (w * v.x) * 1e12f : 0);
-  stat(9, y + 2 * ch + 3, cw, ch, l ? T_TUNE_SERIES_L : T_TUNE_SERIES_C, have ? fmt("%s%d.%0*d", series, l ? 3 : 1) : wait, have ? (l ? "\xC2\xB5H" : "pF") : NULL);
-  stat(9 + cw + 1, y + 2 * ch + 3, cw, ch, T_TUNE_Q, have && v.r > 1e-3f ? fmt("%s%d.%0*d", (v.x < 0 ? -v.x : v.x) / v.r, 2) : wait, NULL);
+  stat(9, y + 2 * ch + 3, cw, ch, l ? T_TUNE_SERIES_L : T_TUNE_SERIES_C, z ? fmt("%s%d.%0*d", series, l ? 3 : 1) : wait, z ? (l ? "\xC2\xB5H" : "pF") : NULL);
+  stat(9 + cw + 1, y + 2 * ch + 3, cw, ch, T_TUNE_Q, z && v.r > 1e-3f ? fmt("%s%d.%0*d", (v.x < 0 ? -v.x : v.x) / v.r, 2) : wait, NULL);
   y += 3 * ch + 4 + 6;
   screens_wrap(8, y, SCR_W - 16, nf, harmonic ? theme->accent_deep : theme->text_dim, note);
 

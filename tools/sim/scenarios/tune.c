@@ -36,6 +36,9 @@ static void type(const char *s) {          // keys on the keypad (keypad.c's lay
   for (; *s; s++) { int i = (int)(strchr(order, *s) - order); sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
 }
 
+static double complex open_port(double f) { (void)f; return -3e5 + I * 2e5; }   // S11 a little over 1, as noise makes it
+static double complex cap_100p(double f) { return -I / (2 * 3.14159265358979 * f * 100e-12); }
+
 void scenario_tune(void) {
   printf("tune\n");
   sim_world_reset();
@@ -99,6 +102,15 @@ void scenario_tune(void) {
   SIM_CHECK(screen_current() == &screen_keypad, "a tap on the frequency: the keypad");
   sim_tap(80, 455); settle();
   SIM_CHECK(screen_current() == &screen_tune && frequency0 == 7100000, "BACK from the keypad: Tune as it was");
+
+  // Nothing on the port (the owner's unit, 2026-12-24, showed "-99999.0 + j99999.0", cut off): dashes, not noise
+  sim_component = open_port; sim_tap(290, 455); settle();
+  SIM_CHECK(sim_text_shown(">99") && sim_text_shown(">9999") && !sim_text_shown("99999.0"), "an open port: SWR >99, |Z| >9999, no impedance");
+  shot("tune_open");
+  // A capacitor reads SWR >99 too, but its reactance is a good reading
+  sim_component = cap_100p; sim_tap(100, 455); settle();
+  SIM_CHECK(sim_text_shown(">99") && sim_text_shown("0.0 \xE2\x88\x92 j224.2") && sim_text_shown("100.0"), "100 pF at 7.1 MHz: SWR >99, 0.0 - j224.2, 100.0 pF");
+  sim_component = NULL;
 
   // From Antenna Check: on its best point
   sim_back();
