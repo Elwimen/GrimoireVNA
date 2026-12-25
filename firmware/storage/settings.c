@@ -33,6 +33,7 @@ void settings_defaults(settings_t *s) {
   s->lever = LM_MARKER;
   s->keys_hide = SETTINGS_KEYS_BOTH;  // owner, 2026-12-23: in portrait too
   s->keys_delay = 10;                 // 1 s
+  s->hold_time = 5;                   // 0.5 s
   memcpy(s->tools, TOOLS_DEFAULT, sizeof s->tools);
 }
 

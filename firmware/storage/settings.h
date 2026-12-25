@@ -68,8 +68,10 @@ typedef struct {
   uint16_t chart_traces;           // the Traces chart's four, 4 bits each, the first lowest (chart.c); 0: the default
   uint32_t range_lo, range_hi;     // the measuring tools' range (owner, 2026-12-23), both 0: 100 kHz to 900 MHz (tool_range)
   char     tools[SETTINGS_TOOLS][4];   // the menu's TOOLS, in order: module ids, or TOOL_CABLE; the first zero ends them (owner, 2026-12-23)
+  uint8_t  hold_time;              // a finger held this many tenths of a second opens a key's menu (2..20; owner, 2026-12-25)
+  uint8_t  reserved2[3];
 } settings_t;
-_Static_assert(sizeof(settings_t) == 108, "settings_t: a new field goes at the end (and the size here changes)");
+_Static_assert(sizeof(settings_t) == 112, "settings_t: a new field goes at the end (and the size here changes)");
 
 extern settings_t settings;
 

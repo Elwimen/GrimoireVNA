@@ -96,6 +96,9 @@ The ITU region sets the band edges and the MODE segments. Reference: SWR against
 ## Chart keys
 Where the chart's keys hide after a moment: in the landscape view, in portrait, both or never. Then the chart takes the whole screen and a tap brings the keys back. The delay is 0.5 to 10 seconds.
 
+## Hold for a menu
+A key with a small corner mark opens a menu of its options when you hold it this long, 0.2 to 2 seconds.
+
 ## Update mode
 Push twice to enter it, then flash a firmware from a computer. Switch off and on to leave without flashing.
 

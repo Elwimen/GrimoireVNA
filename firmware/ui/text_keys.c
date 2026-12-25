@@ -291,6 +291,7 @@ const char *const text_key[T_COUNT] = {
   [T_SETTINGS_KEYS_PORTRAIT] = "settings.keys.portrait",
   [T_SETTINGS_KEYS_BOTH] = "settings.keys.both",
   [T_SETTINGS_KEYS_DELAY] = "settings.keys_delay",
+  [T_SETTINGS_HOLD] = "settings.hold",
   [T_SETTINGS_DATETIME] = "settings.datetime",
   [T_SETTINGS_TOUCHCAL] = "settings.touchcal",
   [T_SETTINGS_DFU] = "settings.dfu",

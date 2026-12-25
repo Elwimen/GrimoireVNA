@@ -30,7 +30,7 @@ static uint8_t f_flags(void) { return flags; }
 static bool measured = true;         // a sweep of the current settings completed
 static bool f_measured(void) { return measured; }
 static bool menu_there;             // holding the finger there opens a menu
-static bool f_holds(int x, int y) { (void)x; (void)y; return menu_there; }
+static uint32_t f_holds(int x, int y) { (void)x; (void)y; return menu_there ? 500 : 0; }
 static const input_hw_t hw = { f_now, f_sleep, f_check, f_release, f_held, f_settle, f_touch, f_point, f_flags, f_measured, f_holds };
 
 static input_event_t got[400];
@@ -195,8 +195,12 @@ int main(void) {
   while (!n_got && now < 2000) { due &= input_hold_due(&hw); now += 10; input_poll(&hw, 0, handler); }
   CHECK(n_got == 1 && got[0].kind == INPUT_HOLD && got[0].x == 319 - 50 && got[0].y == 100 && got_at[0] == 500 && now == 500, "held: INPUT_HOLD at 0.5 s and the main loop goes on, the finger still down (%u ms)", got_at[0]);
   CHECK(due && input_hold_due(&hw), "a sweep under way makes room for it");
+  CHECK(!input_waiting(), "the pass it came in is drawn");
+  now += 10; input_poll(&hw, 0, handler);
+  CHECK(input_waiting(), "the finger resting on: nothing new, not drawn again and again");
   finger_loop(6000);
   CHECK(n_got == 1 && finger.state == UP && now > 3800, "held for 3.9 s: nothing more comes of it (%u ms)", now);
+  CHECK(!input_waiting(), "lifted: drawn as ever");
 
   printf("%s: %d failure(s)\n", fails ? "FAILED" : "ALL PASSED", fails);
   return fails != 0;

@@ -18,6 +18,7 @@
 #include "screens/screens.h"
 #include "../fonts.h"
 #include "../sim.h"
+#include "screens/flyout.h"
 
 static font_t full[F_COUNT];
 static void type(const char *s) {          // keys on the keypad (keypad.c's layout)
@@ -80,7 +81,7 @@ void scenario_settings(void) {
   screen_reset(&screen_menu);
   screen_open(&screen_settings);
   sim_loop(0);
-  for (int i = 0; i < 12; i++) sim_turn(+1);     // the chip, then brightness ... touch calibration: update mode is the 13th row
+  for (int i = 0; i < 13; i++) sim_turn(+1);     // the chip, then brightness ... touch calibration: update mode is the 14th row
   sim_push();
   SIM_CHECK(sim_dfu == 0 && sim_text_shown("AGAIN?") && sim_text_contains("Push again"), "one push asks again");
   shot("settings_dfu_again");
@@ -90,7 +91,7 @@ void scenario_settings(void) {
   SIM_CHECK(!sim_text_shown("AGAIN?"), "moving away forgets the first push");
 
   // A battery too low to save
-  for (int i = 0; i < 11; i++) sim_turn(-1);     // back up to the clock chip
+  for (int i = 0; i < 12; i++) sim_turn(-1);     // back up to the clock chip
   sim_vbat = 3200;
   jog_set(+1);
   SIM_CHECK(sim_text_contains("battery is too low") && sim_config_saves == 4, "a chip change with the battery too low: in use, not saved, said (saves %d)", sim_config_saves);
@@ -183,6 +184,28 @@ void scenario_settings(void) {
   shot("settings_keys");
   key_tap(3); type("<<<<1000E"); sim_loop(0);
   SIM_CHECK(settings.keys_delay == 10, "and 1000 ms: 1.0 s again");
+  // How long a hold is (owner, 2026-12-25), and that a hold goes by it
+  sim_turn(+1);
+  SIM_CHECK(sim_text_shown("Hold for a menu") && sim_text_shown("0.5 s"), "Hold for a menu: 0.5 s, as it starts");
+  jog_set(+1);
+  SIM_CHECK(settings.hold_time == 6 && sim_text_shown("0.6 s") && settings.keys_delay == 10, "a step up: 0.6 s, the other delay as it was");
+  sim_push(); for (int i = 0; i < 20; i++) sim_turn(+1); sim_push();
+  SIM_CHECK(settings.hold_time == 20, "up to 2.0 s");
+  shot("settings_hold");
+  sim_finger_hold(160, 31 + 23 * 8 + 11);         // 0.8 s on Chart keys hide
+  SIM_CHECK(!flyout_shown() && (settings_cov_state() & 0x1F) == 8, "0.8 s is a tap now");
+  sim_turn(+1); sim_turn(+1);
+  key_tap(3); type("100E"); sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_keypad, "100 ms typed: refused");
+  type("<<<<200E"); sim_loop(0);
+  SIM_CHECK(settings.hold_time == 2 && sim_text_shown("0.2 s"), "200 ms: 0.2 s");
+  sim_finger_down(160, 31 + 23 * 8 + 11, 1000);
+  for (uint32_t t0 = sim_now(); sim_now() < t0 + 260;) sim_loop(0);
+  SIM_CHECK(flyout_shown(), "a menu after 0.2 s");
+  sim_advance(1100); sim_loop(0); sim_loop(0); sim_back();
+  SIM_CHECK(!flyout_shown() && screen_current() == &screen_settings, "closed");
+  settings.hold_time = 5;
+  while ((settings_cov_state() & 0x1F) < 10) sim_turn(+1);
   sim_turn(+1); sim_push(); sim_loop(0);
   SIM_CHECK(screen_current() == &screen_datetime, "Date and time opens its screen");
   sim_back(); sim_loop(0);

@@ -31,6 +31,7 @@
 #include "uiflags.h"
 #include "screens/registry.h"
 #include "screens/flyout.h"
+#include "settings.h"
 
 // Use size optimization (UI not need fast speed, better have smallest size)
 #pragma GCC optimize ("Os")
@@ -79,9 +80,10 @@ static uint16_t hw_turn_held(void)          { uint16_t b = get_buttons(); return
 static void     hw_buttons_settle(void)     { last_button = get_buttons() & ~BUTTON_PUSH; last_button_down_ticks = chVTGetSystemTimeX(); }
 static int      hw_touch_check(void)        { return touch_check(); }
 static uint8_t  hw_flags(void)              { return UI_FLAGS; }
+static uint32_t hw_holds(int x, int y)      { return flyout_at(x, y) ? settings.hold_time * 100u : 0; }
 static const input_hw_t input_hw = {
   hw_now_ms, hw_sleep_ms, btn_check, btn_wait_release, hw_turn_held, hw_buttons_settle,
-  hw_touch_check, touch_position, hw_flags, measure_fresh, flyout_at,
+  hw_touch_check, touch_position, hw_flags, measure_fresh, hw_holds,
 };
 
 // The events go to the current screen (ui/screens/registry.c)

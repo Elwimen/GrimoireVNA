@@ -100,8 +100,11 @@ static void touch_prepare_sense(void) {
 
 #ifdef __REMOTE_DESKTOP__
 uint8_t touch_remote = REMOTE_NONE;
+static systime_t remote_at;
+#define REMOTE_LIMIT  MS2ST(10000)   // a PC program gone without its `release` does not hold the screen for ever
 void remote_touch_set(uint16_t state, int16_t x, int16_t y) {
   touch_remote = state;
+  remote_at = chVTGetSystemTimeX();
   if (x!=-1) last_touch_x = x;
   if (y!=-1) last_touch_y = y;
   handle_touch_interrupt();
@@ -111,10 +114,7 @@ void remote_touch_set(uint16_t state, int16_t x, int16_t y) {
 void touch_start_watchdog(void) {
   if (touch_status_flag&TOUCH_INTERRUPT_ENABLED) return;
   touch_status_flag^=TOUCH_INTERRUPT_ENABLED;
-  adc_start_analog_watchdog();
-#ifdef __REMOTE_DESKTOP__
-  touch_remote = REMOTE_NONE;
-#endif
+  adc_start_analog_watchdog();        // (a remote press stays: input.c looks at it from pass to pass, as at a finger)
 }
 
 void touch_stop_watchdog(void) {
@@ -159,7 +159,8 @@ int touch_check(void) {
 #ifdef __REMOTE_DESKTOP__
     touch_remote = REMOTE_NONE;
   } else {
-    stat = touch_remote == REMOTE_PRESS;
+    stat = touch_remote == REMOTE_PRESS && chVTGetSystemTimeX() - remote_at <= REMOTE_LIMIT;
+    if (!stat) touch_remote = REMOTE_NONE;   // released: the next finger is one on the panel again
 #endif
   }
 

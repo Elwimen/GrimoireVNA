@@ -264,7 +264,7 @@ static const char *const saved_fns[] = { "help", "move", "compare", "delete", "b
 static const char *const bands_fns[] = { "help", "move", "open.group", "open.band", "custom", "back", NULL };
 static const char *const keypad_fns[] = { "help", "digit", "point", "delete", "clear", "enter", "refused", "back", NULL };
 static const char *const about_fns[] = { "help", "back", NULL };
-static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "reference", "keys_hide", "keys_delay", "open.datetime", "open.touchcal", "dfu", "open.about", "menu", NULL };
+static const char *const settings_fns[] = { "help", "move", "chip", "brightness", "orientation", "jog", "menu_style", "region", "units", "reference", "keys_hide", "keys_delay", "hold", "open.datetime", "open.touchcal", "dfu", "open.about", "menu", NULL };
 static const char *const typed_touch[] = { "type", NULL };   // a number typed on the keypad: the jog turns it instead
 static const char *const keypad_n_fns[] = { "help", "digit", "delete", "clear", "enter", "refused", "back", NULL };
 static void keypad_for_brightness(void) { keypad_number(T_SETTINGS_BRIGHTNESS, 70, 10, 100, "%", NULL); }

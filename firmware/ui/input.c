@@ -6,7 +6,6 @@
 #include "touch.h"
 
 #define HOLD_DELAY_MS   400
-#define HOLD_TOUCH_MS 500             // a finger down this long: INPUT_HOLD
 #define HOLD_READING_MS 400                        // how long a repeat waits for its reading (a slow sweep)
 
 static bool landscape;                          // the chart's landscape view (T080): the panel as it is
@@ -60,8 +59,6 @@ static int repeat(const input_hw_t *hw, input_handler_t handler) {
   return steps;
 }
 
-bool input_waiting(void) { return held.dir && held.wait; }
-
 // One pass of a held jog; returns how many events it delivered. *requested loses what it handled
 static int hold(const input_hw_t *hw, uint8_t *requested, input_handler_t handler) {
   if (*requested & INPUT_OP_LEVER) hw->sleep_ms(10);   // a press or a bounce: as it is once settled
@@ -85,7 +82,8 @@ static int hold(const input_hw_t *hw, uint8_t *requested, input_handler_t handle
 static struct {
   enum { UP, PRESSING, DONE } state;               // PRESSING: where holding opens a menu, a tap or a hold yet;
   int16_t x, y;                                    // DONE: its event is out, and it is still down
-  uint32_t t0;                                     // when it landed
+  uint32_t t0, hold;                               // when it landed; how long makes a hold
+  bool quiet;                                      // still down, and nothing came of it in this pass
 } finger;
 
 static bool finger_up(const input_hw_t *hw) {
@@ -106,14 +104,15 @@ static int touch(const input_hw_t *hw, uint8_t requested, input_handler_t handle
     input_to_portrait(hw->flags(), lx, ly, &x, &y);
     finger.x = ev.x = (int16_t)x; finger.y = ev.y = (int16_t)y;
     finger.t0 = hw->now_ms();
-    if (hw->holds(x, y)) { finger.state = PRESSING; return 0; }
+    finger.hold = hw->holds(x, y);
+    if (finger.hold) { finger.state = PRESSING; return 0; }
     finger.state = DONE;
   } else if (finger_up(hw)) {
     bool tap = finger.state == PRESSING;
     finger.state = UP;
     if (!tap) return 0;
   } else {
-    if (finger.state == DONE || hw->now_ms() - finger.t0 < HOLD_TOUCH_MS) return 0;
+    if (finger.state == DONE || hw->now_ms() - finger.t0 < finger.hold) return 0;
     ev.kind = INPUT_HOLD;
     finger.state = DONE;
   }
@@ -138,8 +137,12 @@ int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler)
       delivered++;
     }
   }
-  return delivered + touch(hw, requested, handler);
+  delivered += touch(hw, requested, handler);
+  finger.quiet = finger.state != UP && !delivered;
+  return delivered;
 }
+
+bool input_waiting(void) { return (held.dir && held.wait) || finger.quiet; }
 
 bool input_hold_due(const input_hw_t *hw) {
   if (finger.state != UP) return true;             // to see it lift, or be held long enough

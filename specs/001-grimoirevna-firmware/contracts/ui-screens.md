@@ -37,7 +37,8 @@
   opens help. A tap on a chart places the marker. Taps on a big number or a target open the
   related keypad or menu, as in DipStick.
 - **Hold for a menu** (owner, 2026-12-24): a key, tag or row that steps through three or more values opens
-  a menu of them all when a finger is held on it for half a second: CHART, the Chart setup list's band
+  a menu of them all when a finger is held on it for half a second
+  (Settings: 0.2 to 2 s), while it is still down, however long that is: CHART, the Chart setup list's band
   widths, bandwidth and traces, MODE, Tune's STEP, COAX, GROUP, and in Settings the clock chip and the keys
   to hide. A tap on an option takes it, a tap elsewhere closes the menu; the jog moves, takes with a
   push and closes with a long push. A tap still takes the next value (as the finger lifts, there

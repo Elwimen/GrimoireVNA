@@ -18,6 +18,8 @@
 #include "screens/flyout.h"
 #include "../fonts.h"
 #include "../sim.h"
+#include "touch.h"
+#include "input_hw.h"
 
 static font_t full[F_COUNT];
 static void fonts_full(void) {
@@ -52,6 +54,21 @@ void scenario_flyout(void) {
   SIM_CHECK(flyout_shown() && sim_text_shown("Smith"), "the finger lifted: still open");
   sim_tap(100, over_keys(1, 7)); settle();
   SIM_CHECK(!flyout_shown() && sim_text_shown("Return loss"), "and the next tap takes an option");
+  // The same held over USB (`touch`, `release`); and by a program that never lets go
+  for (int gone = 0; gone < 2; gone++) {
+    start(&screen_chart);
+    remote_touch_set(REMOTE_PRESS, 455, 319 - 100);
+    for (t0 = sim_now(); sim_now() < t0 + 450;) sim_loop(0);
+    SIM_CHECK(!flyout_shown() && sim_text_shown("SWR"), "held over USB, 0.45 s: nothing yet");
+    while (sim_now() < t0 + 5000) sim_loop(0);
+    SIM_CHECK(flyout_shown() && sim_text_shown("Smith"), "5 s: the menu, open since 0.5 s");
+    if (!gone) remote_touch_set(REMOTE_RELEASE, 455, 319 - 100);
+    else while (sim_now() < t0 + 10500) sim_loop(0);
+    settle();
+    SIM_CHECK(flyout_shown() && !ui_hold_due(), gone ? "no `release` for 10 s: let go by itself, sweeps go on" : "`release`: still open, sweeps go on");
+    sim_tap(100, over_keys(1, 7)); settle();
+    SIM_CHECK(!flyout_shown() && sim_text_shown("Return loss"), "a finger then takes an option");
+  }
   // A key without a menu: what it did is drawn with the finger still down
   start(&screen_chart);
   sim_finger_down(30, 455, 3000);
@@ -152,12 +169,12 @@ void scenario_flyout(void) {
   SIM_CHECK(!flyout_shown() && sim_text_shown("CW"), "CW at once");
   start(&screen_settings);
   int chip = config._band_mode;
-  sim_finger_hold(160, 31 + 12); settle();
+  sim_finger_hold(160, 31 + 11); settle();
   SIM_CHECK(flyout_shown() && sim_text_shown("SWC5351") && sim_text_shown("Si5351"), "the clock chip held: three chips");
   shot("flyout_chip");
-  sim_tap(160, 31 + 12 + 18 + 18); settle();
+  sim_tap(160, 31 + 11 + 18 + 18); settle();
   SIM_CHECK(config._band_mode == 0 && chip != 0 && sim_config_saves > 0, "Si5351 taken and saved");
-  sim_finger_hold(160, 31 + 25 + 12); settle();
+  sim_finger_hold(160, 31 + 23 + 11); settle();
   SIM_CHECK(!flyout_shown(), "brightness has a number to type: no menu");
 
   // Another screen over an open menu: it is gone

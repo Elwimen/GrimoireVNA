@@ -291,6 +291,7 @@ const char *const text_en[T_COUNT] = {
   [T_SETTINGS_KEYS_PORTRAIT] = "Portrait",
   [T_SETTINGS_KEYS_BOTH] = "Both",
   [T_SETTINGS_KEYS_DELAY] = "Chart keys delay",
+  [T_SETTINGS_HOLD] = "Hold for a menu",
   [T_SETTINGS_DATETIME] = "Date and time",
   [T_SETTINGS_TOUCHCAL] = "Touch calibration",
   [T_SETTINGS_DFU] = "Update mode (DFU)",

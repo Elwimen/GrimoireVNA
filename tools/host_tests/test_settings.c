@@ -142,6 +142,9 @@ static void older_body(void) {
   settings_from_body(&s, offsetof(settings_t, harmonic_threshold), &t);
   CHECK(t.brightness == 33 && t.itu_region == 3 && t.xtal_freq == XTALFREQ && t.harmonic_threshold == 290000110u,
         "fields within it are read, fields past it take their defaults");
+  s.keys_delay = 25; s.hold_time = 99;
+  settings_from_body(&s, 108, &t);           // as stored by the firmware before 2026-12-25
+  CHECK(t.hold_time == 5 && t.keys_delay == 25 && t.brightness == 33 && !memcmp(t.tools, s.tools, sizeof t.tools), "a record from before the hold time: 0.5 s, all else kept");
 }
 
 int main(void) {

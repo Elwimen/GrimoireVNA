@@ -36,12 +36,15 @@
 #include "screens.h"
 #include "flyout.h"
 
-enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNITS, ROW_REF, ROW_KEYS, ROW_DELAY, ROW_DATETIME, ROW_TOUCH, ROW_DFU, ROW_ABOUT, ROWS };
+enum { ROW_CHIP, ROW_BRIGHT, ROW_ORIENT, ROW_JOG, ROW_MENU, ROW_REGION, ROW_UNITS, ROW_REF, ROW_KEYS, ROW_DELAY, ROW_HOLD, ROW_DATETIME, ROW_TOUCH, ROW_DFU, ROW_ABOUT, ROWS };
 #define LIST_Y0  (SCR_STATUS_H + 5)
-#define ROW_H    25                         // 14 rows, and room under them for one message
+#define ROW_H    23                         // 15 rows, and room under them for one message
 
 static const uint16_t chip_name[3] = { T_SETTINGS_CHIP_SI5351, T_SETTINGS_CHIP_MS5351, T_SETTINGS_CHIP_SWC5351 };
 static const uint16_t keys_name[4] = { T_SETTINGS_KEYS_OFF, T_SETTINGS_KEYS_LANDSCAPE, T_SETTINGS_KEYS_PORTRAIT, T_SETTINGS_KEYS_BOTH };
+// The two times, kept in tenths of a second: a jog's step, and the range
+static const struct { uint16_t name; uint8_t step, lo, hi; } delays[2] = { { T_SETTINGS_KEYS_DELAY, 5, 5, 100 }, { T_SETTINGS_HOLD, 1, 2, 20 } };
+static uint8_t *tenths(int r) { return r == ROW_HOLD ? &settings.hold_time : &settings.keys_delay; }
 static uint8_t sel;
 static bool armed, not_saved;
 static bool editing;                        // the jog sets the selected row's value
@@ -73,8 +76,11 @@ static const scr_list_t *list(void) {
   rows[ROW_UNITS]  = (scr_row_t){ text(T_SETTINGS_UNITS), text(settings.units ? T_SETTINGS_UNITS_FEET : T_SETTINGS_UNITS_METRES), NULL, NULL, NULL, 0 };
   rows[ROW_REF]    = (scr_row_t){ text(T_SETTINGS_REFERENCE), text((UI_FLAGS & UI_FLAG_Z75) ? T_SETTINGS_REFERENCE_75 : T_SETTINGS_REFERENCE_50), NULL, NULL, NULL, 0 };
   rows[ROW_KEYS]   = (scr_row_t){ text(T_SETTINGS_KEYS), text((text_id_t)keys_name[settings.keys_hide & 3]), NULL, NULL, NULL, 0 };
-  plot_printf(s, sizeof s, "%u.%u s", (unsigned)(settings.keys_delay / 10), (unsigned)(settings.keys_delay % 10));
-  rows[ROW_DELAY]  = (scr_row_t){ text(T_SETTINGS_KEYS_DELAY), gfx_strdup(s), NULL, NULL, NULL, 0 };
+  for (int r = ROW_DELAY; r <= ROW_HOLD; r++) {
+    unsigned t = *tenths(r);
+    plot_printf(s, sizeof s, "%u.%u s", t / 10, t % 10);
+    rows[r] = (scr_row_t){ text((text_id_t)delays[r - ROW_DELAY].name), gfx_strdup(s), NULL, NULL, NULL, 0 };
+  }
   rows[ROW_DATETIME] = (scr_row_t){ text(T_SETTINGS_DATETIME), more, NULL, NULL, NULL, 0 };
   rows[ROW_TOUCH]  = (scr_row_t){ text(T_SETTINGS_TOUCHCAL), more, NULL, NULL, NULL, 0 };
   rows[ROW_DFU]    = (scr_row_t){ text(T_SETTINGS_DFU), more, NULL, NULL, NULL, 0 };
@@ -123,7 +129,7 @@ static void save(void) {
   if (region_changed) { region_changed = false; calstore_scan(false); }   // band calibrations are per region
 }
 
-static bool value_row(int r) { return r <= ROW_DELAY; }
+static bool value_row(int r) { return r <= ROW_HOLD; }
 
 // The selected value row one step on (d +1) or back (-1), applied at once; not saved here.
 // round: past either end, round to the other (touch's next value); else it stops there.
@@ -153,12 +159,13 @@ static void step(int d, bool round) {
     case ROW_UNITS:  UI_DID("units"); settings.units = !settings.units; break;
     case ROW_REF:    UI_DID("reference"); UI_FLAGS ^= UI_FLAG_Z75; break;   // every SWR from the next sweep on (screens_z0)
     case ROW_KEYS:   UI_DID("keys_hide"); settings.keys_hide = (uint8_t)((settings.keys_hide + 4 + d) % 4); break;
-    case ROW_DELAY: {                       // 0.5 s steps, 0.5 to 10 s
-      UI_DID("keys_delay");
-      int v = (settings.keys_delay + 4) / 5 * 5 + 5 * d;
-      if (v > 100) v = round ? 5 : 100;
-      if (v < 5) v = round ? 100 : 5;
-      settings.keys_delay = (uint8_t)v;
+    case ROW_DELAY: case ROW_HOLD: {
+      UI_DID(sel == ROW_HOLD ? "hold" : "keys_delay");
+      int k = sel - ROW_DELAY, st = delays[k].step, lo = delays[k].lo, hi = delays[k].hi;
+      int v = (*tenths(sel) + st - 1) / st * st + st * d;
+      if (v > hi) v = round ? lo : hi;
+      if (v < lo) v = round ? hi : lo;
+      *tenths(sel) = (uint8_t)v;
       break;
     }
   }
@@ -182,7 +189,7 @@ static void action(void) {
 // A number typed on the keypad (owner, 2026-12-21), applied and saved as a turn and a push would
 static void typed_brightness(uint32_t v) { config._brightness = (uint8_t)v; lcd_setBrightness(config._brightness); save(); }
 static void typed_region(uint32_t v) { settings.itu_region = (uint8_t)v; save(); calstore_scan(false); }   // band calibrations are per region
-static void typed_delay(uint32_t v) { settings.keys_delay = (uint8_t)((v + 50) / 100); save(); }   // ms, kept in tenths of a second
+static void typed_delay(uint32_t v) { *tenths(sel) = (uint8_t)((v + 50) / 100); save(); }   // ms, kept in tenths of a second
 
 // Touch's CHANGE (or a tap on the selected row): the next value, saved; on a number, the keypad;
 // or the row's action
@@ -190,7 +197,12 @@ static void change(void) {
   if (sel == ROWS) { screens_help(); return; }
   if (sel == ROW_BRIGHT) { UI_DID("brightness"); keypad_number(T_SETTINGS_BRIGHTNESS, config._brightness, 10, 100, "%", typed_brightness); return; }
   if (sel == ROW_REGION) { UI_DID("region"); keypad_number(T_SETTINGS_REGION, settings.itu_region, 1, 3, "", typed_region); return; }
-  if (sel == ROW_DELAY) { UI_DID("keys_delay"); keypad_number(T_SETTINGS_KEYS_DELAY, settings.keys_delay * 100u, 500, 10000, "ms", typed_delay); return; }
+  if (sel == ROW_DELAY || sel == ROW_HOLD) {
+    int k = sel - ROW_DELAY;
+    UI_DID(k ? "hold" : "keys_delay");
+    keypad_number((text_id_t)delays[k].name, *tenths(sel) * 100u, delays[k].lo * 100u, delays[k].hi * 100u, "ms", typed_delay);
+    return;
+  }
   if (!value_row(sel)) { action(); return; }
   step(+1, true);
   save();

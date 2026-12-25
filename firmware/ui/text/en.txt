@@ -330,6 +330,7 @@ settings.keys.landscape = Landscape
 settings.keys.portrait = Portrait
 settings.keys.both = Both
 settings.keys_delay = Chart keys delay
+settings.hold = Hold for a menu
 settings.datetime = Date and time
 settings.touchcal = Touch calibration
 settings.dfu = Update mode (DFU)
