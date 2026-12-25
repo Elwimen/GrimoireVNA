@@ -7,7 +7,6 @@
 
 #define HOLD_DELAY_MS   400
 #define HOLD_TOUCH_MS 500             // a finger down this long: INPUT_HOLD
-#define WAIT_UP_MS      2000
 #define HOLD_READING_MS 400                        // how long a repeat waits for its reading (a slow sweep)
 
 static bool landscape;                          // the chart's landscape view (T080): the panel as it is
@@ -63,11 +62,6 @@ static int repeat(const input_hw_t *hw, input_handler_t handler) {
 
 bool input_waiting(void) { return held.dir && held.wait; }
 
-bool input_hold_due(const input_hw_t *hw) {
-  if (!held.dir || !hw->turn_held()) return false;
-  return held.wait ? hw->now_ms() - held.last >= HOLD_READING_MS : repeat_due(hw);
-}
-
 // One pass of a held jog; returns how many events it delivered. *requested loses what it handled
 static int hold(const input_hw_t *hw, uint8_t *requested, input_handler_t handler) {
   if (*requested & INPUT_OP_LEVER) hw->sleep_ms(10);   // a press or a bounce: as it is once settled
@@ -84,6 +78,47 @@ static int hold(const input_hw_t *hw, uint8_t *requested, input_handler_t handle
   }
   if (held.wait) { held.wait = false; return 0; }  // the reading is in, or late: drawn before the next repeat
   return repeat_due(hw) ? repeat(hw, handler) : 0;
+}
+
+// The finger, from one input_poll() to the next: nothing waits for it, so what it did is drawn while it
+// is still down (owner, 2026-12-24: a menu that came only as the finger lifted)
+static struct {
+  enum { UP, PRESSING, DONE } state;               // PRESSING: where holding opens a menu, a tap or a hold yet;
+  int16_t x, y;                                    // DONE: its event is out, and it is still down
+  uint32_t t0;                                     // when it landed
+} finger;
+
+static bool finger_up(const input_hw_t *hw) {
+  for (int k = 0; k < 2; k++) {                    // twice, 10 ms apart: a light touch can miss once
+    int s = hw->touch_check();
+    if (s == EVT_TOUCH_PRESSED || s == EVT_TOUCH_DOWN) return false;
+    if (!k) hw->sleep_ms(10);
+  }
+  return true;
+}
+
+static int touch(const input_hw_t *hw, uint8_t requested, input_handler_t handler) {
+  input_event_t ev = { INPUT_TAP, 0, 0, finger.x, finger.y };
+  if (finger.state == UP) {
+    if (!(requested & INPUT_OP_TOUCH) || hw->touch_check() != EVT_TOUCH_PRESSED) return 0;
+    int lx, ly, x, y;
+    hw->touch_point(&lx, &ly);
+    input_to_portrait(hw->flags(), lx, ly, &x, &y);
+    finger.x = ev.x = (int16_t)x; finger.y = ev.y = (int16_t)y;
+    finger.t0 = hw->now_ms();
+    if (hw->holds(x, y)) { finger.state = PRESSING; return 0; }
+    finger.state = DONE;
+  } else if (finger_up(hw)) {
+    bool tap = finger.state == PRESSING;
+    finger.state = UP;
+    if (!tap) return 0;
+  } else {
+    if (finger.state == DONE || hw->now_ms() - finger.t0 < HOLD_TOUCH_MS) return 0;
+    ev.kind = INPUT_HOLD;
+    finger.state = DONE;
+  }
+  handler(&ev);
+  return 1;
 }
 
 int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler) {
@@ -103,25 +138,11 @@ int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler)
       delivered++;
     }
   }
-  if (requested & INPUT_OP_TOUCH) {
-    if (hw->touch_check() == EVT_TOUCH_PRESSED) {
-      int lx, ly, x, y;
-      hw->touch_point(&lx, &ly);
-      input_to_portrait(hw->flags(), lx, ly, &x, &y);
-      input_event_t ev = { INPUT_TAP, 0, 0, (int16_t)x, (int16_t)y };
-      if (hw->holds(x, y)) {
-        uint32_t t = hw->now_ms();
-        while (hw->touch_check() != EVT_TOUCH_NONE && !hw->console_waiting()) {
-          if (hw->now_ms() - t >= HOLD_TOUCH_MS) { ev.kind = INPUT_HOLD; break; }
-          hw->sleep_ms(10);
-        }
-      }
-      handler(&ev);
-      delivered++;
-      // Not "until RELEASED": what the tap started may have seen the release already
-      for (uint32_t t = 0; t < WAIT_UP_MS && hw->touch_check() != EVT_TOUCH_NONE && !hw->console_waiting(); t += 10)
-        hw->sleep_ms(10);
-    }
-  }
-  return delivered;
+  return delivered + touch(hw, requested, handler);
+}
+
+bool input_hold_due(const input_hw_t *hw) {
+  if (finger.state != UP) return true;             // to see it lift, or be held long enough
+  if (!held.dir || !hw->turn_held()) return false;
+  return held.wait ? hw->now_ms() - held.last >= HOLD_READING_MS : repeat_due(hw);
 }

@@ -32,7 +32,6 @@ config_t config;
 properties_t current_props;
 pixel_t spi_buffer[SPI_BUFFER_SIZE];
 int sim_cal, sim_vbat, sim_rotation = -1;
-bool console_waiting(void) { return false; }
 int16_t adc_vbat_read(void) { return sim_vbat; }
 void lcd_set_rotation(uint8_t r) { sim_rotation = r; }
 int sim_brightness = -1;
@@ -141,7 +140,9 @@ bool sim_draw_each = true;
 // One pass of main.c's loop: a sweep (up to 20 ms here) that stops when an interrupt asks for
 // input and completes (sim_measure.c), or a held jog's repeat is due, then ui_process(), then drawing with REDRAW_PLOT
 static void pass(bool draw, uint16_t redraw) {
-  for (int i = 0; i < 20 && !(operation_requested & (OP_LEVER | OP_TOUCH)) && !ui_hold_due(); i++) hwq_advance(1);
+  int i = 0;
+  for (; i < 20 && !(operation_requested & (OP_LEVER | OP_TOUCH)) && !ui_hold_due(); i++) hwq_advance(1);
+  if (!i && ui_hold_due()) hwq_advance(3);   // a finger still down: the sweep measures one point, then makes room
   sim_fresh = true;                        // the sweep completed (the settings may change below)
   ui_process();
   if (draw && !input_waiting()) screen_draw(redraw | REDRAW_PLOT);
@@ -159,6 +160,7 @@ void sim_push(void) { hwq_button(BUTTON_PUSH, 1, 100); settle(); }
 void sim_back(void) { hwq_button(BUTTON_PUSH, 1, 800); settle(); }
 
 static uint32_t finger_ms = 120;
+static bool finger_settle = true;
 void sim_tap(int x, int y) {
   // Portrait to the landscape panel's pixels: input_to_portrait() the other way
   int lx, ly;
@@ -166,8 +168,9 @@ void sim_tap(int x, int y) {
   else if (UI_FLAGS & UI_FLAG_ROT_ALT) { lx = 480 - 1 - y; ly = x; }
   else                                 { lx = y;           ly = 320 - 1 - x; }
   hwq_finger(lx, ly, 1, finger_ms);
-  settle();
+  if (finger_settle) settle();
 }
+void sim_finger_down(int x, int y, uint32_t ms) { finger_ms = ms; finger_settle = false; sim_tap(x, y); finger_ms = 120; finger_settle = true; }
 void sim_finger_hold(int x, int y) { finger_ms = 800; sim_tap(x, y); finger_ms = 120; }
 
 //------------------------------------------------------------------------------

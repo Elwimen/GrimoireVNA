@@ -1021,7 +1021,6 @@ enum {
   MEASURE_DT_ANALYZER,
   MEASURE_END
 };
-bool console_waiting(void);   // a console command is waiting for the sweep thread (main.c)
 #ifdef GRIMOIRE_DEBUG
 void glogf(const char *fmt, ...);
 #define GLOG(...) glogf(__VA_ARGS__)

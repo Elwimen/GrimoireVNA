@@ -40,6 +40,27 @@ static int over_keys(int i, int n) { return gfx_height() - SCR_KEYS_H - 2 - (n -
 
 void scenario_flyout(void) {
   printf("flyout\n");
+  // The menu comes while the finger is still down, and stays however long that is (owner, 2026-12-25)
+  start(&screen_chart);
+  sim_finger_down(100, 455, 6000);
+  uint32_t t0 = sim_now();
+  while (!sim_text_shown("Smith") && sim_now() < t0 + 5000) sim_loop(0);
+  SIM_CHECK(sim_now() - t0 >= 500 && sim_now() - t0 < 600, "CHART held: the menu drawn after 0.5 s, the finger still down (%u ms)", (unsigned)(sim_now() - t0));
+  while (sim_now() < t0 + 5900) sim_loop(0);
+  SIM_CHECK(flyout_shown() && sim_text_shown("Smith"), "5.9 s on: still open");
+  sim_advance(300); settle();
+  SIM_CHECK(flyout_shown() && sim_text_shown("Smith"), "the finger lifted: still open");
+  sim_tap(100, over_keys(1, 7)); settle();
+  SIM_CHECK(!flyout_shown() && sim_text_shown("Return loss"), "and the next tap takes an option");
+  // A key without a menu: what it did is drawn with the finger still down
+  start(&screen_chart);
+  sim_finger_down(30, 455, 3000);
+  t0 = sim_now();
+  while (screen_current() == &screen_chart && sim_now() < t0 + 2500) sim_loop(0);
+  SIM_CHECK(screen_current() == &screen_menu && sim_now() - t0 < 100 && sim_text_shown("Antenna"), "BACK: the menu drawn as the finger lands (%u ms)", (unsigned)(sim_now() - t0));
+  sim_advance(3200); settle();
+  SIM_CHECK(screen_current() == &screen_menu, "the finger left there presses nothing on the new screen");
+
   // Charts: CHART
   start(&screen_chart);
   sim_finger_hold(100, 455); settle();

@@ -69,9 +69,6 @@ static char shell_line[VNA_SHELL_MAX_LENGTH];
 static char *shell_args[VNA_SHELL_MAX_ARGUMENTS + 1];
 static uint16_t shell_nargs;
 static volatile vna_shellcmd_t  shell_function = 0;
-// A console command is waiting for the sweep thread. DipStick's wait for a touch to lift ends on
-// this: a remote `touch` is lifted only by `release`, which can be queued behind that command.
-bool console_waiting(void) { return shell_function != 0; }
 
 // ENABLED_DUMP_COMMAND: nanovna.h (the I2S interrupt in measure/sweep.c fills the dump buffer)
 // Allow get threads debug info

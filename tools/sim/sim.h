@@ -106,6 +106,7 @@ void scenario_usbdrive(void);
 void scenario_tools(void);
 void scenario_lcmatch(void);
 void scenario_flyout(void);
+void sim_finger_down(int x, int y, uint32_t ms);   // a finger down for ms from now: the caller runs the passes
 void sim_finger_hold(int x, int y);         // a finger held there for 0.8 s
 extern double sim_cable_m, sim_cable_vf, sim_cable_db100, sim_cable_z0;
 extern int sim_cable_end;

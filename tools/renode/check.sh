@@ -113,9 +113,9 @@ KEPT_STEPS=(
   # T144: the menu, Charts (0.1-900 MHz, not set yet), and a band-pass filter between the ports (the port model's): S21, then Traces
   "chart.s21.screen|$(tap 40 455); emulation RunFor \"1\"; i2c1.codec Between \"bpf 433e6 60e6 3\"; $(tap 53 145); emulation RunFor \"3\"; $(wake); $(short 95 455); emulation RunFor \"2\"; $(wake); $(short 95 455); emulation RunFor \"2\"; $(wake); $(short 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
   "chart.traces.screen|$(wake); $(short 95 455); emulation RunFor \"2\"; $(wake); $(short 95 455); emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
-  # CHART held on the panel: the menu of every chart; a tap on S21 phase in it
-  "chart.menu.screen|$(wake); adc2 TouchPixel 95 455; emulation RunFor \"0.8\"; adc2 TouchRelease; emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
-  "chart.picked.screen|adc2 TouchPixel 95 340; emulation RunFor \"0.1\"; adc2 TouchRelease; emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
+  # CHART held on the panel: the menu of every chart, there before the finger lifts; a tap on S21 phase in it
+  "chart.menu.screen|$(wake); adc2 TouchPixel 95 455; emulation RunFor \"0.8\"; spi1.bus.lcd ScreenHash"
+  "chart.picked.screen|emulation RunFor \"3\"; adc2 TouchRelease; emulation RunFor \"0.5\"; adc2 TouchPixel 95 340; emulation RunFor \"0.1\"; adc2 TouchRelease; emulation RunFor \"3\"; spi1.bus.lcd ScreenHash"
 )
 
 # A touch on the panel itself: in USB drive mode there is no shell to tap through

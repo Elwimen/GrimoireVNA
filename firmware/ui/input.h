@@ -14,10 +14,10 @@
 //     a stale last_button would hide the next press, T020; the simulator's model found the push
 //     case, T035);
 //   - a push held 0.5 s or more is BACK;
-//   - after a tap, wait for the finger to lift, but not past 2 s, and not while a USB command
-//     waits for the sweep thread (DipStick issues #93 and #37);
 //   - a tap comes as the finger lands. Only where holding it opens a menu (owner, 2026-12-24) it comes as
-//     the finger lifts, or as INPUT_HOLD once it has been down for 0.5 s.
+//     the finger lifts, or as INPUT_HOLD the moment it has been down for 0.5 s, however long it stays;
+//   - nothing waits for the finger: what it did is drawn, and USB commands run (DipStick issues #93 and
+//     #37), while it is still down. It must lift before it can tap again.
 #ifndef INPUT_H
 #define INPUT_H
 
@@ -44,7 +44,6 @@ typedef struct {
   void     (*buttons_settle)(void);     // buttons.c: last_button = now, after a hold
   int      (*touch_check)(void);        // touch.c: EVT_TOUCH_*
   void     (*touch_point)(int *lx, int *ly);   // input_hw.c touch_position(): landscape panel pixels
-  bool     (*console_waiting)(void);    // a USB command waits for the sweep thread
   uint8_t  (*flags)(void);              // UI_FLAG_* (uiflags.h)
   bool     (*measured)(void);           // measure_fresh(): a sweep of the current settings completed
   bool     (*holds)(int x, int y);      // flyout_at(): holding the finger there opens a menu
@@ -60,7 +59,7 @@ typedef void (*input_handler_t)(const input_event_t *ev);
 // calling the handler for each event; returns how many events it delivered. Called on every pass
 // of the main loop, asked or not
 int input_poll(const input_hw_t *hw, uint8_t requested, input_handler_t handler);
-bool input_hold_due(const input_hw_t *hw);   // a held jog wants input_poll() now: the sweep stops for it
+bool input_hold_due(const input_hw_t *hw);   // a held jog, or a finger still down, wants input_poll() now: the sweep stops for it
 bool input_waiting(void);                    // the last repeat's reading is not in yet: do not draw
 
 // Landscape panel pixels to portrait screen pixels for the rotation in flags
