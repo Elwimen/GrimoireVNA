@@ -125,6 +125,11 @@ SECTIONS
         *text_table.o(.rodata .rodata.*)         /* the English texts (part A was full, 2026-12-21) */
         */bands.o(.rodata .rodata.*)             /* the band plans, and the trace names: used only by screens and commands, */
         */plot.o(.rodata .rodata.*)              /* after partb_check() (part A was full again, 2026-12-23) */
+        /* Whole screens (part A was full, 2026-12-25): only the sweep thread runs them, and it calls
+           partb_check() before anything else, which does not come back without this part */
+        *cable_screen.o(.text .text.* .rodata .rodata.*)
+        *datetime.o(.text .text.* .rodata .rodata.*)
+        *touchcal.o(.text .text.* .rodata .rodata.*)
         . = ALIGN(4);
         KEEP(*(.partb_tail))
         __partb_end = .;

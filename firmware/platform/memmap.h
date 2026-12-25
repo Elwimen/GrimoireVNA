@@ -12,8 +12,8 @@
  *     0x08023800  stock cal    18 KB  the stock firmware's factory calibration: NEVER written,
  *                                     erased or covered by an image (FR-006)
  *     0x08028000  part B       54 KB  written only by DFU, in two sections one after the other, each
- *                                     with a build mark at each end: first the fonts, icons and
- *                                     English texts (without them the unit goes to update mode), then
+ *                                     with a build mark at each end: first the fonts, icons,
+ *                                     English texts and some screens (without them the unit goes to update mode), then
  *                                     "part C", the built-in modules (research R16;
  *                                     without them the unit runs, with the card's modules only)
  *     0x08035800  font area    40 KB  the installed fonts (research R18), written by the firmware
