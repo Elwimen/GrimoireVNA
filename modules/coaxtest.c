@@ -1,13 +1,12 @@
-/* GrimoireVNA: Coax Test, a built-in module (FR-041, Story 5 scenario 2), from DipStick's dt_ui.c Coax Test (dt_cx_open, dt_cx_short) and dt_analyzer.c dt_coaxtest_z0. GPL v3 or later. See CREDITS.md. */
+/* GrimoireVNA: Coax Test, a module (FR-041, Story 5 scenario 2), from DipStick's dt_ui.c Coax Test (dt_cx_open, dt_cx_short) and dt_analyzer.c dt_coaxtest_z0. GPL v3 or later. See CREDITS.md. */
 // An unmarked cable's impedance (Z0) and, when its real length is typed in, its velocity factor.
 // The cable on PORT 1 is measured with its far end open, then shorted (analysis/cable.h: the
 // product of the two impedances is Z0 squared); the open measurement gives the delay, and with the
 // real length the velocity factor. Over HF (1.5 to 30 MHz), or the band in use when no calibration
 // covers HF.
-// Built in only: it uses the firmware's cable analysis (analysis/cable.c) and the units setting.
+// With the firmware's cable analysis (analysis/cable.c), linked into the card file too.
 #include "gv_mod.h"
 #include "cable.h"
-#include "settings.h"
 
 #define PTS 201
 
@@ -63,7 +62,7 @@ static void measure_short(void) {
   step = 2;
 }
 
-static bool feet(void) { return settings.units == 1; }
+static bool feet(void) { return api->units() == 1; }
 static void typed(uint32_t v) { len_m = feet() ? v * 0.0254f : v / 100.0f; }   // inches or centimetres
 
 static void build(gv_view_t *v) {
@@ -106,6 +105,10 @@ static void action(void) {
 }
 
 static const gv_mod_t mod = { build, action, 0, 0, 0 };
-static const gv_mod_t *init(const gv_api_t *a) { api = a; busy = 0; step = 0; err = 0; len_m = 0; return &mod; }
+static const gv_mod_t *init(const gv_api_t *a) {
+  if (!GV_API_HAS(a, units)) return 0;         // an older firmware
+  api = a; busy = 0; step = 0; err = 0; len_m = 0;
+  return &mod;
+}
 
 GV_MODULE_HEADER(coax_header, "Coax Test", "A cable's Z0 and velocity factor", "COAX", 1, init);

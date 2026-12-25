@@ -1,18 +1,18 @@
-/* GrimoireVNA: Filter Check, a built-in module (FR-042, Story 5 scenario 3), from DipStick's overlay-poc dt_ui.c dt_filter_measure. GPL v3 or later. See CREDITS.md. */
+/* GrimoireVNA: Filter Check, a module (FR-042, Story 5 scenario 3), from DipStick's overlay-poc dt_ui.c dt_filter_measure. GPL v3 or later. See CREDITS.md. */
 // A filter between PORT 1 and PORT 2, over the range the tools share (RANGE): the range swept in parts
 // of up to a decade (over a wide range one sweep's points lie too far apart for a narrow filter), its
 // curve kept in a few points a part, which names the filter and finds its passband (port2.h
 // port2_filter); a closer sweep around its edges places them. Then its least loss, and what it does at
 // half, twice and three times its own frequency (a band-pass's middle, else the cut-off; the harmonics
 // a low-pass is for), where the range reaches.
-// Built in only: it uses the firmware's PORT 2 analysis (analysis/port2.c).
+// With the firmware's PORT 2 analysis (analysis/port2.c), linked into the card file too.
 #include "gv_mod.h"
 #include "port2.h"
 
 static const gv_api_t *api;
 #define PER_PART 40
 #define PARTS    6
-static float cg[PER_PART * PARTS][2];          // the curve: S21 at cf[]
+static float cg[PER_PART * PARTS];             // the curve: |S21| at cf[] (its phase is never asked for)
 static uint32_t cf[PER_PART * PARTS];
 static port2_filter_t fl;
 static float at[3];                            // at half, 2x and 3x the filter's frequency; 1: not in the range
@@ -25,7 +25,7 @@ static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; retur
 static char *mhz(char *p, uint32_t f) { return api->fmt_fixed(p, f / 1e6f, f >= 100000000u ? 1 : 2); }
 static port2_sweep_t sweep(int points) { return (port2_sweep_t){ points, api->freq, api->s21 }; }
 static uint32_t curve_f(int i) { return cf[i]; }
-static void curve_s21(int i, float *re, float *im) { *re = cg[i][0]; *im = cg[i][1]; }
+static void curve_s21(int i, float *re, float *im) { *re = cg[i]; *im = 0; }
 
 static uint32_t part_end(uint32_t f, uint32_t hi) {
   uint32_t d = 1000;
@@ -48,7 +48,9 @@ static void measure(void) {
       int i0 = k * got / PER_PART, i1 = (k + 1) * got / PER_PART, best = i0;
       float last = n ? port2_db(&(port2_sweep_t){ n, curve_f, curve_s21 }, n - 1) : port2_db(&s, i0), far = -1;
       for (int i = i0; i < i1; i++) { float d = __builtin_fabsf(port2_db(&s, i) - last); if (d > far) { far = d; best = i; } }
-      api->s21(best, &cg[n][0], &cg[n][1]);
+      float re, im;
+      api->s21(best, &re, &im);
+      cg[n] = __builtin_sqrtf(re * re + im * im);
       cf[n++] = api->freq(best);
     }
   }
@@ -142,6 +144,10 @@ static void build(gv_view_t *v) {
 static void action(void) { measure(); }
 
 static const gv_mod_t mod = { build, action, 0, 0, 0 };
-static const gv_mod_t *init(const gv_api_t *a) { api = a; busy = 0; state = S_NONE; return &mod; }
+static const gv_mod_t *init(const gv_api_t *a) {
+  if (!GV_API_HAS(a, range)) return 0;         // an older firmware
+  api = a; busy = 0; state = S_NONE;
+  return &mod;
+}
 
 GV_MODULE_HEADER(filter_header, "Filter Check", "A filter's passband and harmonics", "FILT", 2, init);

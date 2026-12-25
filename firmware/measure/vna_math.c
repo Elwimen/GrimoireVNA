@@ -18,8 +18,13 @@
  * the Free Software Foundation, Inc., 51 Franklin Street,
  * Boston, MA 02110-1301, USA.
  */
+#ifndef GV_MOD_CARD                     // a card module takes the functions it calls, without the rest of the firmware
 #include "nanovna.h"
+#endif
 #include <stdint.h>
+#include "vna_math.h"
+
+#ifndef GV_MOD_CARD                     // the FFT and its table: the firmware's
 
 /*
  * float has about 7.2 digits of precision
@@ -302,6 +307,8 @@ void vna_sincosf(float angle, float * pSinVal, float * pCosVal) {
   *pCosVal = c;
 #endif
 }
+
+#endif // GV_MOD_CARD
 
 //**********************************************************************************
 //      VNA math

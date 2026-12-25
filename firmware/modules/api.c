@@ -147,11 +147,23 @@ bool gv_api_live_done(void) {
   return measure_fresh();
 }
 
+static int a_units(void) { return settings.units; }
+_Static_assert(GV_BANDS_HF == (int)BAND_GROUP_HF && GV_BANDS_OTHER == (int)BAND_GROUP_OTHER, "the groups, numbered as in bands.h");
+static int a_bands(int group, int k, uint32_t *lo, uint32_t *hi, const char **name) {
+  if (group < 0 || group >= BAND_GROUPS) return 0;
+  int n = band_group_count(group), b = band_group_first(group) + k;
+  if (k < 0 || k >= n) return n;
+  if (lo) *lo = band_lo(b, settings.itu_region);
+  if (hi) *hi = band_hi(b, settings.itu_region);
+  if (name) *name = text((text_id_t)band_name(b));
+  return n;
+}
+
 static const gv_api_t table = {
   GV_MOD_API, sizeof(gv_api_t),
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
-  sizeof(gv_view_t), a_live,
+  sizeof(gv_view_t), a_live, a_units, a_bands,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

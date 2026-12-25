@@ -1,7 +1,7 @@
 /* GrimoireVNA: the cable and coax analysis (T085), from DipStick's dt_analyzer.c dt_cable_analyze, dt_loss_at and dt_coaxtest_z0 (DT-2.0 test 7). GPL v3 or later. See CREDITS.md. */
 // See cable.h. vna_math's functions on the unit (no libm atan2 or log10 linked in), libm's on the host.
 #include "cable.h"
-#ifdef __arm__
+#if defined(__arm__) && !defined(GV_MOD_CARD)      // (a card module: modules/Makefile gives what vna_math.h asks for)
 #include "ch.h"                                 // the unit: nanovna.h sets __USE_VNA_MATH__, so vna_math's
 #include "nanovna.h"                            // functions are used (no libm atan2 or log linked in)
 #endif

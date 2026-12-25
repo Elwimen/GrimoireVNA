@@ -15,22 +15,23 @@ A card module with the same id and a newer version runs instead of the built-in 
 
 ## Built-in modules
 
-| Module | Id | Version | Part C: code and constants, data image | Module RAM (data) |
+| Module | Id | Version | Built in | As a card file: RAM, code too |
 |---|---|---|---|---|
-| Dip Finder (`dips.c`) | DIPS | 1 | 1,664 + 316 bytes | 316 bytes |
-| Coax Test (`coaxtest.c`), built in only | COAX | 1 | see below | 1.7 KB |
-| Loss/Gain (`lossgain.c`), built in only | LOSS | 1 | see below | 0.6 KB |
-| Filter Check (`filtercheck.c`), built in only | FILT | 1 | see below | 0.3 KB |
-| Choke Check (`chokecheck.c`), built in only | CHOK | 1 | see below | 0.3 KB |
-| RLC Meter (`rlc.c`) | RLCM | 1 | see `size-check` | 1.4 KB; as a card file 7 KB, for units with 40 KB of RAM |
-| LC Match (`lcmatch.c`), card file only | LCMA | 2 | - | 4.9 KB in all, code too: any unit |
+| Dip Finder (`dips.c`) | DIPS | 2 | yes | 2.0 KB |
+| Coax Test (`coaxtest.c`) | COAX | 1 | yes | 5.9 KB (`COAXTEST.GVM`) |
+| Loss/Gain (`lossgain.c`) | LOSS | 2 | yes | 3.0 KB (`LOSSGAIN.GVM`) |
+| Filter Check (`filtercheck.c`) | FILT | 2 | yes | 5.5 KB (`FILTER.GVM`) |
+| Choke Check (`chokecheck.c`) | CHOK | 1 | yes | 2.6 KB (`CHOKE.GVM`) |
+| RLC Meter (`rlc.c`) | RLCM | 1 | yes | 7.1 KB: only units with 40 KB of RAM |
+| LC Match (`lcmatch.c`) | LCMA | 2 | no | 4.8 KB |
 
-"Built in only": the module calls the firmware's analysis code (`analysis/cable.c`, `port2.c`,
-the band tables) directly, so it is not built as a card file (`modules/Makefile` CARD). The four
-tools and `port2.c` take 10.8 KB of part C together with their data images; their menu tiles open
-them (`ui/screens/menu.c`).
+Every module builds both ways (constitution VI). The firmware's analysis code a module uses
+(`analysis/port2.c`, `analysis/cable.c`, and the functions of `measure/vna_math.c` they call) is in part
+C for the built-in ones and linked into the card file (`Makefile`, `SRC_<name>`). To update a built-in
+module from the card, raise its version: the same version on the card does not replace it.
 
-Part C shares 54 KB with part B (the fonts and texts), with 16 bytes of marks; `make -C firmware size-check` reports it.
+Part C shares 54 KB with part B (the fonts, texts and some screens), with 16 bytes of marks;
+`make -C firmware size-check` reports it.
 
 To build a module in:
 

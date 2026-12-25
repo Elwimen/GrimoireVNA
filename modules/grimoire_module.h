@@ -6,6 +6,7 @@
 #ifndef GRIMOIRE_MODULE_H
 #define GRIMOIRE_MODULE_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #define GV_MOD_MAGIC 0x314D5647u     // "GVM1" at the start of the file
@@ -115,7 +116,13 @@ typedef struct {
   // working, and tick() runs after each whole sweep of it. 0, and nothing changed, when no
   // calibration covers the range; points 0 stops it.
   int      (*live)(uint32_t lo, uint32_t hi, uint16_t points);
+  // Added 2026-12-26: check api->size covers them
+  int      (*units)(void);                        // 0 metres, 1 feet (Settings)
+  // The bands of a group (GV_BANDS_HF...): how many there are; k's edges in the user's ITU region and its name
+  int      (*bands)(int group, int k, uint32_t *lo, uint32_t *hi, const char **name);
 } gv_api_t;
+enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
+#define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it
 
 //------------------------------------------------------------------------------
 // The module's side

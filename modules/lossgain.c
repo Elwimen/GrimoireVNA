@@ -1,8 +1,8 @@
-/* GrimoireVNA: Loss/Gain, a built-in module (FR-042, Story 5), from DipStick's overlay-poc Loss / Gain chart (dt_ui.c dt_s21_setup). GPL v3 or later. See CREDITS.md. */
+/* GrimoireVNA: Loss/Gain, a module (FR-042, Story 5), from DipStick's overlay-poc Loss / Gain chart (dt_ui.c dt_s21_setup). GPL v3 or later. See CREDITS.md. */
 // What gets from PORT 1 to PORT 2 (an attenuator, an amplifier, a cable, a filter) over the range the
 // tools share (RANGE): the chart of S21 in dB, the marker's reading, and the highest and lowest. It
 // needs a calibration with the THRU step (FR-042) and says so when there is none.
-// Built in only: it uses the firmware's PORT 2 analysis (analysis/port2.c) and band tables.
+// With the firmware's PORT 2 analysis (analysis/port2.c), linked into the card file too.
 #include "gv_mod.h"
 #include "port2.h"
 
@@ -85,6 +85,10 @@ static void build(gv_view_t *v) {
 static void action(void) { measure(); }
 
 static const gv_mod_t mod = { build, action, 0, 0, 0 };
-static const gv_mod_t *init(const gv_api_t *a) { api = a; busy = 0; state = S_NONE; n = 0; return &mod; }
+static const gv_mod_t *init(const gv_api_t *a) {
+  if (!GV_API_HAS(a, range)) return 0;         // an older firmware
+  api = a; busy = 0; state = S_NONE; n = 0;
+  return &mod;
+}
 
 GV_MODULE_HEADER(lossgain_header, "Loss/Gain", "What gets from PORT 1 to PORT 2", "LOSS", 2, init);

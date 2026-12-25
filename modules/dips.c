@@ -109,7 +109,7 @@ static const gv_mod_t mod = { build, action, 0, 0, 0, 0 };
 
 static const gv_mod_t *init(const gv_api_t *a) {
   api = a;
-  if (a->size < sizeof *a) return 0;               // a firmware without range()
+  if (!GV_API_HAS(a, range)) return 0;               // a firmware without range()
   n_dip = busy = scanned = 0; why = 0;
   return &mod;
 }

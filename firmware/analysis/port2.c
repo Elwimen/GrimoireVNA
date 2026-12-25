@@ -1,7 +1,7 @@
 /* GrimoireVNA: the PORT 2 analysis (T086), from DipStick's overlay-poc dt_analyzer.c (dt_s21_db, dt_s21_db_at, dt_s21_cross, dt_filter_analyze) and dt_ui.c (dt_choke_measure's impedance). GPL v3 or later. See CREDITS.md. */
 // See port2.h.
 #include "port2.h"
-#ifdef __arm__
+#if defined(__arm__) && !defined(GV_MOD_CARD)      // (a card module: modules/Makefile gives what vna_math.h asks for)
 #include "ch.h"                                 // the unit: nanovna.h sets __USE_VNA_MATH__, so vna_math's
 #include "nanovna.h"                            // functions are used (no libm atan2 or log linked in)
 #endif

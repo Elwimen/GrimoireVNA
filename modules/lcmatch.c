@@ -256,7 +256,7 @@ static void key2(void) { api->keypad("Match at", f / 1000, F_MIN / 1000, F_MAX /
 static const gv_mod_t mod = { build, measure, 0, 0, 0, key2 };
 static const gv_mod_t *init(const gv_api_t *a) {
   api = a;
-  if (a->size < sizeof *a || a->view_size < offsetof(gv_view_t, circuit)) return 0;   // an older firmware
+  if (!GV_API_HAS(a, view_size) || a->view_size < offsetof(gv_view_t, circuit)) return 0;   // an older firmware
   uint32_t lo, hi;
   f = a->band(&lo, &hi, 0) ? (lo + (hi - lo) / 2) / 1000 * 1000 : F_FIRST;
   if (f < F_MIN || f > F_MAX) f = F_FIRST;
