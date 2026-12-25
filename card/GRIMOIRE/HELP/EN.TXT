@@ -182,6 +182,9 @@ CHART draws the impedance over frequency. Falling: a capacitor. Rising: a coil. 
 Every pair of one coil and one capacitor, or two alike, that matches what is on PORT 1 at one frequency. FREQ sets it, MEASURE reads the load. The first row is the load. Turn to a pair to see it drawn with standard parts, and the SWR those give; its row has the exact values. "Ground" is from the line to the shield, "series" is in the line. L in series with C to ground also weakens harmonics.
 Measure where the parts will be: a cable in between changes the load. Real coils lose some power. To transmit, the parts must stand the voltage and current, which can be high.
 
+## Crystal
+A quartz crystal between the centre pins of PORT 1 and PORT 2, with short leads. Type the frequency printed on it with FREQ, then MEASURE. It needs a calibration with the THRU step. It gives the series and parallel resonance, Q, and the crystal's circuit: Rm, Lm and Cm, with C0 across them. The frequency is as right as this unit's own clock, the parts to about 10 %. Under some 2 MHz a crystal rings too long for the sweep, and the note says so.
+
 [usbdrive]
 The SD card shows as a drive on a PC, to copy modules, calibrations and results without taking the card out. Sweeps and the serial port stop until DONE.
 

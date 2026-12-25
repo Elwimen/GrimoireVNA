@@ -24,6 +24,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Choke Check (`chokecheck.c`) | CHOK | 1 | yes | 2.6 KB (`CHOKE.GVM`) |
 | RLC Meter (`rlc.c`) | RLCM | 1 | yes | 7.1 KB: only units with 40 KB of RAM |
 | LC Match (`lcmatch.c`) | LCMA | 2 | no | 4.8 KB |
+| Crystal (`crystal.c`) | XTAL | 1 | no | 3.5 KB |
 
 Every module builds both ways (constitution VI). The firmware's analysis code a module uses
 (`analysis/port2.c`, `analysis/cable.c`, and the functions of `measure/vna_math.c` they call) is in part

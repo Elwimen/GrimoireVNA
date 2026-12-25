@@ -327,7 +327,7 @@ part on the unit.
 ### Implementation for User Story 7
 
 - [x] T105 [P] [US7] Write `modules/lcmatch.c`: every L-network solution, with standard-value suggestions (Story 7, scenario 2). Done as a card file (4.4 KB), at one frequency (FREQ); E12 parts, the pair with the lowest SWR. Tests: `tools/host_tests/test_lcmatch.c` (60,000 loads), `tools/sim/scenarios/lcmatch.c`. On the unit against a known load: still to do (T112)
-- [ ] T106 [P] [US7] Write `modules/crystal.c`: crystal parameters (fs, fp, Rm, Lm, Cm, C0, Q) (Story 7, scenario 3)
+- [x] T106 [P] [US7] Write `modules/crystal.c`: crystal parameters (fs, fp, Rm, Lm, Cm, C0, Q) (Story 7, scenario 3). Done as a card file (3.5 KB): the crystal between the ports, found within 1 % of what is printed on it, a line fitted through its reactance; its circuit drawn. Tests: `tools/host_tests/test_crystal.c`, `tools/sim/scenarios/crystal.c`. On the unit against a known crystal: still to do (T112)
 - [ ] T107 [P] [US7] Write `modules/linez0.c`: line Z0 from an open line
 - [ ] T108 [P] [US7] Write `modules/tdr.c`: fault distance using `copy_sweep` and an FFT. If it can't fit in 6 KB, record that and move it to a core screen (research R13).
 - [ ] T109 [P] [US7] Write `modules/logger.c`: the antenna logger, writing CSV to `GRIMOIRE/LOGS/` on the tick, with "time unknown" (data-model.md, Log entry and snapshot)

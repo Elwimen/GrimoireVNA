@@ -58,7 +58,7 @@ extern double sim_noise;                   // S11 off by this much, differently 
 #include "calfiles.h"
 extern bool sim_card;
 // PORT 2 (sim_measure.c): what joins the ports, and its values; and whether calibrations have THRU
-enum { SIM_P2_NONE, SIM_P2_THRU, SIM_P2_ATTEN, SIM_P2_LOWPASS, SIM_P2_BANDPASS, SIM_P2_CHOKE };
+enum { SIM_P2_NONE, SIM_P2_THRU, SIM_P2_ATTEN, SIM_P2_LOWPASS, SIM_P2_BANDPASS, SIM_P2_CHOKE, SIM_P2_CRYSTAL };
 extern int sim_port2;
 extern double sim_p2_db, sim_p2_f, sim_p2_bw, sim_p2_z;
 extern bool sim_cal_thru;
@@ -106,6 +106,7 @@ void scenario_usbdrive(void);
 void scenario_tools(void);
 void scenario_lcmatch(void);
 void scenario_flyout(void);
+void scenario_crystal(void);
 void sim_finger_down(int x, int y, uint32_t ms);   // a finger down for ms from now: the caller runs the passes
 void sim_finger_hold(int x, int y);         // a finger held there for 0.8 s
 extern double sim_cable_m, sim_cable_vf, sim_cable_db100, sim_cable_z0;

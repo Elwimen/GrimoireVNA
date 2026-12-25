@@ -34,10 +34,12 @@ typedef struct {
 
 // A part of a circuit the firmware draws under a list view, from the left (`from`) to the right (`to`)
 enum { GV_COIL, GV_CAPACITOR, GV_RESISTOR };
+enum { GV_SERIES, GV_GROUND, GV_ACROSS };
 #define GV_PARTS       4
 typedef struct {
   uint8_t kind;                      // GV_COIL...
-  uint8_t ground;                    // 1: from the line to ground; 0: in series
+  uint8_t ground;                    // GV_SERIES, GV_GROUND: from the line to ground, or GV_ACROSS (one part, the
+                                     // last): from end to end across the others, which are in series then
   const char *name, *value;          // "L1", "270 nH"
 } gv_part_t;
 

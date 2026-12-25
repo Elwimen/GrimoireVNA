@@ -90,6 +90,10 @@ void measure_s21(int i, float *re, float *im) {
     case SIM_P2_CHOKE: {                    // a choke between the centre pins: Z in series in a 100 ohm loop,
       double complex z = sim_p2_z * (f / 7e6 < 1 ? f / 7e6 : 1) + I * 300.0;   // rising to sim_p2_z from 7 MHz
       t = 100 / (100 + z); break; }
+    case SIM_P2_CRYSTAL: {                  // 10 MHz: 10 ohm, 20 mH, fs 9.998 MHz; 4 pF across it
+      double w = 2 * M_PI * f, ws = 2 * M_PI * 9.998e6;
+      double complex zm = 10 + I * (w * 20e-3 - ws * ws * 20e-3 / w), y = 1 / zm + I * w * 4e-12;
+      t = 100 / (100 + 1 / y); ph = 0; break; }
     default:           t = 1e-5;            // nothing: the leakage between the ports
   }
   t *= cexp(I * ph);
