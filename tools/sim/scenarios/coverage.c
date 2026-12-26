@@ -282,17 +282,19 @@ uint32_t modules_cov_state(void);
 uint32_t module_cov_state(void);
 static const uint8_t not_a_module[200] = { 'N', 'O', 'P', 'E' };
 static void modules_two(void) { sim_mod_add("NOPE.GVM", not_a_module, sizeof not_a_module); }   // Dip Finder, and a refused file
+static void run_id(const char *id) {
+  int card, rows = modrun_scan(&card);
+  for (int r = 0; r < rows; r++) if (!memcmp(modrun_row(r)->e.id, id, 4)) { modrun_start(r); return; }
+}
 static void dips_running(void) {             // Dip Finder opened on 20 m, with a calibration that covers it
   sim_add_cal("CAL00002.GVC", 1000000, 60000000, CAL_KIND_HF, 0, false);
   settings.last_band = 5; settings.range_lo = 13000000; settings.range_hi = 15000000;
-  int card;
-  modrun_scan(&card);
-  modrun_start(0);
+  run_id("DIPS");
 }
-static const char *const modules_fns[] = { "help", "move", "open", "choose", "tick", "done", "usbdrive", "back", NULL };
+static const char *const modules_fns[] = { "help", "move", "scroll", "open", "choose", "tick", "done", "usbdrive", "back", NULL };
 static const char *const usbdrive_fns[] = { "done", NULL };
 static const char *const usbdrive_touch[] = { "help", NULL };
-static void test_running(void) { int card; modrun_scan(&card); modrun_start(1); }   // sim_testmod.c
+static void test_running(void) { run_id("TEST"); }   // sim_testmod.c
 static const char *const module_dips_fns[] = { "help", "range", "action", "back", NULL };   // one dip: no row to move to
 static const char *const module_fns[] = { "help", "move", "select", "action", "marker", "back", NULL };
 // A help text long enough for three pages, as a language file's might be

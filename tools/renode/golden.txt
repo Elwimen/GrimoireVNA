@@ -24,9 +24,9 @@ wizard_list.screen 68c99f57
 wizard_menu.screen 220570e4
 wizard_tune.screen 9580ec8e
 meas.wizard_z25 data 0 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | -0.333443904 0.000089550 | ch> 
-modules.list.screen 98279637
+modules.list.screen 9af0f1bf
 modules.dips.screen 94b5db7e
-end.pixels 0x0000000000F03480
+end.pixels 0x0000000000F28C80
 fonts.area_magic 0x31465647
 fonts.menu.screen 41216ff8
 fonts.tune.screen 730e692d
@@ -53,7 +53,7 @@ drive.unplugged.screen 1d1ad4ac
 drive.replugged 1 passed, 0 failed, 0 resets, 0 differ, 0 toggle errors
 drive.ejected.screen 715a7fac
 drive.shell version | 1.2.52 | ch> 
-drive.modules.screen 6191fb48
+drive.modules.screen 3931520f
 drive.module_opened.screen 94b5db7e
 wrap.0xFFFFB000 sweeps on
 wrap.0xFFFFA123 sweeps on

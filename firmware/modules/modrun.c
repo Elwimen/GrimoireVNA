@@ -66,6 +66,14 @@ static int check_file(const char *name, gv_hdr_t *h, uint32_t *crc) {
   return gv_check_streamed(h, size, c, modrun_room());
 }
 
+// Names as a list sorts them: capitals like small letters
+int modrun_name_cmp(const char *a, const char *b) {
+  for (;; a++, b++) {
+    int x = *a >= 'a' && *a <= 'z' ? *a - 32 : *a, y = *b >= 'a' && *b <= 'z' ? *b - 32 : *b;
+    if (x != y || !x) return x - y;
+  }
+}
+
 int modrun_scan(int *card) {
   modrun_stop();
   tab_t *t = tab();
@@ -102,12 +110,18 @@ int modrun_scan(int *card) {
   for (int i = 0; i < n_mods; i++) e[i] = t->mods[i].e;
   gv_choose(e, n_mods);
   for (int i = 0; i < n_mods; i++) t->mods[i].e = e[i];
-  n_rows = 0;                                // a row where its id first comes (a newer card copy keeps its place)
+  n_rows = 0;                                // a row for each id, by name (owner, 2026-12-26)
   for (int i = 0; i < n_mods; i++) {
     bool first = true;
     for (int j = 0; j < i; j++) if (!memcmp(e[j].id, e[i].id, 4)) first = false;
     if (!first) continue;
-    for (int k = i; k < n_mods; k++) if (e[k].shown && !memcmp(e[k].id, e[i].id, 4)) { t->row_of[n_rows++] = (uint8_t)k; break; }
+    for (int k = i; k < n_mods; k++) {
+      if (!e[k].shown || memcmp(e[k].id, e[i].id, 4)) continue;
+      int r = n_rows++;
+      for (; r > 0 && modrun_name_cmp(t->mods[t->row_of[r - 1]].name, t->mods[k].name) > 0; r--) t->row_of[r] = t->row_of[r - 1];
+      t->row_of[r] = (uint8_t)k;
+      break;
+    }
   }
   valid = true;
   return n_rows == 0 && nf < 0 ? -1 : n_rows;

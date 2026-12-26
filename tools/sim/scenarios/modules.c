@@ -57,6 +57,16 @@ static const uint8_t *make_gvm(int k, const char *id, int version, bool bad_crc)
 }
 static const uint8_t not_module[200] = { 'P', 'K', 3, 4 };
 
+void sim_module_row(const char *name) {
+  for (int i = 0; i < 24 && modules_cov_first(); i++) { sim_turn(-1); settle(); }
+  for (int i = 0; i < 8; i++) { sim_turn(-1); settle(); }
+  for (int i = 0; i < 24 && strcmp(modules_cov_name(), name); i++) { sim_turn(+1); settle(); }
+  SIM_CHECK(!strcmp(modules_cov_name(), name), "the list has %s (at %s)", name, modules_cov_name());
+}
+static const modrun_mod_t *by_id(const char *id) {
+  for (int i = 0; i < modrun_rows(); i++) if (!memcmp(modrun_row(i)->e.id, id, 4)) return modrun_row(i);
+  return NULL;
+}
 static void open_list(void) {
   screen_reset(&screen_menu);
   screen_open(&screen_modules); settle();
@@ -81,7 +91,33 @@ void scenario_modules(void) {
   SIM_CHECK(sim_text_contains("Only load modules you trust"), "the note: only load modules you trust");
   SIM_CHECK(modrun_current() == NULL, "listing runs nothing");
   shot("modules_list");
-  for (int i = 0; i < 7; i++) { sim_turn(+1); settle(); }   // down to the card's file (the list scrolls)
+  // By name, Cable Check among the modules, USB drive last (owner, 2026-12-26)
+  {
+    static const char *const want[] = { "Cable Check", "Choke Check", "Coax Test", "Dip Finder", "Filter Check", "Loss/Gain", "NOPE.GVM", "RLC Meter", "Test module", "USB drive" };
+    for (int i = 0; i < 10; i++) { SIM_CHECK(!strcmp(modules_cov_name(), want[i]), "row %d: %s (%s)", i, want[i], modules_cov_name()); sim_turn(+1); settle(); }
+  }
+  // A tap never moves the list: the first and the last row shown stay under the finger, the second tap opens
+  open_list();
+  for (int r = 5; r >= 0; r -= 5) {
+    static const char *const at[] = { "Cable Check", "", "", "", "", "Loss/Gain" };
+    row_tap(r);
+    SIM_CHECK(!strcmp(modules_cov_name(), at[r]) && modules_cov_first() == 0, "a tap on row %d: %s, the list where it was", r, at[r]);
+  }
+  row_tap(5); row_tap(5);
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Loss/Gain"), "a second tap in the same place opens the same one");
+  key_tap(BACK_X);
+  SIM_CHECK(screen_current() == &screen_modules && !strcmp(modules_cov_name(), "Loss/Gain") && modules_cov_first() == 0, "back: the same row, the list where it was");
+  // Up and down scroll it, and stop at the ends
+  key_tap(125);
+  SIM_CHECK(modules_cov_first() == 4 && sim_text_shown("USB drive"), "down: to the end (%d)", modules_cov_first());
+  shot("modules_scrolled");
+  key_tap(125);
+  SIM_CHECK(modules_cov_first() == 4, "at the end: no further");
+  row_tap(2);
+  SIM_CHECK(!strcmp(modules_cov_name(), "NOPE.GVM") && modules_cov_first() == 4, "a tap there: that row");
+  key_tap(85);
+  SIM_CHECK(modules_cov_first() == 0, "up: the top again");
+  sim_module_row("NOPE.GVM");
   SIM_CHECK(sim_text_shown("NOPE.GVM") && sim_text_shown("Not a GrimoireVNA module.") && sim_text_shown("REFUSED"),
             "a file that is not a module: refused on its row, with the reason");
   key_tap(MAIN_X);
@@ -93,6 +129,7 @@ void scenario_modules(void) {
   open_list();
   SIM_CHECK(modrun_rows() == 7 && sim_text_shown("Dip Finder") && sim_text_contains("No SD card"), "no card: the built-in modules listed, the note says so");
   shot("modules_nocard");
+  sim_module_row("Dip Finder");
   key_tap(MAIN_X);
   SIM_CHECK(screen_current() == &screen_module && modrun_current() != NULL, "no card: a built-in module opens");
 
@@ -100,6 +137,7 @@ void scenario_modules(void) {
   sim_world_reset(); fonts_full();
   sim_mod_add("DIPS2.GVM", make_gvm(0, "DIPS", 3, true), sizeof gvm[0]);
   open_list();
+  sim_module_row("Dip Finder");
   SIM_CHECK(modrun_rows() == 7 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
             "a damaged newer card copy: the built-in row, and why the card's was refused");
   shot("modules_card_refused");
@@ -107,14 +145,14 @@ void scenario_modules(void) {
   // A big card module (over 6 KB): only on a unit whose RAM above 32 KB works
   extern chip_ram_t sim_high_ram;
   sim_world_reset(); fonts_full();
-  make_gvm(0, "BIGM", 1, false); ((gv_hdr_t *)gvm[0])->mem_size = 7000; ((gv_hdr_t *)gvm[0])->crc32 = gv_crc_piece(0, 0, gvm[0], sizeof gvm[0]);
+  make_gvm(0, "BIGM", 1, false); strcpy(((gv_hdr_t *)gvm[0])->name, "Big one"); ((gv_hdr_t *)gvm[0])->mem_size = 7000; ((gv_hdr_t *)gvm[0])->crc32 = gv_crc_piece(0, 0, gvm[0], sizeof gvm[0]);
   sim_mod_add("BIGM.GVM", gvm[0], sizeof gvm[0]);
   int bcard; modrun_scan(&bcard);
-  SIM_CHECK(modrun_row(7) && modrun_row(7)->e.status == GV_OK, "7,000 bytes of RAM, 40 KB there: may run");
+  SIM_CHECK(by_id("BIGM") && by_id("BIGM")->e.status == GV_OK, "7,000 bytes of RAM, 40 KB there: may run");
   sim_high_ram = CHIP_RAM_NONE;
   open_list();
-  for (int i = 0; i < 7; i++) { sim_turn(+1); settle(); }
-  SIM_CHECK(modrun_row(7)->e.status == GV_ERR_RAM && sim_text_contains("more memory than this unit has"), "32 KB only: refused on its row, with the reason");
+  sim_module_row("Big one");
+  SIM_CHECK(by_id("BIGM")->e.status == GV_ERR_RAM && sim_text_contains("more memory than this unit has"), "32 KB only: refused on its row, with the reason");
   shot("modules_big_refused");
   sim_high_ram = CHIP_RAM_OK;
 
@@ -122,6 +160,7 @@ void scenario_modules(void) {
   sim_world_reset(); fonts_full();
   sim_mod_add("DIPS2.GVM", make_gvm(1, "DIPS", 3, false), sizeof gvm[1]);
   open_list();
+  sim_module_row("Dip Finder");
   SIM_CHECK(sim_text_shown("CARD") && sim_text_shown("v3") && sim_text_contains("A newer copy on the card"), "a newer card copy: its row, from the card");
   key_tap(MAIN_X);
   SIM_CHECK(screen_current() == &screen_modules && sim_text_contains("copy was refused") && sim_text_contains("not start.") && sim_text_shown("v2"),
@@ -142,7 +181,7 @@ void scenario_modules(void) {
 
   // The same antenna's dip in the full range: 1 part in 60,000 of it is under SWR 2
   settings.range_lo = settings.range_hi = 0;
-  row_tap(0); key_tap(MAIN_X); key_tap(MAIN_X);
+  sim_module_row("Dip Finder"); key_tap(MAIN_X); key_tap(MAIN_X);
   SIM_CHECK(sim_text_contains("No calibration covers this range"), "the full range without its calibration: says so");
   sim_add_cal("FULL.GVC", 100000, 900000000, CAL_KIND_FULL, config._band_mode, false);
   key_tap(MAIN_X);
@@ -151,7 +190,7 @@ void scenario_modules(void) {
   key_tap(BACK_X);
 
   // The views of the test module: list, select opens the keypad, big number, chart and its marker
-  row_tap(1); key_tap(MAIN_X);
+  sim_module_row("Test module"); key_tap(MAIN_X);
   SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Test module") && sim_text_shown("220"), "the test module's list view");
   shot("module_list_view");
   row_tap(1); row_tap(1);

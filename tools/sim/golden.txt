@@ -58,9 +58,9 @@ saved_many b02be942
 menu_nocal 232a079b
 menu a3e7205b
 about 437df002
-modules_ticks 3de74a91
-modules_choose_full 8e5ea7d0
-modules_choose b1eaa4ca
+modules_ticks d2313618
+modules_choose_full 2cce96c5
+modules_choose c312a4cb
 menu_tools cc4fae7d
 menu_notools ef7c50c1
 menu_unit 1b731c80
@@ -88,10 +88,11 @@ cable_open 93b8794c
 cable_loaded 780ddf02
 cable_custom cb6bc89d
 cable_unit cd1262ca
-modules_list 3de74a91
-modules_nocard 53ac9255
-modules_card_refused 572f683b
-modules_big_refused 4b8570d6
+modules_list d2313618
+modules_scrolled 0ac43673
+modules_nocard b4800d64
+modules_card_refused 70313e52
+modules_big_refused 9e1cd22e
 module_dips 7acbe6cf
 module_dips_full 5376b683
 module_list_view 73d69e53
@@ -102,7 +103,7 @@ usbdrive_connected 46446212
 usbdrive_wp e7b6aaca
 usbdrive_ejected a8a8f445
 help_usbdrive_on 5dc7d18b
-modules_usb_row 0b21159f
+modules_usb_row 827eb91e
 usbdrive_nocard bb18676d
 tool_coax eec29fab
 tool_lossgain 61d819ee

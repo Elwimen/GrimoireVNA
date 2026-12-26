@@ -82,18 +82,16 @@ void scenario_menu(void) {
   SIM_CHECK(sim_text_shown("CHOOSE") && sim_text_shown("\xE2\x9C\x93 v1"), "Modules: those in TOOLS have a tick");
   shot("modules_ticks");
   int saved = sim_config_saves;
-  sim_tap(130, 455); sim_loop(0);
+  sim_module_row("Dip Finder");
+  sim_tap(180, 455); sim_loop(0);
   SIM_CHECK(sim_text_shown("DONE") && !sim_text_shown("OPEN") && sim_text_contains("Tick what you want"), "CHOOSE: the list picks TOOLS");
   sim_push(); sim_loop(0);
   SIM_CHECK(settings_tools() == 6 && sim_text_contains("TOOLS holds 6"), "a seventh: said so, nothing changes");
   shot("modules_choose_full");
-  for (int i = 0; i < 4; i++) sim_turn(+1);                  // Filter Check (after the test module, Coax Test and Loss/Gain)
+  sim_module_row("Filter Check");
   sim_push(); sim_loop(0);
   SIM_CHECK(settings_tools() == 5 && settings_tool_at("FILT") < 0, "a push on Filter Check takes it out");
-  sim_tap(160, SCR_STATUS_H + 5 + 25);  sim_loop(0);         // scrolled: the row at the top
-  for (int i = 0; i < 8; i++) sim_turn(-1);
-  sim_loop(0);
-  while (settings_tools() > 5) { settings_tool_toggle(settings.tools[5]); }
+  sim_module_row("Dip Finder");
   if (settings_tool_at("DIPS") < 0) sim_push();
   sim_loop(0);
   SIM_CHECK(settings_tool_at("DIPS") == settings_tools() - 1, "a push on Dip Finder puts it in, last");

@@ -38,6 +38,7 @@ typedef struct {
 // card with no built-in module either. *card is set to the card's state: 1 read, 0 no card.
 int modrun_scan(int *card);
 bool modrun_valid(void);
+int modrun_name_cmp(const char *a, const char *b);   // < 0, 0, > 0: the order of the rows
 int modrun_rows(void);
 const modrun_mod_t *modrun_row(int r);       // row r: the chosen entry of its id (while valid)
 // Starts row r's module (read again and checked, the zeroed data cleared, init called): GV_OK,

@@ -83,7 +83,7 @@ STEPS=(
   "meas.wizard_z25|usb HostSerialDiscard; usb HostSerialWrite \"data 0\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   # T136: the built-in Dip Finder from part C: MENU, the Modules tile, OPEN
   "modules.list.screen|$(tap 33 455); emulation RunFor \"1\"; $(tap 54 441); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
-  "modules.dips.screen|$(tap 250 455); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
+  "modules.dips.screen|$(tap 160 206); $(tap 260 455); emulation RunFor \"2\"; spi1.bus.lcd ScreenHash"
   "end.pixels|spi1.bus.lcd PixelsWritten"
 )
 
@@ -145,7 +145,7 @@ DRIVE_STEPS=(
   # DONE: the serial port and its shell again, and the copied module on the list, opened (its CRC checks)
   "drive.shell|$(ptap 160 455); usb HostEnumerate; emulation RunFor \"1\"; usb HostSerialDiscard; usb HostSerialWrite \"version\\r\"; emulation RunFor \"1\"; usb HostSerialReadLine"
   "drive.modules.screen|$(ptap 54 441); emulation RunFor \"1\"; spi1.bus.lcd ScreenHash"
-  "drive.module_opened.screen|$(ptap 250 455); emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
+  "drive.module_opened.screen|$(ptap 160 206); $(ptap 260 455); emulation RunFor \"1.5\"; spi1.bus.lcd ScreenHash"
 )
 
 # T145, T146: the full range calibrated on the screen (1,001 points, five sweeps a part), then the

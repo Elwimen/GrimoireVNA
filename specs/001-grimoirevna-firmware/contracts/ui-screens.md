@@ -70,7 +70,7 @@
 | Cable Check (+ loss table) | menu | MENU, COAX, TABLE, MEASURE | coax type | measure | 5 |
 | Coax Test | menu | BACK, STEP, MEASURE | length | measure | 5 |
 | Loss/Gain, Filter Check, Choke Check | menu | BACK, (THRU or CAL when needed), MEASURE | move | measure or open | 5 |
-| Modules (list + Cable Check and USB drive rows) | menu | BACK, CHOOSE, OPEN; while choosing: DONE | move | open; while choosing: tick | 6 |
+| Modules (by name, Cable Check among them, USB drive last; a tap never moves the list; owner, 2026-12-26) | menu | BACK, ▲, ▼ (scroll), CHOOSE, OPEN; while choosing: DONE, ▲, ▼ | move | open; while choosing: tick | 6 |
 | A module's view (list / big / chart) | Modules | BACK, UP, DOWN, the module's action | move | the module's select | 6, 7 |
 | USB drive | menu, Modules | DONE (full width) | nothing | DONE | 6 |
 | Settings | menu | MENU, UP, DOWN, CHANGE | move; while setting a row, its value either way | set the row (then a turn sets it, a push finishes and saves; owner, 2026-12-21), or open it | 3 |

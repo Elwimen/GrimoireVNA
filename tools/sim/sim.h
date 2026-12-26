@@ -102,6 +102,9 @@ extern int sim_fails;
 // The scenarios, in the order main.c runs them
 void scenario_about(void);
 void scenario_modules(void);
+void sim_module_row(const char *name);      // the module list: the jog to the row of that name
+const char *modules_cov_name(void);
+int modules_cov_first(void);
 void scenario_usbdrive(void);
 void scenario_tools(void);
 void scenario_lcmatch(void);

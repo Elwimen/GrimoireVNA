@@ -114,8 +114,8 @@ void scenario_usbdrive(void) {
   sim_push(); settle();
   SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == rows + 1 && sim_text_shown("USB drive") && sim_text_contains("serial port again"),
             "DONE: the list read again (the new file in it), still on the USB drive row, which says so");
-  sim_turn(-1); sim_turn(-1); settle();      // past Cable Check
-  SIM_CHECK(sim_text_shown("NEW.GVM") && !sim_text_contains("serial port again"), "a row up: the copied file");
+  sim_module_row("NEW.GVM");
+  SIM_CHECK(sim_text_shown("NEW.GVM") && !sim_text_contains("serial port again"), "the copied file, in its place by name");
   SIM_CHECK(sim_drive_card_use == 0, "from Modules too, the firmware left the card alone (%d uses)", sim_drive_card_use);
 
   // No card

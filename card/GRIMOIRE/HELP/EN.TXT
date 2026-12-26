@@ -154,10 +154,10 @@ Half the return loss, one way, at each HF band's middle. It is only right with n
 Turn to choose the coax type. On Custom push, then turn to set the velocity factor. COAX steps the type; on Custom it opens the keypad. Hold COAX for a menu of every type.
 
 [modules]
-The measurements that are not built into every screen: each one a module, built in or copied to the card in GRIMOIRE/MODULES.
+The measurements that are not built into every screen: each one a module, built in or copied to the card in GRIMOIRE/MODULES. They are listed by name; ▲ and ▼ scroll the list.
 
 ## Opening
-OPEN reads the module and starts it. Nothing loads before that. A module that fails a check is refused on its row, with the reason.
+OPEN, or a second tap on a row, reads the module and starts it. Nothing loads before that. A module that fails a check is refused on its row, with the reason.
 
 ## Tools on the menu
 CHOOSE, then push or tap a row to tick it or take the tick off, and DONE. Ticked ones are under TOOLS on the main menu, in the order you ticked them.
