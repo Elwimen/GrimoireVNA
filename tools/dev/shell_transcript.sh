@@ -15,4 +15,4 @@ for c in "help" "info" "version" "foo" "scan" "sweep" "sweep 1000000 30000000 21
          "sd_list" "cal" "cal reset" "cal" "save 2" "recall 2" "saveconfig" "freq 7100000" "sweep" "reset x"; do
   cmds="$cmds; $(w "$c")"
 done
-timeout 600 $R --console --plain --disable-xwt -e "$cmds; q" 2>&1 | tr -d '\r' | grep -vE '^[0-9]{2}:[0-9]{2}:[0-9]{2}\.|^\(monitor\)|^Renode|^$|^\s+at '
+timeout 600 $R --console --plain --disable-xwt -e "$cmds; q" 2>&1 | tr -d '\r' | grep -vE '^\[?[0-9]{2}:[0-9]{2}:[0-9]{2}\.|^\(monitor\)|^Renode|^$|^\s+at '

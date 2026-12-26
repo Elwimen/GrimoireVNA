@@ -10,7 +10,7 @@ and parts on the ports, is [renode-nanovna-bench](https://github.com/Elwimen/ren
 This is separate from `tools/sim`, which builds the UI code for the PC. Here the real binary runs,
 so start-up, ChibiOS, interrupts, DMA, the drivers and the measurement path all run as on the unit.
 
-Build Renode once (needs the .NET 8 SDK, CMake and a C compiler):
+Build Renode once (needs the .NET 10 SDK, CMake and a C compiler):
 
 ```
 git submodule update --init --recursive third_party/renode

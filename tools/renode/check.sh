@@ -190,7 +190,7 @@ session() {
   timeout ${TMO:-600} "$RENODE" --console --plain --disable-xwt -e "$script" > out/$log.log 2>&1
   # command results are the lines that are not log lines, the echoed command or script, or Renode's
   # own messages (at times Renode echoes the whole script, a line starting with $flashImage=)
-  mapfile -t values < <(tr -d '\r' < out/$log.log | grep -vE '^[0-9]{2}:[0-9]{2}:[0-9]{2}\.|^\(monitor\)|^Renode|^$|^\s+at |^\$flashImage=' )
+  mapfile -t values < <(tr -d '\r' < out/$log.log | grep -vE '^\[?[0-9]{2}:[0-9]{2}:[0-9]{2}\.|^\(monitor\)|^Renode|^$|^\s+at |^\$flashImage=' )
   if [ ${#values[@]} -lt ${#labels[@]} ]; then
     echo "FAILED: expected ${#labels[@]} values, got ${#values[@]} (see tools/renode/out/$log.log)"
     printf '  %s\n' "${values[@]}"
