@@ -65,7 +65,7 @@ typedef struct {
   const char *ylabel;                // e.g. "dB"
   uint32_t x_lo, x_hi;
   int16_t marker;                    // the marker's point (set by the firmware before build(): the jog
-                                     // and taps move it); the module may set -1 for none
+                                     // and taps move it); the module may move it, or set -1 for none
   const char *marker_text;           // its reading, in the marker row
   // Any view (check api->size covers `range` before setting it: an older firmware's view has no such field)
   uint8_t range;                     // 1: a RANGE key, which sets the range api->range gives
@@ -109,7 +109,7 @@ typedef struct {
   int      (*file_write)(const void *p, uint32_t n);
   void     (*file_close)(void);
   int      (*now)(gv_time_t *t);                  // 0 when the clock has not been set
-  void     (*set_tick)(uint32_t ms);              // tick() every ms (at least 1000; 0 stops)
+  void     (*set_tick)(uint32_t ms);              // tick() every ms (at least 20; 0 stops)
   int      (*copy_sweep)(gv_point_t *dst, int max);   // the last sweep's frequencies and S11
   int      (*cal_steps)(void);   // the last sweep's calibration: bit 0 OPEN, 1 SHORT, 2 LOAD, 3 THRU (PORT 2 needs THRU)
   void     (*range)(uint32_t *lo, uint32_t *hi);  // the range the measuring tools share, set by the user

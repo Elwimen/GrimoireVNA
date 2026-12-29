@@ -57,6 +57,7 @@ static void build(void) {
   if (view.n_rows > GV_ROWS) view.n_rows = GV_ROWS;
   if (view.n_series > 2) view.n_series = 2;
   if (view.points > GV_CHART_MAX) view.points = GV_CHART_MAX;
+  if (view.kind == GV_VIEW_CHART && view.marker >= 0 && view.marker < view.points && view.marker != mk) mk = view.marker;   // the module placed it
   if (!view.circuit) view.n_circuit = 0;
   if (view.n_circuit > GV_PARTS) view.n_circuit = GV_PARTS;
   if (view.kind == GV_VIEW_CHART && view.points && mk >= view.points) {   // not placed yet: the middle

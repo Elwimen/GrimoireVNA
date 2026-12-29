@@ -121,7 +121,7 @@ static int a_now(gv_time_t *t) {
   return 1;
 }
 
-static void a_set_tick(uint32_t ms) { tick_ms = ms == 0 ? 0 : ms < 1000 ? 1000 : ms; }
+static void a_set_tick(uint32_t ms) { tick_ms = ms == 0 ? 0 : ms < 20 ? 20 : ms; }
 
 static int a_copy_sweep(gv_point_t *dst, int max) {
   int n = measure_points();

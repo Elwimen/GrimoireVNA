@@ -29,8 +29,25 @@ static double shown(void) { gv_view_t v; memset(&v, 0, sizeof v); build(&v); if 
   char s[32], *q = s; const char *p = strchr(v.big_value, '.') + 1; for (; *p; p++) if (*p != ' ') *q++ = *p; *q = 0; return atof(v.big_value) >= 0 ? floor(atof(v.big_value)) * 1e6 + atof(s) : 0; }
 static double read_at(double f) { start_one((uint32_t)f); tick(); return reading == R_OK ? shown() : 0; }
 
+static int ticks;
+static void whole(void) { scan(); for (ticks = 0; ticks < 100000 && state != S_CHART; ticks++) tick(); }
+// The chart: the level at each signal, and nothing over the noise further than `near` points from one
+static void chart(const char *what, int n, const double *f, const double *a, double noise_db) {
+  double w = (double)(s_hi - s_lo) / (NC - 1), top = -200; int at = 0;
+  for (int i = 0; i < n; i++) {
+    int k = (int)((f[i] - s_lo) / w + 0.5); double want = 20 * log10(a[i] / 32768);
+    CHECK(fabs(col[k] - want) < 2, "%s: chart %.1f dB at %.4f MHz, not %.1f", what, col[k], f[i] / 1e6, want);
+  }
+  for (int k = 0; k < NC; k++) {
+    int by = 0; for (int i = 0; i < n; i++) by |= fabs(s_lo + k * w - f[i]) < w + 4000;
+    if (!by && col[k] > top) { top = col[k]; at = k; }
+    CHECK(col[k] > DB_MIN, "%s: point %d never painted", what, k);
+  }
+  printf("  %-34s chart: the highest elsewhere %.0f dB, at %.3f MHz\n", what, top, (s_lo + at * w) / 1e6);
+  CHECK(top < noise_db, "%s: %.1f dB at %.3f MHz, where nothing is", what, top, (s_lo + at * w) / 1e6);
+}
 static void find(const char *what, uint32_t lo, uint32_t hi, int n, const double *f) {
-  r_lo = lo; r_hi = hi; scan();
+  r_lo = lo; r_hi = hi; whole();
   printf("  %-34s %d found:", what, nt);
   for (int i = 0; i < nt; i++) printf(" %.4f (%.0f)", t[i].f / 1e6, t[i].db);
   printf("; %d looks\n", radio.looks);
@@ -42,6 +59,7 @@ static void find(const char *what, uint32_t lo, uint32_t hi, int n, const double
 int main(void) {
   CHECK(counter_header_init(&t_api) != 0, "starts");
   srand(1);
+  int rounds = 0, missed = 0, false_ = 0;
   printf("scanning\n");
   { on_air(0.8e-6, 2); double f[] = { 14.0741e6, 27.185e6, 7.0305e6 }; tone(f[0], 3000); tone(f[1], 300); tone(f[2], 60); find("three, 34 dB apart", 1000000, 60000000, 3, f); }
   { on_air(0, 2); find("nothing", 1000000, 60000000, 0, NULL); }
@@ -50,10 +68,32 @@ int main(void) {
   { on_air(-2e-6, 2); double f[] = { 145.5e6, 144.8e6 }; tone(f[0], 1000); tone(f[1], 100); find("2 m", 140000000, 150000000, 2, f); }
   { on_air(1e-6, 2); double f[] = { 433.92e6, 434.5e6 }; tone(f[0], 3000); tone(f[1], 600); find("70 cm, the 3rd harmonic", 430000000, 440000000, 2, f); }
   { on_air(1e-6, 2); double f[] = { 145e6, 435e6 }; tone(f[0], 300); tone(f[1], 3000); find("across 290 MHz", 100000000, 500000000, 2, f); }
-  { on_air(0, 2); double f[] = { 21.05e6 }; tone(100e6, 0); radio.n = 0; tone(f[0], 200); r_lo = 1000000; radio.stop_after = 200; r_hi = 60000000; scan(); CHECK(stopped && state == S_LIST, "a key stops it"); }
+  { on_air(0, 2); double f[] = { 21.05e6 }; tone(100e6, 0); radio.n = 0; tone(f[0], 200); r_lo = 1000000; r_hi = 60000000;
+    scan(); tick(); tick(); radio.looks = 0; radio.stop_after = 10; tick(); uint32_t was = s_f; tick(); CHECK(state == S_SCAN && s_f == was, "a key: waits at the same place");
+    radio.stop_after = 0; for (int i = 0; i < 6; i++) tick(); action(); while (state != S_CHART) tick();
+    CHECK(stopped && nt == 1 && fabs(t[0].f - f[0]) < 200, "stopped: what was found so far"); }
+  { on_air(0, 2); double f[] = { 14.1e6 }, a[] = { 3000 }; tone(f[0], a[0]); find("20 m", 14000000, 14350000, 1, f); chart("20 m", 1, f, a, -65); }
+  { on_air(0, 2); double f[] = { 7.03e6, 21.2e6 }, a[] = { 3000, 300 }; tone(f[0], a[0]); tone(f[1], a[1]); find("HF", 1000000, 30000000, 2, f); chart("HF", 2, f, a, -65); }
+  { on_air(0, 2); double f[] = { 145.5e6 }, a[] = { 3000 }; tone(f[0], a[0]); tone(48.4e6, 3000); find("2 m, a strong one below it", 144000000, 146000000, 1, f); chart("2 m, a strong one below it", 1, f, a, -65); }
+  { on_air(0, 2); double f[] = { 433.92e6 }, a[] = { 3000 }; tone(f[0], a[0]); tone(144.5e6, 3000); find("70 cm, a strong one at a third", 432000000, 435000000, 1, f); chart("70 cm, a strong one at a third", 1, f, a, -65); }
+  for (int k = 0; k < 150; k++) {              // four at random over HF: just these (no harmonics of each other, nor closer than 20 kHz)
+    double f[4], a[4]; int ok = 1; on_air(1e-6, 2);
+    for (int i = 0; i < 4; i++) { f[i] = 2e6 + 27e6 * rand() / RAND_MAX; a[i] = 3000 * pow(10, -1.5 * rand() / RAND_MAX);
+      for (int j = 0; j < i; j++) { double r = f[i] > f[j] ? f[i] / f[j] : f[j] / f[i]; if (fabs(f[i] - f[j]) < 20e3 || fabs(r - rint(r)) < 0.02) ok = 0; } }
+    if (!ok) continue;
+    for (int i = 0; i < 4; i++) tone(f[i], a[i]);
+    r_lo = 1000000; r_hi = 30000000; whole(); rounds++;
+    for (int i = 0; i < 4; i++) { int hit = 0; for (int j = 0; j < nt; j++) hit |= fabs(t[j].f - f[i]) < 300; missed += !hit; }
+    for (int j = 0; j < nt; j++) { int hit = 0; for (int i = 0; i < 4; i++) hit |= fabs(t[j].f - f[i]) < 300; false_ += !hit; }
+  }
+  printf("  four at random: %d rounds, %d missed, %d not there\n", rounds, missed, false_);
+  CHECK(!false_ && missed <= rounds * 4 / 50, "four at random: %d missed, %d not there", missed, false_);
+  for (int k = 0; k < 60; k++) {               // wherever against the LO's steps
+    on_air(0, 2); double f[] = { 14e6 + 70e3 * k / 60 + 100e3 }, a[] = { 1000 }; tone(f[0], a[0]); r_lo = 14000000; r_hi = 14350000; whole(); chart("against the steps", 1, f, a, -65);
+  }
   // Anywhere against the steps of the LO: always found, always on the right side
   for (int k = 0; k < 250; k++) {
-    on_air(0, 2); double f = 5e6 + 40e6 * rand() / RAND_MAX; tone(f, 500); r_lo = (uint32_t)f - 200000; r_hi = (uint32_t)f + 150000 + k * 100; scan();
+    on_air(0, 2); double f = 5e6 + 40e6 * rand() / RAND_MAX; tone(f, 500); r_lo = (uint32_t)f - 200000; r_hi = (uint32_t)f + 150000 + k * 100; whole();
     CHECK(nt == 1 && fabs(t[0].f - f) < 200, "%.6f MHz: %d found, first %.6f", f / 1e6, nt, nt ? t[0].f / 1e6 : 0);
   }
 

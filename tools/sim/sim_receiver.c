@@ -9,5 +9,5 @@ void sim_radio(double err, double noise) { memset(&radio, 0, sizeof radio); radi
 void sim_radio_add(double f, double counts) { radio.sig[radio.n].f = f; radio.sig[radio.n++].a = counts; }
 uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) { (void)port; (void)gain; return radio_tune(lo, uhz); }
 bool receiver_on(void) { return radio.lo > 0; }
-int receiver_samples(int16_t *dst, int n, int skip) { return radio_samples(dst, n, skip); }
-int receiver_iq(float *dst, int n, int buffers, int skip) { return radio_iq(dst, n, buffers, skip); }
+int receiver_samples(int16_t *dst, int n, int skip) { return operation_requested ? 0 : radio_samples(dst, n, skip); }
+int receiver_iq(float *dst, int n, int buffers, int skip) { return operation_requested ? 0 : radio_iq(dst, n, buffers, skip); }
