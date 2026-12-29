@@ -16,6 +16,7 @@ Code that depends on one of these facts cites this file.
 | Clock generator | Si5351A-B-GT, MS5351 or SWC5351 (the hardware label says which: "_MS" is MS5351, "_ZK" is SWC5351, no suffix is Si5351). Clocked by a 26 MHz TCXO whose AFC pin is grounded, so the firmware cannot trim it. CLK0 is the LO for the three mixers (through 300 Ω each), CLK1 drives the bridge (TX) and the reference mixer, CLK2 is MCLK for the codec. The firmware sets CLK0 to the frequency plus the IF and CLK1 to the frequency. |
 | Mixers | SA612AD on REV 4.3, ZEETK NE602A on REV 4.4, powered from +5 V made by an ME2135A50 boost converter. |
 | IF filter after each mixer | 15 kΩ / 1 nF RC on REV 4.3; 2.2 kΩ / 2.7 nF on REV 4.4. |
+| Receiver against the IF | Measured on a 4.3_MS unit, 2026-12-29, both channels, at 10 and 100 MHz alike (the LO moved with `offset`, the samples from `dump`), against 12 kHz: 4 kHz +0.7 dB, 20 kHz −1.2, 40 kHz −4.2, 64 kHz −7.4, 76 kHz −8.6, 88 kHz −11.8, 92 kHz −14 (192 kHz sampling). |
 | Codec TLV320AIC3204 | Two ADC channels: reference and reflect, or reference and thru, so S11 and S21 are measured in two passes. I2S to the MCU, I2C control. The headphone and line outputs are not connected: **no audio output**. |
 | PORT 1 (TX) | Resistive bridge with 49.9 Ω arms. |
 | PORT 2 (RX) | Receive only, through a 240 Ω pad. |
