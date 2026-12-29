@@ -1,0 +1,89 @@
+/* GrimoireVNA: host test of Counter, modules/counter.c (owner, 2026-12-29). GPL v3 or later. */
+// On a made-up receiver (tools/sim/radio.h): the scan must find what is there and nothing else, whichever
+// side of the LO and through whichever of its harmonics it comes; the reading must be right to
+// hundredths of a hertz once a 10 MHz reference has put the crystal's error right, and wrong by that error before.
+#include <stdio.h>
+#include <string.h>
+#define GV_MOD_HOST
+#include "../../modules/counter.c"
+#include "../sim/radio.h"
+
+static int fails, checks;
+#define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL " __VA_ARGS__); printf("\n"); } } while (0)
+
+static uint32_t r_lo = 1000000, r_hi = 60000000;
+static int32_t ppb;
+static uint32_t t_rx(uint32_t lo, int port, int gain, uint32_t *uhz) { CHECK(!lo || (port == 2 && gain >= 0 && gain <= 95), "port %d gain %d", port, gain); return radio_tune(lo, uhz); }
+static void t_range(uint32_t *lo, uint32_t *hi) { *lo = r_lo; *hi = r_hi; }
+static void t_none(void) {}
+static void t_tick(uint32_t ms) { (void)ms; }
+static char *t_uint(char *p, uint32_t v) { return p + sprintf(p, "%u", v); }
+static char *t_fixed(char *p, float v, int d) { return p + sprintf(p, "%.*f", d, v); }
+static int32_t t_ppb(const int32_t *set) { if (set) ppb = *set; return ppb; }
+static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .range = t_range, .redraw = t_none, .set_tick = t_tick,
+                                .fmt_uint = t_uint, .fmt_fixed = t_fixed, .rx = t_rx, .rx_samples = radio_samples, .rx_iq = radio_iq, .clock_ppb = t_ppb };
+
+static void on_air(double err, double noise) { memset(&radio, 0, sizeof radio); radio.err = err; radio.noise = noise; }
+static void tone(double f, double a) { radio.sig[radio.n].f = f; radio.sig[radio.n++].a = a; }
+static double shown(void) { gv_view_t v; memset(&v, 0, sizeof v); build(&v); if (v.kind != GV_VIEW_BIG) return 0; // "14.074 123.46" is 14 MHz, 074123.46 Hz
+  char s[32], *q = s; const char *p = strchr(v.big_value, '.') + 1; for (; *p; p++) if (*p != ' ') *q++ = *p; *q = 0; return atof(v.big_value) >= 0 ? floor(atof(v.big_value)) * 1e6 + atof(s) : 0; }
+static double read_at(double f) { start_one((uint32_t)f); tick(); return reading == R_OK ? shown() : 0; }
+
+static void find(const char *what, uint32_t lo, uint32_t hi, int n, const double *f) {
+  r_lo = lo; r_hi = hi; scan();
+  printf("  %-34s %d found:", what, nt);
+  for (int i = 0; i < nt; i++) printf(" %.4f (%.0f)", t[i].f / 1e6, t[i].db);
+  printf("; %d looks\n", radio.looks);
+  CHECK(nt == n, "%s: %d found, not %d", what, nt, n);
+  for (int i = 0; i < n; i++) { int hit = 0; for (int k = 0; k < nt; k++) hit |= fabs(t[k].f - f[i]) < 200 + fabs(radio.err) * f[i]; CHECK(hit, "%s: %.4f MHz missing", what, f[i] / 1e6); }
+  for (int i = 1; i < nt; i++) CHECK(t[i].db <= t[i - 1].db, "%s: strongest first", what);
+}
+
+int main(void) {
+  CHECK(counter_header_init(&t_api) != 0, "starts");
+  srand(1);
+  printf("scanning\n");
+  { on_air(0.8e-6, 2); double f[] = { 14.0741e6, 27.185e6, 7.0305e6 }; tone(f[0], 3000); tone(f[1], 300); tone(f[2], 60); find("three, 34 dB apart", 1000000, 60000000, 3, f); }
+  { on_air(0, 2); find("nothing", 1000000, 60000000, 0, NULL); }
+  { on_air(0, 2); radio.own_if = 31000; radio.own_a = 200; find("only the unit's own tone", 1000000, 30000000, 0, NULL); }
+  { on_air(1e-6, 2); double f[] = { 10e6 }; tone(10e6, 12000); tone(30e6, 4000); tone(50e6, 2400); find("a 10 MHz square wave", 1000000, 60000000, 1, f); }
+  { on_air(-2e-6, 2); double f[] = { 145.5e6, 144.8e6 }; tone(f[0], 1000); tone(f[1], 100); find("2 m", 140000000, 150000000, 2, f); }
+  { on_air(1e-6, 2); double f[] = { 433.92e6, 434.5e6 }; tone(f[0], 3000); tone(f[1], 600); find("70 cm, the 3rd harmonic", 430000000, 440000000, 2, f); }
+  { on_air(1e-6, 2); double f[] = { 145e6, 435e6 }; tone(f[0], 300); tone(f[1], 3000); find("across 290 MHz", 100000000, 500000000, 2, f); }
+  { on_air(0, 2); double f[] = { 21.05e6 }; tone(100e6, 0); radio.n = 0; tone(f[0], 200); r_lo = 1000000; radio.stop_after = 200; r_hi = 60000000; scan(); CHECK(stopped && state == S_LIST, "a key stops it"); }
+  // Anywhere against the steps of the LO: always found, always on the right side
+  for (int k = 0; k < 250; k++) {
+    on_air(0, 2); double f = 5e6 + 40e6 * rand() / RAND_MAX; tone(f, 500); r_lo = (uint32_t)f - 200000; r_hi = (uint32_t)f + 150000 + k * 100; scan();
+    CHECK(nt == 1 && fabs(t[0].f - f) < 200, "%.6f MHz: %d found, first %.6f", f / 1e6, nt, nt ? t[0].f / 1e6 : 0);
+  }
+
+  printf("measuring\n");
+  const double e = 1.37e-6;
+  ppb = 0; on_air(e, 2); tone(14.074123456e6, 2000);
+  double got = read_at(14.0742e6);
+  printf("  14.074123456 MHz, crystal +1.37 ppm, not put right: %+.3f Hz\n", got - 14.074123456e6);
+  CHECK(fabs(got - 14.074123456e6 / (1 + e)) < 0.02, "wrong by the crystal's error alone: %.3f", got);
+  on_air(e, 2); tone(10e6, 6000);
+  got = read_at(10e6); CHECK(fabs(got - 10e6 / (1 + e)) < 0.02, "the reference before: %.3f", got);
+  { gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(v.key2 && !strcmp(v.key2, "REF 10M"), "REF 10M offered at 10 MHz"); }
+  key2();
+  printf("  REF 10M: %d ppb (%.0f)\n", ppb, e * 1e9);
+  CHECK(abs(ppb - 1370) <= 1, "the crystal's error: %d", ppb);
+  CHECK(fabs(shown() - 10e6) < 0.011, "it reads 10 MHz now: %.3f", shown());
+  static const struct { double f, a, tol; } m[] = { { 14.074123456e6, 2000, 0.03 }, { 1.8361e6, 300, 0.02 }, { 50.313000789e6, 40, 0.1 }, { 145.500012345e6, 800, 0.25 },
+                                                    { 289.9e6, 800, 0.4 }, { 433.920111e6, 2000, 0.6 }, { 868.3e6, 900, 1.2 } };
+  for (unsigned i = 0; i < sizeof m / sizeof m[0]; i++) {
+    on_air(e, 2); tone(m[i].f, m[i].a);
+    got = read_at(m[i].f + 700);               // as the scan finds it: not exactly
+    printf("  %14.6f MHz, %4.0f counts: %+.3f Hz, said +-%.4f\n", m[i].f / 1e6, m[i].a, got - m[i].f, spread);
+    CHECK(fabs(got - m[i].f) < m[i].tol, "%.6f MHz: off by %.3f Hz", m[i].f / 1e6, got - m[i].f);
+  }
+  for (int k = 0; k < 40; k++) {
+    on_air(e, 2); double f = 2e6 + 90e6 * rand() / RAND_MAX; tone(f, 1000); got = read_at(f + 2000.0 * rand() / RAND_MAX - 1000);
+    CHECK(fabs(got - f) < 0.16, "%.3f: %.3f", f, got);
+  }
+  on_air(0, 2); CHECK(read_at(14e6) == 0 && reading == R_GONE, "nothing there: says so");
+  on_air(0, 2); tone(14e6, 1000); radio.stop_after = 1; reading = R_NONE; read_at(14e6); CHECK(reading == R_NONE, "a key in between: no reading made up");
+  printf("%d checks\n%s\n", checks, fails ? "FAILED" : "ALL PASSED");
+  return fails != 0;
+}

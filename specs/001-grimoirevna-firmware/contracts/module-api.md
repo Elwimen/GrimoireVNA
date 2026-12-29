@@ -123,6 +123,10 @@ checks `size` before using an entry added after the version it was built for.
 | `int live(uint32_t lo, uint32_t hi, uint16_t points)` | Measuring all the time without holding up the jog: the main loop sweeps the range from now on, and `tick()` runs after each whole sweep. 0 when no calibration covers it; points 0 stops. Added 2026-12-23, before API v1 shipped. |
 | `int units(void)` | 0 metres, 1 feet (Settings). Added 2026-12-26, before API v1 shipped: a module checks `size` (`GV_API_HAS`). |
 | `int bands(int group, int k, uint32_t *lo, uint32_t *hi, const char **name)` | How many bands a group has (HF, VHF/UHF, LoRa/ISM, other), and band k's edges in the user's ITU region and its name. Added 2026-12-26, as `units`. |
+| `uint32_t rx(uint32_t lo, int port, int gain, uint32_t *uhz)` | The receiver alone, for signals from outside: the unit's own signal off, the LO at lo Hz (0.7 to 290 MHz), listening on port 1 or 2 with the codec's gain in 0.5 dB steps. Returns the LO as it is, in whole hertz, the rest in `*uhz`; 0 when out of range. lo 0: off, the sweeps go on. The firmware turns it off when the module closes. Added 2026-12-29, as `units`. |
+| `int rx_samples(int16_t *dst, int n, int skip)` | n samples in a row at 192 kHz, after `skip` buffers of 48 for the LO to settle. Fewer than n: a key or a touch came. Added 2026-12-29. |
+| `int rx_iq(float *dst, int n, int buffers, int skip)` | n pairs (I, Q) of what is around 12 kHz, each the mean of `buffers` buffers, without a gap. Added 2026-12-29. |
+| `int32_t clock_ppb(const int32_t *set)` | The 26 MHz crystal's error in parts of 10^9, 0: not known; with `set`, stores it in the settings. Added 2026-12-29. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)
@@ -131,7 +135,7 @@ checks `size` before using an entry added after the version it was built for.
 - `mod.ld`, `crt.c`, `Makefile`: link at 0x20006800, provide memset and memcpy, use libgcc.
 - `gvm_pack.py`: checks the header and writes the CRC.
 - Example and v1 modules: `dips.c`, `lcmatch.c`, `crystal.c`, `linez0.c`, `tdr.c`, `logger.c`,
-  `rlc.c`.
+  `rlc.c`, `counter.c`.
 
 Every module also builds for the PC (`-DGV_MOD_HOST`) and runs in the simulator through the same
 loader code from the CRC check onwards.

@@ -94,6 +94,8 @@ bool si5351_bulk_read(uint8_t reg, uint8_t* buf, int len);
 void si5351_set_timing(int i, int v);
 void si5351_update_band_config(int idx, uint32_t pidx, uint32_t v);
 void si5351_set_tcxo(uint32_t xtal);
+uint32_t si5351_receiver_lo(uint32_t lo, uint32_t *uhz);   // GrimoireVNA: measure/receiver.h
+void si5351_receiver_end(void);
 
 // Get info functions
 uint32_t si5351_get_frequency(void);

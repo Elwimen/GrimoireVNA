@@ -1,0 +1,73 @@
+/* GrimoireVNA: a made-up receiver for the tests of Counter (modules/counter.c). GPL v3 or later. */
+// What firmware/measure/receiver.c gives, with signals of exact frequency on PORT 2 and a crystal that is
+// off: both the LO and the sampling are off with it. Each signal comes through the LO's fundamental, 3rd and
+// 5th harmonic (1, 1/3, 1/5), with the fall over the IF measured on a unit, and noise. `from the unit`:
+// a tone at a fixed IF whatever the LO. The LO goes in the steps the Si5351 has (drivers/si5351.c).
+#ifndef RADIO_H
+#define RADIO_H
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+#define RADIO_MAX 8
+static struct {
+  struct { double f, a; } sig[RADIO_MAX];     // a: counts at the codec
+  int n;
+  double err, noise, own_if, own_a;           // err: the crystal, relative
+  double lo;                                  // as it really is; 0: off
+  double at;                                  // seconds since the start, so phases go on from one capture to the next
+  int looks, stop_after;                      // > 0: a key comes after this many captures
+} radio;
+
+static double radio_fall(double f) {
+  static const double x[] = { 0, 4, 12, 20, 40, 64, 76, 88, 96 }, db[] = { 0.7, 0.7, 0, -1.2, -4.2, -7.4, -8.6, -11.8, -20 };
+  double k = f / 1000;
+  if (k >= 96) return 0;
+  int i = 0;
+  while (k > x[i + 1]) i++;
+  return pow(10, (db[i] + (db[i + 1] - db[i]) * (k - x[i]) / (x[i + 1] - x[i])) / 20);
+}
+static uint32_t radio_tune(uint32_t lo, uint32_t *uhz) {
+  if (!lo) { radio.lo = 0; return 0; }
+  if (lo < 700000u || lo > 290000000u) return 0;
+  uint32_t d = lo > 150000000u ? 4 : (900000000u / lo) & ~1u;
+  if (d > 900) d = 900;
+  uint64_t n = ((uint64_t)lo * d + 13) / 26, f = n * 26;
+  if (uhz) *uhz = (uint32_t)(f % d * 1000000u / d);
+  radio.lo = (double)f / d * (1 + radio.err);
+  return (uint32_t)(f / d);
+}
+static double radio_noise(void) { double s = 0; for (int i = 0; i < 6; i++) s += rand() / (double)RAND_MAX - 0.5; return radio.noise * s * 1.41; }
+// One sample, i samples after radio.at
+static double radio_sample(long i) {
+  const double fs = 192000 * (1 + radio.err);
+  double t = radio.at + i / fs, v = radio_noise();
+  for (int k = 0; k < radio.n; k++) for (int h = 1; h <= 5; h += 2) {
+    double f = radio.sig[k].f - h * radio.lo;
+    if (fabs(f) < 96000) v += radio.sig[k].a / h * radio_fall(fabs(f)) * cos(2 * M_PI * fmod(f * t, 1.0) + k);
+  }
+  if (radio.own_a > 0) v += radio.own_a * cos(2 * M_PI * fmod(radio.own_if * t, 1.0));
+  return v;
+}
+static int radio_stop(void) { radio.looks++; return radio.stop_after && radio.looks > radio.stop_after; }
+static int radio_samples(int16_t *dst, int n, int skip) {
+  if (radio_stop()) return 0;
+  for (int i = 0; i < n; i++) { double v = radio_sample(skip * 48L + i); v = v > 32767 ? 32767 : v < -32768 ? -32768 : v; dst[i] = (int16_t)lrint(v); }
+  radio.at += (skip * 48 + n) / 192000.0 + 0.001;
+  return n;
+}
+static int radio_iq(float *dst, int n, int buffers, int skip) {
+  if (radio_stop()) return 0;
+  for (int k = 0; k < n; k++) {
+    double a = 0, b = 0;
+    for (int i = 0; i < 48 * buffers; i++) {
+      long j = (skip + (long)k * buffers) * 48 + i;
+      double v = rint(radio_sample(j)), w = 2 * M_PI * (i % 16) / 16;
+      a += v * cos(w); b -= v * sin(w);
+    }
+    dst[2 * k] = (float)(2 * a / (48 * buffers)); dst[2 * k + 1] = (float)(2 * b / (48 * buffers));
+  }
+  radio.at += (skip + (double)n * buffers) / 4000 + 0.001;
+  return n;
+}
+#endif

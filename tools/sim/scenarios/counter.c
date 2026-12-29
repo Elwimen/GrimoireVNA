@@ -1,0 +1,74 @@
+/* GrimoireVNA: simulator scenario, Counter (owner, 2026-12-29). GPL v3 or later. */
+// In the module view, on a made-up radio (tools/sim/radio.h; the numbers over many signals:
+// tools/host_tests/test_counter.c): the scan's list, strongest first; one chosen and measured; the 10 MHz
+// reference; a frequency typed; nothing there; leaving puts the receiver back.
+#include <string.h>
+#include "ch.h"
+#include "nanovna.h"
+#include "gfx.h"
+#include "fontset.h"
+#include "calsel.h"
+#include "settings.h"
+#include "placeholder.h"
+#include "modrun.h"
+#include "receiver.h"
+#include "screens/screen.h"
+#include "screens/screens.h"
+#include "../fonts.h"
+#include "../sim.h"
+
+static font_t full[F_COUNT];
+static void fonts_full(void) {
+  const font_t *f[F_COUNT] = { &font_title_14, &font_title_20, &font_text_11, &font_text_13, &font_text_13b,
+                               &font_mono_10, &font_mono_11b, &font_mono_13, &font_mono_26, &font_mono_72 };
+  for (int i = 0; i < F_COUNT; i++) full[i] = *f[i];
+  fontset_use(full, F_COUNT);
+}
+static void shot(const char *name) { memset(sim_frame, 0, sizeof sim_frame); screen_current()->draw(true, 0); sim_shot(name); }
+static void settle(void) { sim_loop(0); sim_loop(0); }
+static void second(void) { sim_advance(1100); settle(); }
+static void type(const char *s) {
+  static const char order[] = "789M456k123H.0<E";
+  for (; *s; s++) { int i = (int)(strchr(order, *s) - order); sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
+  settle();
+}
+
+void scenario_counter(void) {
+  printf("counter\n");
+  sim_world_reset(); placeholder_init(); fonts_full();
+  sim_card_modules = true;
+  settings.range_lo = 1000000; settings.range_hi = 60000000;
+  sim_radio(1.37e-6, 2);
+  screen_reset(&screen_menu);
+  modules_open_id("CNTR"); settle();
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Counter") && sim_text_contains("SCAN looks through"), "opened: what to do");
+  shot("counter_start");
+  sim_radio_add(14074123.456, 3000); sim_radio_add(27185000, 300); sim_radio_add(7030200, 60); sim_radio_add(42222370.4, 200);
+  sim_tap(270, 455); settle();
+  SIM_CHECK(sim_text_shown("14.074 MHz") && sim_text_shown("27.185 MHz") && sim_text_shown("7.030 MHz") && !sim_text_contains("42.22"), "SCAN: three, the strongest's 3rd harmonic left out");
+  shot("counter_list");
+  sim_push(); second(); second();
+  SIM_CHECK(receiver_on() && sim_text_contains("14.074 104.") && sim_text_contains("not checked yet") && sim_text_shown("not set"), "a push: measured, wrong by the crystal's 1.37 ppm, and says it is not checked");
+  shot("counter_one");
+  sim_tap(270, 455); settle();
+  SIM_CHECK(!receiver_on() && sim_text_shown("27.185 MHz"), "LIST: back, the receiver off");
+
+  // The reference
+  sim_radio(1.37e-6, 2); sim_radio_add(10e6, 6000);
+  sim_tap(200, 455); type("10000E"); second(); second();
+  SIM_CHECK(sim_text_contains("9.999 986.") && sim_text_shown("REF 10M"), "FREQ, 10000 kHz: the reference reads 14 Hz low; REF 10M offered");
+  int saves = sim_config_saves;
+  sim_tap(140, 455); settle();
+  SIM_CHECK(settings.clock_ppb >= 1369 && settings.clock_ppb <= 1371 && sim_config_saves == saves + 1 && sim_text_contains("10.000 000.0") && sim_text_shown("1.370 ppm"), "REF 10M: 1.37 ppm, saved; it reads 10 MHz (%d ppb)", (int)settings.clock_ppb);
+  shot("counter_ref");
+  sim_tap(270, 455); settle();
+  sim_radio(1.37e-6, 2); sim_radio_add(14074123.456, 3000);
+  sim_tap(200, 455); type("<<<<<14074E"); second(); second();
+  SIM_CHECK(sim_text_shown("14.074 123.46") || sim_text_shown("14.074 123.45"), "the first one again: 14.074 123.46 MHz");
+  shot("counter_right");
+  sim_radio(1.37e-6, 2); second(); second();
+  SIM_CHECK(sim_text_contains("Nothing steady at 14.074 MHz"), "taken off: says so");
+  sim_tap(50, 455); settle();
+  SIM_CHECK(modrun_current() == NULL && !receiver_on(), "BACK: the receiver off");
+  sim_card_modules = false;
+}

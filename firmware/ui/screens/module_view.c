@@ -216,7 +216,14 @@ static void draw_big(void) {
   // FR-007: no rating without a calibration
   if (view.big_rating && gv_api()->cal_state() == MEASURE_CAL_NONE) { b.uncal = true; b.word = text(T_CHECK_UNCALIBRATED); }
   else b.rating = (int8_t)(view.big_rating > 5 ? 5 : view.big_rating);
-  int y = SCR_STATUS_H + 8, h = scr_big(y, &b);
+  int y = SCR_STATUS_H + 8, h;
+  if (gfx_text_width(font(F_MONO_72), b.value) > SCR_W - 8) {   // a long number (Counter's): in the next size, alone
+    const font_t *lf = font(F_MONO_10), *vf = font(F_MONO_26);
+    gfx_hline(8, y, SCR_W - 16, 1, theme->line);
+    gfx_text(8, y + 4, lf, theme->text_dim, GFX_LEFT, b.label);
+    gfx_text(SCR_W / 2, y + 24 + lf->height, vf, theme->accent, GFX_CENTER, b.value);
+    h = 24 + lf->height + vf->height + 20;
+  } else h = scr_big(y, &b);
   if (view.big_unit) {
     const font_t *big = font(F_MONO_72), *uf = font(F_MONO_26);
     int x = 4 + gfx_text_width(big, b.value) + 6, by = y + 4 + font(F_MONO_10)->height + big->height;

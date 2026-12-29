@@ -201,6 +201,7 @@ int main(int argc, char **argv) {
   scenario_lcmatch();
   scenario_flyout();
   scenario_crystal();
+  scenario_counter();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();

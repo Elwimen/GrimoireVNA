@@ -7,6 +7,7 @@
 #include "ch.h"
 #include "nanovna.h"
 #include "measure.h"
+#include "receiver.h"
 #include "settings.h"
 #include "bands.h"
 #include "text.h"
@@ -21,6 +22,7 @@ static void (*keypad_done)(uint32_t v);
 
 void gv_api_reset(void) {
   tick_ms = 0; live_points = 0;
+  receiver_tune(0, 0, 0, NULL);
   keypad_done = NULL;
   if (file_busy) { modfile_close(); file_busy = 0; }
 }
@@ -159,11 +161,17 @@ static int a_bands(int group, int k, uint32_t *lo, uint32_t *hi, const char **na
   return n;
 }
 
+static int32_t a_clock_ppb(const int32_t *set) {
+  if (set) { settings.clock_ppb = *set; config_save(); }
+  return settings.clock_ppb;
+}
+
 static const gv_api_t table = {
   GV_MOD_API, sizeof(gv_api_t),
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
   sizeof(gv_view_t), a_live, a_units, a_bands,
+  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

@@ -29,6 +29,7 @@
 #include "hal.h"
 #include "nanovna.h"
 #include "si5351.h"
+#include "receiver.h"
 #include "sweep.h"
 #include "measure.h"
 #include "cal_apply.h"
@@ -67,6 +68,8 @@ audio_sample_t rx_buffer[AUDIO_BUFFER_LEN * 2];
 
 HOT_CODE void i2s_lld_serve_rx_interrupt(uint32_t flags) {
 //if ((flags & (STM32_DMA_ISR_TCIF|STM32_DMA_ISR_HTIF)) == 0) return;
+  void (*tap)(const int16_t *) = receiver_tap;       // the receiver alone (receiver.h)
+  if (tap) { tap((flags & STM32_DMA_ISR_TCIF) ? rx_buffer + AUDIO_BUFFER_LEN : rx_buffer); return; }
   uint16_t wait = wait_count;
   // As a difference: the clock runs over every 11.9 hours. Compared as they are (NanoVNA-D), a reading under
   // way at that moment was "not yet" until the next time round, and the unit stood still (2026-12-24)

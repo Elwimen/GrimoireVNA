@@ -42,6 +42,7 @@
     {"from": "calw_.*|finish", "file": "calwizard", "type": "calw_ops_t"},
     {"from": "calb_.*|at_band|b_finish", "type": "calb_ops_t"},
     {"from": "b_progress", "names": "progress"},
+    {"from": "i2s_lld_serve_rx_interrupt", "names": "tap_raw|tap_iq", "in": "receiver"},
     {"from": "sweep", "names": "calculate_.*|fetch_.*"},
     {"from": "Thread1", "type": "VNAShellCommand", "member": ["sc_function"], "where": {"member": "flags", "bits": 1, "set": true}},
     {"from": "main|VNAShell_.*", "type": "VNAShellCommand", "member": ["sc_function"], "where": {"member": "flags", "bits": 1, "set": false}},

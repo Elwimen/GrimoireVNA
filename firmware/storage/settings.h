@@ -70,8 +70,9 @@ typedef struct {
   char     tools[SETTINGS_TOOLS][4];   // the menu's TOOLS, in order: module ids, or TOOL_CABLE; the first zero ends them (owner, 2026-12-23)
   uint8_t  hold_time;              // a finger held this many tenths of a second opens a key's menu (2..20; owner, 2026-12-25)
   uint8_t  reserved2[3];
+  int32_t  clock_ppb;              // the 26 MHz crystal against a reference, parts in 10^9 (Counter; owner, 2026-12-29); 0: not known
 } settings_t;
-_Static_assert(sizeof(settings_t) == 112, "settings_t: a new field goes at the end (and the size here changes)");
+_Static_assert(sizeof(settings_t) == 116, "settings_t: a new field goes at the end (and the size here changes)");
 
 extern settings_t settings;
 

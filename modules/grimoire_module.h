@@ -122,6 +122,12 @@ typedef struct {
   int      (*units)(void);                        // 0 metres, 1 feet (Settings)
   // The bands of a group (GV_BANDS_HF...): how many there are; k's edges in the user's ITU region and its name
   int      (*bands)(int group, int k, uint32_t *lo, uint32_t *hi, const char **name);
+  // Added 2026-12-29: the receiver alone, for a signal from outside (firmware/measure/receiver.h). The unit's
+  // own signal is off and nothing sweeps until rx(0, ...), which also runs when the module goes.
+  uint32_t (*rx)(uint32_t lo, int port, int gain, uint32_t *uhz);   // the LO as it is, in Hz and millionths; 0: out of range
+  int      (*rx_samples)(int16_t *dst, int n, int skip);            // 192,000 a second; fewer: a key or a touch came
+  int      (*rx_iq)(float *dst, int n, int buffers, int skip);      // around 12 kHz, pairs of buffers x 250 us each
+  int32_t  (*clock_ppb)(const int32_t *set);                        // the crystal's known error; set: kept in the settings
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

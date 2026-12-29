@@ -29,6 +29,7 @@
 #include "fontstore.h"
 #include "dfu.h"
 #include "chip.h"
+#include "receiver.h"
 #include "sweep.h"
 #include "input.h"
 #include "cal_apply.h"
@@ -254,6 +255,8 @@ static THD_FUNCTION(Thread1, arg)
     uint16_t mask = 0;
     if (usbdrive_on) {
       usbdrive_poll();             // GrimoireVNA: the PC has the card (T098); no sweep, which reads calibrations from it
+    } else if (receiver_on()) {
+      __WFI();                       // a module has the receiver: no sweep (measure/receiver.h)
     } else if (sweep_mode&(SWEEP_ENABLE|SWEEP_ONCE)) {
       calstore_prepare();          // GrimoireVNA: the calibration from the card, when the settings changed (T043)
       // What the sweep corrects with is known only now: asked before, the first sweep after a change went by

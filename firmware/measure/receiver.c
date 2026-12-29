@@ -1,0 +1,67 @@
+/* GrimoireVNA: the receiver alone, for signals from outside (Counter; owner, 2026-12-29). GPL v3 or later. */
+// See receiver.h. In part B (platform/h4.ld): only the sweep thread calls it, after partb_check().
+#include "ch.h"
+#include "nanovna.h"
+#include "si5351.h"
+#include "receiver.h"
+
+void (*volatile receiver_tap)(const int16_t *stereo);
+static bool on;
+static uint8_t now_port, now_gain;
+
+// The capture under way, shared with the interrupt
+static struct { int16_t *raw; float *iq; volatile int left; int skip, buffers, k, chan; int32_t i, q; } cap;
+
+bool receiver_on(void) { return on; }
+
+uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) {
+  if (!lo) {
+    if (!on) return 0;
+    on = false;
+    tlv320aic3204_set_gain(0, 0);
+    si5351_receiver_end();
+    return 0;
+  }
+  if (lo < RECEIVER_LO_MIN || lo > RECEIVER_LO_MAX) return 0;
+  if (!on || now_port != port) { tlv320aic3204_select(port == 2 ? 1 : 0); now_port = (uint8_t)port; }
+  if (!on || now_gain != gain) { tlv320aic3204_set_gain(gain, gain); now_gain = (uint8_t)gain; }
+  on = true;
+  return si5351_receiver_lo(lo, uhz);
+}
+
+static void tap_raw(const int16_t *p) {
+  if (cap.skip) { cap.skip--; return; }
+  p += cap.chan;
+  for (int i = 0; i < RECEIVER_BUF && cap.left; i++, p += 2) { *cap.raw++ = *p; cap.left--; }
+  if (!cap.left) receiver_tap = NULL;
+}
+
+// 12 kHz at 192 kHz: 16 samples a turn, three turns a buffer, so what does not turn (DC) adds up to nothing
+static const int16_t cos16[16] = { 16384, 15137, 11585, 6270, 0, -6270, -11585, -15137, -16384, -15137, -11585, -6270, 0, 6270, 11585, 15137 };
+static void tap_iq(const int16_t *p) {
+  if (cap.skip) { cap.skip--; return; }
+  p += cap.chan;
+  int32_t a = 0, b = 0;
+  for (int i = 0; i < RECEIVER_BUF; i++, p += 2) {
+    a += (*p * cos16[i & 15]) >> 5;
+    b -= (*p * cos16[(i + 12) & 15]) >> 5;      // sin(x) = cos(x - 90 degrees)
+  }
+  cap.i += a >> 8; cap.q += b >> 8;
+  if (++cap.k < cap.buffers) return;
+  float s = 1.0f / (RECEIVER_BUF * cap.buffers);
+  *cap.iq++ = (float)cap.i * s; *cap.iq++ = (float)cap.q * s;
+  cap.k = 0; cap.i = cap.q = 0;
+  if (--cap.left == 0) receiver_tap = NULL;
+}
+
+static int run(void (*tap)(const int16_t *), int n, int skip) {
+  if (!on || n <= 0) return 0;
+  cap.left = n; cap.skip = skip; cap.k = 0; cap.i = cap.q = 0;
+  cap.chan = now_port ? 1 : 0;               // left: the reference mixer; right: the port's
+  receiver_tap = tap;
+  while (receiver_tap && !operation_requested) { __WFI(); }
+  receiver_tap = NULL;
+  return n - cap.left;
+}
+int receiver_samples(int16_t *dst, int n, int skip) { cap.raw = dst; return run(tap_raw, n, skip); }
+int receiver_iq(float *dst, int n, int buffers, int skip) { cap.iq = dst; cap.buffers = buffers < 1 ? 1 : buffers; return run(tap_iq, n, skip); }

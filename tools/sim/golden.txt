@@ -147,6 +147,11 @@ flyout_chip 0ff6fb37
 crystal_start 0d654bc7
 crystal 5ed56308
 crystal_none 4395beb8
+counter_start 4a7872c1
+counter_list 4c735db9
+counter_one c6ef6fc9
+counter_ref a05d283c
+counter_right 020f8da6
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487
