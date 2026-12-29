@@ -20,7 +20,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Dip Finder (`dips.c`) | DIPS | 2 | yes | 2.0 KB |
 | Coax Test (`coaxtest.c`) | COAX | 1 | yes | 5.9 KB (`COAXTEST.GVM`) |
 | Loss/Gain (`lossgain.c`) | LOSS | 2 | yes | 3.0 KB (`LOSSGAIN.GVM`) |
-| Filter Check (`filtercheck.c`) | FILT | 2 | yes | 5.5 KB (`FILTER.GVM`) |
+| Filter Check (`filtercheck.c`) | FILT | 3 | yes | 5.5 KB (`FILTER.GVM`) |
 | Choke Check (`chokecheck.c`) | CHOK | 1 | yes | 2.6 KB (`CHOKE.GVM`) |
 | RLC Meter (`rlc.c`) | RLCM | 1 | yes | 7.1 KB: only units with 40 KB of RAM |
 | LC Match (`lcmatch.c`) | LCMA | 2 | no | 4.8 KB |

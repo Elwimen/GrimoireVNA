@@ -150,4 +150,4 @@ static const gv_mod_t *init(const gv_api_t *a) {
   return &mod;
 }
 
-GV_MODULE_HEADER(filter_header, "Filter Check", "A filter's passband and harmonics", "FILT", 2, init);
+GV_MODULE_HEADER(filter_header, "Filter Check", "A filter's passband and harmonics", "FILT", 3, init);

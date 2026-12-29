@@ -17,7 +17,8 @@
 static int fails, checks;
 #define CHECK(cond, ...) do { int ok_ = (cond); checks++; printf("  %s ", ok_ ? "ok  " : "FAIL"); printf(__VA_ARGS__); printf("\n"); if (!ok_) fails++; } while (0)
 
-enum { F_LOW, F_HIGH, F_BAND, F_NOTCH, F_ATT, F_NONE };
+enum { F_LOW, F_HIGH, F_BAND, F_NOTCH, F_ATT, F_NONE, F_TILT, F_TWO };
+static double tilt;                       // dB lost from the sweep's one end to the other
 static struct { int kind; double fc, fc2, through_db; } flt;
 static uint32_t sw_lo, sw_hi;
 static int sw_n;
@@ -32,6 +33,9 @@ static double h2(double f) {
     case F_HIGH:  return lp2(flt.fc, f);
     case F_BAND:  return lp2(flt.fc, f) * lp2(f, flt.fc2);
     case F_NOTCH: { double x = (f - flt.fc) / flt.fc2; return 1.0 - 0.999 / (1.0 + x * x); }   // 30 dB deep
+    case F_TILT:  { double x = (f - flt.fc) / flt.fc2, t = (f - sw_lo) / (double)(sw_hi - sw_lo);   // a notch, more loss up the range
+                    return (1.0 - 0.999 / (1.0 + x * x)) * pow(10, -tilt * t / 10); }
+    case F_TWO:   return lp2(5e6, f) * lp2(f, 7e6) + lp2(14e6, f) * lp2(f, 18e6);                // two passbands
     case F_ATT:   return 0.25;                                                                  // 6 dB
     default:      return 1e-6;                                                                  // -60 dB
   }
@@ -85,6 +89,17 @@ static void filters(void) {
   CHECK(r.type == PORT2_NOTCH && fabsf(mhz(r.f_notch) - 14.2f) < 0.01f && r.notch_db < -25,
         "a notch at 14.2 MHz: NOTCH at %.3f MHz, %.1f dB", mhz(r.f_notch), r.notch_db);
   CHECK(mhz(r.f_lo) < 14.2f && mhz(r.f_hi) > 14.2f, "its edges either side: %.3f, %.3f MHz", mhz(r.f_lo), mhz(r.f_hi));
+
+  // With a loss of its own, falling off to one side: still a notch, not a low- or a high-pass
+  for (int k = 0; k < 2; k++) {
+    flt.kind = F_TILT; tilt = k ? -5 : 5;
+    run(&r, 13.8, 14.6, -200);
+    CHECK(r.type == PORT2_NOTCH && fabsf(mhz(r.f_notch) - 14.2f) < 0.01f, "tilted by %.0f dB: NOTCH at %.3f MHz (type %d)", tilt, mhz(r.f_notch), r.type);
+    CHECK(mhz(r.f_lo) > 13.9f && mhz(r.f_lo) < 14.2f && mhz(r.f_hi) > 14.2f && mhz(r.f_hi) < 14.5f, "its edges: %.3f, %.3f MHz", mhz(r.f_lo), mhz(r.f_hi));
+  }
+  flt.kind = F_TWO;
+  run(&r, 2.4, 40, -200);
+  CHECK(r.type == PORT2_BAND, "two passbands with a gap: not a notch (type %d)", r.type);
 
   flt.kind = F_ATT; flt.through_db = 0;
   run(&r, 1, 30, -200);
