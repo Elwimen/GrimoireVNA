@@ -13,7 +13,7 @@ Code that depends on one of these facts cites this file.
 | Part | Facts the firmware depends on |
 |---|---|
 | MCU STM32F303CCT6 | 72 MHz Cortex-M4F; 256 KB flash, 40 KB SRAM (only 32 KB guaranteed on units reporting 128 KB), and 8 KB CCM, which DMA cannot reach. Clocks: an 8 MHz crystal and a 32.768 kHz RTC crystal. |
-| Clock generator | Si5351A-B-GT, MS5351 or SWC5351 (the hardware label says which: "_MS" is MS5351, "_ZK" is SWC5351, no suffix is Si5351). Clocked by a 26 MHz TCXO whose AFC pin is grounded, so the firmware cannot trim it. CLK0 drives the bridge (TX), CLK1 is the LO for the three mixers, CLK2 is MCLK for the codec. |
+| Clock generator | Si5351A-B-GT, MS5351 or SWC5351 (the hardware label says which: "_MS" is MS5351, "_ZK" is SWC5351, no suffix is Si5351). Clocked by a 26 MHz TCXO whose AFC pin is grounded, so the firmware cannot trim it. CLK0 is the LO for the three mixers (through 300 Ω each), CLK1 drives the bridge (TX) and the reference mixer, CLK2 is MCLK for the codec. The firmware sets CLK0 to the frequency plus the IF and CLK1 to the frequency. |
 | Mixers | SA612AD on REV 4.3, ZEETK NE602A on REV 4.4, powered from +5 V made by an ME2135A50 boost converter. |
 | IF filter after each mixer | 15 kΩ / 1 nF RC on REV 4.3; 2.2 kΩ / 2.7 nF on REV 4.4. |
 | Codec TLV320AIC3204 | Two ADC channels: reference and reflect, or reference and thru, so S11 and S21 are measured in two passes. I2S to the MCU, I2C control. The headphone and line outputs are not connected: **no audio output**. |
