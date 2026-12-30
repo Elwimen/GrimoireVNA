@@ -22,7 +22,7 @@
     {"from": "input_poll|turn|repeat|repeat_due|turn_dir|input_hold_due", "type": "input_hw_t"},
     {"from": "build", "file": "module_view", "type": "gv_mod_t", "member": ["build"]},
     {"from": "press", "file": "module_view", "type": "gv_mod_t", "member": ["action", "key2"]},
-    {"from": "pick", "file": "module_view", "type": "gv_mod_t", "member": ["select"]},
+    {"from": "pick|event", "file": "module_view", "type": "gv_mod_t", "member": ["select"]},
     {"from": "draw", "file": "module_view", "type": "gv_mod_t", "member": ["tick", "leave"]},
     {"from": "draw|mhz|num", "file": "module_view", "type": "gv_api_t", "member": ["fmt_fixed", "cal_state"]},
     {"from": ".*", "file": "^modules/", "type": "gv_api_t"},

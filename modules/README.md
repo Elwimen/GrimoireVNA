@@ -25,7 +25,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | RLC Meter (`rlc.c`) | RLCM | 1 | yes | 7.1 KB: only units with 40 KB of RAM |
 | LC Match (`lcmatch.c`) | LCMA | 2 | no | 4.8 KB |
 | Crystal (`crystal.c`) | XTAL | 1 | no | 3.5 KB |
-| Counter (`counter.c`) | CNTR | 1 | no | 13.2 KB: only units with 40 KB of RAM |
+| Counter (`counter.c`) | CNTR | 1 | no | 13.7 KB: only units with 40 KB of RAM |
 
 Every module builds both ways (constitution VI). The firmware's analysis code a module uses
 (`analysis/port2.c`, `analysis/cable.c`, and the functions of `measure/vna_math.c` they call) is in part

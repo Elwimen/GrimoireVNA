@@ -93,6 +93,10 @@ A list view of up to 6 rows may add a circuit (`circuit`, `n_circuit`, `from`, `
 and resistors, in series, to ground, or (the last) across all the others, each with a name and a value, drawn under the note from left to right
 (LC Match; added 2026-12-24, before API v1 shipped; a module checks `view_size` first).
 
+A chart may give `stops`, the points its marker steps through with the jog (past the last: the keys; a tap
+near one goes to it), and `pick`: a push, or a tap on the marker, calls `select()` with the marker's point
+(Counter; added 2026-12-30, a module checks `view_size` first).
+
 Any view may add one more key left of the action (`key2`), which calls the module's `key2()`.
 
 Every text a module gives is copied or used before `build()` returns, or must stay valid until the

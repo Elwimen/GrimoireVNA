@@ -88,6 +88,30 @@ int main(void) {
   }
   printf("  four at random: %d rounds, %d missed, %d not there\n", rounds, missed, false_);
   CHECK(!false_ && missed <= rounds * 4 / 50, "four at random: %d missed, %d not there", missed, false_);
+  // Closer and closer to each of three, the reading at the end, and OUT
+  for (int k = 0; k < 3; k++) {
+    on_air(0, 2); double f[] = { 7.0301234e6, 14.0741235e6, 27.1851236e6 }; tone(f[0], 100); tone(f[1], 3000); tone(f[2], 300);
+    r_lo = 1000000; r_hi = 60000000; whole();
+    float col0[NC]; memcpy(col0, col, sizeof col); int n0 = nt, steps = 0;
+    CHECK(nt == 3, "closer: %d found", nt);
+    int m = point((uint32_t)f[k]);
+    while (state == S_CHART && steps < 9) {
+      gv_view_t v; memset(&v, 0, sizeof v); v.marker = (int16_t)m; build(&v);
+      CHECK(v.n_stops == nt, "closer: %d stops for %d", v.n_stops, nt);
+      if (steps) { m = v.marker; CHECK(fabs(freq_at(m) - f[k]) < 200, "closer, %u Hz wide: marker at %u, not %.0f", s_hi - s_lo, freq_at(m), f[k]); }
+      pick(m); steps++;
+      for (ticks = 0; ticks < 1000 && (state == S_SCAN || state == S_SETTLE); ticks++) tick();
+    }
+    tick(); CHECK(state == S_ONE && reading == R_OK && fabs(shown() - f[k]) < 0.05, "closer: measured %.2f, not %.2f", shown(), f[k]);
+    printf("  closer to %.4f MHz: %d pushes, %.2f Hz\n", f[k] / 1e6, steps, shown());
+    action(); CHECK(state == S_CHART && zoomed, "back to the chart it came from"); key2();
+    CHECK(!zoomed && nt == n0 && s_lo == 1000000 && s_hi == 60000000, "OUT: the whole range");
+    for (int i = 0; i < NC; i++) CHECK(fabsf(col[i] - col0[i]) < 0.3f, "OUT: the chart as it was, %d", i);
+  }
+  for (int k = 0; k < 2; k++) {                // at the ends of what it reaches
+    on_air(0, 2); r_lo = k ? 860000000 : 1000000; r_hi = k ? 900000000 : 2000000; whole(); pick(k ? NC - 1 : 0); while (state != S_CHART && ticks++ < 100000) tick();
+    CHECK(state == S_CHART && s_lo >= F_MIN && s_hi <= F_MAX && s_hi > s_lo, "closer at the edge: %u to %u", s_lo, s_hi);
+  }
   for (int k = 0; k < 60; k++) {               // wherever against the LO's steps
     on_air(0, 2); double f[] = { 14e6 + 70e3 * k / 60 + 100e3 }, a[] = { 1000 }; tone(f[0], a[0]); r_lo = 14000000; r_hi = 14350000; whole(); chart("against the steps", 1, f, a, -65);
   }

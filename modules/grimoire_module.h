@@ -78,6 +78,10 @@ typedef struct {
   const gv_part_t *circuit;          // NULL: none
   uint8_t n_circuit;
   const char *from, *to;             // what its ends go to, e.g. "RADIO" and "ANTENNA"
+  // Added 2026-12-30: a chart's marker that snaps and picks
+  const uint8_t *stops;              // the points the jog steps through, rising (past the last: the keys); a tap near one goes to it
+  uint8_t n_stops;                   // 0: the marker goes point by point
+  uint8_t pick;                      // 1: a push, or a tap on the marker, calls select() with the marker's point
 } gv_view_t;
 
 //------------------------------------------------------------------------------
@@ -138,7 +142,7 @@ enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 typedef struct {
   void (*build)(gv_view_t *v);       // fill the view: called before every draw, v starts zeroed
   void (*action)(void);              // the action key
-  void (*select)(int row);           // jog push or a tap on a row (list views)
+  void (*select)(int row);           // jog push or a tap on a row (list views; a chart with `pick`: the marker's point)
   void (*tick)(void);                // with api->set_tick or api->live (may be NULL)
   void (*leave)(void);               // BACK: about to be dropped (may be NULL)
   void (*key2)(void);                // the view's key2; called only when the view has one

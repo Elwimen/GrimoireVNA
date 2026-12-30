@@ -186,7 +186,7 @@ Measure where the parts will be: a cable in between changes the load. Real coils
 A quartz crystal between the centre pins of PORT 1 and PORT 2, with short leads. Type the frequency printed on it with FREQ, then MEASURE. It needs a calibration with the THRU step. It gives the series and parallel resonance, Q, and the crystal's circuit: Rm, Lm and Cm, with C0 across them. The frequency is as right as this unit's own clock, the parts to about 10 %. Under some 2 MHz a crystal rings too long for the sweep, and the note says so.
 
 ## Counter
-The signals on PORT 2, 0 dBm at most. SCAN draws the level over the RANGE; LIST has the signals found, the strongest first: push one to measure it. The full range takes a minute or more. For the last hertz, measure a good 10 MHz and press REF 10M: the unit keeps its clock's error. It needs a unit with 40 KB of RAM.
+The signals on PORT 2, 0 dBm at most. SCAN draws the level over the RANGE. The jog goes from peak to peak. Push, or tap the marker, to look closer, and in the end to measure; OUT goes back. LIST has the signals: push one. For the last hertz, measure a good 10 MHz and press REF 10M: the unit keeps its clock's error. It needs a unit with 40 KB of RAM.
 
 [usbdrive]
 The SD card shows as a drive on a PC, to copy modules, calibrations and results without taking the card out. Sweeps and the serial port stop until DONE.

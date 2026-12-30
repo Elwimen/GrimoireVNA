@@ -6,7 +6,7 @@
 // tick() runs here too, before a draw (the sweep thread, never inside one: FatFs shares the LCD
 // buffer); nothing is drawn while the module has a file open.
 // Jog: a turn moves through the rows (the chart: the marker) and on to the key bar and the help
-// mark; a push on a row calls the module's select() (the chart: goes to the keys), on a key
+// mark; a push on a row calls the module's select() (the chart: select() too with `pick`, else goes to the keys), on a key
 // presses it; a long push goes back (from the key bar: back to the rows).
 // Touch: a tap on a row selects it, on the selected one select(); on the chart it moves the
 // marker; BACK, the module's action key.
@@ -313,6 +313,13 @@ static void move(int d) {
     if (k <= kn) key = (int8_t)k;
     return;
   }
+  if (view.kind == GV_VIEW_CHART && view.n_stops) {   // from one stop to the next; past the last: the key bar
+    int k = d > 0 ? 0 : view.n_stops - 1;
+    while (k >= 0 && k < view.n_stops && (view.stops[k] - mk) * d <= 0) k += d;
+    if (k >= view.n_stops) key = 0;
+    else if (k >= 0) { mk = view.stops[k]; UI_DID("marker"); }
+    return;
+  }
   if (view.kind == GV_VIEW_CHART) {
     int m = mk + d;
     if (m < 0 || m >= view.points) return;
@@ -327,19 +334,32 @@ static void move(int d) {
   UI_DID("move");
 }
 
+// The chart's point under a tap, or -1; near a stop, the stop
+static int point_at(const input_event_t *ev) {
+  if (view.kind != GV_VIEW_CHART || view.points < 2 || ev->y < CHT_Y || ev->y >= CHT_Y + CHT_H) return -1;
+  int m = ((ev->x - CHT_X) * (view.points - 1) + CHT_W / 2) / CHT_W, near = 6, to;
+  to = m = m < 0 ? 0 : m >= view.points ? view.points - 1 : m;
+  for (int i = 0; i < view.n_stops; i++) {
+    int d = view.stops[i] > m ? view.stops[i] - m : m - view.stops[i];
+    if (d < near) { near = d; to = view.stops[i]; }
+  }
+  return to;
+}
+
 static void event(const input_event_t *ev) {
   if (!mod()) { screen_back(); return; }
   build();                                   // the keys and rows as the module has them now
   if (HIDING) {                              // a tap with the keys hidden only shows them
     bool hidden = !keys_shown();
     if (ev->kind != INPUT_TURN || key >= 0) want_keys();
-    if (hidden && ev->kind == INPUT_TAP) return;
+    if (hidden && ev->kind == INPUT_TAP && !(view.pick && point_at(ev) >= 0)) return;   // but a chart to pick from takes it
   }
   switch (ev->kind) {
     case INPUT_TURN: move(ev->dir); break;
     case INPUT_PUSH:
       if (key >= 0) press(key);
       else if (view.kind == GV_VIEW_LIST && view.n_rows) pick(sel);
+      else if (view.kind == GV_VIEW_CHART && view.pick && mod()->select) { UI_DID("pick"); mod()->select(mk); }
       else key = (int8_t)(keys()->n - 1);          // the action, the last key
       break;
     case INPUT_BACK: if (key >= 0 && view.kind != GV_VIEW_BIG) key = -1; else leave(); break;
@@ -350,10 +370,10 @@ static void event(const input_event_t *ev) {
       if (view.kind == GV_VIEW_LIST && ev->y >= LIST_Y0) {
         int r = (ev->y - LIST_Y0) / ROW_H;
         if (r < rows_fit(LIST_Y0, SCR_KEYS_Y - 60)) { if (r == sel) pick(r); else { sel = (uint8_t)r; UI_DID("move"); } }
-      } else if (view.kind == GV_VIEW_CHART && ev->y >= CHT_Y && ev->y < CHT_Y + CHT_H && view.points > 1) {
-        int m = ((ev->x - CHT_X) * (view.points - 1) + CHT_W / 2) / CHT_W;
-        mk = (int16_t)(m < 0 ? 0 : m >= view.points ? view.points - 1 : m);
-        UI_DID("marker");
+      } else if ((k = point_at(ev)) >= 0) {
+        int d = k > mk ? k - mk : mk - k;
+        if (view.pick && d <= 3 && mod()->select) { UI_DID("pick"); mod()->select(mk); }
+        else { mk = (int16_t)k; UI_DID("marker"); }
       }
       break;
     }
