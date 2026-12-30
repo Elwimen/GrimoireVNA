@@ -52,7 +52,7 @@ void scenario_counter(void) {
   sim_turn(1); settle(); sim_advance(1200); settle();
   SIM_CHECK(receiver_on() && sim_text_contains("Scanning, "), "the jog meanwhile moves the marker, the scan goes on");
   whole();
-  SIM_CHECK(!receiver_on() && sim_text_contains("3 signals. A push") && sim_text_contains("14.074 MHz  \xE2\x88\x92" "3 dBm"), "the chart: its marker on the strongest");
+  SIM_CHECK(!receiver_on() && sim_text_contains("4 signals. A push") && sim_text_contains("14.074 MHz  \xE2\x88\x92" "3 dBm"), "the chart: its marker on the strongest");
   shot("counter_chart");
   sim_turn(1); settle();
   SIM_CHECK(sim_text_contains("27.185 MHz  "), "the jog: from peak to peak");
@@ -67,18 +67,23 @@ void scenario_counter(void) {
   sim_push(); second(); second();
   SIM_CHECK(sim_text_contains("14.074 104.") && sim_text_shown("CHART"), "and it does");
   sim_tap(270, 455); settle(); wake(); sim_tap(200, 455); settle(); sim_advance(1200); settle();
-  SIM_CHECK(sim_text_contains("3 signals. A push") && sim_text_shown("60.000"), "CHART, OUT: the whole range again");
+  SIM_CHECK(sim_text_contains("4 signals. A push") && sim_text_shown("60.000"), "CHART, OUT: the whole range again");
   wake(); sim_tap(200, 455); settle();
-  SIM_CHECK(sim_text_shown("Another frequency") && sim_text_shown("14.074 MHz") && sim_text_shown("27.185 MHz") && sim_text_shown("7.030 MHz") && !sim_text_contains("42.22"), "SCAN: three, the strongest's 3rd harmonic left out");
+  SIM_CHECK(sim_text_shown("Another frequency") && sim_text_shown("14.074 MHz") && sim_text_shown("27.185 MHz") && sim_text_shown("7.030 MHz") && sim_text_shown("42.222 MHz  H3") && sim_text_contains("20 dBc"), "LIST: four, the strongest's 3rd harmonic marked, dBc under it");
   shot("counter_list");
   sim_push(); second(); second();
-  SIM_CHECK(receiver_on() && sim_text_contains("14.074 104.") && sim_text_contains("not checked yet") && sim_text_shown("not set"), "a push: measured, wrong by the crystal's 1.37 ppm, and says it is not checked");
+  SIM_CHECK(receiver_on() && sim_text_contains("14.074 104.") && sim_text_contains("Clock not checked") && sim_text_contains(" %  ") && sim_text_shown("RESET"), "a push: measured, wrong by the crystal's 1.37 ppm, and says it is not checked");
+  for (int i = 0; i < 20; i++) { sim_radio_move(i < 12 ? 0.11 : -0.17); second(); }
+  SIM_CHECK(sim_text_contains("Hz from the mean, 0:2"), "how long");
   shot("counter_one");
+  sim_finger_hold(160, 200); settle(); second(); second();
+  SIM_CHECK(sim_text_contains("Hz from the mean, 0:0") && screen_current() == &screen_module && receiver_on(), "a finger held: the statistics from the start");
+  sim_radio_move(0.04);
   sim_tap(270, 455); settle();
   SIM_CHECK(!receiver_on() && sim_text_shown("27.185 MHz"), "LIST: back, the receiver off");
 
   sim_tap(200, 455); settle(); sim_advance(1200); settle();
-  SIM_CHECK(sim_text_contains("3 signals. A push"), "CHART: the chart again");
+  SIM_CHECK(sim_text_contains("4 signals. A push"), "CHART: the chart again");
   wake(); sim_tap(270, 455); settle(); settle(); sim_tap(270, 455); settle(); whole();
   SIM_CHECK(!receiver_on() && sim_text_contains("Stopped before the end."), "STOP");
   sim_back(); sim_back();
@@ -90,7 +95,7 @@ void scenario_counter(void) {
   SIM_CHECK(sim_text_contains("9.999 986.") && sim_text_shown("REF 10M"), "FREQ, 10000 kHz: the reference reads 14 Hz low; REF 10M offered");
   int saves = sim_config_saves;
   sim_tap(140, 455); settle();
-  SIM_CHECK(settings.clock_ppb >= 1369 && settings.clock_ppb <= 1371 && sim_config_saves == saves + 1 && sim_text_contains("10.000 000.0") && sim_text_shown("1.370 ppm"), "REF 10M: 1.37 ppm, saved; it reads 10 MHz (%d ppb)", (int)settings.clock_ppb);
+  SIM_CHECK(settings.clock_ppb >= 1369 && settings.clock_ppb <= 1371 && sim_config_saves == saves + 1 && sim_text_contains("10.000 000.0") && sim_text_contains("Clock put right by 1.370 ppm"), "REF 10M: 1.37 ppm, saved; it reads 10 MHz (%d ppb)", (int)settings.clock_ppb);
   shot("counter_ref");
   sim_tap(270, 455); settle();
   sim_radio(1.37e-6, 2); sim_radio_add(14074123.456, 3000);

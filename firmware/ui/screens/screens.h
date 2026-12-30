@@ -78,6 +78,7 @@ extern const screen_t screen_cal_step;       // calibrate.c: the wizard's steps 
 extern const screen_t screen_cal_bands;      // calbands.c: bulk calibration's bands, ticked (owner, 2026-12-21)
 void cal_step_open_bulk(uint32_t mask);      // calibrate.c: the step screen running bulk calibration on these bands
 extern const screen_t screen_modules;        // modules.c: the module list, OPEN (T097)
+bool modview_holds(int x, int y);            // module_view.c: the module on the screen takes a held finger there
 extern const screen_t screen_module;         // module_view.c: the running module's view (T096)
 // The main menu's TOOLS (settings.tools), chosen in the Modules list (modules.c)
 int  settings_tools(void);                  // how many there are

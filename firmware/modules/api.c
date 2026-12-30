@@ -8,6 +8,7 @@
 #include "nanovna.h"
 #include "measure.h"
 #include "receiver.h"
+#include "input_hw.h"
 #include "settings.h"
 #include "bands.h"
 #include "text.h"
@@ -161,6 +162,9 @@ static int a_bands(int group, int k, uint32_t *lo, uint32_t *hi, const char **na
   return n;
 }
 
+_Static_assert(sizeof measured >= 512 * sizeof(float), "rx_buffer: 512 floats");
+static float *a_rx_buffer(void) { return &measured[0][0][0]; }   // no sweep while the receiver is on
+
 static int32_t a_clock_ppb(const int32_t *set) {
   if (set) { settings.clock_ppb = *set; config_save(); }
   return settings.clock_ppb;
@@ -171,7 +175,7 @@ static const gv_api_t table = {
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
   sizeof(gv_view_t), a_live, a_units, a_bands,
-  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb,
+  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

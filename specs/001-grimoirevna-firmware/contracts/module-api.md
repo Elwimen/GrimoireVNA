@@ -95,7 +95,8 @@ and resistors, in series, to ground, or (the last) across all the others, each w
 
 A chart may give `stops`, the points its marker steps through with the jog (past the last: the keys; a tap
 near one goes to it), and `pick`: a push, or a tap on the marker, calls `select()` with the marker's point
-(Counter; added 2026-12-30, a module checks `view_size` first).
+(Counter; added 2026-12-30, a module checks `view_size` first). With `hold` set, a finger held above the keys calls
+`select(GV_HOLD)`; the jog needs another way to the same (a key). A big view with `series[0]` gets a small chart of it under the note.
 
 Any view may add one more key left of the action (`key2`), which calls the module's `key2()`.
 
@@ -131,6 +132,8 @@ checks `size` before using an entry added after the version it was built for.
 | `int rx_samples(int16_t *dst, int n, int skip)` | n samples in a row at 192 kHz, after `skip` buffers of 48 for the LO to settle. Fewer than n: a key or a touch came. Added 2026-12-29. |
 | `int rx_iq(float *dst, int n, int buffers, int skip)` | n pairs (I, Q) of what is around 12 kHz, each the mean of `buffers` buffers, without a gap. Added 2026-12-29. |
 | `int32_t clock_ppb(const int32_t *set)` | The 26 MHz crystal's error in parts of 10^9, 0: not known; with `set`, stores it in the settings. Added 2026-12-29. |
+| `uint32_t ms(void)` | Milliseconds since the start. Added 2026-12-30. |
+| `float *rx_buffer(void)` | 512 floats to work in while the receiver is on (the sweep's own, idle then), kept within one call of the module only. Added 2026-12-30. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)

@@ -13,6 +13,9 @@
 // 50 kHz; the next push measures it (owner, 2026-12-30). OUT shows the whole range again, as it was.
 //   A row chosen, or a frequency typed (FREQ), is measured: the LO goes 12 kHz under it and the phase of
 // what comes out is followed for a second. A straight line through it is how far the frequency is off.
+//   With each reading (owner, 2026-12-30): THD from the harmonics 2 to 5, SINAD with the noise in 18 kHz around
+// the signal, and how far the frequency has strayed since the start or a reset, with a chart. The receiver's own
+// 2nd harmonic is some 41 dB under a signal of -22 dBm and grows with it: a strong signal reads worse than it is.
 //   The LO and the sampling hang on the same 26 MHz crystal, so one number puts both right: REF 10M takes
 // what is measured as exactly 10 MHz and keeps the crystal's error in the settings.
 #include "gv_mod.h"
@@ -41,7 +44,7 @@
 #define DB_MIN  -110.0f
 
 static const gv_api_t *api;
-static float buf[2 * NIQ];                     // samples, spectrum, or I and Q
+static float *buf;                             // samples, spectrum, or I and Q
 typedef struct { uint32_t lo; float ifr, db; uint8_t h; uint32_t f; } tone_t;   // h: the LO's harmonic looked for; f: once known
 static tone_t t[MAXT];
 static uint8_t nt;
@@ -56,13 +59,14 @@ static struct { uint32_t lo, hi, r_lo, r_hi, f[MAXT]; uint8_t n, stopped, db[MAX
 static uint8_t stops[MAXT];
 static uint8_t s_h, s_n, ti;                   // the LO's harmonic, looks since it changed (up to 2), the tone being settled
 static uint32_t f_at;                          // what is being measured (Hz)
-static uint32_t f_hz; static float f_rest, spread, level;   // the reading: whole hertz (without the crystal's error) and the rest
+static uint32_t f_hz; static float f_rest, level, thd, sinad;   // the reading: whole hertz (without the crystal's error) and the rest
 enum { R_NONE, R_OK, R_GONE };
 static uint8_t reading;
-static char row_l[MAXT][20], row_v[MAXT][12], mk[40], big[24], rv[3][28], note[150];
+static char row_l[GV_ROWS - 1][20], row_v[GV_ROWS - 1][26], mk[44], big[20], rv[4][26], yl[28], note[110];
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 static void start_one(uint32_t f);
+static float carrier; static uint32_t carrier_f;   // the strongest signal of the whole range: dBc are under it; 0 Hz: none
 static float absf(float v) { return v < 0 ? -v : v; }
 
 //------------------------------------------------------------------------------
@@ -286,7 +290,7 @@ static void out(void) {
   for (int i = 0; i < NC; i++) col[i] = 17 - 0.5f * wide.col[i];
   place = 1;                                   // the marker where one was looked at
 }
-// The strongest first, the harmonics of a stronger one left out, and each frequency once
+// The strongest first, and each frequency once
 static void finish(void) {
   int n = 0;
   for (int i = 0; i < nt; i++) {
@@ -301,9 +305,8 @@ static void finish(void) {
   for (int i = 0; i < nt; i++) {
     int twice = 0;
     for (int j = 0; j < n && !twice; j++) {
-      uint32_t m = (t[i].f + t[j].f / 2) / t[j].f;
-      int32_t d = (int32_t)(t[i].f - m * t[j].f);
-      twice = m >= 1 && m <= 15 && d < 1000 * (int32_t)m && d > -1000 * (int32_t)m && (m == 1 || t[i].db < t[j].db - 6);
+      int32_t d = (int32_t)(t[i].f - t[j].f);
+      twice = d < 1000 && d > -1000;
     }
     if (!twice) t[n++] = t[i];
   }
@@ -311,7 +314,8 @@ static void finish(void) {
   api->set_tick(0);
   api->rx(0, 0, 0, 0);
   state = S_CHART; place = 1;
-  if (!zoomed) aim = nt ? t[0].f : 0;
+  if (!zoomed) aim = carrier_f = nt ? t[0].f : 0;
+  if (nt && (!zoomed || t[0].db > carrier)) { carrier = t[0].db; carrier_f = t[0].f; }
 }
 static void slice(void) {
   for (int k = 0; state == S_SCAN && k < SLICE; k++) {
@@ -337,10 +341,10 @@ static void slice(void) {
 //------------------------------------------------------------------------------
 // Measuring one
 //------------------------------------------------------------------------------
-// n pairs of `buffers` buffers: the slope of their phase in Hz, *sd how well it is known, *amp its size
-static int slope(int n, int buffers, int skip, float *hz, float *sd, float *amp) {
+// n pairs of `buffers` buffers: the slope of their phase in Hz, *amp its size
+static int slope(int n, int buffers, int skip, float *hz, float *amp) {
   if (api->rx_iq(buf, n, buffers, skip) < n) return 0;
-  float last = vna_atan2f(buf[1], buf[0]), turn = 0, a = 0, sy = 0, sty = 0, syy = 0, mid = (float)(n - 1) / 2;
+  float last = vna_atan2f(buf[1], buf[0]), turn = 0, a = 0, sty = 0, mid = (float)(n - 1) / 2;
   const float pi = 3.14159265f;
   for (int i = 0; i < n; i++) {
     float re = buf[2 * i], im = buf[2 * i + 1], p = vna_atan2f(im, re), d = p - last;
@@ -348,16 +352,56 @@ static int slope(int n, int buffers, int skip, float *hz, float *sd, float *amp)
     if (d < -pi) turn += 2 * pi;
     last = p;
     a += __builtin_sqrtf(re * re + im * im);
-    buf[2 * i] = p + turn;                     // the phase, kept for the second pass
-    sy += p + turn; sty += ((float)i - mid) * (p + turn);
+    sty += ((float)i - mid) * (p + turn);
   }
-  float stt = (float)n * ((float)n * (float)n - 1) / 12, k = sty / stt, m = sy / (float)n;
-  for (int i = 0; i < n; i++) { float e = buf[2 * i] - m - k * ((float)i - mid); syy += e * e; }
+  float stt = (float)n * ((float)n * (float)n - 1) / 12, k = sty / stt;
   const float per = 4000.0f / (float)buffers / (2 * pi);      // radians a point to Hz: a buffer is 1 / 4000 s
   *hz = k * per;
-  *sd = __builtin_sqrtf(syy / (float)(n - 2) / stt) * per;
   *amp = a / (float)n;
   return 1;
+}
+
+// The readings since the start or the last reset, as Hz from their mean: how far they stray, and a chart of it
+// over time, in the room the scan's last look had. Full, two points become one
+#define NT      100
+#define trend   last
+static uint32_t n_read, t_reset, b_hz;
+static float b_rest, mean, m2, low, high, g_sum;
+static uint16_t g_n, g_per; static uint8_t n_tr;
+static void stats_reset(void) { n_read = 0; }
+static void stats_add(void) {
+  float x = (float)(int32_t)(f_hz - b_hz) + (f_rest - b_rest);
+  if (!n_read || absf(x - mean) > 1000) {      // the first; or another frequency altogether
+    n_read = 0; b_hz = f_hz; b_rest = f_rest; x = mean = m2 = low = high = g_sum = 0;
+    g_n = 0; g_per = 1; n_tr = 0; t_reset = api->ms();
+  }
+  float d = x - mean, by = d / (float)++n_read;
+  mean += by; m2 += d * (x - mean);
+  if (x < low) low = x;
+  if (x > high) high = x;
+  for (int i = 0; i < n_tr; i++) trend[i] -= by;
+  g_sum += x; g_n++;
+  trend[n_tr] = g_sum / (float)g_n - mean;
+  if (g_n < g_per) return;
+  g_n = 0; g_sum = 0;
+  if (++n_tr < NT) return;
+  n_tr /= 2; g_per *= 2;
+  for (int i = 0; i < n_tr; i++) trend[i] = (trend[2 * i] + trend[2 * i + 1]) / 2;
+}
+
+// How clean: the harmonics 2 to 5, as far as the LO itself reaches, each heard for 32 ms, 31 Hz wide; and with
+// them the noise from 3 to 21 kHz, the signal at 12 (noise: its share of the signal's power, from one()'s look)
+static void clean(float noise, float amp) {
+  float sum = 0;
+  int n = 0;
+  for (uint32_t m = 2; m <= 5 && f_hz * m < F_H1; m++, n++) {
+    api->rx(f_hz * m + (uint32_t)(int32_t)(f_rest * (float)m) - 12000, 2, 0, 0);
+    if (!api->rx_iq(buf, 1, 128, 6)) return;   // a key: the figures before stay
+    sum += buf[0] * buf[0] + buf[1] * buf[1];
+  }
+  sum /= amp * amp;
+  thd = n ? sum : -1;
+  sinad = -vna_log10f_x_10(noise + sum + 1e-9f);
 }
 
 static void one(void) {
@@ -366,28 +410,30 @@ static void one(void) {
   if (!lo) return;
   int best = 0;
   for (int k = 8; k <= 56; k++) if (pw(k) > pw(best)) best = k;   // within 9 kHz of where it should be
-  float s = 0, hz, sd, amp;
-  for (int k = 8; k <= 56; k++) if (k < best - 3 || k > best + 3) s += pw(k);
+  float s = 0, tone = 0, hz, amp;
+  for (int k = 8; k <= 56; k++) if (k < best - 3 || k > best + 3) s += pw(k); else tone += pw(k);
   if (pw(best) < 1e4f || pw(best) < 25 * s / 42) { reading = R_GONE; return; }
   uint32_t f = lo * h + (uint32_t)peak_if(best);
   // Nearer: 50 ms for a slope of up to 1 kHz, then a second for one of up to 100 Hz
   for (int pass = 0; pass < 2; pass++) {
     lo = api->rx((f - 12000) / h, 2, 0, &uhz);
-    if (!slope(pass ? NIQ : 100, pass ? 16 : 2, 6, &hz, &sd, &amp)) return;
+    if (!slope(pass ? NIQ : 100, pass ? 16 : 2, 6, &hz, &amp)) return;
     if (absf(hz) > (pass ? 110 : 900)) { reading = R_GONE; return; }
     f = lo * h + 12000 + (uint32_t)(int32_t)hz;
   }
   f_hz = lo * h + 12000;
   f_rest = (float)uhz * 1e-6f * (float)h + hz;
-  spread = sd;
   level = 2 * vna_log10f_x_10(amp) + FULL_DBM - 15 * 6.0206f + (h == 3 ? 9.5f : 0);
   f_at = f;                                    // follows it when it drifts
+  if (from != S_START && carrier_f - f + 2000 < 4000) carrier = level;   // the strongest itself: known better now
+  stats_add();
+  clean(s * 49 / 42 / tone, amp);
   reading = R_OK;
 }
 
 static void tick(void) { if (state == S_ONE) one(); else if (state == S_SCAN || state == S_SETTLE) slice(); }
 static void start_one(uint32_t f) {
-  f_at = f; state = S_ONE; reading = R_NONE;
+  f_at = f; state = S_ONE; reading = R_NONE; stats_reset(); thd = -1; sinad = 0;
   api->set_tick(1000);
 }
 static void stop_one(void) { api->set_tick(0); api->rx(0, 0, 0, 0); state = !charted ? S_START : nt ? from : S_CHART; }
@@ -405,6 +451,13 @@ static char *mhz(char *p, uint32_t f, int digits) {
 static char *dbm(char *p, float v, int digits) {
   if (v < 0) { p = cat(p, "\xE2\x88\x92"); v = -v; }
   return cat(api->fmt_fixed(p, v, digits), " dBm");
+}
+// The level, and how far it is under the strongest signal
+static char *dbc(char *p, float v, int digits) {
+  p = dbm(p, v, digits);
+  if (!carrier_f || v > carrier - 2) return p;
+  p = api->fmt_fixed(cat(p, "  \xE2\x88\x92"), carrier - v, 0);
+  return cat(p, " dBc");
 }
 static float ppm_off(void) { return (float)api->clock_ppb(0) * 1e-9f; }
 
@@ -425,7 +478,7 @@ static void build_chart(gv_view_t *v) {
   }
   place = 0;
   int m = v->marker >= 0 && v->marker < NC ? v->marker : NC / 2;
-  dbm(cat(mhz(mk, freq_at(m) + 500, 3), " MHz  "), col[m], 0);
+  dbc(cat(mhz(mk, freq_at(m) + 500, 3), " MHz  "), col[m], 0);
   v->marker_text = mk;
   v->note = note;
   if (state != S_CHART) {
@@ -449,6 +502,11 @@ static void build_chart(gv_view_t *v) {
   cat(p, s_hi - s_lo <= 2 * SPAN_MIN ? ". A push measures at the marker." : ". A push looks closer at the marker.");
 }
 
+static int at_ref(void) { return f_hz > REF - 1000 && f_hz < REF + 1000; }
+static char *hz(char *p, float v) {
+  if (v < 0) { p = cat(p, "\xE2\x88\x92"); v = -v; }
+  return api->fmt_fixed(p, v, v < 10 ? 3 : 1);
+}
 static void build(gv_view_t *v) {
   v->title = "Counter";
   v->kind = GV_VIEW_LIST;
@@ -473,18 +531,34 @@ static void build(gv_view_t *v) {
     v->kind = GV_VIEW_BIG;
     v->big_label = "MHz";
     v->big_value = big;
-    cat(api->fmt_fixed(rv[0], spread < 0.005f ? 0.005f : spread, spread < 1 ? 3 : 1), " Hz");
-    dbm(rv[1], level, 1);
-    v->rows[0] = (gv_row_t){ "Steady to", rv[0], 0, spread > 1, 0 };
-    v->rows[1] = (gv_row_t){ "Level, about", rv[1], 0, level > 5, 0 };
+    dbc(rv[0], level, 1);
+    char *q = thd < 0 ? cat(rv[1], "--") : cat(api->fmt_fixed(rv[1], 100 * __builtin_sqrtf(thd), 2), " %");
+    cat(api->fmt_fixed(cat(q, "  "), sinad, 1), " dB");
+    if (n_read < 2) cat(rv[2], "--"); else cat(hz(rv[2], __builtin_sqrtf(m2 / (float)(n_read - 1))), " Hz");
+    cat(hz(cat(hz(rv[3], low - mean), "  +"), high - mean), " Hz");
+    v->rows[0] = (gv_row_t){ "Level, about", rv[0], 0, level > 5, 0 };
+    v->rows[1] = (gv_row_t){ "THD, SINAD", rv[1], 0, 0, 0 };
+    v->rows[2] = (gv_row_t){ "Deviation, RMS", rv[2], 0, 0, 0 };
+    v->rows[3] = (gv_row_t){ "Lowest, highest", rv[3], 0, 0, 0 };
+    v->n_rows = 4;
+    // The chart: 1, 2 or 5 times a power of ten either way; over it, how long
+    float most = high - mean > mean - low ? high - mean : mean - low, lim = 0.01f;
+    for (int i = 0; lim < most; i++) lim *= i % 3 == 1 ? 2.5f : 2;
+    v->series[0] = trend; v->points = (uint16_t)(n_tr + (g_n > 0));
+    v->ymin = -lim; v->ymax = lim;
+    uint32_t sec = (api->ms() - t_reset) / 1000;
+    q = cat(yl, "Hz from the mean, ");
+    if (sec >= 3600) { q = api->fmt_uint(q, sec / 3600); *q++ = ':'; }
+    if (sec >= 3600 && sec / 60 % 60 < 10) *q++ = '0';
+    q = api->fmt_uint(q, sec / 60 % 60); *q++ = ':'; *q++ = (char)('0' + sec % 60 / 10); *q++ = (char)('0' + sec % 10); *q = 0;
+    v->ylabel = yl;
+    v->hold = 1;
+    v->key2 = at_ref() ? "REF 10M" : "RESET";
     int32_t c = api->clock_ppb(0);
-    if (c) cat(api->fmt_fixed(rv[2], (float)c / 1000, 3), " ppm");
-    v->rows[2] = (gv_row_t){ "Clock put right by", c ? rv[2] : "not set", c != 0, c == 0, 0 };
-    v->n_rows = 3;
-    if (f_hz > REF - 1000 && f_hz < REF + 1000) v->key2 = "REF 10M";
-    v->note = level > 5 ? "Too strong: put an attenuator before PORT 2." :
-              c ? "As right as the reference was, while the unit stays at the same temperature." :
-              "The unit's own clock is not checked yet. Measure a good 10 MHz, then press REF 10M.";
+    q = c ? cat(api->fmt_fixed(cat(note, c < 0 ? "Clock put right by \xE2\x88\x92" : "Clock put right by "), absf((float)c / 1000), 3), " ppm. ") :
+            cat(note, "Clock not checked: measure a good 10 MHz, press REF 10M. ");
+    cat(q, "Hold the screen to start over.");
+    v->note = level > 5 ? "Too strong: put an attenuator before PORT 2." : note;
     return;
   }
   v->action = "SCAN";
@@ -497,8 +571,11 @@ static void build(gv_view_t *v) {
   v->key2 = "CHART";
   int i = 0;
   for (; i < nt && i < GV_ROWS - 1; i++) {
-    cat(mhz(row_l[i], t[i].f + 500, 3), " MHz");
-    dbm(row_v[i], t[i].db, 0);
+    char *p = cat(mhz(row_l[i], t[i].f + 500, 3), " MHz");
+    uint32_t m = carrier_f ? (t[i].f + carrier_f / 2) / carrier_f : 0;
+    int32_t d = (int32_t)(t[i].f - m * carrier_f);
+    if (m > 1 && d < 300 * (int32_t)m && d > -300 * (int32_t)m) api->fmt_uint(cat(p, "  H"), m);   // the strongest's harmonic
+    dbc(row_v[i], t[i].db, 0);
     v->rows[i] = (gv_row_t){ row_l[i], row_v[i], i == 0, 0, 0 };
   }
   v->rows[i] = (gv_row_t){ "Another frequency", "type it", 0, 0, 0 };
@@ -514,6 +591,7 @@ static void action(void) {
   else scan();
 }
 static void pick(int r) {
+  if (r == GV_HOLD) { if (state == S_ONE) stats_reset(); return; }
   if (state == S_CHART) { closer(freq_at(r)); return; }
   if (state != S_LIST) return;
   if (r < nt && r < GV_ROWS - 1) { from = S_LIST; start_one(t[r].f); } else type();
@@ -524,6 +602,7 @@ static void key2(void) {
   if (state == S_LIST) { state = S_CHART; return; }
   if (state != S_ONE) { type(); return; }
   if (reading != R_OK) return;
+  if (!at_ref()) { stats_reset(); return; }
   // What the crystal must be off by for this to be 10 MHz: what was read, too low by as much as it is fast
   float e = (float)(int32_t)(REF - f_hz) - f_rest;
   int32_t ppb = (int32_t)(e * 100 + (e < 0 ? -0.5f : 0.5f));   // Hz of 10 MHz, in parts of 10^9
@@ -533,8 +612,8 @@ static void leave(void) { api->rx(0, 0, 0, 0); }
 
 static const gv_mod_t mod = { build, action, pick, tick, leave, key2 };
 static const gv_mod_t *init(const gv_api_t *a) {
-  if (!GV_API_HAS(a, clock_ppb) || a->view_size < sizeof(gv_view_t)) return 0;   // an older firmware: no receiver
-  api = a; state = S_START; nt = 0; f_at = 0; charted = 0; place = 0; zoomed = 0; aim = 0;
+  if (!GV_API_HAS(a, rx_buffer) || a->view_size < sizeof(gv_view_t)) return 0;   // an older firmware: no receiver
+  api = a; buf = a->rx_buffer(); state = S_START; nt = 0; f_at = 0; charted = 0; place = 0; zoomed = 0; aim = 0; carrier_f = 0;
   return &mod;
 }
 

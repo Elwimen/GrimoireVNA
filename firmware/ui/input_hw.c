@@ -30,6 +30,8 @@
 #include "measure.h"
 #include "uiflags.h"
 #include "screens/registry.h"
+#include "screens/screen.h"
+#include "screens/screens.h"
 #include "screens/flyout.h"
 #include "settings.h"
 
@@ -65,7 +67,7 @@ void touch_position(int *x, int *y) {
 // Input (ui/input.c) on the unit's own hardware
 _Static_assert(INPUT_OP_LEVER == OP_LEVER && INPUT_OP_TOUCH == OP_TOUCH, "input.h: request bits");
 // Milliseconds that go on evenly: ST2MS() of the clock itself runs over every 43 seconds
-static uint32_t hw_now_ms(void) {
+uint32_t ui_now_ms(void) {
   static uint32_t ms;
   static systime_t at;
   uint32_t d = (chVTGetSystemTimeX() - at) / MS2ST(1);
@@ -80,9 +82,9 @@ static uint16_t hw_turn_held(void)          { uint16_t b = get_buttons(); return
 static void     hw_buttons_settle(void)     { last_button = get_buttons() & ~BUTTON_PUSH; last_button_down_ticks = chVTGetSystemTimeX(); }
 static int      hw_touch_check(void)        { return touch_check(); }
 static uint8_t  hw_flags(void)              { return UI_FLAGS; }
-static uint32_t hw_holds(int x, int y)      { return flyout_at(x, y) ? settings.hold_time * 100u : 0; }
+static uint32_t hw_holds(int x, int y)      { return flyout_at(x, y) || modview_holds(x, y) ? settings.hold_time * 100u : 0; }
 static const input_hw_t input_hw = {
-  hw_now_ms, hw_sleep_ms, btn_check, btn_wait_release, hw_turn_held, hw_buttons_settle,
+  ui_now_ms, hw_sleep_ms, btn_check, btn_wait_release, hw_turn_held, hw_buttons_settle,
   hw_touch_check, touch_position, hw_flags, measure_fresh, hw_holds,
 };
 

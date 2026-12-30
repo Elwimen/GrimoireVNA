@@ -4,6 +4,7 @@
 #include "nanovna.h"
 #include "si5351.h"
 #include "receiver.h"
+#include "input_hw.h"
 
 void (*volatile receiver_tap)(const int16_t *stereo);
 static bool on;
@@ -59,7 +60,7 @@ static int run(void (*tap)(const int16_t *), int n, int skip) {
   cap.left = n; cap.skip = skip; cap.k = 0; cap.i = cap.q = 0;
   cap.chan = now_port ? 1 : 0;               // left: the reference mixer; right: the port's
   receiver_tap = tap;
-  while (receiver_tap && !operation_requested) { __WFI(); }
+  while (receiver_tap && !operation_requested && !ui_hold_due()) { __WFI(); }
   receiver_tap = NULL;
   return n - cap.left;
 }

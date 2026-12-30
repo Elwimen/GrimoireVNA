@@ -43,6 +43,7 @@ typedef struct {
   const char *name, *value;          // "L1", "270 nH"
 } gv_part_t;
 
+#define GV_HOLD        (-1)          // select()'s row for a held finger
 typedef struct {
   uint8_t kind;                      // GV_VIEW_*
   const char *title;                 // the status bar, e.g. "Dip Finder"
@@ -82,6 +83,8 @@ typedef struct {
   const uint8_t *stops;              // the points the jog steps through, rising (past the last: the keys); a tap near one goes to it
   uint8_t n_stops;                   // 0: the marker goes point by point
   uint8_t pick;                      // 1: a push, or a tap on the marker, calls select() with the marker's point
+  uint8_t hold;                      // 1: a finger held anywhere above the keys calls select(GV_HOLD)
+  // GV_VIEW_BIG with series[0]: a small chart of it under the note, ymin to ymax, ylabel over it
 } gv_view_t;
 
 //------------------------------------------------------------------------------
@@ -132,6 +135,8 @@ typedef struct {
   int      (*rx_samples)(int16_t *dst, int n, int skip);            // 192,000 a second; fewer: a key or a touch came
   int      (*rx_iq)(float *dst, int n, int buffers, int skip);      // around 12 kHz, pairs of buffers x 250 us each
   int32_t  (*clock_ppb)(const int32_t *set);                        // the crystal's known error; set: kept in the settings
+  uint32_t (*ms)(void);                           // milliseconds since the start, added 2026-12-30
+  float   *(*rx_buffer)(void);                    // 512 floats to work in between rx(lo, ...) and rx(0, ...), kept within one call only: the sweep's own
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

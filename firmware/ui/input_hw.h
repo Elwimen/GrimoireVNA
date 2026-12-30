@@ -11,6 +11,7 @@
 #define CALIBRATION_OFFSET 16             // the touch calibration marks' distance from the edges (ui.c)
 void touch_position(int *x, int *y);     // the last touch in landscape panel pixels (touch calibration applied)
 void ui_process(void);                   // main.c: what the interrupts asked for, to the current screen
+uint32_t ui_now_ms(void);                // milliseconds since the start; asked for at least every 11 hours
 bool ui_hold_due(void);                  // the sweep: a held jog's next repeat is due (input.h)
 
 #endif

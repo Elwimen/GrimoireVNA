@@ -241,6 +241,25 @@ static void draw_big(void) {
   view.n_rows = (uint8_t)n;
   draw_rows(y0, y0 + n * ROW_H, false);
   draw_note(y0 + n * ROW_H + 8);
+  if (!view.series[0] || view.points < 2 || view.ymax <= view.ymin) return;
+  const font_t *lf = font(F_MONO_10);        // a small chart under the note's two lines
+  int cy = y0 + n * ROW_H + 8 + 2 * (font(F_TEXT_11)->height + 2) + lf->height + 6;
+  const char *labs[3];
+  for (int i = 0; i < 3; i++) {
+    char s[16];
+    float v = view.ymin + (view.ymax - view.ymin) * (float)i / 2;
+    gv_api()->fmt_fixed(s, v, view.ymax - view.ymin < 0.3f ? 2 : view.ymax - view.ymin < 3 ? 1 : 0);
+    labs[i] = gfx_strdup(s);
+  }
+  scr_chart_t c = { CHT_X, (int16_t)cy, CHT_W, (int16_t)(SCR_KEYS_Y - 8 - cy), view.ymin, view.ymax, 2, labs, 0, 0 };
+  if (view.ylabel) gfx_text(CHT_X + CHT_W, cy - lf->height - 3, lf, theme->text_dim, GFX_RIGHT, view.ylabel);
+  scr_chart_frame(&c);
+  scr_chart_trace(&c, view.series[0], view.points, theme->accent, 2);
+}
+
+bool modview_holds(int x, int y) {
+  (void)x;
+  return screen_current() == &screen_module && mod() && view.hold && y >= SCR_STATUS_H && y < SCR_KEYS_Y;
 }
 
 static void draw(bool fresh, uint16_t redraw) {
@@ -362,6 +381,7 @@ static void event(const input_event_t *ev) {
       else if (view.kind == GV_VIEW_CHART && view.pick && mod()->select) { UI_DID("pick"); mod()->select(mk); }
       else key = (int8_t)(keys()->n - 1);          // the action, the last key
       break;
+    case INPUT_HOLD: if (view.hold && mod()->select) { UI_DID("hold"); mod()->select(GV_HOLD); } break;
     case INPUT_BACK: if (key >= 0 && view.kind != GV_VIEW_BIG) key = -1; else leave(); break;
     case INPUT_TAP: {
       int k = scr_key_at(keys(), ev->x, ev->y);

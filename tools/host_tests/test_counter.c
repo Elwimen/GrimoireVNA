@@ -20,8 +20,10 @@ static void t_tick(uint32_t ms) { (void)ms; }
 static char *t_uint(char *p, uint32_t v) { return p + sprintf(p, "%u", v); }
 static char *t_fixed(char *p, float v, int d) { return p + sprintf(p, "%.*f", d, v); }
 static int32_t t_ppb(const int32_t *set) { if (set) ppb = *set; return ppb; }
+static float t_room[512]; static float *t_buf(void) { return t_room; }
+static uint32_t t_ms(void) { return (uint32_t)(radio.at * 1000); }
 static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .range = t_range, .redraw = t_none, .set_tick = t_tick,
-                                .fmt_uint = t_uint, .fmt_fixed = t_fixed, .rx = t_rx, .rx_samples = radio_samples, .rx_iq = radio_iq, .clock_ppb = t_ppb };
+                                .fmt_uint = t_uint, .fmt_fixed = t_fixed, .rx = t_rx, .rx_samples = radio_samples, .rx_iq = radio_iq, .clock_ppb = t_ppb, .ms = t_ms, .rx_buffer = t_buf };
 
 static void on_air(double err, double noise) { memset(&radio, 0, sizeof radio); radio.err = err; radio.noise = noise; }
 static void tone(double f, double a) { radio.sig[radio.n].f = f; radio.sig[radio.n++].a = a; }
@@ -64,7 +66,11 @@ int main(void) {
   { on_air(0.8e-6, 2); double f[] = { 14.0741e6, 27.185e6, 7.0305e6 }; tone(f[0], 3000); tone(f[1], 300); tone(f[2], 60); find("three, 34 dB apart", 1000000, 60000000, 3, f); }
   { on_air(0, 2); find("nothing", 1000000, 60000000, 0, NULL); }
   { on_air(0, 2); radio.own_if = 31000; radio.own_a = 200; find("only the unit's own tone", 1000000, 30000000, 0, NULL); }
-  { on_air(1e-6, 2); double f[] = { 10e6 }; tone(10e6, 12000); tone(30e6, 4000); tone(50e6, 2400); find("a 10 MHz square wave", 1000000, 60000000, 1, f); }
+  { on_air(1e-6, 2); double f[] = { 10e6, 30e6, 50e6 }; tone(10e6, 12000); tone(30e6, 4000); tone(50e6, 2400); find("a 10 MHz square wave", 1000000, 60000000, 3, f);
+    gv_view_t v; memset(&v, 0, sizeof v); state = S_LIST; build(&v);
+    printf("    %s | %s; %s | %s; %s | %s\n", v.rows[0].label, v.rows[0].value, v.rows[1].label, v.rows[1].value, v.rows[2].label, v.rows[2].value);
+    CHECK(strstr(v.rows[1].label, "H3") && strstr(v.rows[2].label, "H5") && !strstr(v.rows[0].value, "dBc"), "harmonics marked");
+    CHECK(fabs(carrier - t[1].db - 9.54) < 0.7 && strstr(v.rows[1].value, "10 dBc"), "the 3rd: 10 dB under (%s)", v.rows[1].value); }
   { on_air(-2e-6, 2); double f[] = { 145.5e6, 144.8e6 }; tone(f[0], 1000); tone(f[1], 100); find("2 m", 140000000, 150000000, 2, f); }
   { on_air(1e-6, 2); double f[] = { 433.92e6, 434.5e6 }; tone(f[0], 3000); tone(f[1], 600); find("70 cm, the 3rd harmonic", 430000000, 440000000, 2, f); }
   { on_air(1e-6, 2); double f[] = { 145e6, 435e6 }; tone(f[0], 300); tone(f[1], 3000); find("across 290 MHz", 100000000, 500000000, 2, f); }
@@ -139,7 +145,7 @@ int main(void) {
   for (unsigned i = 0; i < sizeof m / sizeof m[0]; i++) {
     on_air(e, 2); tone(m[i].f, m[i].a);
     got = read_at(m[i].f + 700);               // as the scan finds it: not exactly
-    printf("  %14.6f MHz, %4.0f counts: %+.3f Hz, said +-%.4f\n", m[i].f / 1e6, m[i].a, got - m[i].f, spread);
+    printf("  %14.6f MHz, %4.0f counts: %+.3f Hz\n", m[i].f / 1e6, m[i].a, got - m[i].f);
     CHECK(fabs(got - m[i].f) < m[i].tol, "%.6f MHz: off by %.3f Hz", m[i].f / 1e6, got - m[i].f);
   }
   for (int k = 0; k < 40; k++) {
@@ -148,6 +154,32 @@ int main(void) {
   }
   on_air(0, 2); CHECK(read_at(14e6) == 0 && reading == R_GONE, "nothing there: says so");
   on_air(0, 2); tone(14e6, 1000); radio.stop_after = 1; reading = R_NONE; read_at(14e6); CHECK(reading == R_NONE, "a key in between: no reading made up");
+  printf("how clean, and how steady\n");
+  static const struct { double h2, h3, noise; } c[] = { { 30, 30, 0 }, { 0, 300, 2 }, { 3, 0, 0 }, { 0, 0, 100 }, { 0, 0, 10 } };
+  for (unsigned i = 0; i < sizeof c / sizeof c[0]; i++) {
+    on_air(0, c[i].noise); tone(7.1e6, 3000); tone(14.2e6, c[i].h2); tone(21.3e6, c[i].h3); read_at(7.1e6);
+    double d = (c[i].h2 * c[i].h2 + c[i].h3 * c[i].h3) / 9e6, n = 2 * c[i].noise * c[i].noise * 18.4 / 96 / 9e6, got_n = 0;   // 49 bins of 375 Hz, of 96 kHz
+    for (int k = 0; k < 16; k++) { read_at(7.1e6); got_n += pow(10, -sinad / 10) / 16; }
+    printf("  THD %.3f %% (is %.3f), SINAD %.1f dB (is %.1f)\n", 100 * sqrt(thd), 100 * sqrt(d), -10 * log10(got_n), -10 * log10(d + n + 1e-9));
+    CHECK(fabs(sqrt(thd) - sqrt(d)) < 0.0005 + 0.04 * sqrt(d) + c[i].noise * 2e-5, "THD %.4f, not %.4f", sqrt(thd), sqrt(d));
+    CHECK(fabs(-10 * log10(got_n) + 10 * log10(d + n + 1e-7)) < 1.2, "SINAD %.1f, not %.1f", -10 * log10(got_n), -10 * log10(d + n));
+  }
+  on_air(0, 2); tone(200e6, 3000); read_at(200e6); CHECK(thd < 0, "above 145 MHz no harmonic is in reach: no THD");
+  for (int rounds2 = 0; rounds2 < 3; rounds2++) {   // a frequency that strays as told
+    on_air(0, 0); tone(10e6, 3000); start_one(10000000);
+    int n = rounds2 == 0 ? 7 : rounds2 == 1 ? 100 : 730; double x[730], s = 0, q = 0, lo = 1e9, hi = -1e9;
+    for (int i = 0; i < n; i++) { x[i] = 3 * sin(i * 0.02) + 0.01 * i; radio.sig[0].f = 10e6 + x[i]; tick(); s += x[i]; if (x[i] < lo) lo = x[i]; if (x[i] > hi) hi = x[i]; }
+    s /= n; for (int i = 0; i < n; i++) q += (x[i] - s) * (x[i] - s);
+    q = sqrt(q / (n - 1));
+    CHECK((int)n_read == n && fabs(sqrt(m2 / (n - 1)) - q) < 0.01 && fabs(low - mean - (lo - s)) < 0.01 && fabs(high - mean - (hi - s)) < 0.01, "%d readings: RMS %.3f (%.3f), %.3f to %.3f (%.3f to %.3f)", n, sqrt(m2 / (n - 1)), q, low - mean, high - mean, lo - s, hi - s);
+    int pts = n_tr + (g_n > 0); CHECK(pts <= NT && (int)(n_tr * g_per + g_n) == n, "every reading is in the chart: %d x %d + %d", n_tr, g_per, g_n);
+    for (int i = 0; i < n_tr; i++) { double a = 0; for (int k = 0; k < g_per; k++) a += x[i * g_per + k] - s; a /= g_per; CHECK(fabs(trend[i] - a) < 0.02, "chart point %d: %.3f, not %.3f", i, trend[i], a); }
+    gv_view_t v; memset(&v, 0, sizeof v); build(&v);
+    printf("  %d readings: %s | %s | %s | %.2f to %.2f, %d points\n", n, v.rows[2].value, v.rows[3].value, v.ylabel, v.ymin, v.ymax, v.points);
+    CHECK(v.hold && v.ymax >= high - mean && v.ymin <= low - mean && v.points == pts, "its chart's scale");
+    pick(GV_HOLD); tick(); CHECK(n_read == 1 && n_tr == 1 && m2 == 0, "a held finger: from the start");
+    radio.stop_after = radio.looks + 4; double was = thd; tick(); CHECK(reading == R_OK && thd == was, "a key during the harmonics: the figures stay");
+  }
   printf("%d checks\n%s\n", checks, fails ? "FAILED" : "ALL PASSED");
   return fails != 0;
 }
