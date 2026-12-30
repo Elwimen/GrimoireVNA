@@ -4,6 +4,7 @@
 #include "nanovna.h"
 #include "si5351.h"
 #include "receiver.h"
+#include "demod.h"
 #include "input_hw.h"
 
 void (*volatile receiver_tap)(const int16_t *stereo);
@@ -66,3 +67,13 @@ static int run(void (*tap)(const int16_t *), int n, int skip) {
 }
 int receiver_samples(int16_t *dst, int n, int skip) { cap.raw = dst; return run(tap_raw, n, skip); }
 int receiver_iq(float *dst, int n, int buffers, int skip) { cap.iq = dst; cap.buffers = buffers < 1 ? 1 : buffers; return run(tap_iq, n, skip); }
+
+static demod_t dem;
+static void tap_demod(const int16_t *p) {
+  if (demod_feed(&dem, p + cap.chan, 2, vna_atan2f)) { cap.left = 0; receiver_tap = NULL; }
+}
+int receiver_demod(float *dst, int n, int every, int skip) {
+  dem.sum = dem.amp = 0; dem.k = 0;
+  dem.dst = dst; dem.left = n; dem.every = every < 1 ? 1 : every; dem.skip = skip < 1 ? 1 : skip;
+  return run(tap_demod, n, 0) ? n : 0;       // all of them, or a key came
+}

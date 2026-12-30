@@ -134,6 +134,7 @@ checks `size` before using an entry added after the version it was built for.
 | `int32_t clock_ppb(const int32_t *set)` | The 26 MHz crystal's error in parts of 10^9, 0: not known; with `set`, stores it in the settings. Added 2026-12-29. |
 | `uint32_t ms(void)` | Milliseconds since the start. Added 2026-12-30. |
 | `float *rx_buffer(void)` | 800 floats to work in while the receiver is on: the sweep's own, idle then. A USB command that sweeps writes over them. Added 2026-12-30. |
+| `int rx_demod(float *dst, int n, int every, int skip)` | n pairs without a gap of a signal 48 kHz over the LO: Hz from there and the amplitude in counts, each the mean over `every` of 96,000 values a second (`firmware/measure/demod.h`; good to 37 kHz either way). 0: a key or a touch came. Added 2026-12-30. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)
@@ -142,7 +143,7 @@ checks `size` before using an entry added after the version it was built for.
 - `mod.ld`, `crt.c`, `Makefile`: link at 0x20006800, provide memset and memcpy, use libgcc.
 - `gvm_pack.py`: checks the header and writes the CRC.
 - Example and v1 modules: `dips.c`, `lcmatch.c`, `crystal.c`, `linez0.c`, `tdr.c`, `logger.c`,
-  `rlc.c`, `counter.c`.
+  `rlc.c`, `counter.c`, `modmeter.c`.
 
 Every module also builds for the PC (`-DGV_MOD_HOST`) and runs in the simulator through the same
 loader code from the CRC check onwards.

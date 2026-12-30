@@ -12,7 +12,7 @@
 #include "grimoire_module.h"
 #include "loader.h"
 
-#define MODRUN_MAX 16                        // modules found (built in and on the card)
+#define MODRUN_MAX 18                        // modules found (built in and on the card)
 
 // A built-in module: its header, its entry point, and the image of its data (data and zeroed data,
 // copied to the module RAM before init; NULL in the simulator, where a module's data is the PC's)

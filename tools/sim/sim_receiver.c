@@ -16,3 +16,5 @@ bool receiver_on(void) { return radio.lo > 0; }
 static bool take(int ms) { while (ms-- > 0 && !operation_requested && !ui_hold_due()) sim_advance(1); return operation_requested || ui_hold_due(); }
 int receiver_samples(int16_t *dst, int n, int skip) { return take(4) ? 0 : radio_samples(dst, n, skip); }
 int receiver_iq(float *dst, int n, int buffers, int skip) { return take(n * buffers / 4) ? 0 : radio_iq(dst, n, buffers, skip); }
+int receiver_demod(float *dst, int n, int every, int skip) { return take(n * every / 96) ? 0 : radio_demod(dst, n, every, skip); }
+void sim_radio_mod(double fm_dev, double fm_rate, double am, double am_rate) { radio.fm_dev = fm_dev; radio.fm_rate = fm_rate; radio.am = am; radio.am_rate = am_rate; }

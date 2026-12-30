@@ -111,8 +111,10 @@ void scenario_lcmatch(void);
 void scenario_flyout(void);
 void scenario_crystal(void);
 void scenario_counter(void);
+void scenario_modmeter(void);
 void sim_radio(double err, double noise);     // what is on PORT 2 for the receiver alone: nothing, the crystal off by err
 void sim_radio_add(double f, double counts);
+void sim_radio_mod(double fm_dev, double fm_rate, double am, double am_rate);   // the first signal's
 void sim_radio_move(double hz);              // the first signal, further by hz
 void sim_finger_down(int x, int y, uint32_t ms);   // a finger down for ms from now: the caller runs the passes
 void sim_finger_hold(int x, int y);         // a finger held there for 0.8 s

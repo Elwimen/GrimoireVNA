@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile lcmatch crystal counter
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile lcmatch crystal counter modmeter
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -26,7 +26,9 @@ $(OUT)/lcmatch: test_lcmatch.c ../../modules/lcmatch.c ../../modules/gv_mod.h ..
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/crystal: test_crystal.c ../../modules/crystal.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
-$(OUT)/counter: test_counter.c ../sim/radio.h ../../modules/counter.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+$(OUT)/counter: test_counter.c ../sim/radio.h ../../firmware/measure/demod.h ../../modules/counter.c ../../modules/port2rx.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
+$(OUT)/modmeter: test_modmeter.c ../sim/radio.h ../../firmware/measure/demod.h ../../modules/modmeter.c ../../modules/port2rx.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/msc: test_msc.c $(FW)/drivers/usb/msc.c $(FW)/drivers/usb/msc.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm

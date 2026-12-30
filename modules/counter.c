@@ -22,6 +22,7 @@
 // what is measured as exactly 10 MHz and keeps the crystal's error in the settings.
 #include "gv_mod.h"
 #include "vna_math.h"
+#include "port2rx.h"
 
 #define FS      192000.0f
 #define N       512                            // samples a look: bins of 375 Hz
@@ -44,9 +45,6 @@
 #define NB      192                            // bins that reach from one LO to the next, and a few more
 #define NFAR    24                             // the last of them: a step away, and a few either side
 #define SPAN_MIN 50000u                        // closer than twice this: a push measures
-// dBm at PORT 2 that would fill the codec: 500 mVpp into 50 ohm (1 Vpp with nothing on the generator), -2.04 dBm at
-// 10 MHz, is 13.8 dB under that on the owner's unit (2026-12-30). Other frequencies and units are taken to be the same
-#define FULL_DBM 11.8f
 #define DB_MIN  -110.0f
 
 static const gv_api_t *api;

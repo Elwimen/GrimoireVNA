@@ -25,6 +25,9 @@ bool receiver_on(void);
 int receiver_samples(int16_t *dst, int n, int skip);
 // n pairs (I, Q) of the signal around RECEIVER_IF, each the mean of `buffers` buffers, without a gap
 int receiver_iq(float *dst, int n, int buffers, int skip);
+// n pairs without a gap of a signal around 48 kHz (demod.h): Hz from there, and the amplitude in counts, each the
+// mean over `every` of the 96,000 values a second. `skip` buffers first, one at least
+int receiver_demod(float *dst, int n, int every, int skip);
 
 // The I2S interrupt hands each half of its buffer over here while a capture runs (measure/sweep.c)
 extern void (*volatile receiver_tap)(const int16_t *stereo);

@@ -334,6 +334,7 @@ part on the unit.
 - [x] T110 [P] [US7] Component check: `modules/rlc.c`, RLC Meter (owner, 2026-12-23): capacitor, coil or resistor, its value, series resistance, Q and self-resonance over the shared range, with the error to expect, and its impedance on log scales (CHART; owner, 2026-12-23); built in only (over 6 KB). Tests: simulated parts with strays and noise in `tools/sim/scenarios/tools.c`. On the unit against known parts: still to do (T112)
 - [ ] T111 [US7] Write `firmware/storage/snapshot.c`: Touchstone `.s1p` and `.s2p` files in `GRIMOIRE/SNAP/` with their date and time (FR-061; contracts/storage-format.md)
 - [ ] T110a [P] [US7] Counter (owner, 2026-12-29): `modules/counter.c`, a card file, on `firmware/measure/receiver.c`: signals on PORT 2 found by a scan, one measured through the IF, the crystal's error taken from a 10 MHz reference. Tests: `tools/host_tests/test_counter.c`, `tools/sim/scenarios/counter.c`. On the unit against a 10 MHz reference: still to do
+- [ ] T110b [P] [US7] Modulation (owner, 2026-12-30): `modules/modmeter.c`, a card file, on `firmware/measure/demod.h`: FM deviation or AM depth, rate, shape and a picture, from some 1 Hz to 10 kHz. Tests: `tools/host_tests/test_modmeter.c`, `tools/sim/scenarios/modmeter.c`. On the unit against the owner's generator: still to do
 - [ ] T112 [US7] Add an on-unit check for each module, against its reference part, to `docs/hardware-tests/M4.md`
 
 ---

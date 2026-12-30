@@ -137,6 +137,9 @@ typedef struct {
   int32_t  (*clock_ppb)(const int32_t *set);                        // the crystal's known error; set: kept in the settings
   uint32_t (*ms)(void);                           // milliseconds since the start, added 2026-12-30
   float   *(*rx_buffer)(void);                    // 800 floats to work in between rx(lo, ...) and rx(0, ...): the sweep's own, idle then
+  // Added 2026-12-30: a signal 48 kHz over the LO (rx), without a gap: n pairs, Hz from there and the amplitude in
+  // counts, each the mean over `every` of 96,000 values a second. 0: a key or a touch came
+  int      (*rx_demod)(float *dst, int n, int every, int skip);
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

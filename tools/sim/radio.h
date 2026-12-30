@@ -8,13 +8,15 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include "../../firmware/measure/demod.h"
 
 #define RADIO_MAX 8
 #define RADIO_LEAK 300.0
 static struct {
   struct { double f, a; } sig[RADIO_MAX];     // a: counts at the codec
   int n;
-  double fm_dev, fm_rate;                     // the first signal's FM
+  double fm_dev, fm_rate, am, am_rate;        // the first signal's FM (Hz) and AM (1: 100 %)
+  int square;                                 // and both as a square wave
   double err, noise, own_if, own_a;           // err: the crystal, relative
   double lo;                                  // as it really is; 0: off
   double at;                                  // seconds since the start, so phases go on from one capture to the next
@@ -46,10 +48,16 @@ static double radio_noise(void) { double s = 0; for (int i = 0; i < 6; i++) s +=
 // One sample, i samples after radio.at
 static double radio_sample(long i) {
   const double fs = 192000 * (1 + radio.err);
-  double t = radio.at + i / fs, v = radio_noise(), fm = radio.fm_dev > 0 ? radio.fm_dev / radio.fm_rate * sin(2 * M_PI * radio.fm_rate * t) : 0;
+  double t = radio.at + i / fs, v = radio_noise(), fm = 0, now = 0, am = 1;               // now: how far the first signal is from its middle
+  if (radio.fm_dev > 0) {                    // the phase: the integral of the frequency
+    double x = fmod(radio.fm_rate * t, 1.0);
+    fm = radio.square ? 2 * M_PI * radio.fm_dev / radio.fm_rate * (x < 0.5 ? x : 1 - x) : radio.fm_dev / radio.fm_rate * sin(2 * M_PI * x);
+    now = radio.fm_dev * (radio.square ? (x < 0.5 ? 1 : -1) : cos(2 * M_PI * x));
+  }
+  if (radio.am > 0) { double c = cos(2 * M_PI * fmod(radio.am_rate * t, 1.0)); am += radio.am * (radio.square ? (c >= 0 ? 1 : -1) : c); }
   for (int k = 0; k < radio.n; k++) for (int h = 1; h <= 5; h += 2) {
     double f = radio.sig[k].f - h * radio.lo;
-    if (fabs(f) < 96000) v += radio.sig[k].a / h * radio_fall(fabs(f)) * cos(2 * M_PI * fmod(f * t, 1.0) + k + (k ? 0 : fm));
+    if (fabs(f) < 96000) v += (k ? 1 : am) * radio.sig[k].a / h * radio_fall(fabs(f + (k ? 0 : now))) * cos(2 * M_PI * fmod(f * t, 1.0) + k + (k ? 0 : fm));
   }
   // Low down the sum of the two falls in what the codec hears too, and the LO itself comes through
   for (int k = 0; k < radio.n; k++) {
@@ -65,6 +73,19 @@ static int radio_samples(int16_t *dst, int n, int skip) {
   if (radio_stop()) return 0;
   for (int i = 0; i < n; i++) { double v = radio_sample(skip * 48L + i); v = v > 32767 ? 32767 : v < -32768 ? -32768 : v; dst[i] = (int16_t)lrint(v); }
   radio.at += (skip * 48 + n) / 192000.0 + 0.001;
+  return n;
+}
+static float radio_atan2(float y, float x) { return atan2f(y, x); }
+static int radio_demod(float *dst, int n, int every, int skip) {
+  if (radio_stop()) return 0;
+  static demod_t d;
+  d.sum = d.amp = 0; d.k = 0; d.dst = dst; d.left = n; d.every = every; d.skip = skip < 1 ? 1 : skip;
+  for (long at = 0;; at += DEMOD_IN) {
+    int16_t x[DEMOD_IN];
+    for (int i = 0; i < DEMOD_IN; i++) { double v = radio_sample(at + i); x[i] = (int16_t)lrint(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
+    if (demod_feed(&d, x, 1, radio_atan2)) break;
+  }
+  radio.at += (double)n * every / 96000 + 0.001;
   return n;
 }
 static int radio_iq(float *dst, int n, int buffers, int skip) {
