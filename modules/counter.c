@@ -38,9 +38,9 @@
 #define NB      192                            // bins that reach from one LO to the next, and a few more
 #define K_FAR   168                            // a step less a few bins
 #define SPAN_MIN 50000u                        // closer than twice this: a push measures
-// dBm at PORT 2 that would fill the codec: 1 Vpp into 50 ohm, 4.0 dBm at 20 MHz, read 14 dB under that on
-// the owner's unit (2026-12-30). Other frequencies and units are taken to be the same
-#define FULL_DBM 18.0f
+// dBm at PORT 2 that would fill the codec, from two levels at 10 MHz on the owner's unit (2026-12-30): 1 Vpp and
+// 500 mVpp into 50 ohm, 3.98 and -2.04 dBm. Other frequencies and units are taken to be the same
+#define FULL_DBM 17.8f
 #define DB_MIN  -110.0f
 
 static const gv_api_t *api;
