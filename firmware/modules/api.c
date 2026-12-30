@@ -162,7 +162,7 @@ static int a_bands(int group, int k, uint32_t *lo, uint32_t *hi, const char **na
   return n;
 }
 
-_Static_assert(sizeof measured >= 512 * sizeof(float), "rx_buffer: 512 floats");
+_Static_assert(sizeof measured >= 800 * sizeof(float), "rx_buffer: 800 floats");
 static float *a_rx_buffer(void) { return &measured[0][0][0]; }   // no sweep while the receiver is on
 
 static int32_t a_clock_ppb(const int32_t *set) {

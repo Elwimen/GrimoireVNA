@@ -20,7 +20,7 @@ static void t_tick(uint32_t ms) { (void)ms; }
 static char *t_uint(char *p, uint32_t v) { return p + sprintf(p, "%u", v); }
 static char *t_fixed(char *p, float v, int d) { return p + sprintf(p, "%.*f", d, v); }
 static int32_t t_ppb(const int32_t *set) { if (set) ppb = *set; return ppb; }
-static float t_room[512]; static float *t_buf(void) { return t_room; }
+static float t_room[800]; static float *t_buf(void) { return t_room; }
 static uint32_t t_ms(void) { return (uint32_t)(radio.at * 1000); }
 static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .range = t_range, .redraw = t_none, .set_tick = t_tick,
                                 .fmt_uint = t_uint, .fmt_fixed = t_fixed, .rx = t_rx, .rx_samples = radio_samples, .rx_iq = radio_iq, .clock_ppb = t_ppb, .ms = t_ms, .rx_buffer = t_buf };
@@ -78,6 +78,7 @@ int main(void) {
     scan(); tick(); tick(); radio.looks = 0; radio.stop_after = 10; tick(); uint32_t was = s_f; tick(); CHECK(state == S_SCAN && s_f == was, "a key: waits at the same place");
     radio.stop_after = 0; for (int i = 0; i < 6; i++) tick(); action(); while (state != S_CHART) tick();
     CHECK(stopped && nt == 1 && fabs(t[0].f - f[0]) < 200, "stopped: what was found so far"); }
+  double got;
   { on_air(0, 2); double f[] = { 14.1e6 }, a[] = { 3000 }; tone(f[0], a[0]); find("20 m", 14000000, 14350000, 1, f); chart("20 m", 1, f, a, -47); }
   { on_air(0, 2); double f[] = { 7.03e6, 21.2e6 }, a[] = { 3000, 300 }; tone(f[0], a[0]); tone(f[1], a[1]); find("HF", 1000000, 30000000, 2, f); chart("HF", 2, f, a, -47); }
   { on_air(0, 2); double f[] = { 145.5e6 }, a[] = { 3000 }; tone(f[0], a[0]); tone(48.4e6, 3000); find("2 m, a strong one below it", 144000000, 146000000, 1, f); chart("2 m, a strong one below it", 1, f, a, -47); }
@@ -127,10 +128,40 @@ int main(void) {
     CHECK(nt == 1 && fabs(t[0].f - f) < 200, "%.6f MHz: %d found, first %.6f", f / 1e6, nt, nt ? t[0].f / 1e6 : 0);
   }
 
+  printf("low down\n");
+  { on_air(0, 2); double f[] = { 77.5e3, 17.2e3, 162e3 }, a[] = { 3000, 1500, 300 }; for (int i = 0; i < 3; i++) tone(f[i], a[i]); find("VLF and LF", 5000, 300000, 3, f); chart("VLF and LF", 3, f, a, -45); }
+  for (int k = 0; k < 120; k++) {
+    on_air(1e-6, 2); double f = 6e3 * pow(170, k / 119.); tone(f, 1000); r_lo = 5000; r_hi = 1200000; whole();
+    CHECK(nt == 1 && fabs(t[0].f - f) < 200, "%.0f Hz: %d found, first %u", f, nt, nt ? t[0].f : 0);
+    got = read_at(f + 100); CHECK(fabs(got * (1 + 1e-6) - f) < 0.03, "%.3f Hz read as %.3f", f, got);
+    CHECK(fabs(level - (20 * log10(1000 / 32768.) + FULL_DBM)) < 0.5, "%.0f Hz: level %.1f", f, level);
+  }
+  printf("AUTO\n");
+  static const double where[] = { 1.5e6, 7.3e3, 31.7e3, 77.5e3, 136.1e3, 472.3e3, 10e6, 88.31e6, 289.75e6, 145.5e6, 433.92e6, 868.3e6, 612.3456e6 };
+  on_air(1e-6, 2); tone(where[0], 300); tone(27.185e6, 60); r_lo = 1000000; r_hi = 60000000; state = S_LIST; search();
+  int looks_all = 0;
+  for (unsigned i = 0; i < sizeof where / sizeof where[0]; i++) {   // the generator set to one after the other: found again each time, untouched
+    radio.sig[0].f = where[i]; radio.looks = 0;
+    int k = 0, was = 0; for (; k < 5000 && !(state == S_ONE && reading == R_OK && fabs(f_hz + f_rest - where[i]) < 3000); k++) {
+      tick(); if (state == S_SCAN && !zoomed) { gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(v.marker >= was || v.marker == 0, "the marker goes along: %d after %d", v.marker, was); was = v.marker; if (k == 30) printf("    %s | %s\n", v.marker_text, v.note); } }
+    printf("  %.4f MHz: %d ticks, %d looks, %.1f dBm\n", where[i] / 1e6, k, radio.looks, level);
+    if (radio.looks > looks_all) looks_all = radio.looks;
+    CHECK(state == S_ONE && reading == R_OK && fabs(f_hz + f_rest - where[i]) < 0.1 + where[i] * 1.1e-6, "AUTO at %.4f MHz: state %d, %u", where[i] / 1e6, state, f_hz);
+    CHECK(autom && fabs(level - (20 * log10(300 / 32768.) + FULL_DBM)) < 0.5, "its level: %.1f", level);
+  }
+  action(); CHECK(state == S_CHART && !autom && zoomed, "CHART: the closer look, and by hand from here"); key2(); CHECK(!zoomed && s_lo == F_MIN && s_hi == F_MAX, "OUT: all of it");
+  on_air(0, 2); search(); for (int i = 0; i < 20; i++) tick(); action(); while (state != S_CHART && state != S_ONE) tick(); CHECK(state == S_CHART && !autom && !nt, "STOP with nothing found: stops");
+  on_air(0, 2); tone(3e6, 300); search(); for (int i = 0; i < 20; i++) tick(); action(); for (int i = 0; i < 100 && state != S_ONE; i++) tick(); CHECK(state == S_ONE && autom, "STOP with one found: goes on to it");
+  action();
+  double worst = 0; for (int k = 0; k < 40; k++) {   // the level of the chart and the list, wherever between two bins
+    on_air(0, 2); double f = 10e6 + k * 41.7; tone(f, 3000); r_lo = 9000000; r_hi = 11000000; scan(); while (state != S_CHART) tick();
+    double e = t[0].db - (20 * log10(3000 / 32768.) + FULL_DBM), c = col[point((uint32_t)f)] - (20 * log10(3000 / 32768.) + FULL_DBM); if (fabs(e) > worst) worst = fabs(e); if (fabs(c) > worst) worst = fabs(c); }
+  printf("  levels of chart and list: %.2f dB off at most\n", worst); CHECK(worst < 0.8, "chart and list %.2f dB off", worst);
+
   printf("measuring\n");
   const double e = 1.37e-6;
   ppb = 0; on_air(e, 2); tone(14.074123456e6, 2000);
-  double got = read_at(14.0742e6);
+  got = read_at(14.0742e6);
   printf("  14.074123456 MHz, crystal +1.37 ppm, not put right: %+.3f Hz\n", got - 14.074123456e6);
   CHECK(fabs(got - 14.074123456e6 / (1 + e)) < 0.02, "wrong by the crystal's error alone: %.3f", got);
   on_air(e, 2); tone(10e6, 6000);

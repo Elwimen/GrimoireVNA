@@ -13,7 +13,7 @@
 #define RECEIVER_FS   192000               // samples a second
 #define RECEIVER_IF   12000                // where receiver_iq() listens (Hz)
 #define RECEIVER_BUF  48                   // samples a buffer: 250 us
-#define RECEIVER_LO_MIN 700000u
+#define RECEIVER_LO_MIN 10000u
 #define RECEIVER_LO_MAX 290000000u
 
 // The LO to lo Hz and listen on port 1 or 2 (0: the unit's own reference mixer), the codec's gain in 0.5 dB

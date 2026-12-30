@@ -186,7 +186,7 @@ Measure where the parts will be: a cable in between changes the load. Real coils
 A quartz crystal between the centre pins of PORT 1 and PORT 2, with short leads. Type the frequency printed on it with FREQ, then MEASURE. It needs a calibration with the THRU step. It gives the series and parallel resonance, Q, and the crystal's circuit: Rm, Lm and Cm, with C0 across them. The frequency is as right as this unit's own clock, the parts to about 10 %. Under some 2 MHz a crystal rings too long for the sweep, and the note says so.
 
 ## Counter
-The signals on PORT 2, 0 dBm at most. SCAN draws the level over the RANGE. The jog goes from peak to peak. Push, or tap the marker, to look closer, and in the end to measure; OUT goes back. LIST has the signals, H2 a 2nd harmonic. dBc: under the strongest. THD, SINAD: keep under -35 dBm. Hold the screen: statistics from the start. REF 10M on a good 10 MHz puts the clock right.
+Signals on PORT 2, 0 dBm at most. AUTO finds the strongest, 5 kHz to 870 MHz, and measures it; SCAN draws the RANGE. Jog: from peak to peak. Push, or tap the marker, to look closer, in the end to measure; OUT goes back. LIST: the signals, H2 a 2nd harmonic. dBc: under the strongest. THD, SINAD: keep under -35 dBm. Hold the screen: statistics from the start. REF 10M on a good 10 MHz puts the clock right.
 
 [usbdrive]
 The SD card shows as a drive on a PC, to copy modules, calibrations and results without taking the card out. Sweeps and the serial port stop until DONE.

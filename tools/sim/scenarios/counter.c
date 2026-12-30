@@ -43,14 +43,14 @@ void scenario_counter(void) {
   sim_radio(1.37e-6, 2);
   screen_reset(&screen_menu);
   modules_open_id("CNTR"); settle();
-  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Counter") && sim_text_contains("SCAN looks through"), "opened: what to do");
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("Counter") && sim_text_contains("AUTO looks everywhere") && sim_text_shown("Find the strongest"), "opened: what to do");
   shot("counter_start");
   sim_radio_add(14074123.456, 3000); sim_radio_add(27185000, 300); sim_radio_add(7030200, 60); sim_radio_add(42222370.4, 200);
   sim_tap(270, 455); settle(); settle();
-  SIM_CHECK(receiver_on() && sim_text_shown("STOP"), "SCAN: goes on after the tap that started it, a slice at a time");
+  SIM_CHECK(receiver_on() && sim_text_contains("Scanning ") && sim_text_contains(" %"), "SCAN: goes on after the tap that started it, a slice at a time");
   shot("counter_scanning");
   sim_turn(1); settle(); sim_advance(1200); settle();
-  SIM_CHECK(receiver_on() && sim_text_contains("Scanning, "), "the jog meanwhile moves the marker, the scan goes on");
+  SIM_CHECK(receiver_on() && sim_text_contains("Scanning "), "the jog meanwhile: the scan goes on");
   whole();
   SIM_CHECK(!receiver_on() && sim_text_contains("4 signals. A push") && sim_text_contains("14.074 MHz  \xE2\x88\x92"), "the chart: its marker on the strongest");
   shot("counter_chart");
@@ -69,12 +69,12 @@ void scenario_counter(void) {
   sim_tap(270, 455); settle(); wake(); sim_tap(200, 455); settle(); sim_advance(1200); settle();
   SIM_CHECK(sim_text_contains("4 signals. A push") && sim_text_shown("60.000"), "CHART, OUT: the whole range again");
   wake(); sim_tap(200, 455); settle();
-  SIM_CHECK(sim_text_shown("Another frequency") && sim_text_shown("14.074 MHz") && sim_text_shown("27.185 MHz") && sim_text_shown("7.030 MHz") && sim_text_shown("42.222 MHz  H3") && sim_text_contains("20 dBc"), "LIST: four, the strongest's 3rd harmonic marked, dBc under it");
+  SIM_CHECK(sim_text_shown("One frequency") && sim_text_shown("14.074 MHz") && sim_text_shown("27.185 MHz") && sim_text_shown("7.030 MHz") && sim_text_shown("42.222 MHz  H3") && sim_text_contains("20 dBc"), "LIST: four, the strongest's 3rd harmonic marked, dBc under it");
   shot("counter_list");
   sim_push(); second(); second();
   SIM_CHECK(receiver_on() && sim_text_contains("14.074 104.") && sim_text_contains("Clock not checked") && sim_text_contains(" %  ") && sim_text_shown("RESET"), "a push: measured, wrong by the crystal's 1.37 ppm, and says it is not checked");
   for (int i = 0; i < 20; i++) { sim_radio_move(i < 12 ? 0.11 : -0.17); second(); }
-  SIM_CHECK(sim_text_contains("Hz from the mean, 0:2"), "how long");
+  SIM_CHECK(sim_text_contains("Hz from the mean, 1:"), "how long");
   shot("counter_one");
   sim_finger_hold(160, 200); settle(); second(); second();
   SIM_CHECK(sim_text_contains("Hz from the mean, 0:0") && screen_current() == &screen_module && receiver_on(), "a finger held: the statistics from the start");
@@ -84,14 +84,14 @@ void scenario_counter(void) {
 
   sim_tap(200, 455); settle(); sim_advance(1200); settle();
   SIM_CHECK(sim_text_contains("4 signals. A push"), "CHART: the chart again");
-  wake(); sim_tap(270, 455); settle(); settle(); sim_tap(270, 455); settle(); whole();
+  wake(); sim_tap(270, 455); settle(); sim_tap(160, 400); sim_tap(270, 455); settle(); whole();
   SIM_CHECK(!receiver_on() && sim_text_contains("Stopped before the end."), "STOP");
   sim_back(); sim_back();
 
   // The reference
   modules_open_id("CNTR"); settle();
   sim_radio(1.37e-6, 2); sim_radio_add(10e6, 6000);
-  sim_tap(200, 455); type("10000E"); second(); second();
+  sim_tap(160, 82); sim_tap(160, 82); settle(); type("10000E"); second(); second();
   SIM_CHECK(sim_text_contains("9.999 986.") && sim_text_shown("REF 10M"), "FREQ, 10000 kHz: the reference reads 14 Hz low; REF 10M offered");
   int saves = sim_config_saves;
   sim_tap(140, 455); settle();
@@ -99,11 +99,25 @@ void scenario_counter(void) {
   shot("counter_ref");
   sim_tap(270, 455); settle();
   sim_radio(1.37e-6, 2); sim_radio_add(14074123.456, 3000);
-  sim_tap(200, 455); type("<<<<<14074E"); second(); second();
+  sim_tap(160, 82); sim_tap(160, 82); settle(); type("<<<<<14074E"); second(); second();
   SIM_CHECK(sim_text_shown("14.074 123.46") || sim_text_shown("14.074 123.45"), "the first one again: 14.074 123.46 MHz");
   shot("counter_right");
   sim_radio(1.37e-6, 2); second(); second();
   SIM_CHECK(sim_text_contains("Nothing steady at 14.074 MHz"), "taken off: says so");
+  // AUTO: the strongest wherever it is; another one later: found again
+  sim_radio(1.37e-6, 2); sim_radio_add(145500000, 300);
+  sim_tap(270, 455); settle(); sim_tap(160, 48); sim_tap(160, 48); settle();
+  for (int i = 0; i < 40; i++) { sim_advance(20); sim_loop(0); }
+  SIM_CHECK(sim_text_contains("Scanning ") && sim_text_contains(" MHz, "), "AUTO: where it is");
+  sim_advance(1200); settle(); shot("counter_auto");
+  int n = 0;
+  for (; n < 900 && !sim_text_contains("145.50"); n++) { sim_advance(20); sim_loop(0); }
+  second(); second();
+  SIM_CHECK(sim_text_contains("145.500 000") && sim_text_shown("CHART"), "AUTO: 145.5 MHz found and measured");
+  sim_radio(1.37e-6, 2); sim_radio_add(3500000, 300);
+  for (n = 0; n < 1200 && !sim_text_contains("3.500 00"); n++) { sim_advance(n < 100 ? 200 : 20); sim_loop(0); }
+  second();
+  SIM_CHECK(sim_text_contains("3.500 000"), "the generator set to 3.5 MHz: found again, without a key");
   sim_tap(50, 455); settle();
   SIM_CHECK(modrun_current() == NULL && !receiver_on(), "BACK: the receiver off");
   sim_card_modules = false;

@@ -136,7 +136,7 @@ typedef struct {
   int      (*rx_iq)(float *dst, int n, int buffers, int skip);      // around 12 kHz, pairs of buffers x 250 us each
   int32_t  (*clock_ppb)(const int32_t *set);                        // the crystal's known error; set: kept in the settings
   uint32_t (*ms)(void);                           // milliseconds since the start, added 2026-12-30
-  float   *(*rx_buffer)(void);                    // 512 floats to work in between rx(lo, ...) and rx(0, ...), kept within one call only: the sweep's own
+  float   *(*rx_buffer)(void);                    // 800 floats to work in between rx(lo, ...) and rx(0, ...): the sweep's own, idle then
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

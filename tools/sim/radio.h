@@ -10,6 +10,7 @@
 #include <stdlib.h>
 
 #define RADIO_MAX 8
+#define RADIO_LEAK 300.0
 static struct {
   struct { double f, a; } sig[RADIO_MAX];     // a: counts at the codec
   int n;
@@ -29,10 +30,13 @@ static double radio_fall(double f) {
 }
 static uint32_t radio_tune(uint32_t lo, uint32_t *uhz) {
   if (!lo) { radio.lo = 0; return 0; }
-  if (lo < 700000u || lo > 290000000u) return 0;
-  uint32_t d = lo > 150000000u ? 4 : (900000000u / lo) & ~1u;
+  if (lo < 10000u || lo > 290000000u) return 0;
+  uint32_t r = 0;
+  while ((lo << r) < 700000u && r < 7) r++;
+  uint32_t d = lo > 150000000u ? 4 : (900000000u / (lo << r)) & ~1u;
   if (d > 900) d = 900;
-  uint64_t n = ((uint64_t)lo * d + 13) / 26, f = n * 26;
+  uint64_t n = ((uint64_t)(lo << r) * d + 13) / 26, f = n * 26;
+  d <<= r;
   if (uhz) *uhz = (uint32_t)(f % d * 1000000u / d);
   radio.lo = (double)f / d * (1 + radio.err);
   return (uint32_t)(f / d);
@@ -46,6 +50,12 @@ static double radio_sample(long i) {
     double f = radio.sig[k].f - h * radio.lo;
     if (fabs(f) < 96000) v += radio.sig[k].a / h * radio_fall(fabs(f)) * cos(2 * M_PI * fmod(f * t, 1.0) + k);
   }
+  // Low down the sum of the two falls in what the codec hears too, and the LO itself comes through
+  for (int k = 0; k < radio.n; k++) {
+    double f = radio.sig[k].f + radio.lo;
+    if (f < 96000) v += radio.sig[k].a * radio_fall(f) * cos(2 * M_PI * fmod(f * t, 1.0) + k);
+  }
+  if (radio.lo < 96000) v += RADIO_LEAK * radio_fall(radio.lo) * cos(2 * M_PI * fmod(radio.lo * t, 1.0) + 1);
   if (radio.own_a > 0) v += radio.own_a * cos(2 * M_PI * fmod(radio.own_if * t, 1.0));
   return v;
 }
