@@ -68,7 +68,7 @@ static uint8_t stops[MAXT];
 static uint8_t s_h, s_n, ti;                   // the LO's harmonic, looks since it changed (up to 2), the tone being settled
 static uint32_t f_at;                          // what is being measured (Hz)
 static uint32_t f_hz; static float f_rest, level, thd, sinad;   // the reading: whole hertz (without the crystal's error) and the rest
-enum { R_NONE, R_OK, R_GONE };
+enum { R_NONE, R_OK, R_GONE, R_MOVES };
 static uint8_t reading;
 static char row_l[GV_ROWS - 2][20], row_v[GV_ROWS - 2][26], mk[44], big[20], rv[4][26], yl[28], note[110];
 
@@ -345,6 +345,15 @@ static void finish(void) {
   else if (!zoomed) closer(t[0].f, 10 * SPAN_MIN);
   else { from = S_CHART; start_one(t[0].f); }
 }
+// One that settle() does not know: its frequency may have moved in between (FM). Then the chart, which takes a
+// little movement, has it, on one side of the LO or the other; 0: it has not, the unit's own or gone
+static uint32_t moving(const tone_t *a) {
+  for (int s = -1; s <= 1; s += 2) {
+    uint32_t f = a->lo * a->h + (uint32_t)(s * (int32_t)a->ifr);
+    if (f - s_lo < s_hi - s_lo && absf(col[point(f)] - a->db) < 4) return f;
+  }
+  return 0;
+}
 static void slice(void) {
   const uint32_t t0 = api->ms(), most = nn == N ? 250 : 900;   // drawing takes some 0.1 s: a wide scan shows itself less often
   while (state == S_SCAN && api->ms() - t0 < most) {
@@ -364,7 +373,7 @@ static void slice(void) {
     if (ti >= nt) { finish(); return; }
     int r = settle(&t[ti]);
     if (r < 0) return;
-    if (!r) t[ti].f = 0;
+    if (!r) t[ti].f = moving(&t[ti]);
   }
 }
 
@@ -443,7 +452,7 @@ static void one(void) {
   if (!lo) return;
   int best = 0;
   for (int k = 32 - near; k <= 32 + near; k++) if (pw(k) > pw(best)) best = k;   // within 9 kHz of where it should be
-  float s = 0, tone = 0, hz, amp;
+  float s = 0, tone = 0, hz, amp, was = 0;
   for (int k = 32 - near; k <= 32 + near; k++) if (k < best - 3 || k > best + 3) s += pw(k); else tone += pw(k);
   if (pw(best) < 1e4f || pw(best) < 25 * s / (float)(2 * near - 6)) { lost(); return; }
   uint32_t f = lo * h + (uint32_t)(up * (int32_t)peak_if(best));
@@ -452,7 +461,11 @@ static void one(void) {
     if (f - F_MIN + 1000 > F_MAX) { lost(); return; }   // the LO itself, at 0 Hz
     lo = api->rx((f - (uint32_t)(up * 12000)) / h, 2, 0, &uhz);
     if (!slope(pass ? NIQ : 100, pass ? 16 : 2, 6, &hz, &amp)) return;
-    if (absf(hz) > (pass ? 110 : 900)) { lost(); return; }
+    if (absf(hz) > (pass ? 110 : 900) || amp * amp < 0.6f * was) {   // heard, but not standing still (the narrow look hears less of it): towards the middle of where it goes
+      reading = R_MOVES; gone = 0; f_at += (uint32_t)((int32_t)(f - f_at) / 4);
+      return;
+    }
+    was = amp * amp;
     f = lo * h + (uint32_t)(up * (12000 + (int32_t)hz));
   }
   f_hz = lo * h + (uint32_t)(up * 12000);
@@ -555,7 +568,7 @@ static void build(gv_view_t *v) {
   if (state == S_ONE) {
     v->action = charted && from == S_CHART ? "CHART" : "LIST";
     if (reading != R_OK) {
-      char *p = mhz(cat(note, reading == R_NONE ? "Measuring at " : "Nothing steady at "), f_at + 500, 3);
+      char *p = mhz(cat(note, reading == R_NONE ? "Measuring at " : reading == R_MOVES ? "It moves (FM?) around " : "Nothing at "), f_at + 500, 3);
       cat(p, autom && gone ? " MHz. Looking for another soon." : " MHz.");
       v->note = note;
       return;

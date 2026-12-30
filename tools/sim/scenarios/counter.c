@@ -103,7 +103,7 @@ void scenario_counter(void) {
   SIM_CHECK(sim_text_shown("14.074 123.46") || sim_text_shown("14.074 123.45"), "the first one again: 14.074 123.46 MHz");
   shot("counter_right");
   sim_radio(1.37e-6, 2); second(); second();
-  SIM_CHECK(sim_text_contains("Nothing steady at 14.074 MHz"), "taken off: says so");
+  SIM_CHECK(sim_text_contains("Nothing at 14.074 MHz"), "taken off: says so");
   // AUTO: the strongest wherever it is; another one later: found again
   sim_radio(1.37e-6, 2); sim_radio_add(145500000, 300);
   sim_tap(270, 455); settle(); sim_tap(160, 48); sim_tap(160, 48); settle();

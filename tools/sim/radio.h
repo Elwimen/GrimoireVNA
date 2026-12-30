@@ -14,6 +14,7 @@
 static struct {
   struct { double f, a; } sig[RADIO_MAX];     // a: counts at the codec
   int n;
+  double fm_dev, fm_rate;                     // the first signal's FM
   double err, noise, own_if, own_a;           // err: the crystal, relative
   double lo;                                  // as it really is; 0: off
   double at;                                  // seconds since the start, so phases go on from one capture to the next
@@ -45,15 +46,15 @@ static double radio_noise(void) { double s = 0; for (int i = 0; i < 6; i++) s +=
 // One sample, i samples after radio.at
 static double radio_sample(long i) {
   const double fs = 192000 * (1 + radio.err);
-  double t = radio.at + i / fs, v = radio_noise();
+  double t = radio.at + i / fs, v = radio_noise(), fm = radio.fm_dev > 0 ? radio.fm_dev / radio.fm_rate * sin(2 * M_PI * radio.fm_rate * t) : 0;
   for (int k = 0; k < radio.n; k++) for (int h = 1; h <= 5; h += 2) {
     double f = radio.sig[k].f - h * radio.lo;
-    if (fabs(f) < 96000) v += radio.sig[k].a / h * radio_fall(fabs(f)) * cos(2 * M_PI * fmod(f * t, 1.0) + k);
+    if (fabs(f) < 96000) v += radio.sig[k].a / h * radio_fall(fabs(f)) * cos(2 * M_PI * fmod(f * t, 1.0) + k + (k ? 0 : fm));
   }
   // Low down the sum of the two falls in what the codec hears too, and the LO itself comes through
   for (int k = 0; k < radio.n; k++) {
     double f = radio.sig[k].f + radio.lo;
-    if (f < 96000) v += radio.sig[k].a * radio_fall(f) * cos(2 * M_PI * fmod(f * t, 1.0) + k);
+    if (f < 96000) v += radio.sig[k].a * radio_fall(f) * cos(2 * M_PI * fmod(f * t, 1.0) + k + (k ? 0 : fm));
   }
   if (radio.lo < 96000) v += RADIO_LEAK * radio_fall(radio.lo) * cos(2 * M_PI * fmod(radio.lo * t, 1.0) + 1);
   if (radio.own_a > 0) v += radio.own_a * cos(2 * M_PI * fmod(radio.own_if * t, 1.0));

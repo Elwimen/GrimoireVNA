@@ -151,6 +151,13 @@ int main(void) {
     if (i && where[i] < F_NEAR) CHECK(radio.looks < 1000, "found again up to 60 MHz without the whole range: %d looks", radio.looks);
     CHECK(autom && fabs(level - (20 * log10(300 / 32768.) + FULL_DBM)) < 0.5, "its level: %.1f", level);
   }
+  // FM as the owner's generator makes it: 18 MHz, 10 kHz either way once a second
+  on_air(0, 2); tone(18e6, 300); radio.fm_dev = 10e3; radio.fm_rate = 1; search(F_MAX); int moves = 0, away = 0;
+  for (int i = 0; i < 400; i++) { tick(); if (state == S_ONE) { moves += reading == R_MOVES; radio.at += 0.37; if (moves > 3 && fabs((double)f_at - 18e6) > 9e3) away++; } else if (moves) away += 100; if (moves > 60) break; }
+  printf("  FM: found, %d readings that say it moves, around %.4f MHz\n", moves, f_at / 1e6);
+  CHECK(moves > 60 && !away, "FM: %d readings moving, %d away", moves, away);
+  CHECK(nt >= 1 && fabs(t[0].f - 18e6) < 11e3, "FM: in the list, %u", nt ? t[0].f : 0);
+  action(); search(F_MAX); action(); while (state == S_SCAN || state == S_SETTLE) tick(); on_air(0, 2); tone(3e6, 300); search(F_MAX); for (int i = 0; i < 200 && state != S_ONE; i++) tick();
   action(); CHECK(state == S_CHART && !autom && zoomed, "CHART: the closer look, and by hand from here"); key2(); CHECK(!zoomed && s_lo == F_MIN && s_hi == F_MAX, "OUT: all of it");
   on_air(0, 2); search(F_MAX); for (int i = 0; i < 20; i++) tick(); action(); while (state != S_CHART && state != S_ONE) tick(); CHECK(state == S_CHART && !autom && !nt, "STOP with nothing found: stops");
   on_air(0, 2); tone(3e6, 300); search(F_MAX); for (int i = 0; i < 20; i++) tick(); action(); for (int i = 0; i < 100 && state != S_ONE; i++) tick(); CHECK(state == S_ONE && autom, "STOP with one found: goes on to it");
