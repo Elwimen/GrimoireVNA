@@ -15,7 +15,7 @@
 // what comes out is followed for a second. A straight line through it is how far the frequency is off.
 //   With each reading (owner, 2026-12-30): THD from the harmonics 2 to 5, SINAD with the noise in 18 kHz around
 // the signal, and how far the frequency has strayed since the start or a reset, with a chart. The receiver's own
-// 2nd harmonic is some 41 dB under a signal of -22 dBm and grows with it: a strong signal reads worse than it is.
+// 2nd harmonic is some 41 dB under a signal of -28 dBm and grows with it: a strong signal reads worse than it is.
 //   The LO and the sampling hang on the same 26 MHz crystal, so one number puts both right: REF 10M takes
 // what is measured as exactly 10 MHz and keeps the crystal's error in the settings.
 #include "gv_mod.h"
@@ -38,9 +38,9 @@
 #define NB      192                            // bins that reach from one LO to the next, and a few more
 #define K_FAR   168                            // a step less a few bins
 #define SPAN_MIN 50000u                        // closer than twice this: a push measures
-// dBm at PORT 2 that would fill the codec, from two levels at 10 MHz on the owner's unit (2026-12-30): 1 Vpp and
-// 500 mVpp into 50 ohm, 3.98 and -2.04 dBm. Other frequencies and units are taken to be the same
-#define FULL_DBM 17.8f
+// dBm at PORT 2 that would fill the codec: 500 mVpp into 50 ohm (1 Vpp with nothing on the generator), -2.04 dBm at
+// 10 MHz, is 13.8 dB under that on the owner's unit (2026-12-30). Other frequencies and units are taken to be the same
+#define FULL_DBM 11.8f
 #define DB_MIN  -110.0f
 
 static const gv_api_t *api;
@@ -536,7 +536,7 @@ static void build(gv_view_t *v) {
     cat(api->fmt_fixed(cat(q, "  "), sinad, 1), " dB");
     if (n_read < 2) cat(rv[2], "--"); else cat(hz(rv[2], __builtin_sqrtf(m2 / (float)(n_read - 1))), " Hz");
     cat(hz(cat(hz(rv[3], low - mean), "  +"), high - mean), " Hz");
-    v->rows[0] = (gv_row_t){ "Level, about", rv[0], 0, level > 5, 0 };
+    v->rows[0] = (gv_row_t){ "Level, about", rv[0], 0, level > 0, 0 };
     v->rows[1] = (gv_row_t){ "THD, SINAD", rv[1], 0, 0, 0 };
     v->rows[2] = (gv_row_t){ "Deviation, RMS", rv[2], 0, 0, 0 };
     v->rows[3] = (gv_row_t){ "Lowest, highest", rv[3], 0, 0, 0 };
@@ -558,7 +558,7 @@ static void build(gv_view_t *v) {
     q = c ? cat(api->fmt_fixed(cat(note, c < 0 ? "Clock put right by \xE2\x88\x92" : "Clock put right by "), absf((float)c / 1000), 3), " ppm. ") :
             cat(note, "Clock not checked: measure a good 10 MHz, press REF 10M. ");
     cat(q, "Hold the screen to start over.");
-    v->note = level > 5 ? "Too strong: put an attenuator before PORT 2." : note;
+    v->note = level > 0 ? "Too strong: put an attenuator before PORT 2." : note;
     return;
   }
   v->action = "SCAN";

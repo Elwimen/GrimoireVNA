@@ -19,7 +19,7 @@ Code that depends on one of these facts cites this file.
 | Receiver against the IF | Measured on a 4.3_MS unit, 2026-12-29, both channels, at 10 and 100 MHz alike (the LO moved with `offset`, the samples from `dump`), against 12 kHz: 4 kHz +0.7 dB, 20 kHz −1.2, 40 kHz −4.2, 64 kHz −7.4, 76 kHz −8.6, 88 kHz −11.8, 92 kHz −14 (192 kHz sampling). |
 | Codec TLV320AIC3204 | Two ADC channels: reference and reflect, or reference and thru, so S11 and S21 are measured in two passes. I2S to the MCU, I2C control. The headphone and line outputs are not connected: **no audio output**. |
 | PORT 1 (TX) | Resistive bridge with 49.9 Ω arms. |
-| PORT 2 (RX) | Receive only, through a 240 Ω pad. At PGA gain 0 and an IF of 12 kHz, 17.8 dBm would fill the codec: 1 Vpp and 500 mVpp into 50 Ω at 10 MHz, both within 0.1 dB of that (Counter on the owner's unit, 2026-12-30). |
+| PORT 2 (RX) | Receive only, through a 240 Ω pad. At PGA gain 0 and an IF of 12 kHz, 11.8 dBm would fill the codec: 500 mVpp into 50 Ω at 10 MHz read 13.8 dB under full scale (Counter on the owner's unit, 2026-12-30). |
 
 ## Display and input
 
