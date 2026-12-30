@@ -35,7 +35,10 @@
 #define NB      192                            // bins that reach from one LO to the next, and a few more
 #define K_FAR   168                            // a step less a few bins
 #define SPAN_MIN 50000u                        // closer than twice this: a push measures
-#define DB_MIN  -120.0f
+// dBm at PORT 2 that would fill the codec: 1 Vpp into 50 ohm, 4.0 dBm at 20 MHz, read 14 dB under that on
+// the owner's unit (2026-12-30). Other frequencies and units are taken to be the same
+#define FULL_DBM 18.0f
+#define DB_MIN  -110.0f
 
 static const gv_api_t *api;
 static float buf[2 * NIQ];                     // samples, spectrum, or I and Q
@@ -49,7 +52,7 @@ static float last[NB], before[NB - K_FAR];   // the last look's power in each bi
 static uint32_t s_lo, s_hi, s_f, d_last, lo_last;   // the range scanned, the next LO; from the LO before last to the last, the last
 static uint8_t zoomed, from;                   // looking closer; where a measurement goes back to
 static uint32_t aim;                           // the frequency looked at closer
-static struct { uint32_t lo, hi, r_lo, r_hi, f[MAXT]; uint8_t n, stopped, db[MAXT], col[NC]; } wide;   // the whole range's scan, for OUT; dB below 0, halves
+static struct { uint32_t lo, hi, r_lo, r_hi, f[MAXT]; uint8_t n, stopped, db[MAXT], col[NC]; } wide;   // the whole range's scan, for OUT; half dB below 17 dBm
 static uint8_t stops[MAXT];
 static uint8_t s_h, s_n, ti;                   // the LO's harmonic, looks since it changed (up to 2), the tone being settled
 static uint32_t f_at;                          // what is being measured (Hz)
@@ -124,13 +127,13 @@ static float peak_if(int k) {
   float r = c > a ? c / b : -a / b, d = r < 0 ? -(2 * -r - 1) / (1 - r) : (2 * r - 1) / (1 + r);
   return ((float)k + d) * BIN;
 }
-// dB under the codec's full scale, put right for the receiver's fall towards 76 kHz (measured, docs/hardware/README.md)
+// dBm at PORT 2, put right for the receiver's fall towards 76 kHz (measured, docs/hardware/README.md)
 static float level_db(float power, float f, int h) {
   static const float fall[] = { -0.7f, 1.2f, 4.2f, 6.6f, 8.6f };   // at 0, 20, 40, 60, 80 kHz
   float x = f / 20000;
   int i = (int)x;
   if (i > 3) i = 3;
-  float db = vna_log10f_x_10(power) - (7 + 15) * 6.0206f;   // a tone's peak is N / 4 = 2^7 times its size; full scale is 2^15
+  float db = vna_log10f_x_10(power) + FULL_DBM - (7 + 15) * 6.0206f;   // a tone's peak is N / 4 = 2^7 times its size; full scale is 2^15
   return db + fall[i] + (fall[i + 1] - fall[i]) * (x - (float)i) + (h == 3 ? 9.5f : 0);
 }
 
@@ -225,7 +228,7 @@ static void paint(uint32_t lo, uint8_t h) {
     if (i > 3) q = last[i];                    // nearer to the last LO it hears nothing: the one before it does
     else if (s_n > 1) q = most3(before, NB - K_FAR, (int)((float)d_last / BIN + (float)i + 0.5f) - K_FAR);
     if (q < p) p = q;
-    float at = (float)(int32_t)(lo_last * h - s_lo) * per + (float)i * BIN * per, db = p > 1 ? vna_log10f_x_10(p) - (7 + 15) * 6.0206f + (h == 3 ? 9.5f : 0) : DB_MIN;
+    float at = (float)(int32_t)(lo_last * h - s_lo) * per + (float)i * BIN * per, db = p > 1 ? vna_log10f_x_10(p) + FULL_DBM - (7 + 15) * 6.0206f + (h == 3 ? 9.5f : 0) : DB_MIN;
     int a = (int)(at - wide + 1), b = (int)(at + wide);
     if (at + wide < 0) continue;
     if (at - wide + 1 < 0) a = 0;
@@ -261,7 +264,7 @@ static int point(uint32_t f) {                 // the chart's point nearest to f
   float x = (float)(int32_t)(f - s_lo) / (float)(s_hi - s_lo) * (NC - 1) + 0.5f;
   return x < 0 ? 0 : x >= NC ? NC - 1 : (int)x;
 }
-static uint8_t half_db(float v) { v = -2 * v; return v < 0 ? 0 : v > 255 ? 255 : (uint8_t)(v + 0.5f); }
+static uint8_t half_db(float v) { v = 2 * (17 - v); return v < 0 ? 0 : v > 255 ? 255 : (uint8_t)(v + 0.5f); }
 static void closer(uint32_t f) {
   uint32_t span = s_hi - s_lo;
   if (span <= 2 * SPAN_MIN) { from = S_CHART; start_one(f); return; }
@@ -279,8 +282,8 @@ static void closer(uint32_t f) {
 }
 static void out(void) {
   s_lo = wide.lo; s_hi = wide.hi; nt = wide.n; stopped = wide.stopped; zoomed = 0;
-  for (int i = 0; i < nt; i++) { t[i].f = wide.f[i]; t[i].db = -0.5f * wide.db[i]; }
-  for (int i = 0; i < NC; i++) col[i] = -0.5f * wide.col[i];
+  for (int i = 0; i < nt; i++) { t[i].f = wide.f[i]; t[i].db = 17 - 0.5f * wide.db[i]; }
+  for (int i = 0; i < NC; i++) col[i] = 17 - 0.5f * wide.col[i];
   place = 1;                                   // the marker where one was looked at
 }
 // The strongest first, the harmonics of a stronger one left out, and each frequency once
@@ -377,7 +380,7 @@ static void one(void) {
   f_hz = lo * h + 12000;
   f_rest = (float)uhz * 1e-6f * (float)h + hz;
   spread = sd;
-  level = 2 * vna_log10f_x_10(amp) - 15 * 6.0206f + (h == 3 ? 9.5f : 0);
+  level = 2 * vna_log10f_x_10(amp) + FULL_DBM - 15 * 6.0206f + (h == 3 ? 9.5f : 0);
   f_at = f;                                    // follows it when it drifts
   reading = R_OK;
 }
@@ -399,9 +402,9 @@ static char *mhz(char *p, uint32_t f, int digits) {
   *p = 0;
   return p;
 }
-static char *db(char *p, float v) {
+static char *dbm(char *p, float v, int digits) {
   if (v < 0) { p = cat(p, "\xE2\x88\x92"); v = -v; }
-  return cat(api->fmt_fixed(p, v, 0), " dB");
+  return cat(api->fmt_fixed(p, v, digits), " dBm");
 }
 static float ppm_off(void) { return (float)api->clock_ppb(0) * 1e-9f; }
 
@@ -413,7 +416,7 @@ static void build_chart(gv_view_t *v) {
   const float w = (float)(s_hi - s_lo) / (NC - 1);
   v->kind = GV_VIEW_CHART;
   v->series[0] = col; v->n_series = 1; v->points = NC;
-  v->ymin = DB_MIN; v->ymax = 0; v->ylabel = "PORT 2, dB of full scale";
+  v->ymin = DB_MIN; v->ymax = 10; v->ylabel = "PORT 2, dBm";
   v->x_lo = s_lo; v->x_hi = s_hi;
   if (place && aim) {                          // on the signal nearest to the one meant
     uint32_t f = aim, d = 2 * (uint32_t)w + 2000;
@@ -422,7 +425,7 @@ static void build_chart(gv_view_t *v) {
   }
   place = 0;
   int m = v->marker >= 0 && v->marker < NC ? v->marker : NC / 2;
-  db(cat(mhz(mk, freq_at(m) + 500, 3), " MHz  "), col[m]);
+  dbm(cat(mhz(mk, freq_at(m) + 500, 3), " MHz  "), col[m], 0);
   v->marker_text = mk;
   v->note = note;
   if (state != S_CHART) {
@@ -471,15 +474,15 @@ static void build(gv_view_t *v) {
     v->big_label = "MHz";
     v->big_value = big;
     cat(api->fmt_fixed(rv[0], spread < 0.005f ? 0.005f : spread, spread < 1 ? 3 : 1), " Hz");
-    db(rv[1], level);
+    dbm(rv[1], level, 1);
     v->rows[0] = (gv_row_t){ "Steady to", rv[0], 0, spread > 1, 0 };
-    v->rows[1] = (gv_row_t){ "Level, of full scale", rv[1], 0, level > -3, 0 };
+    v->rows[1] = (gv_row_t){ "Level, about", rv[1], 0, level > 5, 0 };
     int32_t c = api->clock_ppb(0);
     if (c) cat(api->fmt_fixed(rv[2], (float)c / 1000, 3), " ppm");
     v->rows[2] = (gv_row_t){ "Clock put right by", c ? rv[2] : "not set", c != 0, c == 0, 0 };
     v->n_rows = 3;
     if (f_hz > REF - 1000 && f_hz < REF + 1000) v->key2 = "REF 10M";
-    v->note = level > -3 ? "Too strong: put an attenuator before PORT 2." :
+    v->note = level > 5 ? "Too strong: put an attenuator before PORT 2." :
               c ? "As right as the reference was, while the unit stays at the same temperature." :
               "The unit's own clock is not checked yet. Measure a good 10 MHz, then press REF 10M.";
     return;
@@ -495,7 +498,7 @@ static void build(gv_view_t *v) {
   int i = 0;
   for (; i < nt && i < GV_ROWS - 1; i++) {
     cat(mhz(row_l[i], t[i].f + 500, 3), " MHz");
-    db(row_v[i], t[i].db);
+    dbm(row_v[i], t[i].db, 0);
     v->rows[i] = (gv_row_t){ row_l[i], row_v[i], i == 0, 0, 0 };
   }
   v->rows[i] = (gv_row_t){ "Another frequency", "type it", 0, 0, 0 };

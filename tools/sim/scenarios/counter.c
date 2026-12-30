@@ -52,7 +52,7 @@ void scenario_counter(void) {
   sim_turn(1); settle(); sim_advance(1200); settle();
   SIM_CHECK(receiver_on() && sim_text_contains("Scanning, "), "the jog meanwhile moves the marker, the scan goes on");
   whole();
-  SIM_CHECK(!receiver_on() && sim_text_contains("3 signals. A push") && sim_text_contains("14.074 MHz  \xE2\x88\x92" "21 dB"), "the chart: its marker on the strongest");
+  SIM_CHECK(!receiver_on() && sim_text_contains("3 signals. A push") && sim_text_contains("14.074 MHz  \xE2\x88\x92" "3 dBm"), "the chart: its marker on the strongest");
   shot("counter_chart");
   sim_turn(1); settle();
   SIM_CHECK(sim_text_contains("27.185 MHz  "), "the jog: from peak to peak");

@@ -35,7 +35,7 @@ static void whole(void) { scan(); for (ticks = 0; ticks < 100000 && state != S_C
 static void chart(const char *what, int n, const double *f, const double *a, double noise_db) {
   double w = (double)(s_hi - s_lo) / (NC - 1), top = -200; int at = 0;
   for (int i = 0; i < n; i++) {
-    int k = (int)((f[i] - s_lo) / w + 0.5); double want = 20 * log10(a[i] / 32768);
+    int k = (int)((f[i] - s_lo) / w + 0.5); double want = 20 * log10(a[i] / 32768) + FULL_DBM;
     CHECK(fabs(col[k] - want) < 2, "%s: chart %.1f dB at %.4f MHz, not %.1f", what, col[k], f[i] / 1e6, want);
   }
   for (int k = 0; k < NC; k++) {
@@ -72,10 +72,10 @@ int main(void) {
     scan(); tick(); tick(); radio.looks = 0; radio.stop_after = 10; tick(); uint32_t was = s_f; tick(); CHECK(state == S_SCAN && s_f == was, "a key: waits at the same place");
     radio.stop_after = 0; for (int i = 0; i < 6; i++) tick(); action(); while (state != S_CHART) tick();
     CHECK(stopped && nt == 1 && fabs(t[0].f - f[0]) < 200, "stopped: what was found so far"); }
-  { on_air(0, 2); double f[] = { 14.1e6 }, a[] = { 3000 }; tone(f[0], a[0]); find("20 m", 14000000, 14350000, 1, f); chart("20 m", 1, f, a, -65); }
-  { on_air(0, 2); double f[] = { 7.03e6, 21.2e6 }, a[] = { 3000, 300 }; tone(f[0], a[0]); tone(f[1], a[1]); find("HF", 1000000, 30000000, 2, f); chart("HF", 2, f, a, -65); }
-  { on_air(0, 2); double f[] = { 145.5e6 }, a[] = { 3000 }; tone(f[0], a[0]); tone(48.4e6, 3000); find("2 m, a strong one below it", 144000000, 146000000, 1, f); chart("2 m, a strong one below it", 1, f, a, -65); }
-  { on_air(0, 2); double f[] = { 433.92e6 }, a[] = { 3000 }; tone(f[0], a[0]); tone(144.5e6, 3000); find("70 cm, a strong one at a third", 432000000, 435000000, 1, f); chart("70 cm, a strong one at a third", 1, f, a, -65); }
+  { on_air(0, 2); double f[] = { 14.1e6 }, a[] = { 3000 }; tone(f[0], a[0]); find("20 m", 14000000, 14350000, 1, f); chart("20 m", 1, f, a, -47); }
+  { on_air(0, 2); double f[] = { 7.03e6, 21.2e6 }, a[] = { 3000, 300 }; tone(f[0], a[0]); tone(f[1], a[1]); find("HF", 1000000, 30000000, 2, f); chart("HF", 2, f, a, -47); }
+  { on_air(0, 2); double f[] = { 145.5e6 }, a[] = { 3000 }; tone(f[0], a[0]); tone(48.4e6, 3000); find("2 m, a strong one below it", 144000000, 146000000, 1, f); chart("2 m, a strong one below it", 1, f, a, -47); }
+  { on_air(0, 2); double f[] = { 433.92e6 }, a[] = { 3000 }; tone(f[0], a[0]); tone(144.5e6, 3000); find("70 cm, a strong one at a third", 432000000, 435000000, 1, f); chart("70 cm, a strong one at a third", 1, f, a, -47); }
   for (int k = 0; k < 150; k++) {              // four at random over HF: just these (no harmonics of each other, nor closer than 20 kHz)
     double f[4], a[4]; int ok = 1; on_air(1e-6, 2);
     for (int i = 0; i < 4; i++) { f[i] = 2e6 + 27e6 * rand() / RAND_MAX; a[i] = 3000 * pow(10, -1.5 * rand() / RAND_MAX);
@@ -113,7 +113,7 @@ int main(void) {
     CHECK(state == S_CHART && s_lo >= F_MIN && s_hi <= F_MAX && s_hi > s_lo, "closer at the edge: %u to %u", s_lo, s_hi);
   }
   for (int k = 0; k < 60; k++) {               // wherever against the LO's steps
-    on_air(0, 2); double f[] = { 14e6 + 70e3 * k / 60 + 100e3 }, a[] = { 1000 }; tone(f[0], a[0]); r_lo = 14000000; r_hi = 14350000; whole(); chart("against the steps", 1, f, a, -65);
+    on_air(0, 2); double f[] = { 14e6 + 70e3 * k / 60 + 100e3 }, a[] = { 1000 }; tone(f[0], a[0]); r_lo = 14000000; r_hi = 14350000; whole(); chart("against the steps", 1, f, a, -47);
   }
   // Anywhere against the steps of the LO: always found, always on the right side
   for (int k = 0; k < 250; k++) {
