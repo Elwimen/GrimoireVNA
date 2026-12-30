@@ -138,20 +138,22 @@ int main(void) {
   }
   printf("AUTO\n");
   static const double where[] = { 1.5e6, 7.3e3, 31.7e3, 77.5e3, 136.1e3, 472.3e3, 10e6, 88.31e6, 289.75e6, 145.5e6, 433.92e6, 868.3e6, 612.3456e6 };
-  on_air(1e-6, 2); tone(where[0], 300); tone(27.185e6, 60); r_lo = 1000000; r_hi = 60000000; state = S_LIST; search();
+  on_air(1e-6, 2); tone(where[0], 300); tone(27.185e6, 60); r_lo = 1000000; r_hi = 60000000; state = S_LIST; search(F_MAX);
   int looks_all = 0;
   for (unsigned i = 0; i < sizeof where / sizeof where[0]; i++) {   // the generator set to one after the other: found again each time, untouched
     radio.sig[0].f = where[i]; radio.looks = 0;
+    if (i) radio.sig[1].a = 0;                 // (after a loss it would be taken: the first up to 60 MHz)
     int k = 0, was = 0; for (; k < 5000 && !(state == S_ONE && reading == R_OK && fabs(f_hz + f_rest - where[i]) < 3000); k++) {
       tick(); if (state == S_SCAN && !zoomed) { gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(v.marker >= was || v.marker == 0, "the marker goes along: %d after %d", v.marker, was); was = v.marker; if (k == 30) printf("    %s | %s\n", v.marker_text, v.note); } }
     printf("  %.4f MHz: %d ticks, %d looks, %.1f dBm\n", where[i] / 1e6, k, radio.looks, level);
     if (radio.looks > looks_all) looks_all = radio.looks;
     CHECK(state == S_ONE && reading == R_OK && fabs(f_hz + f_rest - where[i]) < 0.1 + where[i] * 1.1e-6, "AUTO at %.4f MHz: state %d, %u", where[i] / 1e6, state, f_hz);
+    if (i && where[i] < F_NEAR) CHECK(radio.looks < 1000, "found again up to 60 MHz without the whole range: %d looks", radio.looks);
     CHECK(autom && fabs(level - (20 * log10(300 / 32768.) + FULL_DBM)) < 0.5, "its level: %.1f", level);
   }
   action(); CHECK(state == S_CHART && !autom && zoomed, "CHART: the closer look, and by hand from here"); key2(); CHECK(!zoomed && s_lo == F_MIN && s_hi == F_MAX, "OUT: all of it");
-  on_air(0, 2); search(); for (int i = 0; i < 20; i++) tick(); action(); while (state != S_CHART && state != S_ONE) tick(); CHECK(state == S_CHART && !autom && !nt, "STOP with nothing found: stops");
-  on_air(0, 2); tone(3e6, 300); search(); for (int i = 0; i < 20; i++) tick(); action(); for (int i = 0; i < 100 && state != S_ONE; i++) tick(); CHECK(state == S_ONE && autom, "STOP with one found: goes on to it");
+  on_air(0, 2); search(F_MAX); for (int i = 0; i < 20; i++) tick(); action(); while (state != S_CHART && state != S_ONE) tick(); CHECK(state == S_CHART && !autom && !nt, "STOP with nothing found: stops");
+  on_air(0, 2); tone(3e6, 300); search(F_MAX); for (int i = 0; i < 20; i++) tick(); action(); for (int i = 0; i < 100 && state != S_ONE; i++) tick(); CHECK(state == S_ONE && autom, "STOP with one found: goes on to it");
   action();
   double worst = 0; for (int k = 0; k < 40; k++) {   // the level of the chart and the list, wherever between two bins
     on_air(0, 2); double f = 10e6 + k * 41.7; tone(f, 3000); r_lo = 9000000; r_hi = 11000000; scan(); while (state != S_CHART) tick();

@@ -12,7 +12,7 @@
 //   A push on a peak of the chart looks closer: a tenth of the span around it, scanned again, down to some
 // 50 kHz; the next push measures it (owner, 2026-12-30). OUT shows the whole range again, as it was.
 //   AUTO looks through all it can hear, goes to the strongest, wherever it is, and measures it; when that is
-// gone it looks again (owner, 2026-12-30). SCAN looks through RANGE, and what follows is by hand.
+// gone it looks again, up to 60 MHz first and then everywhere (owner, 2026-12-30). SCAN looks through RANGE, and what follows is by hand.
 //   A row chosen, or a frequency typed (FREQ), is measured: the LO goes 12 kHz under it and the phase of
 // what comes out is followed for a second. A straight line through it is how far the frequency is off.
 //   With each reading (owner, 2026-12-30): THD from the harmonics 2 to 5, SINAD with the noise in 18 kHz around
@@ -31,6 +31,7 @@
 #define IF_HI   76000.0f
 #define STEP    70000u                         // half of what a look covers: every frequency is seen from two LOs
 #define F_MIN   5000u
+#define F_NEAR  60000000u
 #define F_ABOVE 150000u                        // lower than this a signal is measured with the LO above it
 #define LOW_A   60000u                         // and under the first of these it is scanned from these two: the LO
 #define LOW_B   67000u                         // itself comes through there, at 0 Hz of what is painted, and the sum under it
@@ -283,10 +284,10 @@ static void scan(void) {                       // SCAN: closer, the same again, 
   zoomed = 0; wide.r_lo = lo; wide.r_hi = hi;
   scan_from(lo, hi);
 }
-static void search(void) {                       // AUTO: everything
+static void search(uint32_t to) {              // AUTO: everything, F_MAX; after a loss first up to F_NEAR, some 5 s
   autom = 1; zoomed = 0; gone = 0;
   api->range(&wide.r_lo, &wide.r_hi);          // SCAN on the closer look after it: that again
-  scan_from(F_MIN, F_MAX);
+  scan_from(F_MIN, to);
 }
 static int point(uint32_t f) {                 // the chart's point nearest to f
   float x = (float)(int32_t)(f - s_lo) / (float)(s_hi - s_lo) * (NC - 1) + 0.5f;
@@ -340,7 +341,7 @@ static void finish(void) {
   if (nt && (!zoomed || t[0].db > carrier)) { carrier = t[0].db; carrier_f = t[0].f; }
   for (int i = 0; i < nt; i++) if (col[point(t[i].f)] < t[i].db) col[point(t[i].f)] = t[i].db;   // the peak itself, between two bins
   if (!autom) return;
-  if (!nt) { if (stopped) autom = 0; else search(); }
+  if (!nt) { if (stopped) autom = 0; else search(F_MAX); }
   else if (!zoomed) closer(t[0].f, 10 * SPAN_MIN);
   else { from = S_CHART; start_one(t[0].f); }
 }
@@ -433,7 +434,7 @@ static void clean(float noise, float amp) {
   sinad = -vna_log10f_x_10(noise + sum + 1e-9f);
 }
 
-static void lost(void) { reading = R_GONE; if (autom && ++gone >= 3) search(); }
+static void lost(void) { reading = R_GONE; if (autom && ++gone >= 3) search(F_NEAR); }
 static void one(void) {
   const uint32_t h = f_at > F_H1 ? 3 : 1;
   nn = N;
@@ -632,7 +633,7 @@ static void pick(int r) {
   if (state == S_CHART) { closer(freq_at(r), (s_hi - s_lo) / 10); return; }
   if (state != S_LIST) return;
   int n = nt < GV_ROWS - 2 ? nt : GV_ROWS - 2;
-  if (r < n) { from = S_LIST; start_one(t[r].f); } else if (r == n) search(); else type();
+  if (r < n) { from = S_LIST; start_one(t[r].f); } else if (r == n) search(F_MAX); else type();
 }
 static void key2(void) {
   if (state == S_CHART && zoomed) { out(); return; }
