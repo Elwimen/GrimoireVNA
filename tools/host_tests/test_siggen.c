@@ -10,9 +10,9 @@
 
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL " __VA_ARGS__); printf("\n"); } } while (0)
-static uint32_t on_f, ticks_ms; static int on_drive; static int32_t ppb;
+static int silent; static uint32_t on_f, ticks_ms; static int on_drive; static int32_t ppb;
 static void (*typed)(uint32_t); static uint32_t k_lo, k_hi;
-static uint32_t t_tx(uint32_t f, int d) { CHECK(!f || (d >= 0 && d < 4), "drive"); on_f = f; on_drive = d; return f; }
+static uint32_t t_tx(uint32_t f, int d) { CHECK(!f || (d >= -1 && d < 4), "drive"); on_f = d < 0 ? 0 : f; silent = f && d < 0; on_drive = d; return f; }
 #define PLAYED 40000
 static int32_t out[PLAYED]; static int n_out;
 static int t_play(int32_t (*nx)(uint32_t)) { for (n_out = 0; n_out < PLAYED; n_out++) if ((out[n_out] = nx((uint32_t)n_out)) == GV_TX_END) return 1; return 0; }
@@ -27,9 +27,10 @@ static int turns(void) { int n = 0; for (int i = 1; i < n_out; i++) n += (out[i]
 
 int main(void) {
   CHECK(siggen_header_init(&t_api) != 0, "starts");
+  CHECK(ticks_ms, "asks for a tick"); tick(); CHECK(silent && !on_f && !ticks_ms, "silent from the start, no sweep either");
   enter(R_FREQ, 14074000); CHECK(on_f == 0, "nothing goes out before ON");
   action(); tick(); CHECK(on_f == 14074000 && n_out == 1 && out[0] == 0 && ticks_ms == 0, "a carrier: set once");
-  ppb = 1370; action(); CHECK(on_f == 0, "OFF"); action(); tick(); CHECK(out[0] == -19281, "a crystal 1.37 ppm fast: %d mHz", out[0]);
+  ppb = 1370; action(); CHECK(on_f == 0 && silent, "OFF: silent"); action(); tick(); CHECK(out[0] == -19281, "a crystal 1.37 ppm fast: %d mHz", out[0]);
   ppb = 0; pick(R_LEVEL); CHECK(on_drive == 1 && on_f, "the drive, while on");
   pick(R_MOD); enter(R_RATE, 10); tick();
   int off = 0, edges = 0; for (int i = 0; i < n_out; i++) { off += out[i] == GV_TX_OFF; edges += i && (out[i] == GV_TX_OFF) != (out[i - 1] == GV_TX_OFF); }
@@ -42,7 +43,7 @@ int main(void) {
   CHECK(worst < 5e6 * 0.002, "FM: a sine, %.0f mHz off at most", worst); printf("  FM 5 kHz: at most %.1f Hz from a true sine\n", worst / 1000);
   pick(R_MOD); enter(R_FREQ, 10000); CHECK(shift == 1000, "low down: a smaller shift");
   gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(strlen(note) < sizeof note && !strcmp(rv[0], "0.010 000 MHz"), "view: %s", rv[0]);
-  mod.leave(); CHECK(on_f == 0, "left: off");
+  mod.leave(); CHECK(on_f == 0 && !silent, "left: as it was");
   printf("%d checks\n%s\n", checks, fails ? "FAILED" : "ALL PASSED");
   return fails != 0;
 }

@@ -10,10 +10,11 @@ float measured[2][SWEEP_POINTS_MAX][2];             // measure/sweep.c: the room
 void sim_radio(double err, double noise) { memset(&radio, 0, sizeof radio); radio.err = err; radio.noise = noise; }
 void sim_radio_add(double f, double counts) { radio.sig[radio.n].f = f; radio.sig[radio.n++].a = counts; }
 void sim_radio_move(double hz) { radio.sig[0].f += hz; }
+void (*sim_source_played)(void); static bool source_quiet;
 uint32_t sim_source_f; int sim_source_drive; int32_t sim_source_lo, sim_source_hi;
-uint32_t source_set(uint32_t f, int drive) { if (f && (f < SOURCE_MIN || f > SOURCE_MAX)) return 0; sim_source_f = f; sim_source_drive = drive; return f; }
-uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) { (void)port; (void)gain; sim_source_f = 0; return radio_tune(lo, uhz); }
-bool receiver_on(void) { return radio.lo > 0 || sim_source_f; }
+uint32_t source_set(uint32_t f, int drive) { if (f && (f < SOURCE_MIN || f > SOURCE_MAX)) return 0; source_quiet = f && drive < 0; sim_source_f = drive < 0 ? 0 : f; sim_source_drive = drive; return f; }
+uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) { (void)port; (void)gain; sim_source_f = 0; source_quiet = false; return radio_tune(lo, uhz); }
+bool receiver_on(void) { return radio.lo > 0 || sim_source_f || source_quiet; }
 // A capture takes its time, as on the unit, and a key or a finger that comes meanwhile ends it
 static bool take(int ms) { while (ms-- > 0 && !operation_requested && !ui_hold_due()) sim_advance(1); return operation_requested || ui_hold_due(); }
 int receiver_samples(int16_t *dst, int n, int skip) { return take(4) ? 0 : radio_samples(dst, n, skip); }
@@ -23,6 +24,7 @@ void sim_radio_mod(double fm_dev, double fm_rate, double am, double am_rate) { r
 // On the unit this goes on until a key; here, for the loop's sake, for 100 ms at most
 int source_play(int32_t (*next)(uint32_t slot)) {
   static uint32_t at;
+  if (sim_source_played) sim_source_played();
   sim_source_lo = INT32_MAX; sim_source_hi = -INT32_MAX;
   for (int i = 0; i < 400; i++) {
     int32_t v = next(i ? at + (uint32_t)i : 0);

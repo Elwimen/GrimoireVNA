@@ -30,7 +30,7 @@ int receiver_iq(float *dst, int n, int buffers, int skip);
 int receiver_demod(float *dst, int n, int every, int skip);
 
 // The other way round (Generator; owner, 2027-01-01): PORT 1 gives a signal of f Hz, the LO is off, nothing
-// sweeps. drive 0 .. 3: 2, 4, 6, 8 mA. 0 Hz: off, as a sweep needs it. Returns f, or 0 when out of range
+// sweeps. drive 0 .. 3: 2, 4, 6, 8 mA; -1: all set up but silent, and no sweep either. 0 Hz: off, as a sweep needs it. Returns f, or 0 when out of range
 #define SOURCE_MIN 10000u
 #define SOURCE_MAX 290000000u
 uint32_t source_set(uint32_t f, int drive);

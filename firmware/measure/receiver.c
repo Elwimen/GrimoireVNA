@@ -90,8 +90,9 @@ uint32_t source_set(uint32_t f, int drive) {
   if (f < SOURCE_MIN || f > SOURCE_MAX) return 0;
   if (!giving) si5351_receiver_end();        // from the start: the LO was the one from PLL A
   giving = true;
-  si5351_source(f, (uint8_t)drive);
-  si5351_source_key(true);
+  if (drive < 0) si5351_source_key(false);
+  si5351_source(f, drive < 0 ? 0 : (uint8_t)drive);
+  if (drive >= 0) si5351_source_key(true);
   return f;
 }
 static volatile uint32_t slots;

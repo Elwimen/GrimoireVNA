@@ -42,6 +42,8 @@ static systime_t keys_at;                    // when the floating keys were last
 static bool force;                           // redraw() asked for a draw
 static uint32_t hash_shown;
 static systime_t tick_at;
+static bool heard;                           // a key or a finger since the last draw: what it did is drawn before tick() runs,
+                                            // which may be long (the generator's goes on until the next key)
 
 static void want_keys(void) { keys_at = chVTGetSystemTimeX(); }
 
@@ -68,7 +70,8 @@ static void build(void) {
 }
 
 static void enter(void) {
-  if (screen_returning()) return;            // back from the keypad or help: as it was
+  if (screen_returning()) { heard = true; return; }            // back from the keypad or help: as it was
+  heard = true;
   sel = 0; mk = INT16_MAX; key = -1; force = true;   // the marker: placed in the middle by build()
   tick_at = chVTGetSystemTimeX();
   want_keys();
@@ -264,12 +267,14 @@ bool modview_holds(int x, int y) {
 
 static void draw(bool fresh, uint16_t redraw) {
   if (gv_api_file_busy()) return;
-  if ((redraw & REDRAW_PLOT) && gv_api_live_done() && mod() && mod()->tick) {   // api->live: a sweep has just ended
+  const bool first = heard;
+  heard = false;
+  if (!first && (redraw & REDRAW_PLOT) && gv_api_live_done() && mod() && mod()->tick) {   // api->live: a sweep has just ended
     mod()->tick();
     if (gv_api_file_busy()) return;
   }
   uint32_t ms = gv_api_tick_ms();
-  if (ms && mod() && mod()->tick && (chVTGetSystemTimeX() - tick_at) / MS2ST(1) >= ms) {
+  if (!first && ms && mod() && mod()->tick && (chVTGetSystemTimeX() - tick_at) / MS2ST(1) >= ms) {
     tick_at = chVTGetSystemTimeX();
     mod()->tick();
     if (gv_api_file_busy()) return;
@@ -366,6 +371,7 @@ static int point_at(const input_event_t *ev) {
 }
 
 static void event(const input_event_t *ev) {
+  heard = true;
   if (!mod()) { screen_back(); return; }
   build();                                   // the keys and rows as the module has them now
   if (HIDING) {                              // a tap with the keys hidden only shows them

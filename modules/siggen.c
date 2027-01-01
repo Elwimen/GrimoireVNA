@@ -43,12 +43,13 @@ static void start(void) {
   turn = (uint32_t)(((uint64_t)rate_mhz << 32) / (SLOTS * 1000));
   bad = !api->tx(freq, drive);
   state_on = !bad;
-  api->set_tick(state_on ? 20 : 0);
+  api->set_tick(20);
 }
-static void stop(void) { state_on = 0; api->set_tick(0); api->tx(0, 0); }
+// Off is silent: without the -1 the sweep would go on, and that comes out of PORT 1 too
+static void stop(void) { state_on = 0; api->set_tick(0); api->tx(freq, -1); }
 static void again(void) { if (state_on) start(); }
 // Until a key or a touch comes; after it, it goes on from here. A plain carrier needs it once
-static void tick(void) { if (state_on && api->tx_play(next)) api->set_tick(0); }
+static void tick(void) { if (!state_on) stop(); else if (api->tx_play(next)) api->set_tick(0); }
 
 static char *grouped(char *p, uint32_t f) {    // 14.074 000 MHz
   p = api->fmt_uint(p, f / 1000000); *p++ = '.';
@@ -98,6 +99,7 @@ static const gv_mod_t mod = { build, action, pick, tick, leave, 0 };
 static const gv_mod_t *init(const gv_api_t *a) {
   if (!GV_API_HAS(a, tx_play)) return 0;       // an older firmware
   api = a; state_on = 0; bad = 0; mod_ = M_CARRIER; drive = 0; freq = 10000000; rate_mhz = 10000; shift = 1000;
+  api->set_tick(20);                           // silent from the start (stop)
   return &mod;
 }
 

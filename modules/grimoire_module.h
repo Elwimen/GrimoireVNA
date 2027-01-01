@@ -143,7 +143,7 @@ typedef struct {
   // counts, each the mean over `every` of 96,000 values a second. 0: a key or a touch came
   int      (*rx_demod)(float *dst, int n, int every, int skip);
   // Added 2027-01-01: PORT 1 as a generator (firmware/measure/receiver.h). Nothing sweeps until tx(0, 0), which
-  // also runs when the module goes. tx: 10 kHz to 290 MHz, drive 0 .. 3; f, or 0 when out of range. tx_play:
+  // also runs when the module goes. tx: 10 kHz to 290 MHz, drive 0 .. 3, or -1: silent, and no sweep on PORT 1 either; f, or 0 when out of range. tx_play:
   // next() every 250 us gives millihertz from f, or GV_TX_OFF, or GV_TX_END; 1 at the end, 0: a key or a touch came
   uint32_t (*tx)(uint32_t f, int drive);
   int      (*tx_play)(int32_t (*next)(uint32_t slot));

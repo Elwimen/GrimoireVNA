@@ -76,7 +76,7 @@ void scenario_counter(void) {
   for (int i = 0; i < 20; i++) { sim_radio_move(i < 12 ? 0.11 : -0.17); second(); }
   SIM_CHECK(sim_text_contains("Hz from the mean, 1:"), "how long");
   shot("counter_one");
-  sim_finger_hold(160, 200); settle(); second(); second();
+  sim_finger_hold(160, 200); settle(); second();
   SIM_CHECK(sim_text_contains("Hz from the mean, 0:0") && screen_current() == &screen_module && receiver_on(), "a finger held: the statistics from the start");
   sim_radio_move(0.04);
   sim_tap(270, 455); settle();
