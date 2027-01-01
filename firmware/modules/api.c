@@ -91,7 +91,9 @@ static void keypad_relay(uint32_t v) { if (keypad_done && modrun_current()) keyp
 static void a_keypad(const char *prompt, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, void (*done)(uint32_t v)) {
   if (!done || lo > hi) return;
   keypad_done = done;
-  keypad_number_text(prompt, now < lo ? lo : now > hi ? hi : now, lo, hi, unit, keypad_relay);
+  now = now < lo ? lo : now > hi ? hi : now;
+  if (unit && !strcmp(unit, "MHz")) keypad_freq_text(prompt, now, lo, hi, keypad_relay);   // a frequency, in Hz
+  else keypad_number_text(prompt, now, lo, hi, unit, keypad_relay);
 }
 
 // A name inside GRIMOIRE/: letters, digits, '_', '-', one '.', no folders
@@ -175,7 +177,7 @@ static const gv_api_t table = {
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
   sizeof(gv_view_t), a_live, a_units, a_bands,
-  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod,
+  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

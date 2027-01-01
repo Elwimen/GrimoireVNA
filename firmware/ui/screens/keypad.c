@@ -52,6 +52,7 @@ static bool refused;
 
 void keypad_open(uint16_t title, freq_t now, uint16_t note, keypad_done_t done) {
   req.title = title; req.now = now; req.note = note; req.done = done; req.number = false; req.title_s[0] = 0;
+  req.lo = 0; req.hi = UINT32_MAX;
   screen_open(&screen_keypad);
 }
 
@@ -61,10 +62,18 @@ void keypad_number(uint16_t title, uint32_t now, uint32_t lo, uint32_t hi, const
   screen_open(&screen_keypad);
 }
 
-void keypad_number_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done) {
-  keypad_number(0, now, lo, hi, unit, done);
+static void own_title(const char *title) {
   strncpy(req.title_s, title ? title : "", sizeof req.title_s - 1);
   req.title_s[sizeof req.title_s - 1] = 0;
+}
+void keypad_number_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done) {
+  keypad_number(0, now, lo, hi, unit, done);
+  own_title(title);
+}
+void keypad_freq_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, keypad_done_t done) {
+  keypad_open(0, now, T_KEYPAD_HOWTO, done);
+  req.lo = lo; req.hi = hi;
+  own_title(title);
 }
 
 static void enter(void) { typed[0] = 0; focus = NO_FOCUS; refused = false; }
@@ -98,7 +107,7 @@ static void finish_number(void) {
 
 static void finish(uint32_t unit) {
   freq_t f;
-  if (!keypad_value(typed, unit, &f)) { refused = typed[0] != 0; if (refused) UI_DID("refused"); return; }
+  if (!keypad_value(typed, unit, &f) || f < req.lo || f > req.hi) { refused = typed[0] != 0; if (refused) UI_DID("refused"); return; }
   UI_DID("enter");
   keypad_done_t done = req.done;
   screen_back();                            // the screen below enters again, then gets the frequency

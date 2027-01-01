@@ -160,6 +160,8 @@ counter_auto dd2b5b25
 modmeter_start a23abd5a
 modmeter_fm dc47ff85
 modmeter_am 05c8a9b7
+siggen_off 5b21f23b
+siggen_fm ffc9192a
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487

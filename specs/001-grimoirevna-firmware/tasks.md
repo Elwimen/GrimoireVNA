@@ -335,6 +335,7 @@ part on the unit.
 - [ ] T111 [US7] Write `firmware/storage/snapshot.c`: Touchstone `.s1p` and `.s2p` files in `GRIMOIRE/SNAP/` with their date and time (FR-061; contracts/storage-format.md)
 - [ ] T110a [P] [US7] Counter (owner, 2026-12-29): `modules/counter.c`, a card file, on `firmware/measure/receiver.c`: signals on PORT 2 found by a scan, one measured through the IF, the crystal's error taken from a 10 MHz reference. Tests: `tools/host_tests/test_counter.c`, `tools/sim/scenarios/counter.c`. On the unit against a 10 MHz reference: still to do
 - [ ] T110b [P] [US7] Modulation (owner, 2026-12-30): `modules/modmeter.c`, a card file, on `firmware/measure/demod.h`: FM deviation or AM depth, rate, shape and a picture, from some 1 Hz to 10 kHz. Tests: `tools/host_tests/test_modmeter.c`, `tools/sim/scenarios/modmeter.c`. On the unit against the owner's generator: still to do
+- [ ] T110c [P] [US7] Generator (owner, 2027-01-01): `modules/siggen.c`, a card file, on `source_set` and `source_play` (`firmware/measure/receiver.c`): a carrier, on and off, FSK or FM out of PORT 1. Tests: `tools/host_tests/test_siggen.c`, `test_si5351.c`, `tools/sim/scenarios/siggen.c`. On the unit, with scope and SDR: still to do
 - [ ] T112 [US7] Add an on-unit check for each module, against its reference part, to `docs/hardware-tests/M4.md`
 
 ---

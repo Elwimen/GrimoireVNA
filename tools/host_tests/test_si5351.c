@@ -116,6 +116,30 @@ int main(void) {
           }
         }
     }
+  // GrimoireVNA: the generator (si5351_source): CLK1 as asked, and as offset; the LO off; the codec's 8 MHz
+  static const uint32_t src[] = {10000U, 136000U, 699999U, 1836600U, 14074000U, 50313000U, 144174000U, 289999000U};
+  static const int32_t off[] = {0, 6250, -6250, 43750, 1464, -3000000, 12345678};
+  double worst = 0;
+  boot(0);
+  for (int i = 0; i < 8; i++) for (int d = 0; d < 4; d++) {
+    si5351_source(src[i], d);
+    for (int k = 0; k < 7; k++) {
+      if (off[k] < 0 && src[i] < 20000) continue;
+      si5351_source_offset(off[k]);
+      uint32_t div = (rx_div & 0xFFFF) << (rx_div >> 16);
+      double got = clk_hz(reg, 1), want = src[i] + off[k] * 1e-3, e = got - want;
+      cases++;
+      if ((e < 0 ? -e : e) > 26.0 / div + 1e-3 || !(reg[16] & SI5351_CLK_POWERDOWN) || (reg[17] & 0x83) != d || clk_hz(reg, 2) != 8e6) {
+        printf("  FAIL source %u Hz %+d mHz drive %d: %.3f, controls %02x %02x, codec %.0f\n", src[i], off[k], d, got, reg[16], reg[17], clk_hz(reg, 2)); fails++;
+      }
+      if (src[i] < 60000000 && (e < 0 ? -e : e) > worst) worst = e < 0 ? -e : e;
+    }
+  }
+  printf("  generator: at most %.2f Hz off below 60 MHz\n", worst);
+  si5351_source_key(false); if (!(reg[3] & 2) || (reg[3] & 5)) { printf("  FAIL key off: %02x\n", reg[3]); fails++; }
+  si5351_source_key(true); if (reg[3] & 7) { printf("  FAIL key on: %02x\n", reg[3]); fails++; }
+  si5351_receiver_end(); si5351_receiver_lo(14000000, NULL);
+  if (reg[16] & SI5351_CLK_POWERDOWN || !(reg[17] & SI5351_CLK_POWERDOWN)) { printf("  FAIL the receiver after it\n"); fails++; }
   if (fails) printf("  %d of %d cases FAILED\n", fails, cases);
   else printf("  all %d cases ok\n", cases);
   printf("%s\n", fails ? "SOME TESTS FAILED" : "ALL PASSED");

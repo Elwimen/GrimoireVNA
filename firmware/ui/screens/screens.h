@@ -39,6 +39,8 @@ typedef void (*keypad_number_t)(uint32_t v);
 void keypad_number(uint16_t title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done);
 // The same with a title of its own (a module's prompt, copied: up to 23 bytes)
 void keypad_number_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done);
+// And the frequency keypad, with its MHz, kHz and Hz keys, for lo to hi Hz
+void keypad_freq_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, keypad_done_t done);
 // The typed text s as Hz in units of unit Hz; false when it holds no digit or is out of range
 bool keypad_value(const char *s, uint32_t unit, freq_t *out);
 // The status bar's calibration state: NO CAL, ROUGH or CAL for measure_cal_t 0, 1, 2 (FR-004)

@@ -96,6 +96,9 @@ void si5351_update_band_config(int idx, uint32_t pidx, uint32_t v);
 void si5351_set_tcxo(uint32_t xtal);
 uint32_t si5351_receiver_lo(uint32_t lo, uint32_t *uhz);   // GrimoireVNA: measure/receiver.h
 void si5351_receiver_end(void);
+uint32_t si5351_source(uint32_t f, uint8_t drive);   // CLK1 (PORT 1) alone; ends with si5351_receiver_end()
+void si5351_source_offset(int32_t mhz);
+void si5351_source_key(bool on);
 
 // Get info functions
 uint32_t si5351_get_frequency(void);

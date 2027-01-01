@@ -603,15 +603,22 @@ si5351_set_frequency(uint32_t freq, uint8_t drive_strength)
 // is 26 (a 10^6 + b) Hz to the last digit. The codec's 8 MHz from PLL B, 832 MHz / 104, left alone after.
 //------------------------------------------------------------------------------
 #define RX_STEPS 1000000u
+static void pll_a(uint32_t n) {
+  uint32_t a = n / RX_STEPS, b = (n % RX_STEPS) << 7;
+  si5351_setupPLL(SI5351_REG_PLL_A, (a << 7) + b / RX_STEPS, b % RX_STEPS, RX_STEPS);
+}
 static uint32_t rx_div;                      // the LO's division, and the output divider after it; 0: not set up
-uint32_t si5351_receiver_lo(uint32_t lo, uint32_t *uhz) {
+static uint32_t rx_n;                        // the PLL: so many times 26 Hz
+// `channel` alone from PLL A, the other of the two off, and the codec's clock
+static uint32_t alone(uint32_t channel, uint32_t lo, uint8_t drive, uint32_t *uhz) {
+  const uint32_t other = channel == OFREQ_CHANNEL ? FREQ_CHANNEL : OFREQ_CHANNEL;
   if (!rx_div || current_freq) {             // the first time, or a USB command tuned in between
     si5351_reset_cache();
     si5351_setupPLL(SI5351_REG_PLL_B, PLL_N_2 << 7, 0, 1);
     si5351_setupMultisynth(AUDIO_CODEC_CHANNEL, (XTALFREQ / 1000 * PLL_N_2 / (CLK2_FREQUENCY / 1000)) << 7, 0, 1, 0,
                            SI5351_CLK_DRIVE_STRENGTH_2MA | SI5351_CLK_PLL_SELECT_B);
-    si5351_write(SI5351_REG_16_CLK0_CONTROL + FREQ_CHANNEL, SI5351_CLK_POWERDOWN);
-    clk_cache[FREQ_CHANNEL] = SI5351_CLK_POWERDOWN;
+    si5351_write(SI5351_REG_16_CLK0_CONTROL + other, SI5351_CLK_POWERDOWN);
+    clk_cache[other] = SI5351_CLK_POWERDOWN;
     rx_div = 0;
   }
   uint32_t r = 0;                            // under 700 kHz: the output divided by 2 .. 128 once more
@@ -619,11 +626,10 @@ uint32_t si5351_receiver_lo(uint32_t lo, uint32_t *uhz) {
   uint32_t d = lo > 150000000U ? 4 : (900000000U / (lo << r)) & ~1U;
   if (d > 900) d = 900;
   uint32_t n = (uint32_t)(((uint64_t)(lo << r) * d + XTALFREQ / RX_STEPS / 2) / (XTALFREQ / RX_STEPS));
-  uint32_t a = n / RX_STEPS, b = (n % RX_STEPS) << 7;
-  si5351_setupPLL(SI5351_REG_PLL_A, (a << 7) + b / RX_STEPS, b % RX_STEPS, RX_STEPS);
+  rx_n = n;
+  pll_a(n);
   if ((d | r << 16) != rx_div) {
-    uint8_t ds = band_s[si5351_get_harmonic_lvl(lo)].opow;
-    si5351_setupMultisynth(OFREQ_CHANNEL, d << 7, 0, 1, r, ds | SI5351_CLK_PLL_SELECT_A);
+    si5351_setupMultisynth(channel, d << 7, 0, 1, r, drive | SI5351_CLK_PLL_SELECT_A);
     si5351_reset_pll(rx_div ? SI5351_PLL_RESET_A : SI5351_PLL_RESET_A | SI5351_PLL_RESET_B);
     rx_div = d | r << 16;
   }
@@ -631,5 +637,22 @@ uint32_t si5351_receiver_lo(uint32_t lo, uint32_t *uhz) {
   d <<= r;
   if (uhz) *uhz = (uint32_t)(f % d * 1000000U / d);
   return (uint32_t)(f / d);
+}
+uint32_t si5351_receiver_lo(uint32_t lo, uint32_t *uhz) { return alone(OFREQ_CHANNEL, lo, band_s[si5351_get_harmonic_lvl(lo)].opow, uhz); }
+// The other way round: CLK1, PORT 1's signal, alone (measure/receiver.h, source_...). drive: 0 .. 3, 2 to 8 mA
+uint32_t si5351_source(uint32_t f, uint8_t drive) {
+  static uint8_t was;
+  if (drive != was) rx_div = 0;              // the divider's registers again, and the drive with them
+  was = drive;
+  return alone(FREQ_CHANNEL, f, drive & SI5351_CLK_DRIVE_STRENGTH_MASK, NULL);
+}
+// So many millihertz from there, by the PLL alone: no reset, the phase goes on. In steps of 26 Hz over the division
+void si5351_source_offset(int32_t mhz) {
+  int64_t v = (int64_t)mhz * (int32_t)((rx_div & 0xFFFF) << (rx_div >> 16));
+  const int32_t step = XTALFREQ / RX_STEPS * 1000;
+  pll_a(rx_n + (uint32_t)(int32_t)((v + (v < 0 ? -step / 2 : step / 2)) / step));
+}
+void si5351_source_key(bool on) {
+  si5351_write(SI5351_REG_3_OUTPUT_ENABLE_CONTROL, (uint8_t)~(SI5351_CLK0_EN|SI5351_CLK2_EN|(on ? SI5351_CLK1_EN : 0)));
 }
 void si5351_receiver_end(void) { rx_div = 0; si5351_reset_cache(); }   // the next si5351_set_frequency() sets all of it up

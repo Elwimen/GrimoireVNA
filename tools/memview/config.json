@@ -43,7 +43,7 @@
     {"from": "calb_.*|at_band|b_finish", "type": "calb_ops_t"},
     {"from": "b_progress", "names": "progress"},
     {"from": "tap_demod|demod_feed", "names": "vna_atan2f"},
-    {"from": "i2s_lld_serve_rx_interrupt", "names": "tap_raw|tap_iq|tap_demod", "in": "receiver"},
+    {"from": "i2s_lld_serve_rx_interrupt", "names": "tap_raw|tap_iq|tap_demod|tap_slot", "in": "receiver"},
     {"from": "sweep", "names": "calculate_.*|fetch_.*"},
     {"from": "Thread1", "type": "VNAShellCommand", "member": ["sc_function"], "where": {"member": "flags", "bits": 1, "set": true}},
     {"from": "main|VNAShell_.*", "type": "VNAShellCommand", "member": ["sc_function"], "where": {"member": "flags", "bits": 1, "set": false}},
@@ -66,6 +66,7 @@
     "_port_switch": [0, "its 100 bytes are part of an interrupt's figure: no interrupt comes while it runs"]
   },
   "ignore_indirect": {
+    "source_play": "a card module's next(): a few sums (modules/siggen.c)",
     "_port_thread_start": "jumps to a thread's own function: each thread is counted on its own",
     "initloop": "C++ constructors: there are none",
     "finiloop": "C++ destructors: there are none",

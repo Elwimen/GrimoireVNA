@@ -14,9 +14,15 @@ static uint8_t now_port, now_gain;
 // The capture under way, shared with the interrupt
 static struct { int16_t *raw; float *iq; volatile int left; int skip, buffers, k, chan; int32_t i, q; } cap;
 
-bool receiver_on(void) { return on; }
+static bool giving;                          // PORT 1's signal alone instead (source_set)
+bool receiver_on(void) { return on || giving; }
+static void source_end(void) {
+  if (giving) { si5351_source_key(true); si5351_receiver_end(); }
+  giving = false;
+}
 
 uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) {
+  source_end();
   if (!lo) {
     if (!on) return 0;
     on = false;
@@ -76,4 +82,35 @@ int receiver_demod(float *dst, int n, int every, int skip) {
   dem.sum = dem.amp = 0; dem.k = 0;
   dem.dst = dst; dem.left = n; dem.every = every < 1 ? 1 : every; dem.skip = skip < 1 ? 1 : skip;
   return run(tap_demod, n, 0) ? n : 0;       // all of them, or a key came
+}
+
+uint32_t source_set(uint32_t f, int drive) {
+  if (on) receiver_tune(0, 0, 0, NULL);
+  if (!f) { source_end(); return 0; }
+  if (f < SOURCE_MIN || f > SOURCE_MAX) return 0;
+  if (!giving) si5351_receiver_end();        // from the start: the LO was the one from PLL A
+  giving = true;
+  si5351_source(f, (uint8_t)drive);
+  si5351_source_key(true);
+  return f;
+}
+static volatile uint32_t slots;
+static void tap_slot(const int16_t *p) { (void)p; slots++; }
+int source_play(int32_t (*next)(uint32_t slot)) {
+  if (!giving) return 0;
+  int32_t was = 0;
+  bool keyed = true, first = true;
+  int done = 0;
+  slots = 0;
+  receiver_tap = tap_slot;
+  for (uint32_t at = 0; !operation_requested && !ui_hold_due();) {
+    int32_t v = next(at);
+    if (v == SOURCE_END) { done = 1; break; }
+    if (v != SOURCE_OFF && (first || v != was)) { si5351_source_offset(v); was = v; first = false; }
+    if (keyed != (v != SOURCE_OFF)) si5351_source_key(keyed = v != SOURCE_OFF);
+    while (slots == at && !operation_requested) { __WFI(); }
+    at = slots;
+  }
+  receiver_tap = NULL;
+  return done;
 }

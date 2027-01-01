@@ -29,6 +29,18 @@ int receiver_iq(float *dst, int n, int buffers, int skip);
 // mean over `every` of the 96,000 values a second. `skip` buffers first, one at least
 int receiver_demod(float *dst, int n, int every, int skip);
 
+// The other way round (Generator; owner, 2027-01-01): PORT 1 gives a signal of f Hz, the LO is off, nothing
+// sweeps. drive 0 .. 3: 2, 4, 6, 8 mA. 0 Hz: off, as a sweep needs it. Returns f, or 0 when out of range
+#define SOURCE_MIN 10000u
+#define SOURCE_MAX 290000000u
+uint32_t source_set(uint32_t f, int drive);
+// Every 250 us (the codec's buffers: the same crystal as the signal) next() is asked with the number of the
+// buffer since the start for millihertz from f, or SOURCE_OFF (keyed off) or SOURCE_END. Late, it is not asked
+// for the ones gone by. Until SOURCE_END, which leaves the signal as it was last: 1; or until a key or a touch: 0
+#define SOURCE_OFF INT32_MIN
+#define SOURCE_END (INT32_MIN + 1)
+int source_play(int32_t (*next)(uint32_t slot));
+
 // The I2S interrupt hands each half of its buffer over here while a capture runs (measure/sweep.c)
 extern void (*volatile receiver_tap)(const int16_t *stereo);
 #endif

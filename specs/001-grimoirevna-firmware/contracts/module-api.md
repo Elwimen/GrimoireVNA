@@ -119,7 +119,7 @@ checks `size` before using an entry added after the version it was built for.
 | `float z_ref(void)` | 50 or 75 ohm, from Settings. |
 | `char *fmt_uint(char *p, uint32_t v)` / `char *fmt_fixed(char *p, float v, int dec)` | Number to text. Returns the end of the text. |
 | `void redraw(void)` | Draws the view now, for example "Measuring..." before a sweep. |
-| `void keypad(const char *prompt, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, void (*done)(uint32_t v))` | Opens the number keypad for a whole number from lo to hi. `done(v)` runs once a number is entered and the module's view is current again; nothing happens on BACK. It does not block: the keypad is a screen of its own (changed 2026-12-21 from a blocking call, before API v1 shipped). |
+| `void keypad(const char *prompt, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, void (*done)(uint32_t v))` | Opens the number keypad for a whole number from lo to hi. `done(v)` runs once a number is entered and the module's view is current again; nothing happens on BACK. With the unit "MHz" (since 2027-01-01) it is the frequency keypad, with MHz, kHz and Hz keys, and now, lo, hi and v are in Hz. It does not block: the keypad is a screen of its own (changed 2026-12-21 from a blocking call, before API v1 shipped). |
 | `int file_open(const char *name, int append)` / `int file_write(const void *p, uint32_t n)` / `void file_close(void)` | One file at a time, inside `GRIMOIRE/` only. Returns < 0 with no card. The screen is not drawn while a file is open. |
 | `int now(gv_time_t *t)` | Date and time. Returns 0 when the clock has not been set. |
 | `void set_tick(uint32_t ms)` | Calls `tick()` every ms (minimum 20, since 2026-12-30; 0 to stop), for the logger, or for long work done in slices: keys are handled between two. `action()` and `select()` run while the key that called them is still pending, so `rx_samples` and `rx_iq` give nothing there: use them in `tick()`. |
@@ -135,6 +135,8 @@ checks `size` before using an entry added after the version it was built for.
 | `uint32_t ms(void)` | Milliseconds since the start. Added 2026-12-30. |
 | `float *rx_buffer(void)` | 800 floats to work in while the receiver is on: the sweep's own, idle then. A USB command that sweeps writes over them. Added 2026-12-30. |
 | `int rx_demod(float *dst, int n, int every, int skip)` | n pairs without a gap of a signal 48 kHz over the LO: Hz from there and the amplitude in counts, each the mean over `every` of 96,000 values a second (`firmware/measure/demod.h`; good to 37 kHz either way). 0: a key or a touch came. Added 2026-12-30. |
+| `uint32_t tx(uint32_t f, int drive)` | PORT 1 as a generator, 10 kHz to 290 MHz, drive 0 to 3 (2 to 8 mA): f, or 0 when out of range. Nothing sweeps until `tx(0, 0)`, which also runs when the module closes. Added 2027-01-01. |
+| `int tx_play(int32_t (*next)(uint32_t slot))` | Asks `next` every 250 us (by the codec's samples, from the same crystal) for millihertz from f, `GV_TX_OFF` or `GV_TX_END`. 1 at the end, 0 when a key or a touch came. Only in `tick()`. Added 2027-01-01. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)
@@ -143,7 +145,7 @@ checks `size` before using an entry added after the version it was built for.
 - `mod.ld`, `crt.c`, `Makefile`: link at 0x20006800, provide memset and memcpy, use libgcc.
 - `gvm_pack.py`: checks the header and writes the CRC.
 - Example and v1 modules: `dips.c`, `lcmatch.c`, `crystal.c`, `linez0.c`, `tdr.c`, `logger.c`,
-  `rlc.c`, `counter.c`, `modmeter.c`.
+  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`.
 
 Every module also builds for the PC (`-DGV_MOD_HOST`) and runs in the simulator through the same
 loader code from the CRC check onwards.
