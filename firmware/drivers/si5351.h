@@ -80,6 +80,7 @@
 
 void si5351_init(void);
 void si5351_disable_output(void);
+void si5351_quiet(void);
 void si5351_enable_output(void);
 
 void si5351_set_frequency_offset(int32_t offset);

@@ -48,6 +48,10 @@ command. v1 defines none that are required.
    `save n` (n = 0–6, as in NanoVNA-D) writes the current calibration as `GRIMOIRE/CAL/SLOTn.GVC`,
    a `GVC1` record (see [storage-format.md](storage-format.md)); `recall n` loads that file. Without
    a card both answer `no SD card`.
+5. **Readings on any screen** (owner, 2027-01-02). A screen that measures nothing (the menu, Settings, the
+   module list, help, a module that is not measuring) does not sweep, and PORT 1 is silent. A command that reads
+   or sets what is measured (`data`, `sweep`, `scan`, `scan_bin`, `freq`, `power`, `offset`, `cal`, `recall`, `resume`,
+   `measure`, `dump`) starts the sweep again for 30 seconds; the first `data` waits for a new sweep.
 
 ## Test method (host)
 

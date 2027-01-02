@@ -230,7 +230,11 @@ session out/drive_flash.bin out/drive_sd.img drive "${DRIVE_STEPS[@]}"
 # The clock runs over every 11.9 hours: jumped to just before that, four times over, the sweep goes on. The
 # firmware before 2026-12-24 stood still from the first of them on (measure/sweep.c, the I2S interrupt)
 clock_to() { printf 'sysbus WriteDoubleWord 0x40000024 0x%X; sysbus WriteDoubleWord 0x40000034 0x%X' $(($1)) $(($1 + 16)); }
-WRAP_STEPS=("|emulation RunFor \"4\"")
+# In the menu nothing is measured and PORT 1 is silent (CLK1, and the LO, CLK0), the codec's clock goes on; in
+# Tune they run; back in the menu they are off again. Tune then is where the sweep must go on
+WRAP_STEPS=("|emulation RunFor \"4\"" "menu.port1|i2c1.si5351 ClockHz 1" "menu.lo|i2c1.si5351 ClockHz 0" "menu.mclk|i2c1.si5351 ClockHz 2"
+  "tune.port1|$(ptap 159 80); emulation RunFor \"2\"; i2c1.si5351 ClockHz 1" "back.port1|$(ptap 40 455); emulation RunFor \"1\"; i2c1.si5351 ClockHz 1"
+  "|$(ptap 159 80); emulation RunFor \"2\"")
 for at in 0xFFFFB000 0xFFFFA123 0xFFFF9777 0xFFFF8456; do
   # forwards only, in steps of less than half its range: set back, it is the past to a reading under way.
   # The kernel's next alarm (CCR1) goes along: jumped over, it would not come for 11.9 hours, and a

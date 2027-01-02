@@ -143,7 +143,7 @@ static void pass(bool draw, uint16_t redraw) {
   int i = 0;
   for (; i < 20 && !(operation_requested & (OP_LEVER | OP_TOUCH)) && !ui_hold_due(); i++) hwq_advance(1);
   if (!i && ui_hold_due()) hwq_advance(3);   // a finger still down: the sweep measures one point, then makes room
-  sim_fresh = true;                        // the sweep completed (the settings may change below)
+  if (screen_measures()) sim_fresh = true;   // the sweep completed; only for a screen that measures, as main.c (the settings may change below)
   ui_process();
   if (draw && !input_waiting()) screen_draw(redraw | REDRAW_PLOT);
 }

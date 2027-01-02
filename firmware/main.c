@@ -30,6 +30,7 @@
 #include "dfu.h"
 #include "chip.h"
 #include "receiver.h"
+#include "screens/registry.h"
 #include "sweep.h"
 #include "input.h"
 #include "cal_apply.h"
@@ -223,6 +224,17 @@ static void measurementDataSmooth(uint16_t ch_mask){
 
 // DipStick draws its screens from this thread: more room than stock
 static THD_WORKING_AREA(waThread1, 1536);
+// A PC program that reads measurements gets them whatever the screen shows: each such command (CMD_SWEEPS)
+// keeps the sweep going for so long
+#define SHELL_SWEEPS_MS 30000
+static volatile systime_t shell_at;
+static volatile bool shell_asked, sweep_idle;
+static volatile uint32_t sweeps_done;
+static bool shell_wants(void) {
+  if (shell_asked && chVTGetSystemTimeX() - shell_at > MS2ST(SHELL_SWEEPS_MS)) shell_asked = false;
+  return shell_asked;
+}
+
 static THD_FUNCTION(Thread1, arg)
 {
   (void)arg;
@@ -257,7 +269,13 @@ static THD_FUNCTION(Thread1, arg)
       usbdrive_poll();             // GrimoireVNA: the PC has the card (T098); no sweep, which reads calibrations from it
     } else if (receiver_on()) {
       __WFI();                       // a module has the receiver: no sweep (measure/receiver.h)
+    } else if ((sweep_mode & (SWEEP_ENABLE|SWEEP_ONCE)) == SWEEP_ENABLE && !screen_measures() && !shell_wants()) {
+      calstore_prepare();            // which calibration there is, the menu shows
+      si5351_quiet();                // nothing is measured: PORT 1 is silent (owner, 2027-01-02)
+      sweep_idle = true;
+      __WFI();
     } else if (sweep_mode&(SWEEP_ENABLE|SWEEP_ONCE)) {
+      sweep_idle = false;
       calstore_prepare();          // GrimoireVNA: the calibration from the card, when the settings changed (T043)
       // What the sweep corrects with is known only now: asked before, the first sweep after a change went by
       // the calibration before it. Tune showed the raw 4.7 as BEST SEEN that way (2026-12-23)
@@ -269,7 +287,7 @@ static THD_FUNCTION(Thread1, arg)
     }
     // Set before the shell and ui_process() run: if either changes what is swept,
     // update_frequencies() clears it again and the DT screens wait for the next sweep
-    if (completed) sweep_fresh = true;
+    if (completed) { sweep_fresh = true; sweeps_done++; }
     // Run Shell command in sweep thread
     while (shell_function) {
       if (!usbdrive_on) shell_function(shell_nargs - 1, &shell_args[1]);   // a command caught by USB drive mode is dropped: it may use the card
@@ -2282,6 +2300,8 @@ typedef struct {
 #define CMD_RUN_IN_UI   4
 // Command can run in load script
 #define CMD_RUN_IN_LOAD 8
+// Command reads or sets what is measured: the sweep goes on for a while, on any screen
+#define CMD_SWEEPS      32
 // Command uses the screen's bus (the LCD, or the SD card on the same bus). DipStick draws its
 // screens while the sweep thread is in ui_process(), so these must not run beside it (issue #80).
 #define CMD_USE_BUS     16
@@ -2296,17 +2316,17 @@ static const VNAShellCommand commands[] =
     {"dtlog"       , cmd_dtlog       , 0},
     {"dtstack"     , cmd_dtstack     , 0},
 #endif
-    {"scan"        , cmd_scan        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP},
+    {"scan"        , cmd_scan        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_SWEEPS},
 #ifdef ENABLE_SCANBIN_COMMAND
-    {"scan_bin"    , cmd_scan_bin    , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP},
+    {"scan_bin"    , cmd_scan_bin    , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_SWEEPS},
 #endif
-    {"data"        , cmd_data        , 0},
+    {"data"        , cmd_data        , CMD_SWEEPS},
     {"frequencies" , cmd_frequencies , 0},
-    {"freq"        , cmd_freq        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_LOAD},
-    {"sweep"       , cmd_sweep       , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
-    {"power"       , cmd_power       , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_LOAD},
+    {"freq"        , cmd_freq        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_LOAD|CMD_SWEEPS},
+    {"sweep"       , cmd_sweep       , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD|CMD_SWEEPS},
+    {"power"       , cmd_power       , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_LOAD|CMD_SWEEPS},
 #ifdef USE_VARIABLE_OFFSET
-    {"offset"      , cmd_offset      , CMD_WAIT_MUTEX|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
+    {"offset"      , cmd_offset      , CMD_WAIT_MUTEX|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD|CMD_SWEEPS},
 #endif
     {"bandwidth"   , cmd_bandwidth   , CMD_RUN_IN_LOAD},
 #ifdef __USE_RTC__
@@ -2324,7 +2344,7 @@ static const VNAShellCommand commands[] =
     {"saveconfig"  , cmd_saveconfig  , CMD_RUN_IN_LOAD},
     {"clearconfig" , cmd_clearconfig , CMD_RUN_IN_LOAD},
 #ifdef ENABLED_DUMP_COMMAND
-    {"dump"        , cmd_dump        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP},
+    {"dump"        , cmd_dump        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_SWEEPS},
 #endif
 #ifdef ENABLE_PORT_COMMAND
     {"port"        , cmd_port        , CMD_RUN_IN_LOAD},
@@ -2341,20 +2361,20 @@ static const VNAShellCommand commands[] =
     {"touchcal"    , cmd_touchcal    , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP},
     {"touchtest"   , cmd_touchtest   , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP},
     {"pause"       , cmd_pause       , CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
-    {"resume"      , cmd_resume      , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
+    {"resume"      , cmd_resume      , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD|CMD_SWEEPS},
 #ifdef __SD_CARD_LOAD__
     {"msg"         , cmd_msg         , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_LOAD},
 #endif
-    {"cal"         , cmd_cal         , CMD_WAIT_MUTEX},
+    {"cal"         , cmd_cal         , CMD_WAIT_MUTEX|CMD_SWEEPS},
     {"save"        , cmd_save        , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS|CMD_RUN_IN_LOAD},   // GrimoireVNA: writes the SD card (T043)
-    {"recall"      , cmd_recall      , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
+    {"recall"      , cmd_recall      , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD|CMD_SWEEPS},
     {"trace"       , cmd_trace       , CMD_RUN_IN_LOAD},
     {"marker"      , cmd_marker      , CMD_RUN_IN_LOAD},
     {"edelay"      , cmd_edelay      , CMD_RUN_IN_LOAD},
     {"s21offset"   , cmd_s21offset   , CMD_RUN_IN_LOAD},
     {"capture"     , cmd_capture     , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},
 #ifdef __VNA_MEASURE_MODULE__
-    {"measure"     , cmd_measure     , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD},
+    {"measure"     , cmd_measure     , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_RUN_IN_LOAD|CMD_SWEEPS},
 #endif
 #ifdef __REMOTE_DESKTOP__
     {"refresh"     , cmd_refresh     , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI},
@@ -2602,6 +2622,13 @@ static void VNAShell_executeLine(char *line)
   const VNAShellCommand *scp = VNAShell_parceLine(line);
   if (scp) {
     uint16_t cmd_flag = scp->flags;
+    if (cmd_flag & CMD_SWEEPS) {
+      bool idle = sweep_idle;
+      uint32_t n = sweeps_done;
+      shell_at = chVTGetSystemTimeX(); shell_asked = true;
+      // `data` after a silence: of a sweep made now, not the last one of some time ago
+      for (int i = 0; idle && !(cmd_flag & CMD_WAIT_MUTEX) && sweeps_done == n && i < 300; i++) chThdSleepMilliseconds(10);
+    }
     // Skip wait mutex if process UI
     // Not for a command that uses the screen's bus, with DipStick's screens. Stock sets
     // SWEEP_UI_MODE while a menu waits for input and draws nothing, so a command may run beside

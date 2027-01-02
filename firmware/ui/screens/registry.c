@@ -50,6 +50,8 @@ void screen_back(void) {
 bool screen_returning(void) { return returning; }
 
 const screen_t *screen_current(void) { return depth ? stack[depth - 1] : NULL; }
+bool screen_always(void) { return true; }
+bool screen_measures(void) { const screen_t *s = screen_current(); return s && s->measures && s->measures(); }
 int screen_depth(void) { return depth; }
 
 void screen_draw(uint16_t redraw) {

@@ -463,7 +463,7 @@ FLYOUT_CODE static void pick(int id, int i) {
   UI_DID("mode");
 }
 
-const screen_t screen_check = { "check", enter, draw, event, "check", options, pick };
+const screen_t screen_check = { "check", enter, draw, event, "check", options, pick, screen_always };
 
 void check_forget(void) { have = false; target = 0; cmp.on = false; }
 

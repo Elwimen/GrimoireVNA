@@ -32,6 +32,7 @@ typedef struct screen {
   // With x >= 0: sets m->id for what is at x, y. Then (both) fills the options of m->id. NULL: no menus
   void (*options)(flyout_t *m, int x, int y);
   void (*pick)(int id, int i);                 // option i of menu id chosen
+  bool (*measures)(void);                      // it wants the main loop to sweep now. NULL: never, and then PORT 1 is silent
 } screen_t;
 
 #define SCREEN_STACK 6
@@ -45,6 +46,8 @@ void screen_open_over(const screen_t *s);
 // when it is opened or reset afresh. A screen that keeps its state across a screen on top checks it.
 bool screen_returning(void);
 const screen_t *screen_current(void);
+bool screen_measures(void);                    // the current one wants the sweep (main.c)
+bool screen_always(void);                      // a measures() that always does
 int  screen_depth(void);
 void screen_draw(uint16_t redraw);             // draw_all(): the current screen
 void screen_event(const input_event_t *ev);    // input_poll()'s handler: to the current screen

@@ -37,6 +37,7 @@ static uint32_t current_freq   = 0;
 // Use cache for this reg, not update if not change
 static uint8_t  clk_cache[3] = {0, 0, 0};
 
+static bool is_quiet;                        // si5351_quiet(), and nothing since
 static void si5351_reset_cache(void){
   current_band = 0;
   current_freq = 0;
@@ -612,6 +613,7 @@ static uint32_t rx_n;                        // the PLL: so many times 26 Hz
 // `channel` alone from PLL A, the other of the two off, and the codec's clock
 static uint32_t alone(uint32_t channel, uint32_t lo, uint8_t drive, uint32_t *uhz) {
   const uint32_t other = channel == OFREQ_CHANNEL ? FREQ_CHANNEL : OFREQ_CHANNEL;
+  is_quiet = false;
   if (!rx_div || current_freq) {             // the first time, or a USB command tuned in between
     si5351_reset_cache();
     si5351_setupPLL(SI5351_REG_PLL_B, PLL_N_2 << 7, 0, 1);
@@ -655,4 +657,15 @@ void si5351_source_offset(int32_t mhz) {
 void si5351_source_key(bool on) {
   si5351_write(SI5351_REG_3_OUTPUT_ENABLE_CONTROL, (uint8_t)~(SI5351_CLK0_EN|SI5351_CLK2_EN|(on ? SI5351_CLK1_EN : 0)));
 }
-void si5351_receiver_end(void) { rx_div = 0; si5351_reset_cache(); }   // the next si5351_set_frequency() sets all of it up
+// Nothing is measured: the LO and PORT 1's signal off (owner, 2027-01-02), the codec's clock goes on. The next
+// si5351_set_frequency() sets all of it up again. Costs nothing when it is so already
+void si5351_quiet(void) {
+  if (is_quiet && !current_freq) return;
+  si5351_write(SI5351_REG_16_CLK0_CONTROL + OFREQ_CHANNEL, SI5351_CLK_POWERDOWN);
+  si5351_write(SI5351_REG_16_CLK0_CONTROL + FREQ_CHANNEL, SI5351_CLK_POWERDOWN);
+  clk_cache[OFREQ_CHANNEL] = clk_cache[FREQ_CHANNEL] = SI5351_CLK_POWERDOWN;
+  rx_div = 0;
+  si5351_reset_cache();
+  is_quiet = true;
+}
+void si5351_receiver_end(void) { rx_div = 0; is_quiet = false; si5351_reset_cache(); }   // the next si5351_set_frequency() sets all of it up

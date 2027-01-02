@@ -239,4 +239,4 @@ FLYOUT_CODE static void options(flyout_t *m, int x, int y) {
 FLYOUT_CODE static void pick(int id, int i) { (void)id; keys_on = setting = false; set_type(i); }
 _Static_assert(CABLE_TYPES + 1 <= FLYOUT_MAX, "the coax types fit a menu");
 
-const screen_t screen_cable = { "cable", enter, draw, event, "cable", options, pick };
+const screen_t screen_cable = { "cable", enter, draw, event, "cable", options, pick, screen_always };

@@ -464,4 +464,4 @@ static void step_event(const input_event_t *ev) {
   }
 }
 
-const screen_t screen_cal_step = { "cal_step", step_enter, step_draw, step_event, "cal_step" };
+const screen_t screen_cal_step = { "cal_step", step_enter, step_draw, step_event, "cal_step", NULL, NULL, screen_always };

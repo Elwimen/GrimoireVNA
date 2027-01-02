@@ -143,6 +143,7 @@ static int a_live(uint32_t lo, uint32_t hi, uint16_t points) {
   if (points) measure_set_range(lo, hi, points);
   return 1;
 }
+bool gv_api_live(void) { return live_points > 0; }
 bool gv_api_live_done(void) {
   if (!live_points) return false;
   if (frequency0 != live_lo || frequency1 != live_hi || sweep_points != live_points) {   // another screen's, or api->sweep's

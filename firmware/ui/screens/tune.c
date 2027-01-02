@@ -290,7 +290,7 @@ FLYOUT_CODE static void options(flyout_t *m, int x, int y) {
 }
 FLYOUT_CODE static void pick(int id, int i) { (void)id; keys_on = keys_place = false; step = (uint8_t)i; UI_DID("step"); }
 
-const screen_t screen_tune = { "tune", enter, draw, event, "tune", options, pick };
+const screen_t screen_tune = { "tune", enter, draw, event, "tune", options, pick, screen_always };
 
 #ifdef UI_COVERAGE
 uint32_t tune_cov_state(void) { return step | (uint32_t)keys_on << 4 | (uint32_t)keys_place << 5 | (uint32_t)key_sel << 8; }

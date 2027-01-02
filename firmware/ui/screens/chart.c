@@ -660,7 +660,7 @@ FLYOUT_CODE static void options(flyout_t *m, int x, int y) {
 }
 FLYOUT_CODE static void pick(int id, int i) { (void)id; keys_on = keys_place = false; want_keys(); kind = (uint8_t)i; UI_DID("chart"); }
 
-const screen_t screen_chart = { "chart", enter, draw, event, "chart", options, pick };
+const screen_t screen_chart = { "chart", enter, draw, event, "chart", options, pick, screen_always };
 
 //------------------------------------------------------------------------------
 // Range: start, stop, center, span (NanoVNA-D's stimulus) and around the band
