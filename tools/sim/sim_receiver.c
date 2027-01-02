@@ -43,14 +43,24 @@ int source_play(int32_t (*next)(uint32_t slot)) {
   }
   return 0;
 }
+// What source_stream gave last, so that it can be put on PORT 2
+static float air[40000]; static int n_air; static uint32_t air_rate;
+void sim_radio_echo(double f, double counts) {
+  static float turn[40000]; double t = 0;
+  for (int i = 0; i < n_air; i++) { t += air[i] / air_rate; turn[i] = (float)t; }
+  memset(&radio.sig, 0, sizeof radio.sig); radio.sig[0].f = f; radio.sig[0].a = counts; radio.n = 1;
+  radio.turn = turn; radio.size = NULL; radio.n_wave = n_air; radio.wave_rate = air_rate; radio.at = 0;
+}
 // To its end, or to a key, as on the unit; two minutes at most
 int source_stream(int32_t (*next)(uint32_t n), uint32_t per_second, uint32_t *late) {
   if (late) *late = 0;
   if (sim_source_played) sim_source_played();
   sim_source_lo = INT32_MAX; sim_source_hi = -INT32_MAX;
+  n_air = 0; air_rate = per_second;
   for (uint32_t i = 0; i < 120 * per_second; i++) {
     int32_t v = next(i);
     if (v == SOURCE_END) return 1;
+    if (n_air < 40000) air[n_air++] = v == SOURCE_OFF ? 0 : v / 1000.0f;
     if (v < sim_source_lo) sim_source_lo = v;
     if (v > sim_source_hi) sim_source_hi = v;
     if (i % (per_second / 100) == 0 && take(10)) break;

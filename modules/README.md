@@ -28,7 +28,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Counter (`counter.c`) | CNTR | 2 | no | 14.2 KB: only units with 40 KB of RAM |
 | Generator (`siggen.c`) | GENR | 3 | no | 5.3 KB |
 | Digital (`digital.c`), FT8 and FT4 | DIGI | 2 | no | 11.4 KB: only units with 40 KB of RAM |
-| Packet (`packet.c`) | PACK | 2 | no | 6.8 KB: only units with 40 KB of RAM |
+| Packet (`packet.c`) | PACK | 3 | no | 14.3 KB: only units with 40 KB of RAM |
 | Modulation (`modmeter.c`) | MODU | 2 | no | 8.3 KB: only units with 40 KB of RAM |
 
 Every module builds both ways (constitution VI). The firmware's analysis code a module uses
@@ -38,6 +38,9 @@ module from the card, raise its version: the same version on the card does not r
 
 Part C shares 54 KB with part B (the fonts, texts and some screens), with 16 bytes of marks;
 `make -C firmware size-check` reports it.
+
+`fm_rx.h` (an FM channel out of the firmware's stream, `api->rx_stream`) and `ax25_rx.h` (packets of 1200 baud out of
+that) are the parts of the receiving modules that others can use.
 
 `setup.h` keeps what a module was set to in a small file of its own (`GRIMOIRE/<ID>.SET`) for the next time it is
 opened; what is on or sending is never kept.

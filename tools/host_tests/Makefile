@@ -34,7 +34,7 @@ $(OUT)/stream: test_stream.c ../sim/radio.h ../../firmware/measure/demod.h ../..
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
 $(OUT)/siggen: test_siggen.c card.h ../../modules/setup.h ../../modules/siggen.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
-$(OUT)/packet: test_packet.c card.h ../../modules/setup.h afsk_rx.h ../../modules/packet.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+$(OUT)/packet: test_packet.c ../sim/radio.h ../../firmware/measure/demod.h ../../firmware/measure/stream.h ../../modules/fm_rx.h ../../modules/ax25_rx.h ../../modules/port2rx.h card.h ../../modules/setup.h afsk_rx.h ../../modules/packet.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/digital: test_digital.c card.h ../../modules/setup.h ../../modules/digital.c ../../third_party/ft8_lib/ft8_tx.c ../../third_party/ft8_lib/ft8_tx.h ../../third_party/ft8_lib/ft8_check.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -I../../third_party/ft8_lib -o $@ $< ../../third_party/ft8_lib/ft8_tx.c -lm

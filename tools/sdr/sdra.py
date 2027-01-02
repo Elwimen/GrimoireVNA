@@ -28,6 +28,11 @@ def sigmf(x, base, fs=48000, f=0):
                "captures": [{"core:sample_start": 0, "core:frequency": f, "core:datetime": "2027-01-02T00:00:00Z"}], "annotations": []}, open(base + '.sigmf-meta', 'w'))
     return base                       # as SDRangel wants it: without the ending
 
+def wave(x, path):
+    """A complex recording as tools/sdr/hear.c takes it: the phase in turns, and the size."""
+    size = np.abs(x); top = size.max(); turn = np.unwrap(np.angle(x)) / (2 * np.pi); turn[size < 1e-3 * top] = 0
+    np.stack([turn, size / top], 1).astype('<f4').tofile(path)
+
 class Sdrangel:
     def __init__(self, work, port=18091):
         self.url = f'http://127.0.0.1:{port}/sdrangel'; self.work = os.path.abspath(work); home = self.work + '/home'; os.makedirs(home, exist_ok=True)
@@ -58,6 +63,23 @@ class Sdrangel:
         for k in ('logEnabled', 'logMessages'):   # closed, or the log is not on the disk yet
             if k in settings: self.call('PATCH', '/deviceset/0/channel/0/settings', {'channelType': channel, 'direction': 0, key: dict(settings, **{k: 0})}); time.sleep(0.7)
         return rep
+    def record(self, channel, settings, seconds, fs=48000, action=None):
+        """What one of its modulators sends, fs complex samples a second."""
+        while self.call('GET', '')['devicesetlist']['devicesetcount']: self.call('DELETE', '/deviceset'); time.sleep(1)
+        name = self.work + '/' + channel
+        self.call('POST', '/deviceset?direction=1'); time.sleep(1.5)
+        self.call('PUT', '/deviceset/0/device', {'hwType': 'FileOutput', 'direction': 1}); time.sleep(1.5)
+        self.call('PATCH', '/deviceset/0/device/settings', {'deviceHwType': 'FileOutput', 'direction': 1, 'fileOutputSettings': {'fileName': name + '.sdriq', 'sampleRate': fs, 'log2Interp': 0}}); time.sleep(1)
+        self.call('POST', '/deviceset/0/channel', {'channelType': channel, 'direction': 1}); time.sleep(1.5)
+        self.call('PATCH', '/deviceset/0/channel/0/settings', {'channelType': channel, 'direction': 1, channel + 'Settings': settings}); time.sleep(0.5)
+        self.call('POST', '/deviceset/0/device/run'); time.sleep(1)
+        if action: self.call('POST', '/deviceset/0/channel/0/actions', {'channelType': channel, 'direction': 1, channel + 'Actions': action})
+        time.sleep(seconds); self.call('DELETE', '/deviceset/0/device/run'); time.sleep(1)
+        made = sorted(f for f in os.listdir(self.work) if f.startswith(channel) and f.endswith('.sdriq'))
+        raw = open(f'{self.work}/{made[-1]}', 'rb').read(); rate, _, _, bits = np.frombuffer(raw[:24], dtype=np.dtype([('r', '<u4'), ('f', '<u8'), ('t', '<u8'), ('b', '<u4')]))[0]
+        assert rate == fs, rate
+        x = np.frombuffer(raw[32:len(raw) // 16 * 16], dtype='<i2' if bits == 16 else '<i4').astype(float); x = x[:len(x) // 2 * 2]
+        return (x[::2] + 1j * x[1::2]) / 2 ** (15 if bits == 16 else 23)
     def close(self):
         self.p.terminate()
         try: self.p.wait(10)

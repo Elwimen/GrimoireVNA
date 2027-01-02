@@ -26,6 +26,7 @@ SRC_choke    = chokecheck.c $(FW)/analysis/port2.c $(MATH)
 SRC_counter  = counter.c $(MATH)
 SRC_modmeter = modmeter.c $(MATH)
 FT8 = ../third_party/ft8_lib
+SRC_packet = packet.c $(MATH)
 SRC_digital = digital.c $(FT8)/ft8_tx.c
 SRC_coaxtest = coaxtest.c $(FW)/analysis/cable.c $(MATH)
 src   = $(or $(SRC_$(1)),$(1).c)
@@ -34,10 +35,10 @@ CFLAGS += -DGV_MOD_CARD -I../third_party/ft8_lib -I$(FW)/analysis -I$(FW)/measur
 all: $(OUT)
 
 .SECONDEXPANSION:
-# Counter fills its 14 KB: compiled as one piece it is some 100 bytes smaller (2027-01-02)
-build/counter.elf: CFLAGS += -flto
+# Counter and Packet fill their 14 KB: compiled as one piece they are some 100 bytes smaller (2027-01-02)
+build/counter.elf build/packet.elf: CFLAGS += -flto
 
-build/%.elf: $$(call src,%) crt.c gv_mod.h port2rx.h setup.h grimoire_module.h mod.ld Makefile | build
+build/%.elf: $$(call src,%) crt.c gv_mod.h port2rx.h setup.h fm_rx.h ax25_rx.h grimoire_module.h mod.ld Makefile | build
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(call src,$*) crt.c -lgcc
 	$(SIZE) $@
 

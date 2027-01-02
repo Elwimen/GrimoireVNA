@@ -53,7 +53,19 @@ void scenario_packet(void) {
   SIM_CHECK(modrun_current() == NULL && !receiver_on(), "BACK");
   modules_open_id("PACK"); loops(3);
   SIM_CHECK(sim_text_shown("4 mA") && !sim_source_f, "opened again: set as it was left, and silent");
-  sim_back(); loops(2);
+  // Its own packet heard, twice
+  sim_radio(0, 1); sim_radio_echo(144800400, 300);
+  sim_tap(160, 455); loops(60);
+  SIM_CHECK(receiver_on() && !sim_source_f && sim_text_shown("Packet: 144.800") && sim_text_shown("SP9ABC-9") && sim_text_contains("1 heard, kept"), "LISTEN: heard");
+  sim_radio_echo(144799500, 1000); loops(60);
+  SIM_CHECK(sim_text_contains("2 heard, kept"), "and again");
+  shot("packet_heard");
+  sim_push(); loops(2);
+  SIM_CHECK(sim_text_shown("Off the frequency") && sim_text_contains("!5003.75N/01957.50E-"), "a push: all of it");
+  shot("packet_one");
+  sim_tap(270, 455); loops(2); SIM_CHECK(sim_text_contains("2 heard, kept"), "LIST: the list again");
+  sim_tap(270, 455); loops(2); SIM_CHECK(!sim_source_f && sim_text_shown("Packet: APRS"), "STOP");
+  sim_radio(0, 0); sim_back(); loops(2);
   memset(settings.station, 0, sizeof settings.station);
   sim_card_modules = false;
 }

@@ -5,21 +5,22 @@
  * GPL v3 or later, same as NanoVNA-D.
  */
 #include <stddef.h>
+#define USED __attribute__((used))           // the compiler calls them only after -flto has looked for who does
 
-void *memset(void *d, int c, size_t n) {
+USED void *memset(void *d, int c, size_t n) {
   unsigned char *p = d;
   while (n--) *p++ = (unsigned char)c;
   return d;
 }
 
-void *memcpy(void *d, const void *s, size_t n) {
+USED void *memcpy(void *d, const void *s, size_t n) {
   unsigned char *p = d;
   const unsigned char *q = s;
   while (n--) *p++ = *q++;
   return d;
 }
 
-size_t strlen(const char *s) {
+USED size_t strlen(const char *s) {
   size_t n = 0;
   while (s[n]) n++;
   return n;

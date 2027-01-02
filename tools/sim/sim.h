@@ -73,6 +73,7 @@ void sim_mod_reset(void);
 void sim_mod_add(const char *name, const uint8_t *data, uint32_t size);
 extern bool sim_card_modules;               // the modules that come on the card (LC Match) listed too
 extern int sim_mod_written;
+void sim_radio_echo(double f, double counts);  // what a module sent last (tx_stream), on PORT 2
 void sim_modfiles_clear(void);                // what modules wrote to the card
 extern bool sim_help_missing;               // the card has no help file
 // USB drive mode (sim_usbdrive.c): what the PC does (usbdrive_state_t, write protected, KB moved),

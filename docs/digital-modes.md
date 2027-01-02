@@ -80,11 +80,11 @@ modulator or GNU Radio make one for our receiver (M, G); own means a test receiv
 |---|---|---|---|---|
 | A1 | Better hearing: **done** | Counter, Modulation | 12 dB of gain, 5 dB less noise (`modules/port2rx.h`); a signal too strong for it, from some −2 dBm, is heard without | host; the owner's generator: to do |
 | A2 | Saved setups: **done** | all that send | `modules/setup.h`: a file per module, `GRIMOIRE/<ID>.SET`; nothing goes out by itself after it | host |
-| A3 | The receiving base: **the stream done** | firmware, one module source | `api->rx_stream` (`firmware/measure/stream.h`): a part of what PORT 2 hears as a complex signal around 0 Hz, 6,000 to 96,000 values a second, without a gap while the screen goes on. What the modes share on top of it are source files, as `port2rx.h` is; the text view comes with C2 | own |
+| A3 | The receiving base: **the stream done** | firmware, one module source | `api->rx_stream` (`firmware/measure/stream.h`): a part of what PORT 2 hears as a complex signal around 0 Hz, 6,000 to 96,000 values a second, without a gap while the screen goes on; 15 to 31 % of the processor (measured), nothing lost. What the modes share on top of it are source files, as `port2rx.h` is; the text view comes with C2 | own |
 | B1 | RTTY out, POCSAG out | Generator, or Text | 45.45 baud, 170 Hz, ITA2; POCSAG 512, 1200, 2400 at ±4.5 kHz: bench only | S: RTTYDemod, PagerDemod |
 | B2 | WSPR, JT65 out | Digital (3.1 KB of RAM left), or Slow | WSPR: K=32 r=1/2, 162 symbols, 4 tones 1.4648 Hz, even minutes; JT65: RS(63,12), 65 tones. WSPR wants the crystal corrected (REF 10M) | own decoder: none on the PC |
 | B3 | SSTV out, HF and FM | Sstv | Martin M1, Scottie S1, Robot 36 from the Dayton paper; BMP 320 x 256 read a line at a time (`file_read`) | own; SDRangel has none |
-| C1 | Packet in | Packet, or Hear | the two-tone receiver, HDLC; list and log | M: PacketMod; own sender |
+| C1 | Packet in: **done** | Packet, LISTEN | FM channel, two tones, HDLC (`modules/fm_rx.h`, `ax25_rx.h`); a list, and `GRIMOIRE/PACKET.TXT`. Read from some −78 dBm in the simulated noise; 55 % of the processor | M: PacketMod (`tools/sdr/check.py packet_in`, at −75 dBm); own sender. On the air: to do |
 | C2 | Morse and RTTY in | Text | envelope and speed; two tones, ITA2 | M: RTTYMod; own; G |
 | C3 | Navtex in | Text | SITOR-B, 100 baud, 170 Hz, the two-fold repetition; 518 kHz | own, G |
 | C4 | DCF77 | Clock | 77.5 kHz, a few Hz wide, LO above; 59 bits with parities, two minutes that agree; sets the RTC (the API has no setter yet) | own; S: RadioClock reads what we make |
