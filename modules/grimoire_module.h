@@ -114,7 +114,9 @@ typedef struct {
   // and this module's view is current again; nothing on BACK. prompt: up to 23 bytes (copied).
   void     (*keypad)(const char *prompt, uint32_t now, uint32_t lo, uint32_t hi, const char *unit,
                      void (*done)(uint32_t v));
-  int      (*file_open)(const char *name, int append);   // inside GRIMOIRE/ only; < 0 no card
+  // Inside GRIMOIRE/ only; < 0 no card. append 1: behind what is there; 2 (2027-01-02): to read from it with file_read,
+  // whose name then does not count: some 2 ms a read, not 22. Nothing is drawn while a file is open
+  int      (*file_open)(const char *name, int append);
   int      (*file_write)(const void *p, uint32_t n);
   void     (*file_close)(void);
   int      (*now)(gv_time_t *t);                  // 0 when the clock has not been set

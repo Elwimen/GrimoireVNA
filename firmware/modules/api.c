@@ -198,7 +198,7 @@ static const char *a_station(int what, const char *set) {
   }
   return s;
 }
-static int a_file_read(const char *name, uint32_t offset, void *dst, uint32_t n) { return file_busy ? -1 : modfile_read(name, offset, dst, n); }
+static int a_file_read(const char *name, uint32_t offset, void *dst, uint32_t n) { return file_busy && !modfile_reading() ? -1 : modfile_read(name, offset, dst, n); }
 
 static const gv_api_t table = {
   GV_MOD_API, sizeof(gv_api_t),

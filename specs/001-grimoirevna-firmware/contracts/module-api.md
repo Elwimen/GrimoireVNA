@@ -120,7 +120,7 @@ checks `size` before using an entry added after the version it was built for.
 | `char *fmt_uint(char *p, uint32_t v)` / `char *fmt_fixed(char *p, float v, int dec)` | Number to text. Returns the end of the text. |
 | `void redraw(void)` | Draws the view now, for example "Measuring..." before a sweep. |
 | `void keypad(const char *prompt, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, void (*done)(uint32_t v))` | Opens the number keypad for a whole number from lo to hi. `done(v)` runs once a number is entered and the module's view is current again; nothing happens on BACK. With the unit "MHz" (since 2027-01-01) it is the frequency keypad, with MHz, kHz and Hz keys, and now, lo, hi and v are in Hz. It does not block: the keypad is a screen of its own (changed 2026-12-21 from a blocking call, before API v1 shipped). |
-| `int file_open(const char *name, int append)` / `int file_write(const void *p, uint32_t n)` / `void file_close(void)` | One file at a time, inside `GRIMOIRE/` only. Returns < 0 with no card. The screen is not drawn while a file is open. |
+| `int file_open(const char *name, int append)` / `int file_write(const void *p, uint32_t n)` / `void file_close(void)` | One file at a time, inside `GRIMOIRE/` only. Returns < 0 with no card. The screen is not drawn while a file is open. append 1: behind what is there; 2 (since 2027-01-02): to read from it with `file_read`, some 2 ms each instead of 22. |
 | `int now(gv_time_t *t)` | Date and time. Returns 0 when the clock has not been set. |
 | `void set_tick(uint32_t ms)` | Calls `tick()` every ms (minimum 20, since 2026-12-30; 0 to stop), for the logger, or for long work done in slices: keys are handled between two. `action()` and `select()` run while the key that called them is still pending, so `rx_samples` and `rx_iq` give nothing there: use them in `tick()`. |
 | `int cal_steps(void)` | The calibration of the last sweep: which steps it was made with (bit 0 OPEN, 1 SHORT, 2 LOAD, 3 THRU). PORT 2 measurements need THRU (FR-042). Added 2026-12-22, before API v1 shipped. |
@@ -150,7 +150,7 @@ checks `size` before using an entry added after the version it was built for.
 - `mod.ld`, `crt.c`, `Makefile`: link at 0x20006800, provide memset and memcpy, use libgcc.
 - `gvm_pack.py`: checks the header and writes the CRC.
 - Example and v1 modules: `dips.c`, `lcmatch.c`, `crystal.c`, `linez0.c`, `tdr.c`, `logger.c`,
-  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`, `packet.c`, `digital.c`.
+  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`, `packet.c`, `digital.c`, `sstv.c`.
 
 Every module also builds for the PC (`-DGV_MOD_HOST`) and runs in the simulator through the same
 loader code from the CRC check onwards.

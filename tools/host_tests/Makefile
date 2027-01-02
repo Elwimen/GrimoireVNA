@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile lcmatch crystal counter modmeter siggen packet digital stream
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile lcmatch crystal counter modmeter siggen packet digital stream sstv
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -32,6 +32,8 @@ $(OUT)/modmeter: test_modmeter.c ../sim/radio.h ../../firmware/measure/demod.h .
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/stream: test_stream.c ../sim/radio.h ../../firmware/measure/demod.h ../../firmware/measure/stream.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
+$(OUT)/sstv: test_sstv.c ../../modules/sstv.c ../../modules/setup.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/siggen: test_siggen.c card.h ../../modules/setup.h ../../modules/siggen.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/packet: test_packet.c ../sim/radio.h ../../firmware/measure/demod.h ../../firmware/measure/stream.h ../../modules/fm_rx.h ../../modules/ax25_rx.h ../../modules/port2rx.h card.h ../../modules/setup.h afsk_rx.h ../../modules/packet.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)

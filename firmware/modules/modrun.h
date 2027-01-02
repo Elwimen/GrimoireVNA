@@ -56,6 +56,7 @@ void modcard_close(void);
 // One file at a time inside GRIMOIRE/ for a module (api.c checks the name): >= 0 open, < 0 no card
 int  modfile_open(const char *name, int append);
 int  modfile_read(const char *name, uint32_t offset, void *dst, uint32_t n);   // opens and closes it; the bytes read, -1: no such file
+bool modfile_reading(void);                  // one is open to be read from
 int  modfile_write(const void *p, uint32_t n);               // bytes written, < 0 error
 void modfile_close(void);
 // module_view.c: draw the running module's view now (api->redraw)
