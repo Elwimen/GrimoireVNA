@@ -177,6 +177,8 @@ textrx 88a79c68
 textrx_rtty 4eca3fcd
 dcf77_looking 4d1b1aba
 dcf77 5132ce61
+picrx_start 77eefa89
+picrx 814673fa
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487

@@ -90,12 +90,16 @@ typedef struct {
   // GV_LINES of GV_LINE characters, the note under them
   const char *const *lines;
   uint8_t n_lines;
+  // A list view without rows: pic_h rows of the screen under the title are the module's, for api->picture; lines and the
+  // note come under them. They stay when the rest is drawn again, and are blank after another screen (2027-01-02)
+  uint16_t pic_h;
   // GV_VIEW_BIG with series[0]: a small chart of it under the note, ymin to ymax, ylabel over it
 } gv_view_t;
 
 //------------------------------------------------------------------------------
 // The firmware's side: gv_api_t, version 1. Check api->size before using an entry added after v1.
 //------------------------------------------------------------------------------
+#define GV_RGB(r, g, b) ((uint16_t)(((g) & 0x1C) << 11 | ((b) & 0xF8) << 5 | ((r) & 0xF8) | ((g) & 0xE0) >> 5))   // as the display wants it
 #define GV_TX_OFF INT32_MIN
 #define GV_TX_END (INT32_MIN + 1)
 typedef struct { uint16_t year; uint8_t month, day, hour, minute, second; } gv_time_t;
@@ -171,6 +175,8 @@ typedef struct {
   // returns how many milliseconds were lost
   uint32_t (*rx_stream)(uint32_t rate, float shift, void (*block)(float *iq, int n));
   void     (*set_now)(const gv_time_t *t);        // the unit's clock: this second begins now. Checks nothing
+  // One row, 0 .. pic_h - 1, of the view's picture: 320 values of GV_RGB. Not while a file is open; only in tick()
+  void     (*picture)(int y, const uint16_t *row);
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

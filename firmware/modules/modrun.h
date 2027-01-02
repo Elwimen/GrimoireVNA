@@ -61,6 +61,7 @@ int  modfile_write(const void *p, uint32_t n);               // bytes written, <
 void modfile_close(void);
 // module_view.c: draw the running module's view now (api->redraw)
 void modview_redraw(void);
+void modview_picture(int y, const uint16_t *row);  // a row of the view's picture (gv_view_t.pic_h)
 // The module RAM: GV_MOD_BASE on the unit
 uint8_t *modrun_ram(void);
 uint32_t modrun_room(void);                  // for a card module on this unit: GV_MOD_SIZE, or GV_MOD_SIZE_MAX with 40 KB of RAM

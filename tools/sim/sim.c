@@ -210,6 +210,7 @@ int main(int argc, char **argv) {
   scenario_sstv();
   scenario_textrx();
   scenario_dcf77();
+  scenario_picrx();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();

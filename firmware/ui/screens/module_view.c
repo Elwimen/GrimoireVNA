@@ -42,6 +42,7 @@ static systime_t keys_at;                    // when the floating keys were last
 static bool force;                           // redraw() asked for a draw
 static uint32_t hash_shown;
 static systime_t tick_at;
+static uint16_t pic_was;                     // the rows of the picture on the screen
 static bool heard;                           // a key or a finger since the last draw: what it did is drawn before tick() runs,
                                             // which may be long (the generator's goes on until the next key)
 
@@ -63,6 +64,7 @@ static void build(void) {
   if (!view.circuit) view.n_circuit = 0;
   if (!view.lines || view.n_rows) view.n_lines = 0;
   if (view.n_lines > GV_LINES) view.n_lines = GV_LINES;
+  if (view.kind != GV_VIEW_LIST || view.n_rows || view.pic_h > SCR_KEYS_Y - 60 - LIST_Y0) view.pic_h = 0;
   if (view.n_circuit > GV_PARTS) view.n_circuit = GV_PARTS;
   if (view.kind == GV_VIEW_CHART && view.points && mk >= view.points) {   // not placed yet: the middle
     mk = (int16_t)(view.points / 2);
@@ -112,7 +114,7 @@ static uint32_t view_hash(void) {
     uint8_t f[3] = { r->good, r->warn, r->rating };
     h = fnv(h, f, 3);
   }
-  h = fnv(h, &view.n_rows, 1);
+  h = fnv(h, &view.n_rows, 1); h = fnv(h, &view.pic_h, 2);
   h = fnv_s(h, view.big_label); h = fnv_s(h, view.big_value); h = fnv_s(h, view.big_unit);
   h = fnv(h, &view.big_rating, 1);
   for (int s = 0; s < view.n_series; s++) if (view.series[s]) h = fnv(h, view.series[s], view.points * (int)sizeof(float));
@@ -295,6 +297,7 @@ static void draw(bool fresh, uint16_t redraw) {
   else {
     int y1 = LIST_Y0 + rows_fit(LIST_Y0, SCR_KEYS_Y - 60) * ROW_H;
     draw_rows(LIST_Y0, y1, true);
+    if (view.pic_h) y1 += view.pic_h + 2;
     for (int i = 0; i < view.n_lines; i++, y1 += 18) gfx_text(8, y1, font(F_MONO_13), theme->text, GFX_LEFT, view.lines[i]);
     draw_note(y1 + 8);
     if (view.n_circuit && view.n_rows <= 6 && partc_ok()) scr_circuit(&view);
@@ -304,7 +307,16 @@ static void draw(bool fresh, uint16_t redraw) {
     scr_keys(keys());
     if (key >= 0) scr_jog_frame(keys(), key);
   }
-  gfx_render(0, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
+  // The module's picture stays where it is, unless another screen was there
+  const int ph = fresh || pic_was != view.pic_h ? 0 : view.pic_h;
+  pic_was = view.pic_h;
+  gfx_render(0, ph ? LIST_Y0 : gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
+  if (ph) gfx_render(LIST_Y0 + ph, gfx_height(), (uint16_t *)spi_buffer, SPI_BUFFER_SIZE, screens_flush);
+}
+void modview_picture(int y, const uint16_t *row) {
+  if (!pic_was || y < 0 || y >= pic_was || gv_api_file_busy() || screen_current() != &screen_module) return;
+  lcd_bulk_start(0, LIST_Y0 + y, SCR_W, 1, (const pixel_t *)row);
+  lcd_bulk_finish();
 }
 
 //------------------------------------------------------------------------------

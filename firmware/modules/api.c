@@ -212,7 +212,7 @@ static const gv_api_t table = {
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
   sizeof(gv_view_t), a_live, a_units, a_bands,
-  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play, a_text, source_stream, a_station, a_file_read, receiver_stream, a_set_now,
+  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play, a_text, source_stream, a_station, a_file_read, receiver_stream, a_set_now, modview_picture,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

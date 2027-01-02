@@ -122,6 +122,7 @@ void scenario_digital(void);
 void scenario_sstv(void);
 void scenario_textrx(void);
 void scenario_dcf77(void);
+void scenario_picrx(void);
 extern void (*sim_source_played)(void);      // called as the generator starts to play
 extern uint32_t sim_source_f; extern int sim_source_drive; extern int32_t sim_source_lo, sim_source_hi;   // the generator: 0 off; the offsets of its last 100 ms
 void sim_radio(double err, double noise);     // what is on PORT 2 for the receiver alone: nothing, the crystal off by err

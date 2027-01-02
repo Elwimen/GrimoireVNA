@@ -88,7 +88,7 @@ modulator or GNU Radio make one for our receiver (M, G); own means a test receiv
 | C2 | Morse and RTTY in: **done**, simulated down to −90 and −86 dBm | Text (`modules/textrx.c`) | envelope and speed; two tones, ITA2 | M: RTTYMod; own; G |
 | C3 | Navtex in: **done**, simulated down to −83 dBm | Text | SITOR-B, 100 baud, 170 Hz, the two-fold repetition; 518 kHz | own, G |
 | C4 | DCF77: **done**, simulated down to −89 dBm | Radio Clock (`modules/dcf77.c`) | 77.5 kHz, a few Hz wide, LO above; 59 bits with parities, two minutes that agree; sets the RTC (`api->set_now`) | own; S: RadioClock reads what we make |
-| C5 | SSTV and weather fax in | Sstv | the tone's frequency as brightness, sync, lines to a BMP on the card; fax 120 lines a minute, IOC 576 | own sender; a recording |
+| C5 | SSTV and weather fax in: **done**, simulated | Pictures (`modules/picrx.c`) | the tone's frequency as brightness, sync, lines to a BMP on the card; fax 120 lines a minute, IOC 576 | own sender; a recording |
 | C6 | VOR, ILS | Nav | 30 Hz AM against the 9960 Hz subcarrier's FM; 90 and 150 Hz. To receive only | G |
 | C7 | MeshCore (LoRa) | Mesh | 869.618 MHz on the LO's 3rd harmonic: LO 289.857 MHz, in reach. Dechirp and an FFT of 256 (SF8), CFO, de-interleaving, Hamming 4/8, whitening, CRC; then the packet's header and adverts. Real samples, one channel: the image side is heard too. What is private stays encrypted | M: ChirpChatMod (62.5 kHz), MeshtasticMod; S: ChirpChatDemod to compare |
 | C8 | Radiosonde, AIS | Sonde | RS41: 4800 baud GFSK, 400 to 406 MHz on the harmonic, Reed-Solomon; AIS 9600 GMSK. An amplifier | M: AISMod; a recording |
