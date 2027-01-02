@@ -661,12 +661,15 @@ uint32_t si5351_source(uint32_t f, uint8_t drive) {
   return alone(FREQ_CHANNEL, f, drive & SI5351_CLK_DRIVE_STRENGTH_MASK, NULL);
 }
 // So many millihertz from there, by the PLL alone: no reset, the phase goes on. In steps of 26 Hz over the division
-void si5351_source_offset(int32_t mhz) {
-  int64_t v = (int64_t)mhz * (int32_t)((rx_div & 0xFFFF) << (rx_div >> 16));
+int32_t si5351_source_offset(int32_t mhz) {
+  const int32_t d = (int32_t)((rx_div & 0xFFFF) << (rx_div >> 16));
+  int64_t v = (int64_t)mhz * d;
   const int32_t step = XTALFREQ / RX_STEPS * 1000;
   pll_short = true;
-  pll_a(rx_n + (uint32_t)(int32_t)((v + (v < 0 ? -step / 2 : step / 2)) / step));
+  const int32_t n = (int32_t)((v + (v < 0 ? -step / 2 : step / 2)) / step);
+  pll_a(rx_n + (uint32_t)n);
   pll_short = false;
+  return (int32_t)((int64_t)n * step / d);
 }
 void si5351_source_key(bool on) {
   si5351_write(SI5351_REG_3_OUTPUT_ENABLE_CONTROL, (uint8_t)~(SI5351_CLK0_EN|SI5351_CLK2_EN|(on ? SI5351_CLK1_EN : 0)));

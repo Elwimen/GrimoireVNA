@@ -205,6 +205,7 @@ int main(int argc, char **argv) {
   scenario_modmeter();
   scenario_siggen();
   scenario_packet();
+  scenario_digital();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();

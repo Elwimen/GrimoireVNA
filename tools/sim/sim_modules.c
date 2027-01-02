@@ -9,13 +9,13 @@
 #include "modrun.h"
 
 #define BUILTIN(var) extern const gv_hdr_t var##_header; const gv_mod_t *var##_header_init(const gv_api_t *a);
-BUILTIN(dips) BUILTIN(testmod) BUILTIN(coax) BUILTIN(lossgain) BUILTIN(filter) BUILTIN(choke) BUILTIN(rlc) BUILTIN(lcmatch) BUILTIN(crystal) BUILTIN(counter) BUILTIN(modmeter) BUILTIN(siggen) BUILTIN(packet)
+BUILTIN(dips) BUILTIN(testmod) BUILTIN(coax) BUILTIN(lossgain) BUILTIN(filter) BUILTIN(choke) BUILTIN(rlc) BUILTIN(lcmatch) BUILTIN(crystal) BUILTIN(counter) BUILTIN(modmeter) BUILTIN(siggen) BUILTIN(packet) BUILTIN(digital)
 #define ENTRY(var) { &var##_header, var##_header_init, NULL, NULL }
 // As firmware/modules/builtin.c lists them, and the test module second
 const modrun_builtin_t modrun_builtins[] = { ENTRY(dips), ENTRY(testmod), ENTRY(coax), ENTRY(lossgain), ENTRY(filter), ENTRY(choke),
-  ENTRY(rlc),   ENTRY(lcmatch), ENTRY(crystal), ENTRY(counter), ENTRY(modmeter), ENTRY(siggen), ENTRY(packet) };                          // from the card on the unit; here only with sim_card_modules
+  ENTRY(rlc),   ENTRY(lcmatch), ENTRY(crystal), ENTRY(counter), ENTRY(modmeter), ENTRY(siggen), ENTRY(packet), ENTRY(digital) };                          // from the card on the unit; here only with sim_card_modules
 bool sim_card_modules;
-#define CARD_MODULES 7
+#define CARD_MODULES 8
 bool partc_ok(void) { return true; }
 int modrun_builtin_count(void) { return partc_ok() ? (int)(sizeof modrun_builtins / sizeof modrun_builtins[0]) - (sim_card_modules ? 0 : CARD_MODULES) : 0; }
 

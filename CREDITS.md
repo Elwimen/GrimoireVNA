@@ -17,6 +17,7 @@ original copyright and license notice, and gains one line saying it was modified
 | [Renode](https://github.com/renode/renode) | Antmicro | MIT | 1.16.1, fork [Elwimen/renode](https://github.com/Elwimen/renode) `nanovna-h4` | Emulator, with the NanoVNA-H4 simulation (`nanovna-h4/`), for `tools/renode/check.sh`, as the submodule `third_party/renode`; not part of the firmware |
 | [ChibiOS](https://www.chibios.org) | Giovanni Di Sirio | RT: GPLv3; HAL: Apache-2.0 | as vendored in DipStick DT-2.0 (`a222717`) | RTOS and hardware drivers, in `third_party/ChibiOS` |
 | [FatFs](http://elm-chan.org/fsw/ff/) | ChaN | FatFs license (BSD-style) | as vendored in DipStick DT-2.0 | SD card file system, in `third_party/FatFs` |
+| [ft8_lib](https://github.com/kgoba/ft8_lib) | Kārlis Goba | MIT | 9fec6ca | The error-correcting code, checksum and message packing of FT8 and FT4, in `third_party/ft8_lib` (the sending half, rewritten without the C library), for `modules/digital.c` |
 | [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) | Mathieu Triay | SIL OFL 1.1 | google/fonts `f2b2c93db528` | Title font |
 | [Inter](https://github.com/rsms/inter) | Rasmus Andersson | SIL OFL 1.1 | google/fonts `dbfdcd6cf817` | Text font |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | JetBrains | SIL OFL 1.1 | google/fonts `5b2a790a0441` | Numbers and labels |

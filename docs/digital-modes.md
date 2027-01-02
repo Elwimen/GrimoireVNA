@@ -65,26 +65,37 @@ and FT8 (Franke, Somerville, Taylor, 2020); the JT65 paper (QEX, 2005); the Dayt
   would bring nearly 20 dB. Not measured at 144 MHz.
 - Decides steps 5 and 6: worth it from about −90 dBm, or −70 with the owner's word that an amplifier is fine.
 
-### 3. Digital, a module: FT8, FT4, then JT65 out
-- [ ] Message packing (77 bits), CRC-14, LDPC(174,91), sync, tones, smoothing. `kgoba/ft8_lib` (MIT, its LICENSE read
-      2027-01-02, commit 9fec6ca) as the base, credited in CREDITS.md.
-- [ ] Waits for its slot by the RTC; shows UTC, and steps of 0.1 s by hand for a clock that is off.
-- [ ] JT65: 72-bit packing, Reed-Solomon (63,12), interleaving, sync.
-- Checked by: tones against WSJT-X's own `ft8code`, `ft4code`, `jt65code`; WAV through its decoder; the unit into the SDR.
+### 3. Digital, a module: FT8 and FT4 out
+- [x] Packing (77 bits), CRC-14, LDPC(174,91), sync, tones, GFSK smoothing (`third_party/ft8_lib`, MIT, its LICENSE read 2027-01-02, commit 9fec6ca).
+- [x] The slot from the unit's clock, or SYNC; once, or every other slot; goes to and fro between the chip's steps, so 2 m is right on the average.
+- [x] Tones read back in `tools/host_tests/test_digital.c`; FT8 read by SDRangel at −15 dB in 2500 Hz (`tools/sdr/check.py ft8`).
+- [ ] FT4 by a decoder that is not ours (SDRangel has none; WSJT-X is not installed on the PC). The unit into the SDR.
 
-### 4. SSTV, a module: a picture from the card out, HF
-- [ ] Martin M1, Scottie S1, Robot 36; BMP of 320 by 256 from `GRIMOIRE/SSTV`; the callsign written into it.
-- [ ] FM as well, if step 0 allows.
-- Checked by: a WAV and two decoders; the unit into the SDR.
+## What the owner ticked (2027-01-02), in the order to build it
 
-### 5. Packet in
-- [ ] 1,200 and 2,200 Hz told apart on the demodulated signal, the bit clock, frames with a good CRC only, a list and a log on the card.
-- Checked by: recorded test tracks played into it on the PC; the owner's generator or a handheld radio.
+How each is tested on the PC is in the last column: `tools/sdr` plays a signal into SDRangel's demodulator (S), or has SDRangel's
+modulator or GNU Radio make one for our receiver (M, G); own means a test receiver or sender written for the test.
 
-### 6. SSTV in
-- [ ] Sync and VIS, a line at a time to a BMP on the card; on the screen if there is room for it.
+| | Mode | Module | What it needs | Test |
+|---|---|---|---|---|
+| A1 | Better hearing | Counter, Modulation | 12 dB of gain: 5 dB less noise. `FULL_DBM` goes down with it; Counter has 20 bytes left | host, the owner's generator |
+| A2 | Saved setups | all that send | a small file per module in `GRIMOIRE/`, or the settings; nothing goes out by itself after it | host |
+| A3 | The receiving base | firmware, one module source | channel filter and resampler after `demod.h`; a two-tone receiver with a bit clock; text and log views. Shared as source files, as `port2rx.h` is | own |
+| B1 | RTTY out, POCSAG out | Generator, or Text | 45.45 baud, 170 Hz, ITA2; POCSAG 512, 1200, 2400 at ±4.5 kHz: bench only | S: RTTYDemod, PagerDemod |
+| B2 | WSPR, JT65 out | Digital (3.1 KB of RAM left), or Slow | WSPR: K=32 r=1/2, 162 symbols, 4 tones 1.4648 Hz, even minutes; JT65: RS(63,12), 65 tones. WSPR wants the crystal corrected (REF 10M) | own decoder: none on the PC |
+| B3 | SSTV out, HF and FM | Sstv | Martin M1, Scottie S1, Robot 36 from the Dayton paper; BMP 320 x 256 read a line at a time (`file_read`) | own; SDRangel has none |
+| C1 | Packet in | Packet, or Hear | the two-tone receiver, HDLC; list and log | M: PacketMod; own sender |
+| C2 | Morse and RTTY in | Text | envelope and speed; two tones, ITA2 | M: RTTYMod; own; G |
+| C3 | Navtex in | Text | SITOR-B, 100 baud, 170 Hz, the two-fold repetition; 518 kHz | own, G |
+| C4 | DCF77 | Clock | 77.5 kHz, a few Hz wide, LO above; 59 bits with parities, two minutes that agree; sets the RTC (the API has no setter yet) | own; S: RadioClock reads what we make |
+| C5 | SSTV and weather fax in | Sstv | the tone's frequency as brightness, sync, lines to a BMP on the card; fax 120 lines a minute, IOC 576 | own sender; a recording |
+| C6 | VOR, ILS | Nav | 30 Hz AM against the 9960 Hz subcarrier's FM; 90 and 150 Hz. To receive only | G |
+| C7 | MeshCore (LoRa) | Mesh | 869.618 MHz on the LO's 3rd harmonic: LO 289.857 MHz, in reach. Dechirp and an FFT of 256 (SF8), CFO, de-interleaving, Hamming 4/8, whitening, CRC; then the packet's header and adverts. Real samples, one channel: the image side is heard too. What is private stays encrypted | M: ChirpChatMod (62.5 kHz), MeshtasticMod; S: ChirpChatDemod to compare |
+| C8 | Radiosonde, AIS | Sonde | RS41: 4800 baud GFSK, 400 to 406 MHz on the harmonic, Reed-Solomon; AIS 9600 GMSK. An amplifier | M: AISMod; a recording |
+| D1 | Measuring | Counter or its own | channel power, noise figure by the Y factor, a day's log of a level (SID) | host |
+| D2 | The unit as SDRangel's receiver | firmware, tools | 192,000 samples of 16 bits a second is 384 KB/s over USB CDC: measure first; then a bridge on the PC (RemoteTCPInput, or UDP) | the unit |
 
-Receiving FT8 is not planned: 15 seconds of spectrum and its decoder need far more memory than the 40 KB of this MCU.
+Not ticked, so not built: pager and DSC receiving.
 
 ## Rules
 - Nothing goes out by itself: every transmission starts with ON, a repeat included, and BACK ends it.

@@ -166,6 +166,7 @@ siggen_fm 94e32682
 siggen_text 4c8ee53f
 siggen_morse 4b8e5b4c
 packet 9e3c0d3c
+digital 832ef394
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487

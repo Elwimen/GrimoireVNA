@@ -125,10 +125,12 @@ int main(void) {
     si5351_source(src[i], d);
     for (int k = 0; k < 7; k++) {
       if (off[k] < 0 && src[i] < 20000) continue;
-      si5351_source_offset(off[k]);
+      int32_t is = si5351_source_offset(off[k]);
       uint32_t div = (rx_div & 0xFFFF) << (rx_div >> 16);
       double got = clk_hz(reg, 1), want = src[i] + off[k] * 1e-3, e = got - want;
       cases++;
+      double told = clk_hz(reg, 1) - rx_n * 26.0 / ((rx_div & 0xFFFF) << (rx_div >> 16)) - is * 1e-3;
+      if (told > 0.002 || told < -0.002) { printf("  FAIL source %u Hz %+d mHz: says %d\n", src[i], off[k], is); fails++; }
       if ((e < 0 ? -e : e) > 26.0 / div + 1e-3 || !(reg[16] & SI5351_CLK_POWERDOWN) || (reg[17] & 0x83) != d || clk_hz(reg, 2) != 8e6) {
         printf("  FAIL source %u Hz %+d mHz drive %d: %.3f, controls %02x %02x, codec %.0f\n", src[i], off[k], d, got, reg[16], reg[17], clk_hz(reg, 2)); fails++;
       }

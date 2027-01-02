@@ -13,7 +13,7 @@ CFLAGS  = $(ARCH) -I. -Os -std=c11 -Wall -Wextra -ffreestanding -fno-common -ffu
           -fdata-sections -ffast-math -fsingle-precision-constant
 LDFLAGS = $(ARCH) -nostdlib -nostartfiles -T mod.ld -Wl,--gc-sections,--no-warn-rwx-segments,-Map=$(basename $@).map
 
-CARD := dips rlc lcmatch crystal lossgain filter choke coaxtest counter modmeter siggen packet
+CARD := dips rlc lcmatch crystal lossgain filter choke coaxtest counter modmeter siggen packet digital
 MODS := $(CARD)
 OUT  := $(foreach m,$(MODS),build/$(shell echo $(m) | tr a-z A-Z).GVM)
 
@@ -25,9 +25,11 @@ SRC_filter   = filtercheck.c $(FW)/analysis/port2.c $(MATH)
 SRC_choke    = chokecheck.c $(FW)/analysis/port2.c $(MATH)
 SRC_counter  = counter.c $(MATH)
 SRC_modmeter = modmeter.c $(MATH)
+FT8 = ../third_party/ft8_lib
+SRC_digital = digital.c $(FT8)/ft8_tx.c
 SRC_coaxtest = coaxtest.c $(FW)/analysis/cable.c $(MATH)
 src   = $(or $(SRC_$(1)),$(1).c)
-CFLAGS += -DGV_MOD_CARD -I$(FW)/analysis -I$(FW)/measure -D__USE_VNA_MATH__ -D__FPU_PRESENT=1 -D__FPU_USED=1 '-D__STATIC_INLINE=static inline'
+CFLAGS += -DGV_MOD_CARD -I../third_party/ft8_lib -I$(FW)/analysis -I$(FW)/measure -D__USE_VNA_MATH__ -D__FPU_PRESENT=1 -D__FPU_USED=1 '-D__STATIC_INLINE=static inline'
 
 all: $(OUT)
 

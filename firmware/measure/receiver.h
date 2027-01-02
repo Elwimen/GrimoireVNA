@@ -42,6 +42,7 @@ uint32_t source_set(uint32_t f, int drive);
 int source_play(int32_t (*next)(uint32_t slot));
 // The same with per_second values, 100 to 50,000, by the CPU's own clock (its 8 MHz crystal: some tens of ppm). *late:
 // how many were not asked for, as the one before had not gone out yet (drivers/i2c.h says how fast orders go)
+// Between two of the chip's steps (4.3 Hz apart at 144 MHz) it goes to and fro, so that on the average it is right.
 int source_stream(int32_t (*next)(uint32_t n), uint32_t per_second, uint32_t *late);
 
 // The I2S interrupt hands each half of its buffer over here while a capture runs (measure/sweep.c)

@@ -122,13 +122,13 @@ int source_stream(int32_t (*next)(uint32_t n), uint32_t per_second, uint32_t *la
   DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
   const uint32_t per = (STM32_CORE_CLOCK * 1000000U) / per_second, more = (STM32_CORE_CLOCK * 1000000U) % per_second;
   uint32_t due = DWT->CYCCNT, rest = 0, missed = 0;
-  int32_t was = 0;
-  bool keyed = true, first = true;
+  int32_t over = 0;                          // mHz owed from the step before
+  bool keyed = true;
   int done = 0;
   for (uint32_t at = 0; !operation_requested && !ui_hold_due();) {
     int32_t v = next(at);
     if (v == SOURCE_END) { done = 1; break; }
-    if (v != SOURCE_OFF && (first || v != was)) { si5351_source_offset(v); was = v; first = false; }
+    if (v != SOURCE_OFF) { v += over; over = v - si5351_source_offset(v); }
     if (keyed != (v != SOURCE_OFF)) si5351_source_key(keyed = v != SOURCE_OFF);
     for (int n = 0; ; n++) {
       at++; due += per; rest += more;
