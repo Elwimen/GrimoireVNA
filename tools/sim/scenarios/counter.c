@@ -69,7 +69,7 @@ void scenario_counter(void) {
   sim_tap(270, 455); settle(); wake(); sim_tap(200, 455); settle(); sim_advance(1200); settle();
   SIM_CHECK(sim_text_contains("4 signals. A push") && sim_text_shown("60.000"), "CHART, OUT: the whole range again");
   wake(); sim_tap(200, 455); settle();
-  SIM_CHECK(sim_text_shown("One frequency") && sim_text_shown("14.074 MHz") && sim_text_shown("27.185 MHz") && sim_text_shown("7.030 MHz") && sim_text_shown("42.222 MHz  H3") && sim_text_contains("20 dBc"), "LIST: four, the strongest's 3rd harmonic marked, dBc under it");
+  SIM_CHECK(sim_text_shown("One frequency") && sim_text_shown("14.074 MHz") && sim_text_shown("27.185 MHz") && sim_text_shown("7.030 MHz") && sim_text_shown("42.222 MHz  H3") && sim_text_contains("19 dBc"), "LIST: four, the strongest's 3rd harmonic marked, dBc under it");
   shot("counter_list");
   sim_push(); second(); second();
   SIM_CHECK(receiver_on() && sim_text_contains("14.074 104.") && sim_text_contains("Clock not checked") && sim_text_contains(" %  ") && sim_text_shown("RESET"), "a push: measured, wrong by the crystal's 1.37 ppm, and says it is not checked");

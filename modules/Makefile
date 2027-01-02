@@ -34,6 +34,9 @@ CFLAGS += -DGV_MOD_CARD -I../third_party/ft8_lib -I$(FW)/analysis -I$(FW)/measur
 all: $(OUT)
 
 .SECONDEXPANSION:
+# Counter fills its 14 KB: compiled as one piece it is some 100 bytes smaller (2027-01-02)
+build/counter.elf: CFLAGS += -flto
+
 build/%.elf: $$(call src,%) crt.c gv_mod.h port2rx.h grimoire_module.h mod.ld Makefile | build
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(call src,$*) crt.c -lgcc
 	$(SIZE) $@

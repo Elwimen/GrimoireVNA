@@ -51,6 +51,8 @@ static const gv_api_t *api;
 static uint16_t nn = N;                        // samples a look, now
 static uint8_t autom, gone;                    // AUTO is on; readings since it was last heard
 static float *buf;                             // samples, spectrum, or I and Q
+static uint8_t gain;                           // the last look's: RX_GAIN, or 0 near a strong signal
+static float loud(void) { return gain ? 1 : RX_LOUD; }
 typedef struct { uint32_t lo; float ifr, db; uint8_t h; uint32_t f; } tone_t;   // h: the LO's harmonic looked for; f: once known
 static tone_t t[MAXT];
 static uint8_t nt;
@@ -68,7 +70,7 @@ static uint32_t f_at;                          // what is being measured (Hz)
 static uint32_t f_hz; static float f_rest, level, thd, sinad;   // the reading: whole hertz (without the crystal's error) and the rest
 enum { R_NONE, R_OK, R_GONE, R_MOVES };
 static uint8_t reading;
-static char row_l[GV_ROWS - 2][20], row_v[GV_ROWS - 2][26], mk[44], big[20], rv[4][26], yl[28], note[110];
+static char row_l[GV_ROWS - 2][18], row_v[GV_ROWS - 2][26], mk[44], big[20], rv[4][26], yl[28], note[110];
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 static void start_one(uint32_t f);
@@ -87,33 +89,38 @@ static void transform(void) {
     j ^= b;
     if (i < j) for (int k = 0; k < 2; k++) { float v = buf[2 * i + k]; buf[2 * i + k] = buf[2 * j + k]; buf[2 * j + k] = v; }
   }
-  // cos and sin of -360 / 2, 4, 8 ... 256 degrees
-  static const float c[8] = { -1, 0, 0.70710678f, 0.92387953f, 0.98078528f, 0.99518473f, 0.99879546f, 0.99969882f };
-  static const float s[8] = { 0, -1, -0.70710678f, -0.38268343f, -0.19509032f, -0.09801714f, -0.04906767f, -0.02454123f };
+  // The sine of -360 / 2, 4, 8 ... 512 degrees; the cosine is one less twice the square of the half's
+  static const float s[9] = { 0, -1, -0.70710678f, -0.38268343f, -0.19509032f, -0.09801714f, -0.04906767f, -0.02454123f, -0.01227154f };
   for (int len = 2, e = 0; len <= n; len <<= 1, e++) {
-    float wr = 1, wi = 0;
+    float wr = 1, wi = 0, c = 1 - 2 * s[e + 1] * s[e + 1];
     for (int k = 0; k < len / 2; k++) {
       for (int i = k; i < n; i += len) {
         float *a = &buf[2 * i], *b = &buf[2 * (i + len / 2)];
         float xr = b[0] * wr - b[1] * wi, xi = b[0] * wi + b[1] * wr;
         b[0] = a[0] - xr; b[1] = a[1] - xi; a[0] += xr; a[1] += xi;
       }
-      float w = wr * c[e] - wi * s[e]; wi = wr * s[e] + wi * c[e]; wr = w;
+      float w = wr * c - wi * s[e]; wi = wr * s[e] + wi * c; wr = w;
     }
   }
 }
 
 // Tune, take N samples, and leave the power of bin k (1 .. N/2 - 1) in buf[2k]; 0: a key came, or out of range
 static uint32_t look(uint32_t lo, int skip) {
-  lo = api->rx(lo, 2, 0, 0);
   int16_t *x = (int16_t *)(void *)buf + nn;     // the samples in the upper half, spread out from the bottom
-  if (!lo || api->rx_samples(x, nn, skip) < nn) return 0;
+  float mean;
+  for (gain = RX_GAIN;; gain = 0) {
+    int most = 0;
+    lo = api->rx(lo, 2, gain, 0);
+    if (!lo || api->rx_samples(x, nn, skip) < nn) return 0;
+    mean = 0;
+    for (int i = 0; i < nn; i++) { mean += x[i]; if (x[i] > most) most = x[i]; }
+    if (most < RX_MOST || !gain) break;
+  }
   const float cs = nn == N ? 0.99992470f : 0.99969882f, ss = nn == N ? 0.01227154f : 0.02454123f;   // 360 / nn degrees: a Hann window
-  float wc = 1, ws = 0, mean = 0;
-  for (int i = 0; i < nn; i++) mean += x[i];
+  float wc = 1, ws = 0;
   mean /= nn;
   for (int i = 0; i < nn; i++) {
-    buf[i] = ((float)x[i] - mean) * (0.5f - 0.5f * wc);
+    buf[i] = ((float)x[i] - mean) * (0.5f - 0.5f * wc) * loud();
     float v = wc * cs - ws * ss; ws = wc * ss + ws * cs; wc = v;
   }
   transform();
@@ -432,7 +439,7 @@ static void clean(float noise, float amp) {
   float sum = 0;
   int n = 0;
   for (uint32_t m = 2; m <= 5 && f_hz * m < F_H1; m++, n++) {
-    api->rx(f_hz * m + (uint32_t)(int32_t)(f_rest * (float)m) + (f_hz * m < F_ABOVE ? 12000 : (uint32_t)-12000), 2, 0, 0);
+    api->rx(f_hz * m + (uint32_t)(int32_t)(f_rest * (float)m) + (f_hz * m < F_ABOVE ? 12000 : (uint32_t)-12000), 2, gain, 0);
     if (!api->rx_iq(buf, 1, 128, 6)) return;   // a key: the figures before stay
     sum += buf[0] * buf[0] + buf[1] * buf[1];
   }
@@ -457,7 +464,7 @@ static void one(void) {
   // Nearer: 50 ms for a slope of up to 1 kHz, then a second for one of up to 100 Hz
   for (int pass = 0; pass < 2; pass++) {
     if (f - F_MIN + 1000 > F_MAX) { lost(); return; }   // the LO itself, at 0 Hz
-    lo = api->rx((f - (uint32_t)(up * 12000)) / h, 2, 0, &uhz);
+    lo = api->rx((f - (uint32_t)(up * 12000)) / h, 2, gain, &uhz);
     if (!slope(pass ? NIQ : 100, pass ? 16 : 2, 6, &hz, &amp)) return;
     if (absf(hz) > (pass ? 110 : 900) || amp * amp < 0.6f * was) {   // heard, but not standing still (the narrow look hears less of it): towards the middle of where it goes
       reading = R_MOVES; gone = 0; f_at += (uint32_t)((int32_t)(f - f_at) / 4);
@@ -468,7 +475,7 @@ static void one(void) {
   }
   f_hz = lo * h + (uint32_t)(up * 12000);
   f_rest = (float)uhz * 1e-6f * (float)h + (float)up * hz;
-  level = 2 * vna_log10f_x_10(amp) + FULL_DBM - 15 * 6.0206f + (h == 3 ? 9.5f : 0);
+  level = 2 * vna_log10f_x_10(amp * loud()) + FULL_DBM - 15 * 6.0206f + (h == 3 ? 9.5f : 0);
   f_at = f;                                    // follows it when it drifts
   if (carrier_f - f + 2000 < 4000) carrier = level;   // the strongest itself: known better now
   stats_add();
@@ -621,7 +628,7 @@ static void build(gv_view_t *v) {
     char *p = cat(mhz(row_l[i], t[i].f + 500, 3), " MHz");
     uint32_t m = carrier_f ? (t[i].f + carrier_f / 2) / carrier_f : 0;
     int32_t d = (int32_t)(t[i].f - m * carrier_f);
-    if (m > 1 && d < 300 * (int32_t)m && d > -300 * (int32_t)m) api->fmt_uint(cat(p, "  H"), m);   // the strongest's harmonic
+    if (m > 1 && m < 100 && d < 300 * (int32_t)m && d > -300 * (int32_t)m) api->fmt_uint(cat(p, "  H"), m);   // the strongest's harmonic
     dbc(row_v[i], t[i].db, 0);
     v->rows[i] = (gv_row_t){ row_l[i], row_v[i], i == 0, 0, 0 };
   }
@@ -666,4 +673,4 @@ static const gv_mod_t *init(const gv_api_t *a) {
   return &mod;
 }
 
-GV_MODULE_HEADER(counter_header, "Counter", "What is on PORT 2, and its frequency", "CNTR", 1, init);
+GV_MODULE_HEADER(counter_header, "Counter", "What is on PORT 2, and its frequency", "CNTR", 2, init);

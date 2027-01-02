@@ -21,12 +21,13 @@
 #define F_H1    289800000u                     // above it the LO's 3rd harmonic listens
 #define F_MAX   869900000u
 #define STEP    35000u                         // of the LO, finding
-#define WEAK    -55.0f                         // dBm: the noise of all 96 kHz is some 10 dB under this
+#define WEAK    -60.0f                         // dBm: the noise of all 96 kHz is some 10 dB under this
 #define PI      3.14159265f
 
 static const gv_api_t *api;
 static float *buf;                             // the pairs (rx_buffer)
 static float col[NC];
+static uint8_t gain;                           // RX_GAIN, or 0 for a strong one
 enum { S_START, S_FIND, S_SIDE, S_RUN };
 static uint8_t state, found, weak;
 static uint32_t f_now, s_lo, s_hi, s_f, top_lo; static float top;   // the signal; finding: the range, the LO, the best so far
@@ -49,10 +50,14 @@ static uint32_t lo_for(uint32_t f) { return f > F_H1 ? (f - IF_HZ) / 3 : f - IF_
 // How much there is at this LO, as amplitude squared; < 0: a key came
 static float loud(uint32_t lo) {
   int16_t *x = (int16_t *)(void *)buf;
-  if (!api->rx(lo, 2, 0, 0) || api->rx_samples(x, 256, 3) < 256) return -1;
-  float s = 0, m = 0;
-  for (int i = 0; i < 256; i++) { m += x[i]; s += (float)x[i] * x[i]; }
-  return (s - m * m / 256) / 128;
+  for (gain = RX_GAIN;; gain = 0) {
+    if (!api->rx(lo, 2, gain, 0) || api->rx_samples(x, 256, 3) < 256) return -1;
+    float s = 0, m = 0;
+    for (int i = 0; i < 256; i++) { m += x[i]; s += (float)x[i] * x[i]; }
+    s = (s - m * m / 256) / 128;
+    if (!gain) return s * RX_LOUD * RX_LOUD;
+    if (s < (float)RX_MOST * RX_MOST) return s;
+  }
 }
 static void find(void) {
   api->range(&s_lo, &s_hi);
@@ -63,7 +68,7 @@ static void find(void) {
   api->set_tick(20);
 }
 static void run(uint32_t f) {
-  f_now = f; state = S_RUN; found = 0; hunting = 1; e_now = 0; best = 0; any = 0; weak = 0;
+  f_now = f; gain = RX_GAIN; state = S_RUN; found = 0; hunting = 1; e_now = 0; best = 0; any = 0; weak = 0;
   api->set_tick(20);
 }
 static void finding(void) {
@@ -80,7 +85,7 @@ static void finding(void) {
 }
 // The signal is within a step of the loudest LO, on either side: from 46 kHz lower it is above for sure
 static void side(void) {
-  uint32_t h = top_lo > F_H1 ? 3 : 1, lo = api->rx((top_lo - 46000) / h, 2, 0, 0);
+  uint32_t h = top_lo > F_H1 ? 3 : 1, lo = api->rx((top_lo - 46000) / h, 2, gain, 0);
   if (!lo || !api->rx_demod(buf, 64, 16, 8)) return;
   float at = IF_HZ;
   for (int i = 0; i < 64; i++) at += buf[2 * i] / 64;
@@ -182,20 +187,23 @@ static void chart(const wave_t *v, int c, float step) {
 }
 
 static void measure(void) {
-  uint32_t uhz, h = f_now > F_H1 ? 3 : 1, lo = api->rx(lo_for(f_now), 2, 0, &uhz);
+  uint32_t uhz, h = f_now > F_H1 ? 3 : 1, lo = api->rx(lo_for(f_now), 2, gain, &uhz);
   if (!lo || !api->rx_demod(buf, NP, every[e_now], 8)) return;
   const float step = (float)every[e_now] / 96000;
   // The level, put right for the receiver's fall at the frequency of the moment; where it is all but gone (AM of
   // 100 %), the frequency is only noise: as it was before
-  float mean = 0;
-  for (int i = 0; i < NP; i++) mean += buf[2 * i + 1] / NP;
+  float mean = 0, most = 0;
+  for (int i = 0; i < NP; i++) { mean += buf[2 * i + 1] / NP; if (buf[2 * i + 1] > most) most = buf[2 * i + 1]; }
+  // Too strong for the gain: without it from now on, until it is far weaker (AM's peaks are twice the mean)
+  if (gain && most > RX_MOST) { gain = 0; return; }
+  if (!gain && most < RX_MOST / (RX_LOUD * 2.5f)) { gain = RX_GAIN; return; }
   for (int i = 0; i < NP; i++) {
     if (i && buf[2 * i + 1] < 0.08f * mean) buf[2 * i] = buf[2 * i - 2];
     buf[2 * i + 1] *= rx_gain(buf[2 * i] + IF_HZ);
   }
   mean = 0;
   for (int i = 0; i < NP; i++) mean += buf[2 * i + 1] / NP;
-  level = 2 * vna_log10f_x_10(mean + 1e-3f) - 15 * 6.0206f + FULL_DBM + (h == 3 ? 9.5f : 0);
+  level = 2 * vna_log10f_x_10((gain ? 1 : RX_LOUD) * mean + 1e-3f) - 15 * 6.0206f + FULL_DBM + (h == 3 ? 9.5f : 0);
   weak = level < WEAK;
   if (weak) { found = 1; any = 0; hunting = 1; e_now = 0; best = 0; return; }
   float fs_ = 0, as = 0;                       // the carrier's frequency, where AM leaves the most of it
@@ -258,7 +266,7 @@ static void build(gv_view_t *v) {
   v->note = note;
   if (state != S_RUN || !found || weak) {
     v->kind = GV_VIEW_LIST;
-    if (state == S_START) v->note = "FM or AM on a signal at PORT 2. FIND takes the strongest in RANGE, FREQ goes straight to one. From -50 dBm up, no more than 0 dBm.";
+    if (state == S_START) v->note = "FM or AM on a signal at PORT 2. FIND takes the strongest in RANGE, FREQ goes straight to one. From -55 dBm up, no more than 0 dBm.";
     else if (state != S_RUN) { char *p = mhz(cat(note, "Looking for the strongest: "), s_f, 1); cat(p, " MHz."); v->action = 0; v->key2 = 0; v->range = 0; }
     else { char *p = mhz(cat(note, found ? "Too weak at " : "Measuring at "), f_now + 500, 3); cat(p, " MHz."); }
     return;
@@ -307,4 +315,4 @@ static const gv_mod_t *init(const gv_api_t *a) {
   return &mod;
 }
 
-GV_MODULE_HEADER(modmeter_header, "Modulation", "FM and AM: how much, how fast", "MODU", 1, init);
+GV_MODULE_HEADER(modmeter_header, "Modulation", "FM and AM: how much, how fast", "MODU", 2, init);

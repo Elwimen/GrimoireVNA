@@ -10,7 +10,7 @@ hears well enough. Written before the work; each step is ticked when it is done 
 | Output | PORT 1, constant strength, square wave, 10 kHz to 290 MHz, −10 to +1 dBm into 50 Ω at HF, some 2 dB less at 144 MHz | `docs/hardware/README.md` |
 | Frequency steps | 26 Hz over the division: 0.4 Hz at 14 MHz, 4.3 Hz at 144.8 MHz, without a PLL reset | `drivers/si5351.c` |
 | Steps a second | 4,000 (`source_play`, every 250 µs). `source_stream`: **13,200 measured** on the owner's unit (0.3 % skipped, a 2,200 Hz tone of 3 kHz FM, at 14 and 144.8 MHz; 2027-01-02), 9,600 without any, some 14,000 at the most | `drivers/i2c.h` |
-| Receiver | PORT 2, demodulated at 96,000 values a second, no amplifier and no filter before the mixer, from some −50 dBm at gain 0 | `measure/demod.h` |
+| Receiver | PORT 2, demodulated at 96,000 values a second, no amplifier and no filter before the mixer, from some −55 dBm in its whole width | `measure/demod.h` |
 | Text | 42 keys (`api->text`) | `ui/screens/textpad.c` |
 | Clock | RTC, whole seconds, not set on the owner's unit | `tools/set_time.py` |
 
@@ -78,7 +78,7 @@ modulator or GNU Radio make one for our receiver (M, G); own means a test receiv
 
 | | Mode | Module | What it needs | Test |
 |---|---|---|---|---|
-| A1 | Better hearing | Counter, Modulation | 12 dB of gain: 5 dB less noise. `FULL_DBM` goes down with it; Counter has 20 bytes left | host, the owner's generator |
+| A1 | Better hearing: **done** | Counter, Modulation | 12 dB of gain, 5 dB less noise (`modules/port2rx.h`); a signal too strong for it, from some −2 dBm, is heard without | host; the owner's generator: to do |
 | A2 | Saved setups | all that send | a small file per module in `GRIMOIRE/`, or the settings; nothing goes out by itself after it | host |
 | A3 | The receiving base | firmware, one module source | channel filter and resampler after `demod.h`; a two-tone receiver with a bit clock; text and log views. Shared as source files, as `port2rx.h` is | own |
 | B1 | RTTY out, POCSAG out | Generator, or Text | 45.45 baud, 170 Hz, ITA2; POCSAG 512, 1200, 2400 at ±4.5 kHz: bench only | S: RTTYDemod, PagerDemod |

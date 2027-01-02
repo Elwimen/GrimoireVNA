@@ -7,11 +7,12 @@
 #define GV_MOD_HOST
 #include "../../modules/modmeter.c"
 #include "../sim/radio.h"
+#define NO_GAIN 11.8                           // dBm that fills the codec without gain, which radio.h counts from
 
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL " __VA_ARGS__); printf("\n"); } } while (0)
 static uint32_t r_lo = 1000000, r_hi = 60000000;
-static uint32_t t_rx(uint32_t lo, int port, int gain, uint32_t *uhz) { (void)gain; CHECK(!lo || port == 2, "port"); return radio_tune(lo, uhz); }
+static uint32_t t_rx(uint32_t lo, int port, int gain, uint32_t *uhz) { CHECK(!lo || port == 2, "port"); radio.gain = gain; return radio_tune(lo, uhz); }
 static void t_range(uint32_t *lo, uint32_t *hi) { *lo = r_lo; *hi = r_hi; }
 static void t_none(void) {}
 static void t_tick(uint32_t ms) { (void)ms; }
@@ -56,8 +57,14 @@ int main(void) {
   { on_air(18e6, 700); radio.fm_dev = 3000; radio.fm_rate = 100; radio.square = 1; run(18000000); int n = settle_(); show("FSK, 3000 Hz at 100 Hz", n);
     CHECK(any && !is_am && fm.off > 0.15 && fabs(size_of(&fm) - 3000) < 200 && fabs(fm.rate - 100) < 1, "FSK: %.0f at %.1f", size_of(&fm), fm.rate); }
   { on_air(18e6, 700); run(18000000); for (int i = 0; i < 24; i++) { tick(); CHECK(!any, "a plain carrier: nothing (%d: %s %.4f at %.1f)", i, is_am ? "AM" : "FM", is_am ? am.size : fm.size, is_am ? am.rate : fm.rate); any = 0; } show("a plain carrier", 24);
-    CHECK(fabs(centre + f_now - 18e6) < 5, "its frequency: %.1f off", centre + f_now - 18e6); CHECK(fabs(level - (20 * log10(700 / 32768.) + FULL_DBM)) < 0.5, "its level %.1f", level); }
+    CHECK(fabs(centre + f_now - 18e6) < 5, "its frequency: %.1f off", centre + f_now - 18e6); CHECK(fabs(level - (20 * log10(700 / 32768.) + NO_GAIN)) < 0.5, "its level %.1f", level); }
   { on_air(18e6, 700); radio.fm_dev = 5000; radio.fm_rate = 1000; run(18000000); settle_(); radio.fm_dev = 0; radio.am = 0.5; radio.am_rate = 30; int n = settle_(); n += settle_(); tick(); n += settle_(); show("FM, then AM instead", n); CHECK(any && is_am && fabs(am.size - 0.5) < 0.02, "changes over"); }
+  for (int k = 0; k < 3; k++) {                // strong: the gain goes off, and comes back
+    on_air(7.1e6, k == 1 ? 700 : 12000); radio.am = 1; radio.am_rate = 1000; if (!k) run(7100000); else { tick(); tick(); tick(); }
+    int n = settle_(); show(k == 1 ? "AM, weaker again" : "AM of 100 %, strong", n);
+    CHECK(any && is_am && fabs(am.size - 1) < 0.03 && am.off < 0.05 && gain == (k == 1 ? RX_GAIN : 0), "strong AM: %.3f, gain %d", am.size, gain);
+    CHECK(fabs(level - (20 * log10(radio.sig[0].a / 32768) + NO_GAIN)) < 0.5, "its level %.1f", level);
+  }
   { on_air(18e6, 0); run(18000000); tick(); tick(); CHECK(weak && !any, "nothing there: too weak"); }
   printf("FIND\n");
   static const double at[] = { 18e6, 1.2e6, 55.555e6, 7.0305e6, 10.0421e6, 200e3 };

@@ -15,7 +15,7 @@ uint32_t sim_source_f; int sim_source_drive; int32_t sim_source_lo, sim_source_h
 static uint32_t sim_source_starts;
 uint32_t source_set(uint32_t f, int drive) {
   sim_source_starts++; if (f && (f < SOURCE_MIN || f > SOURCE_MAX)) return 0; source_quiet = f && drive < 0; sim_source_f = drive < 0 ? 0 : f; sim_source_drive = drive; return f; }
-uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) { (void)port; (void)gain; sim_source_f = 0; source_quiet = false; return radio_tune(lo, uhz); }
+uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) { (void)port; radio.gain = gain; sim_source_f = 0; source_quiet = false; return radio_tune(lo, uhz); }
 bool receiver_on(void) { return radio.lo > 0 || sim_source_f || source_quiet; }
 // A capture takes its time, as on the unit, and a key or a finger that comes meanwhile ends it
 static bool take(int ms) { while (ms-- > 0 && !operation_requested && !ui_hold_due()) sim_advance(1); return operation_requested || ui_hold_due(); }

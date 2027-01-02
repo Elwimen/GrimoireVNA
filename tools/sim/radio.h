@@ -20,6 +20,7 @@ static struct {
   double err, noise, own_if, own_a;           // err: the crystal, relative
   double lo;                                  // as it really is; 0: off
   double at;                                  // seconds since the start, so phases go on from one capture to the next
+  int gain;                                   // the codec's, in 0.5 dB steps: what is in `a` is without it
   int looks, stop_after;                      // > 0: a key comes after this many captures
 } radio;
 
@@ -48,7 +49,7 @@ static double radio_noise(void) { double s = 0; for (int i = 0; i < 6; i++) s +=
 // One sample, i samples after radio.at
 static double radio_sample(long i) {
   const double fs = 192000 * (1 + radio.err);
-  double t = radio.at + i / fs, v = radio_noise(), fm = 0, now = 0, am = 1;               // now: how far the first signal is from its middle
+  double t = radio.at + i / fs, v = 0, fm = 0, now = 0, am = 1;               // now: how far the first signal is from its middle
   if (radio.fm_dev > 0) {                    // the phase: the integral of the frequency
     double x = fmod(radio.fm_rate * t, 1.0);
     fm = radio.square ? 2 * M_PI * radio.fm_dev / radio.fm_rate * (x < 0.5 ? x : 1 - x) : radio.fm_dev / radio.fm_rate * sin(2 * M_PI * x);
@@ -66,7 +67,8 @@ static double radio_sample(long i) {
   }
   if (radio.lo < 96000) v += RADIO_LEAK * radio_fall(radio.lo) * cos(2 * M_PI * fmod(radio.lo * t, 1.0) + 1);
   if (radio.own_a > 0) v += radio.own_a * cos(2 * M_PI * fmod(radio.own_if * t, 1.0));
-  return v;
+  double g = pow(10, radio.gain / 40.0);       // the noise: two thirds the codec's own, the rest the mixer's (measured: 12 dB more, 4.4 dB better)
+  return v * g + radio_noise() * sqrt(0.683 + 0.317 * g * g);
 }
 static int radio_stop(void) { radio.looks++; return radio.stop_after && radio.looks > radio.stop_after; }
 static int radio_samples(int16_t *dst, int n, int skip) {

@@ -7,13 +7,14 @@
 #define GV_MOD_HOST
 #include "../../modules/counter.c"
 #include "../sim/radio.h"
+#define NO_GAIN 11.8                           // dBm that fills the codec without gain, which radio.h counts from
 
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL " __VA_ARGS__); printf("\n"); } } while (0)
 
 static uint32_t r_lo = 1000000, r_hi = 60000000;
 static int32_t ppb;
-static uint32_t t_rx(uint32_t lo, int port, int gain, uint32_t *uhz) { CHECK(!lo || (port == 2 && gain >= 0 && gain <= 95), "port %d gain %d", port, gain); return radio_tune(lo, uhz); }
+static uint32_t t_rx(uint32_t lo, int port, int gain, uint32_t *uhz) { CHECK(!lo || (port == 2 && gain >= 0 && gain <= 95), "port %d gain %d", port, gain); radio.gain = gain; return radio_tune(lo, uhz); }
 static void t_range(uint32_t *lo, uint32_t *hi) { *lo = r_lo; *hi = r_hi; }
 static void t_none(void) {}
 static void t_tick(uint32_t ms) { (void)ms; }
@@ -37,7 +38,7 @@ static void whole(void) { scan(); for (ticks = 0; ticks < 100000 && state != S_C
 static void chart(const char *what, int n, const double *f, const double *a, double noise_db) {
   double w = (double)(s_hi - s_lo) / (NC - 1), top = -200; int at = 0;
   for (int i = 0; i < n; i++) {
-    int k = (int)((f[i] - s_lo) / w + 0.5); double want = 20 * log10(a[i] / 32768) + FULL_DBM;
+    int k = (int)((f[i] - s_lo) / w + 0.5); double want = 20 * log10(a[i] / 32768) + NO_GAIN;
     CHECK(fabs(col[k] - want) < 2, "%s: chart %.1f dB at %.4f MHz, not %.1f", what, col[k], f[i] / 1e6, want);
   }
   for (int k = 0; k < NC; k++) {
@@ -134,7 +135,7 @@ int main(void) {
     on_air(1e-6, 2); double f = 6e3 * pow(170, k / 119.); tone(f, 1000); r_lo = 5000; r_hi = 1200000; whole();
     CHECK(nt == 1 && fabs(t[0].f - f) < 200, "%.0f Hz: %d found, first %u", f, nt, nt ? t[0].f : 0);
     got = read_at(f + 100); CHECK(fabs(got * (1 + 1e-6) - f) < 0.03, "%.3f Hz read as %.3f", f, got);
-    CHECK(fabs(level - (20 * log10(1000 / 32768.) + FULL_DBM)) < 0.5, "%.0f Hz: level %.1f", f, level);
+    CHECK(fabs(level - (20 * log10(1000 / 32768.) + NO_GAIN)) < 0.5, "%.0f Hz: level %.1f", f, level);
   }
   printf("AUTO\n");
   static const double where[] = { 1.5e6, 7.3e3, 31.7e3, 77.5e3, 136.1e3, 472.3e3, 10e6, 88.31e6, 289.75e6, 145.5e6, 433.92e6, 868.3e6, 612.3456e6 };
@@ -149,7 +150,7 @@ int main(void) {
     if (radio.looks > looks_all) looks_all = radio.looks;
     CHECK(state == S_ONE && reading == R_OK && fabs(f_hz + f_rest - where[i]) < 0.1 + where[i] * 1.1e-6, "AUTO at %.4f MHz: state %d, %u", where[i] / 1e6, state, f_hz);
     if (i && where[i] < F_NEAR) CHECK(radio.looks < 1000, "found again up to 60 MHz without the whole range: %d looks", radio.looks);
-    CHECK(autom && fabs(level - (20 * log10(300 / 32768.) + FULL_DBM)) < 0.5, "its level: %.1f", level);
+    CHECK(autom && fabs(level - (20 * log10(300 / 32768.) + NO_GAIN)) < 0.5, "its level: %.1f", level);
   }
   // FM as the owner's generator makes it: 18 MHz, 10 kHz either way once a second
   on_air(0, 2); tone(18e6, 300); radio.fm_dev = 10e3; radio.fm_rate = 1; search(F_MAX); int moves = 0, away = 0;
@@ -164,7 +165,7 @@ int main(void) {
   action();
   double worst = 0; for (int k = 0; k < 40; k++) {   // the level of the chart and the list, wherever between two bins
     on_air(0, 2); double f = 10e6 + k * 41.7; tone(f, 3000); r_lo = 9000000; r_hi = 11000000; scan(); while (state != S_CHART) tick();
-    double e = t[0].db - (20 * log10(3000 / 32768.) + FULL_DBM), c = col[point((uint32_t)f)] - (20 * log10(3000 / 32768.) + FULL_DBM); if (fabs(e) > worst) worst = fabs(e); if (fabs(c) > worst) worst = fabs(c); }
+    double e = t[0].db - (20 * log10(3000 / 32768.) + NO_GAIN), c = col[point((uint32_t)f)] - (20 * log10(3000 / 32768.) + NO_GAIN); if (fabs(e) > worst) worst = fabs(e); if (fabs(c) > worst) worst = fabs(c); }
   printf("  levels of chart and list: %.2f dB off at most\n", worst); CHECK(worst < 0.8, "chart and list %.2f dB off", worst);
 
   printf("measuring\n");
@@ -192,13 +193,17 @@ int main(void) {
     on_air(e, 2); double f = 2e6 + 90e6 * rand() / RAND_MAX; tone(f, 1000); got = read_at(f + 2000.0 * rand() / RAND_MAX - 1000);
     CHECK(fabs(got - f) < 0.16, "%.3f: %.3f", f, got);
   }
+  for (int k = 0; k < 9; k++) {                // across where the codec's gain goes off: the level goes on without a step
+    double a = 3000 * pow(10, k / 11.0); on_air(0, 2); tone(14e6, a); read_at(14e6); got = (double)f_hz + f_rest;
+    CHECK(fabs(got - 14e6) < 0.03 && fabs(level - (20 * log10(a / 32768) + NO_GAIN)) < 0.1 && (gain == 0) == (4 * a > RX_MOST), "%.0f counts: %.3f Hz off, %.2f dBm, gain %d", a, got - 14e6, level, gain);
+  }
   on_air(0, 2); CHECK(read_at(14e6) == 0 && reading == R_GONE, "nothing there: says so");
   on_air(0, 2); tone(14e6, 1000); radio.stop_after = 1; reading = R_NONE; read_at(14e6); CHECK(reading == R_NONE, "a key in between: no reading made up");
   printf("how clean, and how steady\n");
   static const struct { double h2, h3, noise; } c[] = { { 30, 30, 0 }, { 0, 300, 2 }, { 3, 0, 0 }, { 0, 0, 100 }, { 0, 0, 10 } };
   for (unsigned i = 0; i < sizeof c / sizeof c[0]; i++) {
     on_air(0, c[i].noise); tone(7.1e6, 3000); tone(14.2e6, c[i].h2); tone(21.3e6, c[i].h3); read_at(7.1e6);
-    double d = (c[i].h2 * c[i].h2 + c[i].h3 * c[i].h3) / 9e6, n = 2 * c[i].noise * c[i].noise * 18.4 / 96 / 9e6, got_n = 0;   // 49 bins of 375 Hz, of 96 kHz
+    double d = (c[i].h2 * c[i].h2 + c[i].h3 * c[i].h3) / 9e6, n = 0.36 * 2 * c[i].noise * c[i].noise * 18.4 / 96 / 9e6, got_n = 0;   // 49 bins of 375 Hz, of 96 kHz; 4.4 dB better with the codec's gain
     for (int k = 0; k < 16; k++) { read_at(7.1e6); got_n += pow(10, -sinad / 10) / 16; }
     printf("  THD %.3f %% (is %.3f), SINAD %.1f dB (is %.1f)\n", 100 * sqrt(thd), 100 * sqrt(d), -10 * log10(got_n), -10 * log10(d + n + 1e-9));
     CHECK(fabs(sqrt(thd) - sqrt(d)) < 0.0005 + 0.04 * sqrt(d) + c[i].noise * 2e-5, "THD %.4f, not %.4f", sqrt(thd), sqrt(d));
