@@ -22,7 +22,7 @@ static float fm_sine(uint32_t phase) {
   return 0.225f * (y * (y < 0 ? -y : y) - y) + y;
 }
 // half: from the middle to where the filter is 6 dB down, in Hz
-static void fm_start(uint32_t rate, float half) {
+__attribute__((unused)) static void fm_start(uint32_t rate, float half) {
   float sum = 0;
   const float t = half / (float)rate;          // turns a tap
   for (int k = 0; k <= FM_TAPS / 2; k++) {
@@ -38,7 +38,7 @@ static void fm_start(uint32_t rate, float half) {
   fm_per = (float)rate / 6.2831853f;
 }
 // A block of the stream: fm_out has n values after it
-static void fm_block(const float *iq, int n) {
+__attribute__((unused)) static void fm_block(const float *iq, int n) {
   float *z = fm_z;
   for (int i = 0; i < 2 * n; i++) z[2 * (FM_TAPS - 1) + i] = iq[i];
   float a = fm_was[0], b = fm_was[1], power = 0;

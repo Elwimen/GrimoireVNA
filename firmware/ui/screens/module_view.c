@@ -61,6 +61,8 @@ static void build(void) {
   if (view.points > GV_CHART_MAX) view.points = GV_CHART_MAX;
   if (view.kind == GV_VIEW_CHART && view.marker >= 0 && view.marker < view.points && view.marker != mk) mk = view.marker;   // the module placed it
   if (!view.circuit) view.n_circuit = 0;
+  if (!view.lines || view.n_rows) view.n_lines = 0;
+  if (view.n_lines > GV_LINES) view.n_lines = GV_LINES;
   if (view.n_circuit > GV_PARTS) view.n_circuit = GV_PARTS;
   if (view.kind == GV_VIEW_CHART && view.points && mk >= view.points) {   // not placed yet: the middle
     mk = (int16_t)(view.points / 2);
@@ -121,6 +123,7 @@ static uint32_t view_hash(void) {
     const gv_part_t *c = &view.circuit[i];
     h = fnv(h, &c->kind, 1); h = fnv(h, &c->ground, 1); h = fnv_s(h, c->name); h = fnv_s(h, c->value);
   }
+  for (int i = 0; i < view.n_lines; i++) h = fnv_s(h, view.lines[i]);
   h = fnv_s(h, view.from); h = fnv_s(h, view.to);
   uint8_t ui[3] = { sel, (uint8_t)key, keys_shown() };
   int16_t vb = (int16_t)screens_vbat();
@@ -291,6 +294,7 @@ static void draw(bool fresh, uint16_t redraw) {
   else {
     int y1 = LIST_Y0 + rows_fit(LIST_Y0, SCR_KEYS_Y - 60) * ROW_H;
     draw_rows(LIST_Y0, y1, true);
+    for (int i = 0; i < view.n_lines; i++, y1 += 18) gfx_text(8, y1, font(F_MONO_13), theme->text, GFX_LEFT, view.lines[i]);
     draw_note(y1 + 8);
     if (view.n_circuit && view.n_rows <= 6 && partc_ok()) scr_circuit(&view);
   }

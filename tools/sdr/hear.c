@@ -41,5 +41,6 @@ int main(int argc, char **argv) {
   for (double end = n / radio.wave_rate + 0.3; radio.at < end;) { radio_run(50); tick(); }
   gv_view_t v; memset(&v, 0, sizeof v); build(&v);
   printf("\n[%s] %s\n", v.title, v.note ? v.note : "");
+  mod.leave();                                 // what it still holds goes to the card
   return 0;
 }

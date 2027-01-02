@@ -43,6 +43,18 @@ int source_play(int32_t (*next)(uint32_t slot)) {
   }
   return 0;
 }
+void sim_radio_key(const char *s, double wpm) {
+  static const char *const m[] = { ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--..",
+    "-----", ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..", "----." };
+  static float still[40000], size[40000]; int n = 500; const int u = (int)(1200 / wpm);   // a value a millisecond
+  memset(size, 0, sizeof size);
+  for (; *s && n < 39000; s++) {
+    if (*s == ' ') { n += 4 * u; continue; }
+    for (const char *c = *s == '=' ? "-...-" : m[*s >= 'A' ? *s - 'A' : *s - '0' + 26]; *c; c++) { int k = (*c == '-' ? 3 : 1) * u; while (k-- > 0 && n < 39000) size[n++] = 1; n += u; }
+    n += 2 * u;
+  }
+  radio.turn = still; radio.size = size; radio.n_wave = 40000; radio.wave_rate = 1000; radio.at = 0;
+}
 // What source_stream gave last, so that it can be put on PORT 2
 static float air[40000]; static int n_air; static uint32_t air_rate;
 void sim_radio_echo(double f, double counts) {

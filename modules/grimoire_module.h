@@ -23,6 +23,8 @@
 //------------------------------------------------------------------------------
 enum { GV_VIEW_LIST, GV_VIEW_BIG, GV_VIEW_CHART };
 #define GV_ROWS        10            // list rows (Choke Check: the 10 HF bands); the big view uses the first 4 as its detail rows
+#define GV_LINES       20
+#define GV_LINE        38
 #define GV_CHART_MAX   101           // points of a chart trace
 
 typedef struct {
@@ -84,6 +86,10 @@ typedef struct {
   uint8_t n_stops;                   // 0: the marker goes point by point
   uint8_t pick;                      // 1: a push, or a tap on the marker, calls select() with the marker's point
   uint8_t hold;                      // 1: a finger held anywhere above the keys calls select(GV_HOLD)
+  // A list view without rows: lines of text, as they come in from the air (added 2027-01-02, check view_size); up to
+  // GV_LINES of GV_LINE characters, the note under them
+  const char *const *lines;
+  uint8_t n_lines;
   // GV_VIEW_BIG with series[0]: a small chart of it under the note, ymin to ymax, ylabel over it
 } gv_view_t;
 

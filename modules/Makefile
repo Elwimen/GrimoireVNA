@@ -13,7 +13,7 @@ CFLAGS  = $(ARCH) -I. -Os -std=c11 -Wall -Wextra -ffreestanding -fno-common -ffu
           -fdata-sections -ffast-math -fsingle-precision-constant
 LDFLAGS = $(ARCH) -nostdlib -nostartfiles -T mod.ld -Wl,--gc-sections,--no-warn-rwx-segments,-Map=$(basename $@).map
 
-CARD := dips rlc lcmatch crystal lossgain filter choke coaxtest counter modmeter siggen packet digital sstv
+CARD := dips rlc lcmatch crystal lossgain filter choke coaxtest counter modmeter siggen packet digital sstv textrx
 MODS := $(CARD)
 OUT  := $(foreach m,$(MODS),build/$(shell echo $(m) | tr a-z A-Z).GVM)
 
@@ -26,6 +26,7 @@ SRC_choke    = chokecheck.c $(FW)/analysis/port2.c $(MATH)
 SRC_counter  = counter.c $(MATH)
 SRC_modmeter = modmeter.c $(MATH)
 FT8 = ../third_party/ft8_lib
+SRC_textrx = textrx.c $(MATH)
 SRC_packet = packet.c $(MATH)
 SRC_digital = digital.c $(FT8)/ft8_tx.c
 SRC_coaxtest = coaxtest.c $(FW)/analysis/cable.c $(MATH)

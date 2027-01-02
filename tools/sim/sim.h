@@ -73,6 +73,7 @@ void sim_mod_reset(void);
 void sim_mod_add(const char *name, const uint8_t *data, uint32_t size);
 extern bool sim_card_modules;               // the modules that come on the card (LC Match) listed too
 extern int sim_mod_written;
+void sim_radio_key(const char *s, double wpm);  // the signal on PORT 2 keyed in Morse
 void sim_radio_echo(double f, double counts);  // what a module sent last (tx_stream), on PORT 2
 void sim_modfiles_clear(void);                // what modules wrote to the card
 extern bool sim_help_missing;               // the card has no help file
@@ -118,6 +119,7 @@ void scenario_siggen(void);
 void scenario_packet(void);
 void scenario_digital(void);
 void scenario_sstv(void);
+void scenario_textrx(void);
 extern void (*sim_source_played)(void);      // called as the generator starts to play
 extern uint32_t sim_source_f; extern int sim_source_drive; extern int32_t sim_source_lo, sim_source_hi;   // the generator: 0 off; the offsets of its last 100 ms
 void sim_radio(double err, double noise);     // what is on PORT 2 for the receiver alone: nothing, the crystal off by err

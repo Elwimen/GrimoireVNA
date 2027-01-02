@@ -173,6 +173,8 @@ packet_one 03ac71c3
 digital 832ef394
 digital_wspr 56e0f03b
 sstv 8252cae7
+textrx 88a79c68
+textrx_rtty 4eca3fcd
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487
