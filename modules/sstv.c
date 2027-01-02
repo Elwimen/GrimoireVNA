@@ -224,7 +224,8 @@ static void build(gv_view_t *v) {
   if (sending) p = cat(api->fmt_uint(cat(p, "Sending, "), modes[mode].secs), " s. The screen stands still meanwhile.");
   else if (sent) {
     p = cat(api->fmt_uint(cat(p, "Sent "), sent), sent == 1 ? " time." : " times.");
-    if (late) cat(api->fmt_uint(cat(p, " Steps skipped: "), late), ".");
+    // The reading takes some 30 a line (2.3 ms, measured on the unit), in the sync, where they are not missed
+    if (late > 60u * modes[mode].rows) cat(api->fmt_uint(cat(p, " Steps skipped: "), late), ".");
   }
   else cat(p, "The picture: a BMP in GRIMOIRE, no name for the test picture. On an antenna: a low-pass filter, and a licence.");
 }
