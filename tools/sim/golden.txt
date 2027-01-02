@@ -161,10 +161,12 @@ modmeter_start f943dd23
 modmeter_fm 9226ae95
 modmeter_am 869bd9d6
 siggen_off 7757114b
-siggen_mods 87987ce9
+siggen_mods dc016e1b
 siggen_fm 94e32682
 siggen_text 4c8ee53f
 siggen_morse 4b8e5b4c
+siggen_rtty 70bfd52b
+siggen_pager a1c14c9d
 packet 5ec7fbfe
 packet_heard 5a00a0d4
 packet_one 03ac71c3

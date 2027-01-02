@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # GrimoireVNA: the sending modules judged by SDRangel's demodulators (owner, 2027-01-02). GPL v3 or later.
 # And the receiving ones, given what its modulators send (hear.c): packet_in
-#   tools/sdr/check.py [packet] [ft8] [packet_in]   all of them without a name; prints what was read; exit 1 if one was not
+#   tools/sdr/check.py [packet] [ft8] [rtty] [pager] [packet_in]   all of them without a name; prints what was read; exit 1 if one was not
 # Needs sdrangel and numpy. Not a part of CI. Takes about a minute for each: FT8 waits for its slot.
 import glob, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,6 +29,28 @@ def ft8(s, work):
     got = ''.join(open(g).read() for g in glob.glob(s.home + '/.local/share/f4exb/SDRangel/ft8/logs/*.txt')); print(got.strip() or '(nothing)')
     return 'CQ SP9ABC JO90' in got
 
+def by_udp(s, channel, settings, rec, seconds):
+    """RTTYDemod and PagerDemod of SDRangel 7.25.1 end it when given a log, or any setting once there is a device: so this way."""
+    import socket
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); u.bind(('127.0.0.1', 9999)); u.settimeout(0.5); got = b''
+    s.play(rec, channel, dict(settings, udpEnabled=1), seconds, early=True)
+    try:
+        while True: got += u.recv(2000)
+    except socket.timeout: u.close()
+    print(got); return got
+
+def rtty(s, work):
+    f = emit(work, 'siggen', 'siggen_header_init', 'freq = 14080000; mod_ = M_RTTY; strcpy(words, "CQ DE SP9ABC 599 TEST");')
+    return b'CQ DE SP9ABC 599 TEST' in by_udp(s, 'RTTYDemod', {}, sigmf(iq(f, snr_db=10, lead=1), work + '/rtty', 48000, 14080000), 11)
+
+def pager(s, work):
+    ok = True
+    for i, baud in enumerate((512, 1200, 2400)):
+        f = emit(work, 'siggen', 'siggen_header_init', f'freq = 109750000; mod_ = M_PAGER; baud_p = {i}; strcpy(words, "GRIMOIREVNA {baud} TEST");')
+        got = by_udp(s, 'PagerDemod', {'baud': baud}, sigmf(iq(f, snr_db=30), f'{work}/pager{baud}', 48000, 109750000), 6)
+        ok &= b'1234567' in got and f'GRIMOIREVNA {baud} TEST'.encode() in got
+    return ok
+
 def hear(work, module, start, x, fs, hz, dbm, setup='', more=()):
     exe = f'{work}/hear_{module}'; wave(x, exe + '.f32')
     subprocess.run(['cc', '-O2', '-w', f'-I{ROOT}/modules', f'-I{ROOT}/firmware/measure', f'-I{ROOT}/firmware/analysis', f'-DMODULE="{ROOT}/modules/{module}.c"', f'-DINIT={module}_header_init', f'-DSETUP={setup}', f'-DSTART={start}',
@@ -42,7 +64,7 @@ def packet_in(s, work):
         got = hear(work, 'packet', 'key2();', x, 48000, 144800000, dbm); print(f'  {dbm} dBm: {got}'); ok &= 'SP9ABC-7>APRS,WIDE2-2:>OUT OF SDRANGEL' in got
     return ok
 
-ALL = {'packet': packet, 'ft8': ft8, 'packet_in': packet_in}
+ALL = {'packet': packet, 'ft8': ft8, 'rtty': rtty, 'pager': pager, 'packet_in': packet_in}
 def main():
     names = sys.argv[1:] or list(ALL); bad = 0
     with tempfile.TemporaryDirectory() as work:

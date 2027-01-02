@@ -76,6 +76,17 @@ void scenario_siggen(void) {
   sim_tap(270, 455); loops(2); SIM_CHECK(sim_source_f, "ON: again");
   sim_tap(270, 455); loops(2);
   SIM_CHECK(!sim_source_f && receiver_on() && sim_text_shown("ON"), "OFF: silent, no sweep");
+  sim_source_played = NULL;
+  for (int k = 0; k < 2 && !sim_text_shown("CANCEL"); k++) { sim_tap(160, 116); loops(2); }
+  for (int k = 0; k < 2 && sim_text_shown("CANCEL"); k++) { sim_tap(160, 48 + 34 * 7); loops(2); }
+  SIM_CHECK(sim_text_shown("RTTY") && sim_text_shown("45.45 baud") && sim_text_shown("170 Hz"), "RTTY: its rows");
+  shot("siggen_rtty");
+  sim_tap(270, 455); int space = 0; for (int i = 0; i < 20; i++) { loops(1); space |= sim_source_lo == -85000; } SIM_CHECK(sim_source_f && space && sim_source_hi == 85000, "RTTY: mark and space"); sim_tap(270, 455); loops(2);
+  for (int k = 0; k < 2 && !sim_text_shown("CANCEL"); k++) { sim_tap(160, 116); loops(2); }
+  for (int k = 0; k < 2 && sim_text_shown("CANCEL"); k++) { sim_tap(160, 48 + 34 * 8); loops(2); }
+  SIM_CHECK(sim_text_shown("Address") && sim_text_shown("1200 baud"), "the pager's rows");
+  shot("siggen_pager");
+  sim_tap(270, 455); loops(200); SIM_CHECK(!sim_source_f && sim_source_hi == 4500000, "the pager's: sent, silent");
   sim_tap(270, 455); loops(2); sim_tap(40, 455); loops(2);
   SIM_CHECK(modrun_current() == NULL && !sim_source_f && !receiver_on(), "BACK while on: off");
   sim_source_played = NULL;

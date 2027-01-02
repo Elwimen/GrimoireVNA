@@ -20,13 +20,14 @@ static int t_play(int32_t (*nx)(uint32_t)) { for (n_out = 0; n_out < PLAYED; n_o
 #define LONG 2000000
 static int32_t longo[LONG]; static int n_long;
 static int t_play_long(int32_t (*nx)(uint32_t)) { for (n_long = 0; n_long < LONG; n_long++) if ((longo[n_long] = nx((uint32_t)n_long)) == GV_TX_END) return 1; return 0; }
+static uint32_t s_rate; static int t_stream(int32_t (*nx)(uint32_t), uint32_t rate, uint32_t *late) { (void)late; s_rate = rate; return t_play_long(nx); }
 static void t_tick(uint32_t ms) { ticks_ms = ms; }
 static char *t_uint(char *p, uint32_t v) { return p + sprintf(p, "%u", v); }
 static char *t_fixed(char *p, float v, int d) { return p + sprintf(p, "%.*f", d, v); }
 static int32_t t_ppb(const int32_t *s) { (void)s; return ppb; }
 static void t_pad(const char *q, uint32_t now, uint32_t lo, uint32_t hi, const char *u, void (*done)(uint32_t)) { (void)q; (void)u; CHECK(now >= lo && now <= hi, "%s: %u in %u..%u", q, now, lo, hi); typed = done; k_lo = lo; k_hi = hi; }
 static const char *to_type = ""; static void t_text(const char *q, char *b, int n, void (*done)(void)) { (void)q; snprintf(b, (size_t)n, "%s", to_type); done(); }
-static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .fmt_fixed = t_fixed, .keypad = t_pad, .clock_ppb = t_ppb, .text = t_text, .tx = t_tx, .tx_play = t_play, CARD_API };
+static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .fmt_fixed = t_fixed, .keypad = t_pad, .clock_ppb = t_ppb, .text = t_text, .tx = t_tx, .tx_play = t_play, .tx_stream = t_stream, CARD_API };
 static void look(void) { gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(v.n_rows <= GV_ROWS && strlen(note) < sizeof note, "the view"); for (int i = 0; i < R_N; i++) CHECK(strlen(rv[i]) < sizeof rv[i], "row %d", i); }
 static void push(int r) { look(); for (int i = 0; i < n_rows; i++) if (row_at[i] == r) { pick(i); return; } CHECK(0, "no row %d", r); }
 static void choose(int m) { push(R_MOD); look(); CHECK(choosing, "a list of them"); pick(m); CHECK(!choosing && mod_ == m, "chosen"); }
@@ -78,10 +79,37 @@ int main(void) {
   }
   to_type = "PARIS"; choose(M_CW); push(R_TEXT); enter(R_WPM, 20); CHECK(n_bits == 50, "PARIS is 50 dots: %d", n_bits);
   push(R_LOOP); CHECK(!t_play_long(next), "on and on");
+  // RTTY: a start bit, five, a stop bit and a half, read in the middle of each; then the characters
+  push(R_LOOP); enter(R_FREQ, 14080000);
+  static const char let[] = "\0E\nA SIU\rDRJNFCKTZLWHYPQOBG\1MXV\2", fig[] = "\0003\n- '87\r$4',!:(5\")2#6019?&\1./;\2";
+  for (unsigned s = 0; s < 5; s++) for (int b = 0; b < 3; b++) {
+    choose(M_RTTY); to_type = say[s]; push(R_TEXT); while (baud_r != b) push(R_BAUD); enter(R_APART, b ? 450 : 170);
+    if (!state_on) action();
+    CHECK(t_play_long(next), "it ends"); double bit = 4000 / (b == 0 ? 45.45 : b == 1 ? 50 : 75); int f = 0, n = 0; static char got[200]; const int half = b ? 225000 : 85000;
+    for (int i = 0; i < n_long; i++) CHECK(longo[i] == half || longo[i] == -half, "mark or space: %d", longo[i]);
+    CHECK(longo[0] == half && longo[3000] == half, "mark before it");
+    for (double i = 0; i < n_long;) { if (longo[(int)i] > 0) { i++; continue; }
+      int c = 0; for (int k = 0; k < 5; k++) c |= (longo[(int)(i + (1.5 + k) * bit)] > 0) << k;
+      CHECK(longo[(int)(i + 6.5 * bit)] > 0, "the stop bit"); char x = (f ? fig : let)[c]; i += 7 * bit;
+      if (x == 1) f = 1; else if (x == 2) f = 0; else if (x >= ' ') got[n++] = x; }
+    got[n] = 0; CHECK(!strcmp(got, say[s]), "RTTY: '%s', not '%s'", got, say[s]); if (!s && !b) printf("  RTTY: '%s', %.1f s\n", got, n_long / 4000.); }
+  // The pager: its words by the standard's own two, then an address and a text taken apart
+  CHECK(codeword(0x7A89C197u >> 11) == 0x7A89C197u && codeword(0x7CD215D8u >> 11) == 0x7CD215D8u, "BCH and parity: the standard's idle and sync words");
+  for (int b = 0; b < 3; b++) for (unsigned s = 0; s < 5; s++) for (uint32_t a = 1234560; a < 1234568; a++) {
+    choose(M_PAGER); to_type = say[s]; push(R_TEXT); while (baud_p != b) push(R_BAUD); enter(R_ADDR, a); if (!state_on) action(); tick();
+    CHECK(!state_on && silent, "sent: silent"); int per = (int)(s_rate / pager_baud[b]), n = n_long / per; CHECK(s_rate <= 9600 && (n == 576 + 544 || n == 576 + 1088), "%d bits, %u a second", n, s_rate);
+    uint32_t w = 0; static char got[80]; int g = 0, c = 0, nc = 0, on = 0; uint32_t ric = 0;
+    for (int i = 0; i < n; i++) { CHECK(abs(longo[i * per]) == 4500000 && longo[i * per] == longo[i * per + per - 1], "+-4.5 kHz"); w = w << 1 | (longo[i * per] < 0);
+      if (i < 576) { CHECK((w & 1) == (i % 2 == 0), "1 0 1 0"); continue; } if ((i - 576) % 32 != 31) continue;
+      int k = (i - 576) / 32; if (k % 17 == 0) { CHECK(w == 0x7CD215D8u, "sync"); continue; } CHECK(codeword(w >> 11) == w, "a good word");
+      if (w == 0x7A89C197u) { on = 0; continue; } if (!(w >> 31)) { ric = (w >> 13 & 0x3FFFF) << 3 | (uint32_t)((k % 17 - 1) / 2); on = 1; CHECK((w >> 11 & 3) == 3, "text"); continue; }
+      CHECK(on, "text behind its address"); for (int j = 30; j > 10; j--) { c |= (int)(w >> j & 1) << nc; if (++nc == 7) { if (c >= ' ') got[g++] = (char)c; c = nc = 0; } } }
+    got[g] = 0; CHECK(ric == a && !strcmp(got, say[s]), "pager %u: '%s', not %u '%s'", ric, got, a, say[s]); }
+  choose(M_CW);
   choose(M_FSK); enter(R_FREQ, 10000); CHECK(shift == 1000, "low down: a smaller shift");
   gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(strlen(note) < sizeof note && !strcmp(rv[0], "0.010 000 MHz"), "view: %s", rv[0]);
   mod.leave(); CHECK(on_f == 0 && !silent, "left: as it was");
-  mod.leave(); freq = 7030000; mod_ = M_CW; strcpy(words, "KEPT"); wpm = 22;
+  mod.leave(); drive = 1; freq = 7030000; mod_ = M_CW; strcpy(words, "KEPT"); wpm = 22;
   CARD_TEST(mod, siggen_header_init, &t_api, freq == 7030000 && mod_ == M_CW && !strcmp(words, "KEPT") && wpm == 22 && !state_on, (freq = 1, words[0] = 0));
   printf("%d checks\n%s\n", checks, fails ? "FAILED" : "ALL PASSED");
   return fails != 0;

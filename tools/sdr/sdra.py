@@ -48,15 +48,19 @@ class Sdrangel:
         try:
             with urllib.request.urlopen(r, timeout=20) as a: return json.loads(a.read() or b'{}')
         except urllib.error.HTTPError as e: raise RuntimeError(f'{how} {path}: {e.code} {e.read()[:300]}')
-    def play(self, meta, channel, settings, seconds, at_slot=None):
-        """A recording into one demodulator; at_slot: started as a slot of so many seconds of UTC begins."""
+    def play(self, meta, channel, settings, seconds, at_slot=None, early=False):
+        """A recording into one demodulator; at_slot: started as a slot of so many seconds of UTC begins;
+        early: the demodulator set before there is a device (RTTYDemod of 7.25.1 ends the program otherwise)."""
         while self.call('GET', '')['devicesetlist']['devicesetcount']: self.call('DELETE', '/deviceset'); time.sleep(1)
         self.call('POST', '/deviceset?direction=0'); time.sleep(1.5)
+        key = channel + 'Settings'
+        def add():
+            self.call('POST', '/deviceset/0/channel', {'channelType': channel, 'direction': 0}); time.sleep(1.5)
+            self.call('PATCH', '/deviceset/0/channel/0/settings', {'channelType': channel, 'direction': 0, key: settings}); time.sleep(0.5)
+        if early: add()
         self.call('PUT', '/deviceset/0/device', {'hwType': 'SigMFFileInput', 'direction': 0}); time.sleep(1.5)
         self.call('PATCH', '/deviceset/0/device/settings', {'deviceHwType': 'SigMFFileInput', 'direction': 0, 'sigMFFileInputSettings': {'fileName': meta, 'fullLoop': 0, 'trackLoop': 0}}); time.sleep(1)
-        self.call('POST', '/deviceset/0/channel', {'channelType': channel, 'direction': 0}); time.sleep(1.5)
-        key = channel + 'Settings'
-        self.call('PATCH', '/deviceset/0/channel/0/settings', {'channelType': channel, 'direction': 0, key: settings}); time.sleep(0.5)
+        if not early: add()
         if at_slot: time.sleep(at_slot - time.time() % at_slot)
         self.call('POST', '/deviceset/0/device/run'); 
         time.sleep(seconds); rep = self.call('GET', '/deviceset/0/channel/0/report'); self.call('DELETE', '/deviceset/0/device/run')
