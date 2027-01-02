@@ -41,6 +41,11 @@ void keypad_number(uint16_t title, uint32_t now, uint32_t lo, uint32_t hi, const
 void keypad_number_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, const char *unit, keypad_number_t done);
 // And the frequency keypad, with its MHz, kHz and Hz keys, for lo to hi Hz
 void keypad_freq_text(const char *title, uint32_t now, uint32_t lo, uint32_t hi, keypad_done_t done);
+// textpad.c: capitals, digits and / ? . - and the space, up to max (TEXTPAD_MAX) of them; done gets the text
+#define TEXTPAD_MAX 36
+typedef void (*textpad_done_t)(const char *s);
+extern const screen_t screen_textpad;
+void textpad_open(const char *title, const char *now, int max, textpad_done_t done);
 // The typed text s as Hz in units of unit Hz; false when it holds no digit or is out of range
 bool keypad_value(const char *s, uint32_t unit, freq_t *out);
 // The status bar's calibration state: NO CAL, ROUGH or CAL for measure_cal_t 0, 1, 2 (FR-004)

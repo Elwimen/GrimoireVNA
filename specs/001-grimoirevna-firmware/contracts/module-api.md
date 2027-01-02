@@ -137,6 +137,7 @@ checks `size` before using an entry added after the version it was built for.
 | `int rx_demod(float *dst, int n, int every, int skip)` | n pairs without a gap of a signal 48 kHz over the LO: Hz from there and the amplitude in counts, each the mean over `every` of 96,000 values a second (`firmware/measure/demod.h`; good to 37 kHz either way). 0: a key or a touch came. Added 2026-12-30. |
 | `uint32_t tx(uint32_t f, int drive)` | PORT 1 as a generator, 10 kHz to 290 MHz, drive 0 to 3 (2 to 8 mA), or -1: silent, with no sweep either: f, or 0 when out of range. Nothing sweeps until `tx(0, 0)`, which also runs when the module closes. Added 2027-01-01. |
 | `int tx_play(int32_t (*next)(uint32_t slot))` | Asks `next` every 250 us (by the codec's samples, from the same crystal) for millihertz from f, `GV_TX_OFF` or `GV_TX_END`. 1 at the end, 0 when a key or a touch came. Only in `tick()`. Added 2027-01-01. |
+| `void text(const char *prompt, char *buf, int size, void (*done)(void))` | A pad of capitals, digits, `/ ? . -` and the space to change the text in buf (36 characters at most); done() after ENTER. Does not block. Added 2027-01-02. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)

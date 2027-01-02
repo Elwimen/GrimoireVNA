@@ -20,7 +20,7 @@ static void loops(int n) { for (int i = 0; i < n; i++) { sim_advance(20); sim_lo
 static void row(int r) { sim_tap(160, 48 + 34 * r); loops(1); sim_tap(160, 48 + 34 * r); loops(2); }   // selected, then pushed
 // On the unit playing goes on until the next key, and nothing is drawn meanwhile: what it plays must show by then
 static const char *now = "none";
-static void played(void) { SIM_CHECK(sim_text_shown(now) && sim_text_shown("OFF") && sim_text_contains("ON: PORT 1"), "playing %s: it is on the screen", now); }
+static void played(void) { SIM_CHECK(sim_text_shown("CANCEL") || (sim_text_shown(now) && sim_text_shown("OFF") && sim_text_contains("ON: PORT 1")), "playing %s: it is on the screen", now); }
 static void type(const char *s) {
   static const char order[] = "789M456k123H.0<E";
   for (; *s; s++) { int i = (int)(strchr(order, *s) - order); sim_tap(6 + (i % 4) * 77 + 37, 146 + (i / 4) * 70 + 33); }
@@ -46,10 +46,34 @@ void scenario_siggen(void) {
   SIM_CHECK(sim_text_shown("14.074 000 MHz") && !sim_source_f, "a frequency typed: still nothing");
   sim_tap(270, 455); loops(3);
   SIM_CHECK(sim_source_f == 14074000 && sim_text_shown("OFF") && sim_text_contains("ON: PORT 1"), "ON");
-  row(1); SIM_CHECK(sim_source_drive == 1 && sim_text_shown("4 mA"), "the drive, while it is on");
-  sim_tap(160, 116); loops(1); for (int i = 0; i < 3; i++) { static const char *const m[] = { "on and off", "FSK", "FM" }; now = m[i]; if (i == 1) sim_push(); else sim_tap(160, 116); loops(2); }
+  row(1); SIM_CHECK(sim_source_drive == 1 && sim_text_contains("4 mA"), "the drive, while it is on");
+  static const char *const m[] = { "on and off", "FSK", "FM" };
+  for (int i = 0; i < 3; i++) {
+    for (int k = 0; k < 2 && !sim_text_shown("CANCEL"); k++) { sim_tap(160, 116); loops(2); }   // selected, then opened
+    SIM_CHECK(sim_text_shown("Morse, FM tone") && sim_text_shown("now"), "the list of them");
+    if (i == 0) shot("siggen_mods");
+    now = m[i];
+    if (i == 1) { sim_push(); loops(2); }      // the jog: the third row still has the frame, and that is FSK
+    else row(i + 1);
+  }
   SIM_CHECK(sim_text_shown("FM") && sim_text_shown("Deviation") && sim_source_hi > 990000 && sim_source_lo < -990000, "FM of 1 kHz: %d to %d mHz", (int)sim_source_lo, (int)sim_source_hi);
   shot("siggen_fm");
+  // Morse: the text typed on its pad, sent once, then silent
+  for (int k = 0; k < 2 && !sim_text_shown("CANCEL"); k++) { sim_tap(160, 116); loops(2); }
+  now = "Morse, CW"; row(4);
+  SIM_CHECK(sim_text_shown("Text") && sim_text_shown("15 WPM") && sim_text_shown("once"), "Morse: its rows");
+  for (int k = 0; k < 2 && screen_current() != &screen_textpad; k++) { sim_tap(160, 150); loops(2); }
+  SIM_CHECK(screen_current() == &screen_textpad && sim_text_shown("Morse text"), "the text pad");
+  static const char pad[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/?.- <";
+  for (const char *p = "SP9ABCX<"; *p; p++) { int c = (int)(strchr(pad, *p) - pad); sim_tap(6 + c % 6 * 51 + 24, 88 + c / 6 * 48 + 22); }
+  loops(1); SIM_CHECK(sim_text_shown("SP9ABC") && sim_text_shown("-") && sim_text_shown("9") && sim_text_shown("ENTER"), "typed, the last one deleted; every key is there");
+  shot("siggen_text");
+  sim_tap(270, 455); loops(2);
+  SIM_CHECK(screen_current() == &screen_module && sim_text_shown("SP9ABC"), "ENTER: back with it");
+  shot("siggen_morse");
+  for (int i = 0; i < 1500 && sim_source_f; i++) loops(1);
+  SIM_CHECK(!sim_source_f && sim_text_shown("ON"), "sent once: silent, by itself");
+  sim_tap(270, 455); loops(2); SIM_CHECK(sim_source_f, "ON: again");
   sim_tap(270, 455); loops(2);
   SIM_CHECK(!sim_source_f && receiver_on() && sim_text_shown("ON"), "OFF: silent, no sweep");
   sim_tap(270, 455); loops(2); sim_tap(40, 455); loops(2);

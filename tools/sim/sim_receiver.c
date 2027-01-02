@@ -12,7 +12,9 @@ void sim_radio_add(double f, double counts) { radio.sig[radio.n].f = f; radio.si
 void sim_radio_move(double hz) { radio.sig[0].f += hz; }
 void (*sim_source_played)(void); static bool source_quiet;
 uint32_t sim_source_f; int sim_source_drive; int32_t sim_source_lo, sim_source_hi;
-uint32_t source_set(uint32_t f, int drive) { if (f && (f < SOURCE_MIN || f > SOURCE_MAX)) return 0; source_quiet = f && drive < 0; sim_source_f = drive < 0 ? 0 : f; sim_source_drive = drive; return f; }
+static uint32_t sim_source_starts;
+uint32_t source_set(uint32_t f, int drive) {
+  sim_source_starts++; if (f && (f < SOURCE_MIN || f > SOURCE_MAX)) return 0; source_quiet = f && drive < 0; sim_source_f = drive < 0 ? 0 : f; sim_source_drive = drive; return f; }
 uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) { (void)port; (void)gain; sim_source_f = 0; source_quiet = false; return radio_tune(lo, uhz); }
 bool receiver_on(void) { return radio.lo > 0 || sim_source_f || source_quiet; }
 // A capture takes its time, as on the unit, and a key or a finger that comes meanwhile ends it
@@ -23,14 +25,16 @@ int receiver_demod(float *dst, int n, int every, int skip) { return take(n * eve
 void sim_radio_mod(double fm_dev, double fm_rate, double am, double am_rate) { radio.fm_dev = fm_dev; radio.fm_rate = fm_rate; radio.am = am; radio.am_rate = am_rate; }
 // On the unit this goes on until a key; here, for the loop's sake, for 100 ms at most
 int source_play(int32_t (*next)(uint32_t slot)) {
-  static uint32_t at;
+  static uint32_t at, for_f, seen;
+  if (for_f != sim_source_f || seen != sim_source_starts) { at = 0; for_f = sim_source_f; seen = sim_source_starts; }
   if (sim_source_played) sim_source_played();
   sim_source_lo = INT32_MAX; sim_source_hi = -INT32_MAX;
   for (int i = 0; i < 400; i++) {
-    int32_t v = next(i ? at + (uint32_t)i : 0);
+    int32_t v = next(at);
     if (v == SOURCE_END) return 1;
     if (v < sim_source_lo) sim_source_lo = v;
     if (v > sim_source_hi) sim_source_hi = v;
+    at++;
     if (i % 4 == 3 && take(1)) break;
   }
   return 0;

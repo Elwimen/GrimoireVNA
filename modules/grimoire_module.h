@@ -147,6 +147,9 @@ typedef struct {
   // next() every 250 us gives millihertz from f, or GV_TX_OFF, or GV_TX_END; 1 at the end, 0: a key or a touch came
   uint32_t (*tx)(uint32_t f, int drive);
   int      (*tx_play)(int32_t (*next)(uint32_t slot));
+  // Added 2027-01-02: a pad of capitals, digits and / ? . - to change the text in buf (size with its end, 37 at
+  // most); done() after ENTER, not after BACK. Does not block, as keypad()
+  void     (*text)(const char *prompt, char *buf, int size, void (*done)(void));
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

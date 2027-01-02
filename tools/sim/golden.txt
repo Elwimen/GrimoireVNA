@@ -160,8 +160,11 @@ counter_auto 4705a229
 modmeter_start a23abd5a
 modmeter_fm b1331a89
 modmeter_am 39189e02
-siggen_off 5b21f23b
-siggen_fm ffc9192a
+siggen_off 7757114b
+siggen_mods 87987ce9
+siggen_fm 94e32682
+siggen_text 4c8ee53f
+siggen_morse 4b8e5b4c
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487

@@ -131,6 +131,7 @@ SECTIONS
         *datetime.o(.text .text.* .rodata .rodata.*)
         *touchcal.o(.text .text.* .rodata .rodata.*)
         *receiver.o(.text .text.* .rodata .rodata.*)
+        *textpad.o(.text .text.* .rodata .rodata.*)
         . = ALIGN(4);
         KEEP(*(.partb_tail))
         __partb_end = .;

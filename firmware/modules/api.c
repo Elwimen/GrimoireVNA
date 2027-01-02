@@ -20,11 +20,12 @@ static uint8_t file_busy;
 static uint32_t live_lo, live_hi;
 static uint16_t live_points;                 // 0: off
 static void (*keypad_done)(uint32_t v);
+static char *text_buf;                       // text()'s, in the module's RAM: only while it runs
 
 void gv_api_reset(void) {
   tick_ms = 0; live_points = 0;
   receiver_tune(0, 0, 0, NULL);
-  keypad_done = NULL;
+  keypad_done = NULL; text_buf = NULL;
   if (file_busy) { modfile_close(); file_busy = 0; }
 }
 uint32_t gv_api_tick_ms(void) { return tick_ms; }
@@ -173,12 +174,26 @@ static int32_t a_clock_ppb(const int32_t *set) {
   return settings.clock_ppb;
 }
 
+static uint8_t text_size;
+static void (*text_done)(void);
+static void text_relay(const char *s) {
+  if (!text_buf || !modrun_current()) return;
+  strncpy(text_buf, s, text_size);
+  text_buf[text_size - 1] = 0;
+  if (text_done) text_done();
+}
+static void a_text(const char *prompt, char *buf, int size, void (*done)(void)) {
+  if (!buf || size < 2) return;
+  text_buf = buf; text_size = (uint8_t)(size > TEXTPAD_MAX + 1 ? TEXTPAD_MAX + 1 : size); text_done = done;
+  textpad_open(prompt, buf, text_size - 1, text_relay);
+}
+
 static const gv_api_t table = {
   GV_MOD_API, sizeof(gv_api_t),
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
   sizeof(gv_view_t), a_live, a_units, a_bands,
-  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play,
+  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play, a_text,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

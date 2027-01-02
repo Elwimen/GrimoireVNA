@@ -30,6 +30,7 @@
     {"from": "modrun_start", "names": ".*_header_init"},
     {"from": "modrun_stop", "type": "gv_mod_t", "member": ["leave"]},
     {"from": "keypad_relay", "names": "typed", "in": "^modules/"},
+    {"from": "press", "file": "textpad", "names": "text_relay", "in": "^firmware/"},
     {"from": "finish|press", "file": "keypad", "names": "typed.*|keypad_relay", "in": "^firmware/"},
     {"from": "port2_.*|cross", "file": "port2", "names": "a_freq|a_s21|curve_.*"},
     {"from": "cable_.*|antenna_.*|swr_at|cross", "file": "analysis/(cable|antenna)", "names": "measure_freq|measure_s11|a_freq|a_s11|open_s11|s11"},
@@ -67,6 +68,7 @@
     "_port_switch": [0, "its 100 bytes are part of an interrupt's figure: no interrupt comes while it runs"]
   },
   "ignore_indirect": {
+    "text_relay": "a card module's done(), as keypad()'s",
     "source_play": "a card module's next(): a few sums (modules/siggen.c)",
     "_port_thread_start": "jumps to a thread's own function: each thread is counted on its own",
     "initloop": "C++ constructors: there are none",

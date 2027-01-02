@@ -175,11 +175,11 @@ A module's own screen. The module decides what it measures and shows; its main k
 Turn to move through the rows, or the marker on a chart. Push on a row to pick it. Past the last row the jog goes on to the keys. BACK closes the module.
 
 ## RLC Meter
-PAUSE keeps a reading, RUN goes on. One part from PORT 1's centre pin to its shell: capacitor, coil or resistor, its value, series resistance, Q and self-resonance. It reads best near 50 Ω of reactance: over the full range about 1 pF to 1 µF, 1 nH to 1 mH, 3 Ω to 1 kΩ. Leads add about 1 nH per mm. A very large capacitor or coil can pass its self-resonance below the range and read as the other kind. Never connect a charged capacitor.
-CHART draws the impedance over frequency. Falling: a capacitor. Rising: a coil. Flat: a resistor. A valley or a peak: the self-resonance.
+PAUSE keeps a reading, RUN goes on. One part from PORT 1's centre pin to its shell: capacitor, coil or resistor, its value, series resistance, Q and self-resonance. It reads best near 50 Ω of reactance: over the full range about 1 pF to 1 µF, 1 nH to 1 mH, 3 Ω to 1 kΩ. Leads add some 1 nH per mm. A very large capacitor or coil can pass its self-resonance below the range and read as the other kind. Never connect a charged capacitor.
+CHART draws the impedance over frequency. Falling: a capacitor. Rising: a coil. Flat: a resistor. A valley or peak: self-resonance.
 
 ## LC Match
-Every pair of coil and capacitor, or two alike, that matches what is on PORT 1 at one frequency: FREQ, then MEASURE. The first row is the load. Turn to a pair to see it drawn with standard parts, and the SWR those give; its row has the exact values. "Ground" is from the line to the shield, "series" is in the line. L in series with C to ground also weakens harmonics.
+Every pair of coil and capacitor, or two alike, that matches what is on PORT 1 at one frequency: FREQ, then MEASURE. Row 1 is the load. Turn to a pair to see it drawn with standard parts and their SWR; its row has the exact values. "Ground" is from the line to the shield, "series" is in the line. L in series with C to ground also weakens harmonics.
 Measure where the parts will be: a cable in between changes the load. To transmit, the parts must stand the voltage and current, which can be high.
 
 ## Crystal
@@ -189,7 +189,7 @@ A quartz crystal between the centre pins of PORT 1 and PORT 2, with short leads.
 Signals on PORT 2, 0 dBm at most. AUTO finds the strongest, 5 kHz to 870 MHz, and measures it; SCAN draws the RANGE. Jog: from peak to peak. Push, or tap the marker, to look closer, in the end to measure; OUT goes back. LIST: the signals, H2 a 2nd harmonic. dBc: under the strongest. THD, SINAD: keep under -35 dBm. Hold the screen: statistics from the start. REF 10M on a good 10 MHz puts the clock right.
 
 ## Generator
-A square wave out of PORT 1. Push a row to change it. For an antenna: a low-pass filter and a licence.
+A square wave out of PORT 1. Push a row to change it. Morse: CW, or a tone for FM or AM sets. Antenna: low-pass filter and licence first.
 
 ## Modulation
 FM or AM of a signal on PORT 2, -50 to 0 dBm. FIND takes the strongest in RANGE.
