@@ -43,6 +43,8 @@ int source_play(int32_t (*next)(uint32_t slot)) {
   }
   return 0;
 }
+static const float still_[400000];
+void sim_radio_size(const float *size, int n, double rate) { radio.turn = still_; radio.size = size; radio.n_wave = n; radio.wave_rate = rate; radio.at = 0; }
 void sim_radio_key(const char *s, double wpm) {
   static const char *const m[] = { ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--..",
     "-----", ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..", "----." };

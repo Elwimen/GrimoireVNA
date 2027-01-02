@@ -125,6 +125,13 @@ static int a_now(gv_time_t *t) {
   return 1;
 }
 
+static uint32_t bcd(uint32_t v) { return v / 10 << 4 | v % 10; }
+static void a_set_now(const gv_time_t *t) {
+  // The day of the week, 1 Monday to 7 (Sakamoto), which the clock's registers want
+  static const uint8_t of[12] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
+  const uint32_t y = t->year - (t->month < 3), d = (y + y / 4 - y / 100 + y / 400 + of[(t->month - 1) % 12] + t->day) % 7;
+  rtc_set_time(bcd(t->year % 100u) << 16 | (d ? d : 7) << 13 | bcd(t->month) << 8 | bcd(t->day), bcd(t->hour) << 16 | bcd(t->minute) << 8 | bcd(t->second));
+}
 static void a_set_tick(uint32_t ms) { tick_ms = ms == 0 ? 0 : ms < 20 ? 20 : ms; }
 
 static int a_copy_sweep(gv_point_t *dst, int max) {
@@ -205,7 +212,7 @@ static const gv_api_t table = {
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
   sizeof(gv_view_t), a_live, a_units, a_bands,
-  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play, a_text, source_stream, a_station, a_file_read, receiver_stream,
+  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play, a_text, source_stream, a_station, a_file_read, receiver_stream, a_set_now,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

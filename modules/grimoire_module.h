@@ -170,6 +170,7 @@ typedef struct {
   // table. After rx(); rx_buffer is not the module's meanwhile. Returns rate; 0: not possible. block 0: ends it, and
   // returns how many milliseconds were lost
   uint32_t (*rx_stream)(uint32_t rate, float shift, void (*block)(float *iq, int n));
+  void     (*set_now)(const gv_time_t *t);        // the unit's clock: this second begins now. Checks nothing
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

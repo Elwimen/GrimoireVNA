@@ -224,7 +224,8 @@ static void draw_big(void) {
   if (view.big_rating && gv_api()->cal_state() == MEASURE_CAL_NONE) { b.uncal = true; b.word = text(T_CHECK_UNCALIBRATED); }
   else b.rating = (int8_t)(view.big_rating > 5 ? 5 : view.big_rating);
   int y = SCR_STATUS_H + 8, h;
-  if (gfx_text_width(font(F_MONO_72), b.value) > SCR_W - 8) {   // a long number (Counter's): in the next size, alone
+  // A long number (Counter's), or one with more than digits and a point in it (a time): in the next size, alone
+  if (gfx_text_width(font(F_MONO_72), b.value) > SCR_W - 8 || strchr(b.value, ':')) {
     const font_t *lf = font(F_MONO_10), *vf = font(F_MONO_26);
     gfx_hline(8, y, SCR_W - 16, 1, theme->line);
     gfx_text(8, y + 4, lf, theme->text_dim, GFX_LEFT, b.label);
