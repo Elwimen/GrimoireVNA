@@ -37,6 +37,10 @@ int receiver_demod(float *dst, int n, int every, int skip);
 // with this rate, or the receiver is off. block NULL: ends it, and returns how many milliseconds were lost
 uint32_t receiver_stream(uint32_t rate, float shift, void (*block)(float *iq, int n));
 
+// The same for a PC (gv_iq; owner, 2027-01-02): PORT 2 around f Hz as 16-bit pairs, low byte first, through put(), until
+// get() gives a 'q'; digits and an end of line from there are another frequency. Returns how many milliseconds were lost
+uint32_t receiver_to_pc(uint32_t f, uint32_t rate, int gain, int (*get)(void), void (*put)(const void *p, uint32_t n));
+
 // The other way round (Generator; owner, 2027-01-01): PORT 1 gives a signal of f Hz, the LO is off, nothing
 // sweeps. drive 0 .. 3: 2, 4, 6, 8 mA; -1: all set up but silent, and no sweep either. 0 Hz: off, as a sweep needs it. Returns f, or 0 when out of range
 #define SOURCE_MIN 10000u

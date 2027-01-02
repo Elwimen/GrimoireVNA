@@ -2193,6 +2193,22 @@ VNA_SHELL_FUNCTION(cmd_sd_read)
   return;
 }
 
+// GrimoireVNA: what PORT 2 hears, to a PC (owner, 2027-01-02): "gv_iq HZ RATE [GAIN]" answers "iq RATE" and then sends
+// pairs of 16 bits until a 'q' comes, and "lost MS" (measure/receiver.h). tools/sdr/bridge.py makes an SDR of it
+static int iq_get(void) { return (int)ibqGetTimeout(&SDU1.ibqueue, TIME_IMMEDIATE); }   // (the driver's own table has no entry for it)
+static void iq_put(const void *p, uint32_t n) { shell_write(p, n); }
+VNA_SHELL_FUNCTION(cmd_gv_iq)
+{
+  const uint32_t f = argc > 0 ? my_atoui(argv[0]) : 0, rate = argc > 1 ? my_atoui(argv[1]) : 0;
+  if (shell_stream != (BaseSequentialStream *)&SDU1 || f < 20000 || f > 869900000 || rate > 96000 || rate < 6000 || 96000 % rate || receiver_on()) {
+    shell_printf("usage: gv_iq {20000-869900000} {96000|48000|24000|12000|6000} [gain 0-95], over USB, no module listening" VNA_SHELL_NEWLINE_STR);
+    return;
+  }
+  shell_printf("iq %d" VNA_SHELL_NEWLINE_STR, rate);
+  const uint32_t lost = receiver_to_pc(f, rate, argc > 2 ? (int)my_atoui(argv[2]) % 96 : 24, iq_get, iq_put);
+  shell_printf(VNA_SHELL_NEWLINE_STR "lost %d" VNA_SHELL_NEWLINE_STR, lost);
+}
+
 // GrimoireVNA: put a file on the card over USB (tools/unit.py put), until USB drive mode (T098).
 // "sd_write PATH SIZE CRC32HEX": answers "ready", reads SIZE raw bytes (giving up after 2 s with
 // none), writes them to GRIMOIRE/UPLOAD.TMP, and only when the CRC-32 (zlib) matches puts the file
@@ -2336,6 +2352,7 @@ static const VNAShellCommand commands[] =
     {"sd_list"     , cmd_sd_list     , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},
     {"sd_read"     , cmd_sd_read     , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},
     {"sd_delete"   , cmd_sd_delete   , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},
+    {"gv_iq"       , cmd_gv_iq       , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_USE_BUS},   // (on the sweep's thread only: it tunes the clock chip)
     {"sd_write"    , cmd_sd_write    , CMD_WAIT_MUTEX|CMD_BREAK_SWEEP|CMD_RUN_IN_UI|CMD_USE_BUS},   // GrimoireVNA: tools/unit.py put
 #endif
 #ifdef __VNA_ENABLE_DAC__

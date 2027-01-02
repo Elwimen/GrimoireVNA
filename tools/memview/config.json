@@ -40,6 +40,7 @@
     {"from": "fontstore_install", "given_by": "fontstore_start"},
     {"from": "calstore_fill|calsel_interp", "given_by": "calstore_prepare"},
     {"from": "calfiles_bands", "names": "band_seen"},
+    {"from": "receiver_to_pc", "names": "iq_get|iq_put"},
     {"from": "save_as|write_all", "names": "put_ram|f_point"},
     {"from": "helpfile_page", "names": "next_byte"},
     {"from": "calw_.*|finish", "file": "calwizard", "type": "calw_ops_t"},

@@ -35,6 +35,9 @@ M4 records transcripts and narrows the list, the whole user-facing set below sta
 GrimoireVNA's own commands get the `gv_` prefix, so they can never clash with a future NanoVNA-D
 command. v1 defines none that are required.
 
+| `gv_iq HZ RATE [GAIN]` | What PORT 2 hears around HZ (20 kHz to 869.9 MHz), complex, RATE (96000, halved up to four times) pairs of 16 bits a second, low byte first: answers `iq RATE`, then the pairs until a `q` comes, then `lost MS`. Digits and a line feed in between tune it. GAIN: the codec's, in half dB, 24 if not said. Not while a module listens. `tools/sdr/bridge.py` hands it on to SDRangel. Added 2027-01-02. |
+|---|---|
+
 ## Behaviour rules
 
 1. **Same output.** Given the same unit, load and calibration, `frequencies`, `data 0`, `data 1`

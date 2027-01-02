@@ -145,6 +145,47 @@ uint32_t receiver_stream(uint32_t rate, float shift, void (*block)(float *iq, in
   return rate;
 }
 
+//------------------------------------------------------------------------------
+// To a PC. The display's buffer is the ring: nothing is drawn while the command runs
+//------------------------------------------------------------------------------
+#define PC_RING (sizeof spi_buffer / sizeof spi_buffer[0] / 2)   // pairs
+_Static_assert(sizeof spi_buffer[0] == 2 && (PC_RING & (PC_RING - 1)) == 0, "the ring is a power of two");
+#define PC ((int16_t (*)[2])(void *)spi_buffer)
+static volatile uint32_t pc_in, pc_out, pc_lost;
+static int16_t clip16(float v) { return v > 32767 ? 32767 : v < -32767 ? -32767 : (int16_t)(v < 0 ? v - 0.5f : v + 0.5f); }
+static void pc_block(float *iq, int n) {
+  if (pc_in - pc_out + (uint32_t)n > PC_RING) { pc_lost++; return; }
+  for (int i = 0; i < n; i++, iq += 2) { int16_t *p = PC[(pc_in + (uint32_t)i) % PC_RING]; p[0] = clip16(iq[0]); p[1] = clip16(iq[1]); }
+  pc_in += (uint32_t)n;
+}
+static bool pc_tune(uint32_t f, uint32_t rate, int gain) {
+  const uint32_t h = f > RECEIVER_LO_MAX ? 3 : 1, away = rate > 48000 ? 48000 : rate > 24000 ? 30000 : 15250;   // (15250: the unit has a tone of its own at 12,000)
+  uint32_t uhz;
+  const uint32_t lo = receiver_tune((h == 1 && f < away + RECEIVER_LO_MIN ? f + away : f - away) / h, 2, gain, &uhz);
+  return lo && receiver_stream(rate, (float)(int32_t)(f - lo * h) - (float)(uhz * h) * 1e-6f, pc_block);
+}
+uint32_t receiver_to_pc(uint32_t f, uint32_t rate, int gain, int (*get)(void), void (*put)(const void *p, uint32_t n)) {
+  uint32_t next = 0, lost = 0;
+  lcd_bulk_finish();
+  pc_in = pc_out = pc_lost = 0;
+  bool run = pc_tune(f, rate, gain);
+  while (run) {
+    uint32_t n = pc_in - pc_out;
+    const uint32_t at = pc_out % PC_RING;
+    if (n > PC_RING - at) n = PC_RING - at;
+    if (n > 256) n = 256;
+    if (n >= 16 || n == PC_RING - at) { put(PC[at], n * 4); pc_out += n; } else __WFI();
+    for (int c; (c = get()) >= 0;) {
+      if (c == 'q') { run = false; break; }
+      if (c >= '0' && c <= '9') next = next * 10 + (uint32_t)(c - '0');
+      else if (next) { lost += receiver_stream(0, 0, NULL); run = pc_tune(next, rate, gain); next = 0; }
+    }
+  }
+  lost += receiver_stream(0, 0, NULL) + pc_lost;
+  receiver_tune(0, 0, 0, NULL);
+  return lost;
+}
+
 uint32_t source_set(uint32_t f, int drive) {
   if (on) receiver_tune(0, 0, 0, NULL);
   if (!f) { source_end(); return 0; }

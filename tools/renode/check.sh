@@ -50,6 +50,8 @@ STEPS=(
   "usb.sd_write_130|usb HostSerialWrite \"sd_write GRIMOIRE/T130.TXT 130 0x226ca9e3\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijkl\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "usb.sd_write_bad_crc|usb HostSerialWrite \"sd_write GRIMOIRE/MODULES/T.TXT 5 0x3610a686\\r\"; emulation RunFor \"1\"; usb HostSerialWrite \"hellX\"; emulation RunFor \"2\"; usb HostSerialReadLine"
   "usb.sd_list_after|usb HostSerialWrite \"sd_list\\r\"; emulation RunFor \"2\"; usb HostSerialReadLine"
+  # What PORT 2 hears to a PC (gv_iq), stopped with a q: the shell answers again, and nothing crashed (2027-01-02: it did)
+  "usb.gv_iq|usb HostSerialDiscard; usb HostSerialWrite \"gv_iq 7030000 24000\\r\"; emulation RunFor \"0.3\"; usb HostSerialWrite \"q\"; emulation RunFor \"0.5\"; usb HostSerialDiscard; usb HostSerialWrite \"version\\r\"; emulation RunFor \"1\"; usb HostSerialReadLine"
   # a calibration through the shell, then a 25-ohm load (true reflection -1/3)
   "|usb HostSerialWrite \"sweep 1000000 30000000 21\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard; usb HostSerialWrite \"cal reset\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
   "|i2c1.codec Port0 \"open\"; emulation RunFor \"2\"; usb HostSerialWrite \"cal open\\r\"; emulation RunFor \"2\"; usb HostSerialDiscard"
