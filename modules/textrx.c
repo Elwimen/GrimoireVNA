@@ -11,7 +11,7 @@
 #include "setup.h"
 #include "fm_rx.h"                             // fm_sine; (its FM receiver stays out of the file)
 
-#define IF_HZ   12000u
+#define IF_HZ   15250u                         // not 12,000: the unit has a weak tone of its own there (measured, 2027-01-02)
 #define RATE    6000u
 #define F_MIN   20000u
 #define F_MAX   869900000u
@@ -168,10 +168,11 @@ static void navtex(float d) {
   sitor(v);
 }
 
+static int16_t some(float v) { v *= 16; return (int16_t)(v > 32767 ? 32767 : v < -32767 ? -32767 : v); }   // the noise is one count
 static void block(float *iq, int n) {
   for (int i = 0; i < n; i++, iq += 2) {
     const float re = iq[0], im = iq[1];
-    if (n_grab < N) { grab[2 * n_grab] = (int16_t)(re > 32767 ? 32767 : re < -32767 ? -32767 : re); grab[2 * n_grab + 1] = (int16_t)(im > 32767 ? 32767 : im < -32767 ? -32767 : im); n_grab++; }
+    if (n_grab < N) { grab[2 * n_grab] = some(re); grab[2 * n_grab + 1] = some(im); n_grab++; }
     power += (re * re + im * im - power) * 0.001f;
     phase += turn;
     const float c = fm_sine(phase + 0x40000000u), s = fm_sine(phase);
