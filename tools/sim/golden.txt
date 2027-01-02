@@ -178,7 +178,7 @@ textrx_rtty 4eca3fcd
 dcf77_looking 4d1b1aba
 dcf77 5132ce61
 picrx_start 77eefa89
-picrx 814673fa
+picrx fccf9449
 nav_vor 8ad8dbe1
 nav_ils 8cec162f
 mesh 51654b36

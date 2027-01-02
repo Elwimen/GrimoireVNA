@@ -17,7 +17,8 @@
 #define L_PHASES 32
 #define L_MOST  255
 #ifndef L_WORD
-#define L_WORD  16                             // the sync word's second symbol: 8 times its lower half, 0x12; 88 for Meshtastic's 0x2B
+#define L_WORD0 8                              // the sync word's two symbols, 8 times its halves: 0x12. (The halves count as signed: Meshtastic's 0x2B is 16 and 216, heard from a T1000-E, 2027-01-02)
+#define L_WORD  16
 #endif
 #ifndef L_BITS
 #define L_BITS  8                              // good ones in a symbol of the text; 6 with the reduced rate, which SDRangel's encoder needs (tools/sdr/check.py)
@@ -151,21 +152,18 @@ static int near_(int a, int b) { const int d = (a - b) & (L_N - 1); return d <= 
 static void l_look(void) { l_state = L_LOOK; l_same = 0; l_was = -1; l_cfo = 0; l_step = 1.536f; }
 static void l_symbol(void) {
   float m, a, part;
-  if (l_state == L_SYNC) {                     // rising still, or falling already?
+  if (l_state == L_SYNC) {                     // still the preamble, or the two symbols of the sync word, one behind the other?
+    // One transform a symbol, no more: with three, to compare rising with falling, the unit did not keep up (2027-01-02)
     l_transform(1);
     const int at = l_peak(&m, &a, &part);
-    // Back to where it was: real and imaginary part exchanged, the same transform is the way back; then the other chirp
-    for (int k = 0; k < 2; k++) { for (int i = 0; i < L_N; i++) { const float v = l_x[2 * i]; l_x[2 * i] = l_x[2 * i + 1] * (k ? 1.0f / L_N : 1); l_x[2 * i + 1] = v * (k ? 1.0f / L_N : 1); } if (!k) l_fourier(); }
-    l_turn(0);
-    float md, ad, pd;
-    l_transform(0); l_peak(&md, &ad, &pd);
-    if (md > m) { l_state = L_DOWN; if (!near_(l_was, L_WORD)) l_look(); return; }
     if (near_(at, 0)) { l_up += (((at + 1) % L_N) - 1 + part - l_up) * 0.3f; l_power = m / L_N / L_N; l_noise = m / (a - m + 1e-9f); }
+    if (near_(at, L_WORD) && near_(l_was, L_WORD0)) { l_state = L_DOWN; l_same = 1; return; }
     l_was = (int16_t)at;
     if (++l_same > 40) l_look();
     return;
   }
   if (l_state == L_DOWN) {
+    if (l_same) { l_same = 0; return; }        // the first falling one may have something of the sync word in it
     l_transform(0);
     int at = l_peak(&m, &a, &part);
     if (at >= L_N / 2) at -= L_N;

@@ -304,8 +304,10 @@ static void build(gv_view_t *v) {
     if (kind == K_FAX) v->key2 = busy ? "END" : "START";
     v->pic_h = kind == K_FAX ? 320 : 256;
     char *p = note;
-    if (busy == 1) { p = cat(p, modes[mode].name); p = cat(p, ", line "); p = api->fmt_uint(p, (uint32_t)(line / 16 * 16)); }
-    else if (busy) { p = cat(p, phased == 2 ? "In phase, line " : "Line "); p = api->fmt_uint(p, (uint32_t)(rows / 16 * 32)); }
+    // No count of lines: to draw this again takes up to 0.17 s, and the card now and then as long; both together are more
+    // than the ring holds, and something of the picture was lost (measured on the unit, 2027-01-02)
+    if (busy == 1) p = cat(p, modes[mode].name);
+    else if (busy) p = cat(p, phased == 2 ? "Receiving, in phase" : "Receiving");
     else { p = cat(p, kind == K_FAX ? "Waiting for the start tone, or START" : "Waiting for a picture"); p = cat(minus(cat(p, ". "), (int32_t)(fm_dbm_of(fm_power, away, h3) - 0.5f)), " dBm"); }
     if (name[0]) p = cat(cat(cat(p, ". "), name), logged ? "" : ": no card, not kept");
     if (lost) p = cat(p, ". Gaps");

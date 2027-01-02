@@ -41,10 +41,10 @@ void scenario_picrx(void) {
   sim_radio(0, 1); sim_radio_echo(14230000, 300);
   sim_tap(270, 455); loops(2);
   SIM_CHECK(receiver_on() && sim_text_contains("Waiting for a picture"), "LISTEN");
-  for (int i = 0; i < 2500 && !sim_text_contains("line 224"); i++) loops(1);
-  SIM_CHECK(sim_text_contains("Robot 36, line 224") && sim_text_contains("PIC00001.BMP"), "a picture comes");
+  loops(600);
+  SIM_CHECK(sim_text_contains("Robot 36") && sim_text_contains("PIC00001.BMP"), "a picture comes");
   sim_shot("picrx");                           // as it is on the screen, not drawn anew
-  for (int i = 0; i < 300 && !sim_text_contains("Waiting"); i++) loops(1);
+  for (int i = 0; i < 1500 && !sim_text_contains("Waiting"); i++) loops(1);
   SIM_CHECK(sim_text_contains("Waiting for a picture"), "all of it; the next one");
   sim_tap(270, 455); loops(2); SIM_CHECK(!receiver_on(), "STOP");
   sim_radio(0, 0); sim_tap(40, 455); loops(2);
