@@ -27,7 +27,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Crystal (`crystal.c`) | XTAL | 1 | no | 3.5 KB |
 | Counter (`counter.c`) | CNTR | 2 | no | 14.2 KB: only units with 40 KB of RAM |
 | Generator (`siggen.c`) | GENR | 4 | no | 7.0 KB: only units with 40 KB of RAM |
-| Digital (`digital.c`), FT8 and FT4 | DIGI | 2 | no | 11.4 KB: only units with 40 KB of RAM |
+| Digital (`digital.c`), FT8, FT4, JT65, WSPR | DIGI | 3 | no | 13.8 KB: only units with 40 KB of RAM |
 | Packet (`packet.c`) | PACK | 3 | no | 14.3 KB: only units with 40 KB of RAM |
 | Modulation (`modmeter.c`) | MODU | 2 | no | 8.3 KB: only units with 40 KB of RAM |
 

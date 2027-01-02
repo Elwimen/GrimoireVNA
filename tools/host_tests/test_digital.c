@@ -40,10 +40,10 @@ static int read_(const uint8_t *t, int four, char *out) {
 }
 
 static uint32_t now_ms = 5000, on_f; static int on_d = -1; static char station_[2][12]; static const char *to_type; static uint32_t key_at;
-static int32_t air[20000]; static uint32_t n_air, began; static int plays;
+static int32_t air[130000]; static uint32_t n_air, began; static int plays;
 static uint32_t t_tx(uint32_t f, int d) { on_f = f; on_d = d; return f; }
 static int t_stream(int32_t (*nx)(uint32_t), uint32_t rate, uint32_t *l) { CHECK(rate == 1000 && on_d >= 0, "on"); *l = 0; began = now_ms; plays++;
-  for (n_air = 0; n_air < 20000; n_air++) { int32_t v = nx(n_air); if (v == GV_TX_END) return 1; air[n_air] = v; now_ms++; if (key_at && n_air == key_at) { key_at = 0; now_ms += 300; return 0; } } return 1; }
+  for (n_air = 0; n_air < 130000; n_air++) { int32_t v = nx(n_air); if (v == GV_TX_END) return 1; air[n_air] = v; now_ms++; if (key_at && n_air == key_at) { key_at = 0; now_ms += 300; return 0; } } return 1; }
 static void t_tick(uint32_t ms) { (void)ms; }
 static uint32_t t_ms(void) { static int k; if (++k % 3 == 0) now_ms++; return now_ms; }
 static char *t_uint(char *p, uint32_t v) { return p + sprintf(p, "%u", v); }
@@ -65,6 +65,24 @@ static void sends(const char *want) {   // the steps in the middle of each tone 
   CHECK(step < (ft4 ? 7000 : 2600), "glides: %d mHz at once", step); CHECK(on_d == -1, "silent after it");
   printf("  %s: %-22s %.2f s\n", ft4 ? "FT4" : "FT8", got, (n_air - (uint32_t)lead) / 1000.);
 }
+static void slow(const char *want) {
+  action(); CHECK(!wrong, "%s: %s", want, wrong ? wrong : ""); int p = plays; for (int i = 0; i < 900000 && plays == p; i++) { look(); tick(); }
+  const int w = mode == M_WSPR, count = w ? 162 : 126; const double len = w ? 8192 / 12. : 4096 / 11.025, sp = 1e6 / len; int lead = 0; while (air[lead] == GV_TX_OFF) lead++;
+  uint32_t start = (began + (uint32_t)lead - (uint32_t)zero) % slot_ms(); CHECK(start >= 998 && start <= 1003 && slot_ms() == (w ? 120000 : 60000), "starts %u ms into the slot", start); CHECK(abs((int)(n_air - (uint32_t)lead - count * len)) < 2, "length %u", n_air - (uint32_t)lead);
+  int t[162]; for (int i = 0; i < count; i++) { int v = air[lead + (int)((i + 0.5) * len)]; t[i] = (int)lrint(v / sp); CHECK(fabs(v - t[i] * sp) < 30, "on a tone: %d", v); }
+  char got[40] = "?"; static const char A37[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ ", A42[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ +-./?"; uint32_t n, g; char c[7] = "", *q = c;
+  if (w) { uint32_t reg = 0; uint64_t m = 0; int sq[162], k = 0; for (int j = 0; j < 256; j++) { int to = 0; for (int b = 0; b < 8; b++) to |= (j >> b & 1) << (7 - b); if (to < 162) sq[k++] = t[to] >> 1; }
+    for (int i = 0; i < 81; i++) { int b = 0; for (; b < 2; b++) { uint32_t x = reg << 1 | (uint32_t)b; if ((__builtin_popcount(x & 0xF2D05351u) & 1) == sq[2 * i] && (__builtin_popcount(x & 0xE4613C47u) & 1) == sq[2 * i + 1]) break; } CHECK(b < 2 && (i < 50 || !b), "the code, bit %d", i); reg = reg << 1 | (b & 1); if (i < 50) m = m << 1 | (b & 1); }
+    n = (uint32_t)(m >> 22); g = (uint32_t)(m >> 7 & 0x7FFF); sprintf(got + 20, " %d", (int)(m & 127) - 64); }
+  else { int ex[64], lg[64], x = 1, d[63], k = 0; for (int i = 0; i < 63; i++) { ex[i] = x; lg[x] = i; x <<= 1; if (x & 64) x ^= 0x43; } for (int i = 0; i < 126; i++) { CHECK(!t[i] || (t[i] >= 2 && t[i] < 66), "tone"); if (!t[i]) continue; int v = t[i] - 2; v ^= v >> 1; v ^= v >> 2; v ^= v >> 4; d[k % 9 * 7 + k / 9] = v; k++; } CHECK(k == 63, "63 of them: %d", k);
+    for (int r = 3; r < 54; r++) { int y = 0; for (int i = 0; i < 63; i++) if (d[i]) y ^= ex[(lg[d[i]] + r * i) % 63]; CHECK(!y, "the code's root %d", r); }
+    uint64_t hi = 0, lo = 0; for (int i = 0; i < 6; i++) hi = hi << 6 | (unsigned)d[51 + i]; for (int i = 6; i < 12; i++) lo = lo << 6 | (unsigned)d[51 + i]; uint32_t a = (uint32_t)(hi >> 8), b = (uint32_t)((hi & 255) << 20 | lo >> 16); g = lo & 0xFFFF; n = b;
+    if (g & 0x8000) { uint32_t z = (g & 0x7FFF) | (a & 1) << 15 | (b & 1) << 16; a >>= 1; b >>= 1; char s[14]; for (int i = 4; i >= 0; i--) { s[i] = A42[a % 42]; a /= 42; s[5 + i] = A42[b % 42]; b /= 42; } for (int i = 12; i > 9; i--) { s[i] = A42[z % 42]; z /= 42; } int e = 13; while (e && s[e - 1] == ' ') e--; s[e] = 0; CHECK(!strcmp(s, want), "JT65: read '%s', not '%s'", s, want); printf("  JT65A: %s, %.1f s\n", s, (n_air - (uint32_t)lead) / 1000.); return; }
+    CHECK(a == 262177561u, "CQ"); }
+  for (int i = 5; i > 2; i--) { c[i] = n % 27 == 26 ? ' ' : (char)('A' + n % 27); n /= 27; } c[2] = (char)('0' + n % 10); n /= 10; c[1] = A37[n % 36]; c[0] = A37[n / 36]; while (*q == ' ') q++; for (int e = (int)strlen(q); e && q[e - 1] == ' ';) q[--e] = 0;
+  int lon = 179 - (int)g / 180, lat = (int)g % 180; char end[12]; strcpy(end, w ? got + 20 : ""); sprintf(got, "%s%s %c%c%d%d%s", w ? "" : "CQ ", q, 'A' + lon / 10, 'A' + lat / 10, lon % 10, lat % 10, end);
+  CHECK(!strcmp(got, want), "%s: read '%s', not '%s'", modes[mode], got, want); CHECK(on_d == -1, "silent after it"); printf("  %s: %s, %.1f s\n", modes[mode], got, (n_air - (uint32_t)lead) / 1000.);
+}
 int main(void) {
   static const char *const std_[][2] = { { "CQ SP9ABC JO90", 0 }, { "CQ DX K1ABC FN42", 0 }, { "K1ABC SP9ABC -10", 0 }, { "SP9ABC K1ABC R-05", 0 }, { "K1ABC SP9ABC 7", "K1ABC SP9ABC +07" }, { "K1ABC SP9ABC RR73", 0 }, { "K1ABC SP9ABC 73", 0 },
     { "K1ABC SP9ABC RRR", 0 }, { "CQ SP9ABC/P JO90", 0 }, { "CQ 9A1A JN75", 0 }, { "G4ABC/P PA9XYZ JO22", 0 }, { "K1ABC SP9ABC", 0 }, { "CQ W1A", 0 }, { "TNX BOB 73 GL", 0 }, { "0", 0 }, { "GRIMOIRE ?/.-", 0 } };
@@ -77,10 +95,18 @@ int main(void) {
   action(); CHECK(wrong && !armed, "no time: %s", wrong); now_ms = 123456; key2(); sends("CQ SP9ABC JO90");
   clock_on = 1; timed = 0; for (int i = 0; i < 9000 && !timed; i++) { now_ms += 10; tick(); } CHECK(timed == 1 && abs((int)((now_ms - (uint32_t)zero) % 15000) - (int)(now_ms % 15000)) < 25, "the clock's second caught");
   push(R_MSG); to_type = "K1ABC SP9ABC -10"; push(R_TEXT); sends("K1ABC SP9ABC -10"); push(R_MODE); CHECK(dial == 14080000, "FT4's dial"); sends("K1ABC SP9ABC -10"); to_type = "TNX 73 GL"; push(R_TEXT); sends("TNX 73 GL");
-  push(R_MODE); push(R_SEND); action(); int p0 = plays; uint32_t t0 = 0, t1 = 0; for (int i = 0; i < 900000 && plays < p0 + 2; i++) { tick(); if (plays == p0 + 1 && !t0) t0 = began; if (plays == p0 + 2) t1 = began; } CHECK(t1 - t0 > 29800 && t1 - t0 < 30200, "every other slot: %u ms", t1 - t0);
+  // The slow ones, taken apart again: tones, sync, the code's checks, the message
+  { uint8_t t[162]; static const char k1abc[] = "330020001020131222100323133220200032012322002232110233210221321222033030301210212032132003323032203020201023021112330231212221332000010320132222202332323320031222"; wspr_tones("K1ABC", 5, "FN42", 37, t);
+    for (int i = 0; i < 162; i++) CHECK(t[i] == k1abc[i] - '0', "WSPR's published example, tone %d", i); }
+  push(R_MODE); CHECK(mode == M_JT65 && dial == 14076000, "JT65's dial");
+  slow("TNX 73 GL"); push(R_MSG); slow("CQ SP9ABC JO90"); push(R_MSG); to_type = "GRIMOIRE ?/.-"; push(R_TEXT); slow("GRIMOIRE ?/.-"); to_type = "FOURTEEN CHARS"; push(R_TEXT); action(); CHECK(wrong && !armed, "too long");
+  push(R_MODE); CHECK(mode == M_WSPR && dial == 14095600, "WSPR's dial"); slow("SP9ABC JO90 0"); for (int i = 0; i < 7; i++) push(R_POWER);
+  static const char *const calls[] = { "K1ABC", "W1A", "SP9ABC", "3Z9X", "G4XYZ" }; for (int i = 0; i < 5; i++) { char w[40]; to_type = calls[i]; push(R_CALL); sprintf(w, "%s JO90 23", calls[i]); slow(w); }
+  to_type = "SP9ABC/P"; push(R_CALL); action(); CHECK(wrong && !armed, "/P does not fit WSPR: %s", wrong); to_type = "SP9ABC-9"; push(R_CALL); to_type = "TNX 73 GL";
+  push(R_MODE); push(R_TEXT); push(R_SEND); action(); int p0 = plays; uint32_t t0 = 0, t1 = 0; for (int i = 0; i < 900000 && plays < p0 + 2; i++) { tick(); if (plays == p0 + 1 && !t0) t0 = began; if (plays == p0 + 2) t1 = began; } CHECK(t1 - t0 > 29800 && t1 - t0 < 30200, "every other slot: %u ms", t1 - t0);
   key_at = 5000; p0 = plays; for (int i = 0; i < 900000 && plays < p0 + 2; i++) tick(); { int i0 = (int)((began - slot_at + 60000) % 30000); CHECK(i0 > 5000 && i0 < 5600 && air[0] != GV_TX_OFF, "a key in between: on from where the time is (%d)", i0); }
   action(); CHECK(!armed && on_d == -1, "STOP"); mod.leave(); CHECK(!on_f, "left");
-  mod.leave(); typed_ = 1; ft4 = 1; strcpy(text_, "KEPT"); dial = 7047500; own = 1;
+  mod.leave(); typed_ = 1; mode = M_FT4; strcpy(text_, "KEPT"); dial = 7047500; own = 1;
   CARD_TEST(mod, digital_header_init, &t_api, typed_ && ft4 && own && dial == 7047500 && !strcmp(text_, "KEPT") && !armed && !sending, (dial = 1, text_[0] = 0));
   printf("%d checks\n%s\n", checks, fails ? "FAILED" : "ALL PASSED"); return fails != 0;
 }

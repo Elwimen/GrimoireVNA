@@ -39,6 +39,11 @@ void scenario_digital(void) {
   shot("digital");
   for (int n = 0; n < 2000 && !sim_text_contains("Sent 1"); n++) loops(1);
   SIM_CHECK(sim_text_contains("Sent 1") && !sim_source_f && receiver_on() && sim_source_hi == 43750, "sent: eight tones 6.25 Hz apart; silent again (%d)", (int)sim_source_hi);
+  for (int m = 0; m < 3; m++) for (int k = 0; k < 2 && !sim_text_shown(m == 0 ? "Digital: FT4" : m == 1 ? "Digital: JT65A" : "Digital: WSPR"); k++) { sim_tap(160, 48); loops(2); }
+  SIM_CHECK(sim_text_shown("Digital: WSPR") && sim_text_shown("14.0956 MHz") && sim_text_shown("Power told"), "WSPR: its rows");
+  sim_tap(270, 455); loops(2); SIM_CHECK(sim_text_contains("SP9ABC JO90 0 dBm, in "), "the slot waited for");
+  shot("digital_wspr");
+  sim_tap(270, 455); loops(2);
   sim_tap(40, 455); loops(2);
   SIM_CHECK(modrun_current() == NULL && !receiver_on(), "BACK");
   memset(settings.station, 0, sizeof settings.station);

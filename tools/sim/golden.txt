@@ -171,6 +171,7 @@ packet 5ec7fbfe
 packet_heard 5a00a0d4
 packet_one 03ac71c3
 digital 832ef394
+digital_wspr 56e0f03b
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487

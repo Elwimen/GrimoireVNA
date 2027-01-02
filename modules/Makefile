@@ -38,7 +38,7 @@ all: $(OUT)
 # Counter and Packet fill their 14 KB: compiled as one piece they are some 100 bytes smaller (2027-01-02)
 build/counter.elf build/packet.elf: CFLAGS += -flto
 
-build/%.elf: $$(call src,%) crt.c gv_mod.h port2rx.h setup.h fm_rx.h ax25_rx.h grimoire_module.h mod.ld Makefile | build
+build/%.elf: $$(call src,%) crt.c gv_mod.h port2rx.h setup.h fm_rx.h ax25_rx.h slow_tx.h grimoire_module.h mod.ld Makefile | build
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(call src,$*) crt.c -lgcc
 	$(SIZE) $@
 
