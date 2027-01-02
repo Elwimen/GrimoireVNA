@@ -66,8 +66,8 @@ and FT8 (Franke, Somerville, Taylor, 2020); the JT65 paper (QEX, 2005); the Dayt
 - Decides steps 5 and 6: worth it from about −90 dBm, or −70 with the owner's word that an amplifier is fine.
 
 ### 3. Digital, a module: FT8, FT4, then JT65 out
-- [ ] Message packing (77 bits), CRC-14, LDPC(174,91), sync, tones, smoothing. `kgoba/ft8_lib` (MIT, to be checked in its
-      own LICENSE) as the base, credited in CREDITS.md.
+- [ ] Message packing (77 bits), CRC-14, LDPC(174,91), sync, tones, smoothing. `kgoba/ft8_lib` (MIT, its LICENSE read
+      2027-01-02, commit 9fec6ca) as the base, credited in CREDITS.md.
 - [ ] Waits for its slot by the RTC; shows UTC, and steps of 0.1 s by hand for a clock that is off.
 - [ ] JT65: 72-bit packing, Reed-Solomon (63,12), interleaving, sync.
 - Checked by: tones against WSJT-X's own `ft8code`, `ft4code`, `jt65code`; WAV through its decoder; the unit into the SDR.
