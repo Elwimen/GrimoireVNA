@@ -5,6 +5,8 @@
 #include "si5351.h"
 #include "receiver.h"
 #include "demod.h"
+#include "stream.h"
+#include "measure.h"
 #include "input_hw.h"
 
 void (*volatile receiver_tap)(const int16_t *stereo);
@@ -25,6 +27,7 @@ uint32_t receiver_tune(uint32_t lo, int port, int gain, uint32_t *uhz) {
   source_end();
   if (!lo) {
     if (!on) return 0;
+    receiver_stream(0, 0, NULL);
     on = false;
     tlv320aic3204_set_gain(0, 0);
     si5351_receiver_end();
@@ -82,6 +85,64 @@ int receiver_demod(float *dst, int n, int every, int skip) {
   dem.sum = dem.amp = 0; dem.k = 0;
   dem.dst = dst; dem.left = n; dem.every = every < 1 ? 1 : every; dem.skip = skip < 1 ? 1 : skip;
   return run(tap_demod, n, 0) ? n : 0;       // all of them, or a key came
+}
+
+//------------------------------------------------------------------------------
+// The stream: the interrupt puts the samples by, 4 ms of them at the most, a thread works on them
+//------------------------------------------------------------------------------
+#define AHEAD 4
+typedef struct { stream_t s; int16_t in[AHEAD][STREAM_IN]; } room_t;
+_Static_assert(sizeof(room_t) <= sizeof measured, "the stream works in the sweep's room, idle while the receiver is on");
+#define ROOM ((room_t *)(void *)&measured[0][0][0])
+static THD_WORKING_AREA(waStream, 768);
+static thread_reference_t stream_waits;
+static void (*volatile stream_block)(float *iq, int n);
+static volatile uint32_t put_at, done_at, stream_lost;   // milliseconds: put by, worked on, lost
+static uint8_t stream_quarter;
+static bool stream_there;
+
+static void tap_stream(const int16_t *p) {
+  if (put_at - done_at >= AHEAD) { if (++stream_quarter == 4) { stream_quarter = 0; stream_lost++; } return; }
+  int16_t *d = ROOM->in[put_at % AHEAD] + stream_quarter * RECEIVER_BUF;
+  p += cap.chan;
+  for (int i = 0; i < RECEIVER_BUF; i++, p += 2) *d++ = *p;
+  if (++stream_quarter < 4) return;
+  stream_quarter = 0; put_at++;
+  chSysLockFromISR();
+  chThdResumeI(&stream_waits, MSG_OK);
+  chSysUnlockFromISR();
+}
+static THD_FUNCTION(stream_thread, arg) {
+  (void)arg;
+  while (1) {
+    chSysLock();
+    if (put_at == done_at || !stream_block) chThdSuspendS(&stream_waits);
+    chSysUnlock();
+    void (*block)(float *, int) = stream_block;
+    if (!block || put_at == done_at) continue;
+    int n = stream_feed(&ROOM->s, ROOM->in[done_at % AHEAD]);
+    block(ROOM->s.w, n);
+    // So far behind that the samples ran out of room: what waits is dropped, and the other threads get a turn
+    if (put_at - done_at >= AHEAD) { stream_lost += put_at - done_at - 1; done_at = put_at; }
+    else done_at++;
+  }
+}
+uint32_t receiver_stream(uint32_t rate, float shift, void (*block)(float *iq, int n)) {
+  // The thread is over this one: here it is never in the middle of a block
+  if (receiver_tap == tap_stream) receiver_tap = NULL;
+  stream_block = NULL;
+  if (!block) return stream_lost;
+  int halves = stream_halves(rate);
+  if (!on || halves < 0) return 0;
+  float s, c;
+  vna_sincosf((shift < 0 ? -shift : shift) * (1.0f / STREAM_RATE), &s, &c);
+  stream_start(&ROOM->s, halves, shift < 0, c, s);
+  put_at = done_at = stream_lost = 0; stream_quarter = 0;
+  cap.chan = now_port ? 1 : 0;
+  if (!stream_there) { stream_there = true; chThdCreateStatic(waStream, sizeof waStream, NORMALPRIO + 1, stream_thread, NULL); }
+  stream_block = block;
+  receiver_tap = tap_stream;
+  return rate;
 }
 
 uint32_t source_set(uint32_t f, int drive) {

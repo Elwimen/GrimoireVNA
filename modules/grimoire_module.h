@@ -156,6 +156,12 @@ typedef struct {
   const char *(*station)(int what, const char *set);
   // n bytes from offset on of a file under GRIMOIRE/; how many there were, -1: no card, no such file, or one is open
   int      (*file_read)(const char *name, uint32_t offset, void *dst, uint32_t n);
+  // What is `shift` Hz over the LO (under it: a minus) as a complex signal around 0 Hz, without a gap, while the screen
+  // and the keys go on: `rate` values a second, 96,000 or that halved up to four times; block() gets each millisecond's,
+  // real and imaginary in turn, in counts. It runs over everything else, so it is short, and calls nothing of this
+  // table. After rx(); rx_buffer is not the module's meanwhile. Returns rate; 0: not possible. block 0: ends it, and
+  // returns how many milliseconds were lost
+  uint32_t (*rx_stream)(uint32_t rate, float shift, void (*block)(float *iq, int n));
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

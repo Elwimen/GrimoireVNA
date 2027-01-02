@@ -29,6 +29,14 @@ int receiver_iq(float *dst, int n, int buffers, int skip);
 // mean over `every` of the 96,000 values a second. `skip` buffers first, one at least
 int receiver_demod(float *dst, int n, int every, int skip);
 
+// Without a gap, and while the screen, the keys and the card go on (owner, 2027-01-02): what is `shift` Hz over the LO
+// (under it: a minus) comes to 0 Hz, `rate` complex values a second (96,000, or that halved up to four times; stream.h),
+// and block() gets those of each millisecond, real and imaginary in turn, in counts. It runs in a thread of its own over
+// the sweep's: it must be done within the millisecond on the average, and call nothing of the firmware. The LO is tuned
+// before (receiver_tune) and may be during it; a capture, or the LO off, ends it. rx_buffer's room is the stream's. 0: not
+// with this rate, or the receiver is off. block NULL: ends it, and returns how many milliseconds were lost
+uint32_t receiver_stream(uint32_t rate, float shift, void (*block)(float *iq, int n));
+
 // The other way round (Generator; owner, 2027-01-01): PORT 1 gives a signal of f Hz, the LO is off, nothing
 // sweeps. drive 0 .. 3: 2, 4, 6, 8 mA; -1: all set up but silent, and no sweep either. 0 Hz: off, as a sweep needs it. Returns f, or 0 when out of range
 #define SOURCE_MIN 10000u

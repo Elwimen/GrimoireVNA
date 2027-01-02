@@ -141,6 +141,7 @@ checks `size` before using an entry added after the version it was built for.
 | `int tx_stream(int32_t (*next)(uint32_t n), uint32_t per_second, uint32_t *late)` | `tx_play` with 100 to 50,000 values a second by the CPU's clock; *late: how many were skipped. Added 2027-01-02. |
 | `const char *station(int what, const char *set)` | The callsign (0) and the locator (1), kept in the settings for every mode that sends; with `set`, stores it. Added 2027-01-02. |
 | `int file_read(const char *name, uint32_t offset, void *dst, uint32_t n)` | Bytes of a file under `GRIMOIRE/`; how many there were, -1 for none. Added 2027-01-02. |
+| `uint32_t rx_stream(uint32_t rate, float shift, void (*block)(float *iq, int n))` | What is `shift` Hz over the LO as a complex signal around 0 Hz, without a gap, while the screen, the keys and the card go on (`firmware/measure/stream.h`): 96,000, 48,000, 24,000, 12,000 or 6,000 values a second, clean in the inner two thirds. `block` gets each millisecond's in a thread over the others: short, and nothing of this table in it. After `rx`; any other capture ends it, and `rx_buffer` is the stream's. `block` 0: ends it, returns the milliseconds lost. Added 2027-01-02. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)

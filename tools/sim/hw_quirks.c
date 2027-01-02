@@ -122,9 +122,11 @@ uint16_t adc_single_read(uint32_t ch) {
 // armed watchdog samples the Y line (the touch timer, about 1 kHz) and interrupts on a touch
 //------------------------------------------------------------------------------
 static uint16_t pins_before;
+void (*hwq_each_ms)(void);
 void hwq_advance(uint32_t ms) {
   while (ms--) {
     now++;
+    if (hwq_each_ms) hwq_each_ms();
     uint16_t pins = buttons_at(now), rising = pins & ~pins_before;
     pins_before = pins;
     hwq_gpioa.IDR = pins;

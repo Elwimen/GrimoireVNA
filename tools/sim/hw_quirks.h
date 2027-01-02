@@ -35,6 +35,7 @@ bool hwq_watchdog_armed(void);
 
 // The shared SPI bus: a file is open from hwq_file_open() to hwq_file_close() (the card's file
 // stand-ins call them); the LCD stand-in calls hwq_lcd_transfer() for each band it sends
+extern void (*hwq_each_ms)(void);            // called as each millisecond goes by (the receiver's stream)
 void hwq_file_open(void);
 void hwq_file_close(void);
 void hwq_lcd_transfer(void);

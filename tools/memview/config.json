@@ -8,6 +8,7 @@
   ],
   "stacks": [
     {"name": "Sweep thread", "area": "waThread1", "root": "Thread1", "thread": true, "interrupt": 204, "note": "Sweeps, draws, runs the USB commands and reads the card."},
+    {"name": "Stream thread", "area": "waStream", "root": "stream_thread", "thread": true, "interrupt": 204, "note": "What PORT 2 hears, for the modules that receive: runs over the others. A card module's own part comes on top (384 bytes are kept for it)."},
     {"name": "main() and the USB shell", "area": "main() stack", "root": "main", "interrupt": 204, "note": "Start-up, then waits for commands."},
     {"name": "Idle thread", "area": "ch_idle_thread_wa", "root": "_idle_thread", "thread": true, "interrupt": 204, "note": "ChibiOS's: runs when nothing else does."},
     {"name": "Interrupts", "area": "interrupt stack", "root": "Vector[0-9A-F]+|.*_Handler|SysTick_Handler", "note": "Every interrupt handler. Those of different priority can stack up on each other: this is the deepest single one."}
@@ -45,7 +46,7 @@
     {"from": "calb_.*|at_band|b_finish", "type": "calb_ops_t"},
     {"from": "b_progress", "names": "progress"},
     {"from": "tap_demod|demod_feed", "names": "vna_atan2f"},
-    {"from": "i2s_lld_serve_rx_interrupt", "names": "tap_raw|tap_iq|tap_demod|tap_slot", "in": "receiver"},
+    {"from": "i2s_lld_serve_rx_interrupt", "names": "tap_raw|tap_iq|tap_demod|tap_slot|tap_stream", "in": "receiver"},
     {"from": "sweep", "names": "calculate_.*|fetch_.*"},
     {"from": "Thread1", "type": "VNAShellCommand", "member": ["sc_function"], "where": {"member": "flags", "bits": 1, "set": true}},
     {"from": "main|VNAShell_.*", "type": "VNAShellCommand", "member": ["sc_function"], "where": {"member": "flags", "bits": 1, "set": false}},
@@ -71,6 +72,7 @@
     "text_relay": "a card module's done(), as keypad()'s",
     "source_play": "a card module's next(): a few sums (modules/siggen.c)",
     "source_stream": "the same",
+    "stream_thread": "a card module's block(): 384 bytes of the stack are left for it",
     "_port_thread_start": "jumps to a thread's own function: each thread is counted on its own",
     "initloop": "C++ constructors: there are none",
     "finiloop": "C++ destructors: there are none",
