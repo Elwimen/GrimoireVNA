@@ -77,12 +77,12 @@ void scenario_menu(void) {
   SIM_CHECK(screen_current() == &screen_menu, "BACK: the menu again");
 
   // TOOLS is what the user chose in Modules (owner, 2026-12-23)
-  SIM_CHECK(sim_text_shown("Coax Test") && sim_text_shown("RLC Meter") && !sim_text_shown("Dip Finder"), "TOOLS at first: the five there were, and RLC Meter");
+  SIM_CHECK(sim_text_shown("Coax Test") && sim_text_shown("Dip Finder") && !sim_text_shown("RLC Meter"), "TOOLS at first: the built-in ones");
   screen_open(&screen_modules); sim_loop(0);
   SIM_CHECK(sim_text_shown("CHOOSE") && sim_text_shown("\xE2\x9C\x93 v1"), "Modules: those in TOOLS have a tick");
   shot("modules_ticks");
   int saved = sim_config_saves;
-  sim_module_row("Dip Finder");
+  sim_module_row("Test module");
   sim_tap(180, 455); sim_loop(0);
   SIM_CHECK(sim_text_shown("DONE") && !sim_text_shown("OPEN") && sim_text_contains("Tick what you want"), "CHOOSE: the list picks TOOLS");
   sim_push(); sim_loop(0);

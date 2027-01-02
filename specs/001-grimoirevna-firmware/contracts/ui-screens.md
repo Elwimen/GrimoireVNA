@@ -89,7 +89,7 @@ One screen of tiles under three headings; modules not chosen for TOOLS are opene
 | Heading | Tiles |
 |---|---|
 | MEASURE | Antenna Check, Tune, Multi-band Scan, Charts, Saved Results |
-| TOOLS | the user's choice, up to six (owner, 2026-12-23). At first: Cable Check, Coax Test, Loss/Gain, Filter Check, Choke Check, RLC Meter |
+| TOOLS | the user's choice, up to six (owner, 2026-12-23). At first: Cable Check, Coax Test, Loss/Gain, Filter Check, Choke Check, Dip Finder (RLC Meter until it moved to the card, 2027-01-02) |
 | SETUP | Calibrate, Settings, USB drive, Modules, About |
 
 TOOLS is chosen in Modules: CHOOSE turns the list into the choice, a push or a tap on a row ticks it

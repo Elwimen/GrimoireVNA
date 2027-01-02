@@ -22,7 +22,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Loss/Gain (`lossgain.c`) | LOSS | 2 | yes | 3.0 KB (`LOSSGAIN.GVM`) |
 | Filter Check (`filtercheck.c`) | FILT | 3 | yes | 5.5 KB (`FILTER.GVM`) |
 | Choke Check (`chokecheck.c`) | CHOK | 1 | yes | 2.6 KB (`CHOKE.GVM`) |
-| RLC Meter (`rlc.c`) | RLCM | 1 | yes | 7.1 KB: only units with 40 KB of RAM |
+| RLC Meter (`rlc.c`) | RLCM | 1 | no (until 2027-01-02) | 7.1 KB: only units with 40 KB of RAM |
 | LC Match (`lcmatch.c`) | LCMA | 2 | no | 4.8 KB |
 | Crystal (`crystal.c`) | XTAL | 1 | no | 3.5 KB |
 | Counter (`counter.c`) | CNTR | 1 | no | 14.2 KB: only units with 40 KB of RAM |

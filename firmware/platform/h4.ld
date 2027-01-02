@@ -132,6 +132,8 @@ SECTIONS
         *touchcal.o(.text .text.* .rodata .rodata.*)
         *receiver.o(.text .text.* .rodata .rodata.*)
         *textpad.o(.text .text.* .rodata .rodata.*)
+        *calbands.o(.text .text.* .rodata .rodata.*)
+        *saved.o(.text .text.* .rodata .rodata.*)
         . = ALIGN(4);
         KEEP(*(.partb_tail))
         __partb_end = .;
@@ -157,7 +159,6 @@ SECTIONS
         *filtercheck.o(.text .text.* .rodata .rodata.*)
         *chokecheck.o(.text .text.* .rodata .rodata.*)
         *coaxtest.o(.text .text.* .rodata .rodata.*)
-        *rlc.o(.text .text.* .rodata .rodata.*)
         *port2.o(.text .text.* .rodata .rodata.*)     /* the PORT 2 analysis, used only by the modules */
         *(.partc_text.*)                                /* the menu a held key opens (ui/screens/flyout.h) */
         *circuit.o(.text .text.* .rodata .rodata.*)   /* the circuit a module's view shows */
@@ -170,9 +171,8 @@ SECTIONS
         .gvb_filtercheck { *filtercheck.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
         .gvb_chokecheck { *chokecheck.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
         .gvb_coaxtest { *coaxtest.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
-        .gvb_rlc { *rlc.o(.data .data.* .bss .bss.* COMMON) . = ALIGN(4); }
     }
-    .gv_partc_end __load_stop_gvb_rlc : ALIGN(4)
+    .gv_partc_end __load_stop_gvb_coaxtest : ALIGN(4)
     {
         KEEP(*(.gv_partc_tail))
         __gv_partc_end = .;
@@ -228,8 +228,6 @@ ASSERT(__load_stop_gvb_chokecheck - __load_start_gvb_chokecheck <= 0x1800,
        "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (chokecheck)")
 ASSERT(__load_stop_gvb_coaxtest - __load_start_gvb_coaxtest <= 0x1800,
        "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (coaxtest)")
-ASSERT(__load_stop_gvb_rlc - __load_start_gvb_rlc <= 0x1800,
-       "GrimoireVNA: a built-in module's data is over the 6 KB module RAM (rlc)")
 ASSERT(__partb_end - __partb_start >= 16,
        "GrimoireVNA: part B has lost its marks (.partb_head, .partb_tail in ui.c)")
 

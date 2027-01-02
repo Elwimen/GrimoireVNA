@@ -55,6 +55,7 @@ static void part(double complex (*z)(double), double c, double l, double r) {
   for (int i = 0; i < 12; i++) sim_loop(0);  // it measures by itself: up to 5 sweeps a reading, the one under way first
 }
 static void rlc(void) {
+  sim_card_modules = true;                   // from the card since 2027-01-02
   open_tool("RLCM");
   part(nothing, 0, 0, 0);
   SIM_CHECK(screen_current() == &screen_module && sim_text_shown("RLC Meter") && sim_text_contains("Connect one part to PORT 1"), "RLC Meter: what to connect");
@@ -144,6 +145,7 @@ static void rlc(void) {
   part(nothing, 0, 0, 0);
   SIM_CHECK(sim_text_contains("Connect one part"), "nothing connected, with noise");
   sim_noise = 0; sim_component = NULL;
+  sim_card_modules = false;
 }
 
 void scenario_tools(void) {

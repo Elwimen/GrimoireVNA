@@ -31,7 +31,7 @@
 #define SETTINGS_KEYS_BOTH       3
 
 #define SETTINGS_TOOLS           6    // the main menu's TOOLS: two rows of tiles
-#define TOOLS_DEFAULT "CABL" "COAX" "LOSS" "FILT" "CHOK" "RLCM"
+#define TOOLS_DEFAULT "CABL" "COAX" "LOSS" "FILT" "CHOK" "DIPS"
 #define TOOL_CABLE    "CABL"          // Cable Check, a screen and not a module
 
 typedef struct {

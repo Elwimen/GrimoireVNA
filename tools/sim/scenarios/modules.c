@@ -75,17 +75,19 @@ static void open_list(void) {
 void scenario_modules(void) {
   printf("modules\n");
   sim_world_reset();
+  memcpy(settings.tools, "CABLCOAXLOSSFILTCHOK\0\0\0", 24);
   placeholder_init();
   fonts_full();
   sim_add_cal("CAL00001.GVC", 1000000, 60000000, CAL_KIND_HF, config._band_mode, false);
   settings.last_band = 5;                    // 20 m in Antenna Check
   settings.range_lo = 13000000; settings.range_hi = 15000000;
 
+  memcpy(settings.tools, "CABLCOAXLOSSFILTCHOK\0\0\0", 24);   // Dip Finder without a tick beside its version
   // The list: the built-in modules, and a file that is not a module refused on its row
   SIM_CHECK(modrun_current() == NULL, "nothing runs at power-on (FR-052)");
   sim_mod_add("NOPE.GVM", not_module, sizeof not_module);
   open_list();
-  SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == 8, "eight rows: seven built in, one file on the card");
+  SIM_CHECK(screen_current() == &screen_modules && modrun_rows() == 7, "seven rows: six built in, one file on the card");
   SIM_CHECK(sim_text_shown("Dip Finder") && sim_text_shown("Every dip in the range") && sim_text_shown("BUILT IN") && sim_text_shown("v2"),
             "a row: name, what it does, version, built in");
   SIM_CHECK(sim_text_contains("Only load modules you trust"), "the note: only load modules you trust");
@@ -93,8 +95,8 @@ void scenario_modules(void) {
   shot("modules_list");
   // By name, Cable Check among the modules, USB drive last (owner, 2026-12-26)
   {
-    static const char *const want[] = { "Cable Check", "Choke Check", "Coax Test", "Dip Finder", "Filter Check", "Loss/Gain", "NOPE.GVM", "RLC Meter", "Test module", "USB drive" };
-    for (int i = 0; i < 10; i++) { SIM_CHECK(!strcmp(modules_cov_name(), want[i]), "row %d: %s (%s)", i, want[i], modules_cov_name()); sim_turn(+1); settle(); }
+    static const char *const want[] = { "Cable Check", "Choke Check", "Coax Test", "Dip Finder", "Filter Check", "Loss/Gain", "NOPE.GVM", "Test module", "USB drive" };
+    for (int i = 0; i < 9; i++) { SIM_CHECK(!strcmp(modules_cov_name(), want[i]), "row %d: %s (%s)", i, want[i], modules_cov_name()); sim_turn(+1); settle(); }
   }
   // A tap never moves the list: the first and the last row shown stay under the finger, the second tap opens
   open_list();
@@ -109,12 +111,12 @@ void scenario_modules(void) {
   SIM_CHECK(screen_current() == &screen_modules && !strcmp(modules_cov_name(), "Loss/Gain") && modules_cov_first() == 0, "back: the same row, the list where it was");
   // Up and down scroll it, and stop at the ends
   key_tap(125);
-  SIM_CHECK(modules_cov_first() == 4 && sim_text_shown("USB drive"), "down: to the end (%d)", modules_cov_first());
+  SIM_CHECK(modules_cov_first() == 3 && sim_text_shown("USB drive"), "down: to the end (%d)", modules_cov_first());
   shot("modules_scrolled");
   key_tap(125);
-  SIM_CHECK(modules_cov_first() == 4, "at the end: no further");
-  row_tap(2);
-  SIM_CHECK(!strcmp(modules_cov_name(), "NOPE.GVM") && modules_cov_first() == 4, "a tap there: that row");
+  SIM_CHECK(modules_cov_first() == 3, "at the end: no further");
+  row_tap(3);
+  SIM_CHECK(!strcmp(modules_cov_name(), "NOPE.GVM") && modules_cov_first() == 3, "a tap there: that row");
   key_tap(85);
   SIM_CHECK(modules_cov_first() == 0, "up: the top again");
   sim_module_row("NOPE.GVM");
@@ -125,9 +127,10 @@ void scenario_modules(void) {
 
   // No card: the built-in modules still listed
   sim_world_reset(); fonts_full();
+  memcpy(settings.tools, "CABLCOAXLOSSFILTCHOK\0\0\0", 24);
   sim_card = false;
   open_list();
-  SIM_CHECK(modrun_rows() == 7 && sim_text_shown("Dip Finder") && sim_text_contains("No SD card"), "no card: the built-in modules listed, the note says so");
+  SIM_CHECK(modrun_rows() == 6 && sim_text_shown("Dip Finder") && sim_text_contains("No SD card"), "no card: the built-in modules listed, the note says so");
   shot("modules_nocard");
   sim_module_row("Dip Finder");
   key_tap(MAIN_X);
@@ -135,16 +138,18 @@ void scenario_modules(void) {
 
   // A newer card copy, damaged: the built-in one is the row, the note says why the card's was refused
   sim_world_reset(); fonts_full();
+  memcpy(settings.tools, "CABLCOAXLOSSFILTCHOK\0\0\0", 24);
   sim_mod_add("DIPS2.GVM", make_gvm(0, "DIPS", 3, true), sizeof gvm[0]);
   open_list();
   sim_module_row("Dip Finder");
-  SIM_CHECK(modrun_rows() == 7 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
+  SIM_CHECK(modrun_rows() == 6 && sim_text_shown("BUILT IN") && sim_text_contains("copy was refused") && sim_text_contains("(CRC)"),
             "a damaged newer card copy: the built-in row, and why the card's was refused");
   shot("modules_card_refused");
 
   // A big card module (over 6 KB): only on a unit whose RAM above 32 KB works
   extern chip_ram_t sim_high_ram;
   sim_world_reset(); fonts_full();
+  memcpy(settings.tools, "CABLCOAXLOSSFILTCHOK\0\0\0", 24);
   make_gvm(0, "BIGM", 1, false); strcpy(((gv_hdr_t *)gvm[0])->name, "Big one"); ((gv_hdr_t *)gvm[0])->mem_size = 7000; ((gv_hdr_t *)gvm[0])->crc32 = gv_crc_piece(0, 0, gvm[0], sizeof gvm[0]);
   sim_mod_add("BIGM.GVM", gvm[0], sizeof gvm[0]);
   int bcard; modrun_scan(&bcard);
@@ -158,6 +163,7 @@ void scenario_modules(void) {
 
   // A newer card copy that passes: it is the row; it cannot start here, so it is refused and the built-in one runs
   sim_world_reset(); fonts_full();
+  memcpy(settings.tools, "CABLCOAXLOSSFILTCHOK\0\0\0", 24);
   sim_mod_add("DIPS2.GVM", make_gvm(1, "DIPS", 3, false), sizeof gvm[1]);
   open_list();
   sim_module_row("Dip Finder");
@@ -177,7 +183,7 @@ void scenario_modules(void) {
   SIM_CHECK(sim_text_contains("14.0"), "SCAN: the dip near 14.07 MHz");
   shot("module_dips");
   key_tap(BACK_X);
-  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL && modrun_rows() == 7, "BACK: the module stopped, the list again");
+  SIM_CHECK(screen_current() == &screen_modules && modrun_current() == NULL && modrun_rows() == 6, "BACK: the module stopped, the list again");
 
   // The same antenna's dip in the full range: 1 part in 60,000 of it is under SWR 2
   settings.range_lo = settings.range_hi = 0;
