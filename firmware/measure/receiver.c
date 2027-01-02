@@ -112,7 +112,7 @@ static void tap_stream(const int16_t *p) {
   chThdResumeI(&stream_waits, MSG_OK);
   chSysUnlockFromISR();
 }
-static THD_FUNCTION(stream_thread, arg) {
+HOT_CODE static THD_FUNCTION(stream_thread, arg) {
   (void)arg;
   while (1) {
     chSysLock();
