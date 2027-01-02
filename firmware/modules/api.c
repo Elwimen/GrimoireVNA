@@ -8,6 +8,7 @@
 #include "nanovna.h"
 #include "measure.h"
 #include "receiver.h"
+#include "tools.h"
 #include "input_hw.h"
 #include "settings.h"
 #include "bands.h"
@@ -213,6 +214,7 @@ static const gv_api_t table = {
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
   sizeof(gv_view_t), a_live, a_units, a_bands,
   receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play, a_text, source_stream, a_station, a_file_read, receiver_stream, a_set_now, modview_picture,
+  tool_turn, tool_fourier, tool_aes, tool_lora,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

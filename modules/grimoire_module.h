@@ -105,6 +105,12 @@ typedef struct {
 typedef struct { uint16_t year; uint8_t month, day, hour, minute, second; } gv_time_t;
 typedef struct { uint32_t f; float re, im; } gv_point_t;
 
+// A LoRa packet while api->lora puts it together: it goes on; it is whole; its CRC is wrong; not a header; a header that
+// says the long interleaver, which is not known here
+#define GV_LORA_MOST 255
+enum { GV_LORA_MORE, GV_LORA_GOOD, GV_LORA_BAD, GV_LORA_NOT, GV_LORA_LONG };
+typedef struct { uint16_t nib, need; uint8_t len, cr, crc, buf[GV_LORA_MOST + 2]; } gv_lora_t;
+
 typedef struct {
   uint16_t version;                  // GV_MOD_API
   uint16_t size;                     // sizeof this struct in the firmware
@@ -172,11 +178,18 @@ typedef struct {
   // and the keys go on: `rate` values a second, 96,000 or that halved up to four times; block() gets each millisecond's,
   // real and imaginary in turn, in counts. It runs over everything else, so it is short, and calls nothing of this
   // table. After rx(); rx_buffer is not the module's meanwhile. Returns rate; 0: not possible. block 0: ends it, and
-  // returns how many milliseconds were lost
+  // returns how many milliseconds were lost. rate 192,000 (2027-01-02; an older firmware returns 0): the samples as they
+  // are, the LO at 0 Hz: iq points to 192 of 16 bits, and a call may take up to 7 ms now and then
   uint32_t (*rx_stream)(uint32_t rate, float shift, void (*block)(float *iq, int n));
   void     (*set_now)(const gv_time_t *t);        // the unit's clock: this second begins now. Checks nothing
   // One row, 0 .. pic_h - 1, of the view's picture: 320 values of GV_RGB. Not while a file is open; only in tick()
   void     (*picture)(int y, const uint16_t *row);
+  // Work for receivers, in the flash for all of them (firmware/measure/tools.h says how each is used). They may be
+  // called in rx_stream's block() too
+  const uint32_t *turn;                           // 256 steps of a turn: the cosine in the low 16 bits, the sine in the high ones
+  int      (*fourier)(uint32_t *z, uint32_t *power);   // 256 such pairs: the strongest one's place, its power and that of all
+  void     (*aes)(const uint8_t *key, uint8_t *block);  // AES-128: 16 bytes encrypted in place
+  int      (*lora)(gv_lora_t *l, const uint16_t *sym, int bits, int n, int head);   // symbols to bytes
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

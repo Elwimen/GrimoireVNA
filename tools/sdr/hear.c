@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #define GV_MOD_HOST
+#include "../../firmware/measure/tools.c"
 #include MODULE
 #include "../sim/radio.h"
 static uint32_t t_tx(uint32_t f, int d) { (void)d; return f; }
@@ -23,7 +24,7 @@ static void t_none(void) {}
 static int t_read(const char *a, uint32_t o, void *d, uint32_t n) { (void)a; (void)o; (void)d; (void)n; return -1; }
 static int t_now(gv_time_t *t) { (void)t; return 0; }
 static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .fmt_fixed = t_fixed, .clock_ppb = t_ppb, .ms = t_ms, .tx = t_tx,
-  .station = t_station, .file_read = t_read, .file_open = t_open, .file_write = t_write, .file_close = t_none, .redraw = t_none, .now = t_now, .rx = t_rx, .rx_stream = radio_stream, .rx_demod = radio_demod, .rx_samples = radio_samples };
+  .station = t_station, .file_read = t_read, .file_open = t_open, .file_write = t_write, .file_close = t_none, .redraw = t_none, .now = t_now, .rx = t_rx, .turn = tool_turn, .fourier = tool_fourier, .aes = tool_aes, .lora = tool_lora, .rx_stream = radio_stream, .rx_demod = radio_demod, .rx_samples = radio_samples };
 int main(int argc, char **argv) {
   if (argc < 5) return 2;
   FILE *f = fopen(argv[1], "rb"); if (!f) return 2;

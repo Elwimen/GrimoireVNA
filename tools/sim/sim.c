@@ -213,6 +213,7 @@ int main(int argc, char **argv) {
   scenario_picrx();
   scenario_nav();
   scenario_mesh();
+  scenario_meshtas();
   scenario_datetime();
   scenario_touchcal();
   scenario_help();

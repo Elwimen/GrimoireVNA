@@ -13,7 +13,7 @@ CFLAGS  = $(ARCH) -I. -Os -std=c11 -Wall -Wextra -ffreestanding -fno-common -ffu
           -fdata-sections -ffast-math -fsingle-precision-constant
 LDFLAGS = $(ARCH) -nostdlib -nostartfiles -T mod.ld -Wl,--gc-sections,--no-warn-rwx-segments,-Map=$(basename $@).map
 
-CARD := dips rlc lcmatch crystal lossgain filter choke coaxtest counter modmeter siggen packet digital sstv textrx dcf77 picrx nav mesh
+CARD := dips rlc lcmatch crystal lossgain filter choke coaxtest counter modmeter siggen packet digital sstv textrx dcf77 picrx nav mesh meshtas
 MODS := $(CARD)
 OUT  := $(foreach m,$(MODS),build/$(shell echo $(m) | tr a-z A-Z).GVM)
 
@@ -30,6 +30,7 @@ SRC_dcf77 = dcf77.c $(MATH)
 SRC_picrx = picrx.c $(MATH)
 SRC_nav = nav.c $(MATH)
 SRC_mesh = mesh.c $(MATH)
+SRC_meshtas = meshtas.c $(MATH)
 SRC_textrx = textrx.c $(MATH)
 SRC_packet = packet.c $(MATH)
 SRC_digital = digital.c $(FT8)/ft8_tx.c
@@ -40,10 +41,11 @@ CFLAGS += -DGV_MOD_CARD -I../third_party/ft8_lib -I$(FW)/analysis -I$(FW)/measur
 all: $(OUT)
 
 .SECONDEXPANSION:
-# Counter, Packet and Pictures fill their 14 KB: compiled as one piece they are some 100 bytes smaller (2027-01-02)
-build/counter.elf build/packet.elf build/picrx.elf: CFLAGS += -flto
+# Counter, Packet, Pictures and Meshtastic fill their 14 KB: compiled as one piece they are some 100 bytes smaller (2027-01-02)
+build/counter.elf build/packet.elf build/picrx.elf build/meshtas.elf: CFLAGS += -flto
+build/meshtas.elf: CFLAGS += -fno-tree-loop-distribute-patterns   # (no memmove here)
 
-build/%.elf: $$(call src,%) crt.c gv_mod.h port2rx.h setup.h fm_rx.h ax25_rx.h lora_rx.h slow_tx.h grimoire_module.h mod.ld Makefile | build
+build/%.elf: $$(call src,%) crt.c gv_mod.h port2rx.h setup.h fm_rx.h ax25_rx.h lora_rx.h fold_rx.h slow_tx.h $(FW)/measure/simd.h grimoire_module.h mod.ld Makefile | build
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(call src,$*) crt.c -lgcc
 	$(SIZE) $@
 

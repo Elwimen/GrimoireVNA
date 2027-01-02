@@ -19,6 +19,7 @@ static struct {
   double fm_dev, fm_rate, am, am_rate;        // the first signal's FM (Hz) and AM (1: 100 %)
   int square;                                 // and both as a square wave
   const float *turn, *size; int n_wave; double wave_rate;   // instead of them: its phase (turns) and its size over time, so many values a second; size may be 0
+  int wide;                                   // it goes further than the codec hears: the size falls with the place it is at
   double err, noise, own_if, own_a;           // err: the crystal, relative
   double lo;                                  // as it really is; 0: off
   double at;                                  // seconds since the start, so phases go on from one capture to the next
@@ -62,7 +63,7 @@ static double radio_sample(long i) {
     double x = t * radio.wave_rate; long j = (long)x; x -= j;
     if (j >= radio.n_wave - 1) am = 0;
     else { double d = radio.turn[j + 1] - radio.turn[j]; d -= 1024 * rint(d / 1024);   // (it may begin again every 1024 turns)
-      fm = 2 * M_PI * (radio.turn[j] + x * d); if (radio.size) am = radio.size[j] + x * (radio.size[j + 1] - radio.size[j]); }
+      fm = 2 * M_PI * (radio.turn[j] + x * d); if (radio.wide) now = d * radio.wave_rate; if (radio.size) am = radio.size[j] + x * (radio.size[j + 1] - radio.size[j]); }
   }
   for (int k = 0; k < radio.n; k++) for (int h = 1; h <= 5; h += 2) {
     double f = radio.sig[k].f - h * radio.lo;
@@ -99,10 +100,12 @@ static int radio_demod(float *dst, int n, int every, int skip) {
   return n;
 }
 // The stream: so many milliseconds of it, now
-static struct { stream_t s; void (*block)(float *iq, int n); } radio_st;
+static struct { stream_t s; void (*block)(float *iq, int n); int raw; } radio_st;
 static uint32_t radio_stream(uint32_t rate, float shift, void (*block)(float *iq, int n)) {
   radio_st.block = 0;
   if (!block) return 0;
+  if (rate == 192000 && radio.lo) { radio_st.block = block; radio_st.raw = 1; return rate; }
+  radio_st.raw = 0;
   int h = stream_halves(rate);
   if (h < 0 || !radio.lo) return 0;
   double a = 2 * M_PI * fabs(shift) / STREAM_RATE;
@@ -115,6 +118,7 @@ static void radio_run(int ms) {
     int16_t x[STREAM_IN];
     for (int i = 0; i < STREAM_IN; i++) { double v = radio_sample(i); x[i] = (int16_t)lrint(v > 32767 ? 32767 : v < -32768 ? -32768 : v); }
     radio.at += STREAM_IN / (192000 * (1 + radio.err));
+    if (radio_st.raw) { radio_st.block((float *)(void *)x, STREAM_IN); continue; }
     int n = stream_feed(&radio_st.s, x);
     radio_st.block(radio_st.s.w, n);
   }

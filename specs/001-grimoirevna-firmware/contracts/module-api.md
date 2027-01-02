@@ -141,7 +141,10 @@ checks `size` before using an entry added after the version it was built for.
 | `int tx_stream(int32_t (*next)(uint32_t n), uint32_t per_second, uint32_t *late)` | `tx_play` with 100 to 50,000 values a second by the CPU's clock; *late: how many were skipped. Added 2027-01-02. |
 | `const char *station(int what, const char *set)` | The callsign (0) and the locator (1), kept in the settings for every mode that sends; with `set`, stores it. Added 2027-01-02. |
 | `int file_read(const char *name, uint32_t offset, void *dst, uint32_t n)` | Bytes of a file under `GRIMOIRE/`; how many there were, -1 for none. Added 2027-01-02. |
-| `uint32_t rx_stream(uint32_t rate, float shift, void (*block)(float *iq, int n))` | What is `shift` Hz over the LO as a complex signal around 0 Hz, without a gap, while the screen, the keys and the card go on (`firmware/measure/stream.h`): 96,000, 48,000, 24,000, 12,000 or 6,000 values a second, clean in the inner two thirds. `block` gets each millisecond's in a thread over the others: short, and nothing of this table in it. After `rx`; any other capture ends it, and `rx_buffer` is the stream's. `block` 0: ends it, returns the milliseconds lost. Added 2027-01-02. |
+| `uint32_t rx_stream(uint32_t rate, float shift, void (*block)(float *iq, int n))` | What is `shift` Hz over the LO as a complex signal around 0 Hz, without a gap, while the screen, the keys and the card go on (`firmware/measure/stream.h`): 96,000, 48,000, 24,000, 12,000 or 6,000 values a second, clean in the inner two thirds. `block` gets each millisecond's in a thread over the others: short, and nothing of this table in it. After `rx`; any other capture ends it, and `rx_buffer` is the stream's. `block` 0: ends it, returns the milliseconds lost. Rate 192,000: the samples as they are, 192 of 16 bits a call, for what is wider than one side; a call may then take up to 7 ms now and then. Added 2027-01-02. |
+| `const uint32_t *turn`, `int fourier(uint32_t *z, uint32_t *power)` | For receivers, out of the flash (`firmware/measure/tools.h`): a turn in 256 steps, cosine and sine in 16 bits each, and a Fourier transform of 256 such pairs: the strongest one's place, its power and that of all. May be used in `rx_stream`'s `block`. Added 2027-01-02. |
+| `void aes(const uint8_t *key, uint8_t *block)` | AES-128: 16 bytes encrypted in place. Added 2027-01-02. |
+| `int lora(gv_lora_t *l, const uint16_t *sym, int bits, int n, int head)` | LoRa's coding, from symbols to bytes: `GV_LORA_*`. Added 2027-01-02. |
 | `void picture(int y, const uint16_t *row)`, `gv_view_t.pic_h` | A list view without rows can keep `pic_h` rows of the screen for a picture, 320 wide, which the module fills row by row in `tick()`. Added 2027-01-02. |
 | `void set_now(const gv_time_t *t)` | Sets the unit's clock: this second begins now. Added 2027-01-02. |
 | `gv_view_t.lines`, `n_lines` | A list view without rows shows up to 20 lines of 38 characters in the fixed-width font, for text from the air. Added 2027-01-02: check `view_size`. |
@@ -153,7 +156,7 @@ checks `size` before using an entry added after the version it was built for.
 - `mod.ld`, `crt.c`, `Makefile`: link at 0x20006800, provide memset and memcpy, use libgcc.
 - `gvm_pack.py`: checks the header and writes the CRC.
 - Example and v1 modules: `dips.c`, `lcmatch.c`, `crystal.c`, `linez0.c`, `tdr.c`, `logger.c`,
-  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`, `packet.c`, `digital.c`, `sstv.c`, `textrx.c`, `dcf77.c`, `picrx.c`, `nav.c`, `mesh.c`.
+  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`, `packet.c`, `digital.c`, `sstv.c`, `textrx.c`, `dcf77.c`, `picrx.c`, `nav.c`, `mesh.c`, `meshtas.c`.
 
 Every module also builds for the PC (`-DGV_MOD_HOST`) and runs in the simulator through the same
 loader code from the CRC check onwards.

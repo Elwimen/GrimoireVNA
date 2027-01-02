@@ -41,7 +41,7 @@ unit; the modes' own figures are from general knowledge and have to be checked i
 | AM, NFM, SSB, WDSP | no sound | the signal is demodulated already: what is missing is the speaker |
 | Broadcast FM, WFM | no | wider than the unit hears, and no sound |
 | APT | nothing to hear | would fit; the last NOAA satellite with APT was switched off on 2025-08-19 |
-| ChirpChat, Meshtastic (LoRa) | **MeshCore yes**, Meshtastic as usually set no | MeshCore's usual European setting is 869.618 MHz, 62.5 kHz, SF8, 4/8 (community pages, 2027-01-02): it fits the 74 kHz. Meshtastic's presets are 250 and 125 kHz; its own 62.5 and 15.6 kHz would fit |
+| ChirpChat, Meshtastic (LoRa) | **MeshCore yes, Meshtastic yes** | MeshCore's usual European setting is 869.618 MHz, 62.5 kHz, SF8, 4/8 (community pages, 2027-01-02): it fits the 74 kHz. Meshtastic's presets of 250 kHz are wider than the codec hears and are read folded (`modules/fold_rx.h`), simulated from −76 dBm; those of 125 kHz not yet |
 | DAB, ATV, ADS-B | no | 1.5 MHz and more wide; ADS-B is at 1090 MHz |
 | Inmarsat C | no | 1.5 GHz |
 | Radio Astronomy, Heat Map, satellite and rotator features, AMBE, RigCtl, ... | no | other instruments, or PC things |

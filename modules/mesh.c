@@ -78,7 +78,7 @@ static void listen(void) {
   uint32_t uhz;
   const uint32_t l = api->rx((freq - IF_HZ) / 3, 2, RX_GAIN, &uhz);
   away = (float)(int32_t)(freq - l * 3) - (float)(uhz * 3) * 1e-6f - (float)freq * ((float)api->clock_ppb(0) * 1e-9f);
-  lora_start((float)freq);
+  lora_start(api, (float)freq);
   n_heard = detail = 0; n_all = 0;
   hearing = l && api->rx_stream(96000, away, lora_block);
   api->set_tick(50);
@@ -134,7 +134,7 @@ static void action(void) { if (detail) detail = 0; else if (hearing) deaf(); els
 static void leave(void) { deaf(); setup_save(api, KEPT_AS); }
 static const gv_mod_t mod = { build, action, pick, tick, leave, 0 };
 static const gv_mod_t *init(const gv_api_t *a) {
-  if (!GV_API_HAS(a, rx_stream)) return 0;     // an older firmware
+  if (!GV_API_HAS(a, lora)) return 0;     // an older firmware
   api = a; hearing = detail = n_heard = logged = 0; n_all = 0; freq = 869618000;
   setup_load(api, KEPT_AS);
   return &mod;

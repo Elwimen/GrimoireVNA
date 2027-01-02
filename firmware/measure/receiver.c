@@ -94,6 +94,11 @@ int receiver_demod(float *dst, int n, int every, int skip) {
 typedef struct { stream_t s; int16_t in[AHEAD][STREAM_IN]; } room_t;
 _Static_assert(sizeof(room_t) <= sizeof measured, "the stream works in the sweep's room, idle while the receiver is on");
 #define ROOM ((room_t *)(void *)&measured[0][0][0])
+// The samples as they are (rate 192,000): nothing is worked out here, so all the room is for them, 8 ms
+#define AHEAD_RAW 8
+_Static_assert(AHEAD_RAW * STREAM_IN * 2 <= sizeof measured, "8 ms fit");
+static uint8_t stream_raw; static uint32_t stream_ahead = AHEAD;
+static int16_t *stream_ms(uint32_t at) { return stream_raw ? (int16_t *)(void *)&measured[0][0][0] + at % AHEAD_RAW * STREAM_IN : ROOM->in[at % AHEAD]; }
 static THD_WORKING_AREA(waStream, 768);
 static thread_reference_t stream_waits;
 static void (*volatile stream_block)(float *iq, int n);
@@ -102,8 +107,8 @@ static uint8_t stream_quarter;
 static bool stream_there;
 
 static void tap_stream(const int16_t *p) {
-  if (put_at - done_at >= AHEAD) { if (++stream_quarter == 4) { stream_quarter = 0; stream_lost++; } return; }
-  int16_t *d = ROOM->in[put_at % AHEAD] + stream_quarter * RECEIVER_BUF;
+  if (put_at - done_at >= stream_ahead) { if (++stream_quarter == 4) { stream_quarter = 0; stream_lost++; } return; }
+  int16_t *d = stream_ms(put_at) + stream_quarter * RECEIVER_BUF;
   p += cap.chan;
   for (int i = 0; i < RECEIVER_BUF; i++, p += 2) *d++ = *p;
   if (++stream_quarter < 4) return;
@@ -111,6 +116,20 @@ static void tap_stream(const int16_t *p) {
   chSysLockFromISR();
   chThdResumeI(&stream_waits, MSG_OK);
   chSysUnlockFromISR();
+}
+// A card module's code runs out of the RAM its data is in, and the two wait for each other. The chip can show the RAM
+// at address 0 too (SYSCFG_CFGR1, RM0316 12.1.1), and from there code comes over the bus for code: 17 to 25 % quicker
+// (measured 2027-01-02). The interrupts' table, read at 0 until then, is taken from the flash's own address first. Where
+// 0 does not show the RAM (the emulator), the function stays where it is
+static void *stream_quick(void *fn) {
+  const uint32_t at = (uint32_t)fn;
+  if (at - 0x20000000u >= 0xA000u) return fn;
+  RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
+  SCB->VTOR = 0x08000000u; __DSB();
+  SYSCFG->CFGR1 = (SYSCFG->CFGR1 & ~3u) | 3u; __DSB(); __ISB();
+  const volatile uint32_t *a = (const volatile uint32_t *)(at & ~3u), *b = (const volatile uint32_t *)((at & ~3u) - 0x20000000u);
+  for (int i = 0; i < 4; i++) if (a[i] != b[i]) return fn;
+  return (void *)(at - 0x20000000u);
 }
 HOT_CODE static THD_FUNCTION(stream_thread, arg) {
   (void)arg;
@@ -120,10 +139,11 @@ HOT_CODE static THD_FUNCTION(stream_thread, arg) {
     chSysUnlock();
     void (*block)(float *, int) = stream_block;
     if (!block || put_at == done_at) continue;
-    int n = stream_feed(&ROOM->s, ROOM->in[done_at % AHEAD]);
-    block(ROOM->s.w, n);
+    int16_t *in = stream_ms(done_at);
+    if (stream_raw) block((float *)(void *)in, STREAM_IN);
+    else { int n = stream_feed(&ROOM->s, in); block(ROOM->s.w, n); }
     // So far behind that the samples ran out of room: what waits is dropped, and the other threads get a turn
-    if (put_at - done_at >= AHEAD) { stream_lost += put_at - done_at - 1; done_at = put_at; }
+    if (put_at - done_at >= stream_ahead) { stream_lost += put_at - done_at - 1; done_at = put_at; }
     else done_at++;
   }
 }
@@ -133,14 +153,16 @@ uint32_t receiver_stream(uint32_t rate, float shift, void (*block)(float *iq, in
   stream_block = NULL;
   if (!block) return stream_lost;
   int halves = stream_halves(rate);
-  if (!on || halves < 0) return 0;
+  const bool raw = rate == RECEIVER_FS;
+  if (!on || (halves < 0 && !raw)) return 0;
+  stream_raw = raw; stream_ahead = raw ? AHEAD_RAW : AHEAD;
   float s, c;
   vna_sincosf((shift < 0 ? -shift : shift) * (1.0f / STREAM_RATE), &s, &c);
-  stream_start(&ROOM->s, halves, shift < 0, c, s);
+  if (!raw) stream_start(&ROOM->s, halves, shift < 0, c, s);
   put_at = done_at = stream_lost = 0; stream_quarter = 0;
   cap.chan = now_port ? 1 : 0;
   if (!stream_there) { stream_there = true; chThdCreateStatic(waStream, sizeof waStream, NORMALPRIO + 1, stream_thread, NULL); }
-  stream_block = block;
+  stream_block = (void (*)(float *, int))stream_quick((void *)block);
   receiver_tap = tap_stream;
   return rate;
 }

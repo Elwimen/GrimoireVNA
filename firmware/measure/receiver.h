@@ -34,7 +34,8 @@ int receiver_demod(float *dst, int n, int every, int skip);
 // and block() gets those of each millisecond, real and imaginary in turn, in counts. It runs in a thread of its own over
 // the sweep's: it must be done within the millisecond on the average, and call nothing of the firmware. The LO is tuned
 // before (receiver_tune) and may be during it; a capture, or the LO off, ends it. rx_buffer's room is the stream's. 0: not
-// with this rate, or the receiver is off. block NULL: ends it, and returns how many milliseconds were lost
+// with this rate, or the receiver is off. block NULL: ends it, and returns how many milliseconds were lost.
+// rate 192,000: the samples as they are, iq points to 192 of 16 bits, and one call may take up to 7 ms
 uint32_t receiver_stream(uint32_t rate, float shift, void (*block)(float *iq, int n));
 
 // The same for a PC (gv_iq; owner, 2027-01-02): PORT 2 around f Hz as 16-bit pairs, low byte first, through put(), until

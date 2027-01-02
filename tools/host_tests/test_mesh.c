@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #define GV_MOD_HOST
+#include "../../firmware/measure/tools.c"
 #include "../../modules/mesh.c"
 #include "../sim/radio.h"
 #include "lora_tx.h"
@@ -21,7 +22,7 @@ static int t_write(const void *p, uint32_t n) { if (n_file + (int)n < (int)sizeo
 static void t_close(void) {}
 static int t_read(const char *a, uint32_t o, void *d, uint32_t n) { (void)a; (void)o; (void)d; (void)n; return -1; }
 static int t_now(gv_time_t *t) { *t = (gv_time_t){ 2027, 1, 2, 12, 34, 56 }; return 1; }
-static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .clock_ppb = t_ppb, .rx = t_rx, .rx_stream = radio_stream, .file_open = t_open, .file_write = t_write, .file_close = t_close, .file_read = t_read, .now = t_now };
+static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .clock_ppb = t_ppb, .rx = t_rx, .rx_stream = radio_stream, .file_open = t_open, .file_write = t_write, .file_close = t_close, .file_read = t_read, .now = t_now, .turn = tool_turn, .fourier = tool_fourier, .aes = tool_aes, .lora = tool_lora };
 #define AR 250000
 static float turn_[AR * 2], size_[AR * 2]; static int na;
 static double db(double c) { return 20 * log10(c / 32768) + 11.8; }

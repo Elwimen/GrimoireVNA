@@ -32,7 +32,8 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Text (`textrx.c`): Morse, RTTY, Navtex heard | TEXT | 1 | no | 13.1 KB: only units with 40 KB of RAM |
 | Pictures (`picrx.c`): SSTV and weather fax heard | PICS | 1 | no | 14.3 KB: only units with 40 KB of RAM |
 | Nav (`nav.c`): VOR and ILS heard | NAVI | 1 | no | 5.6 KB |
-| Mesh (`mesh.c`, `lora_rx.h`): MeshCore packets heard | MESH | 1 | no | 13.7 KB: only units with 40 KB of RAM |
+| Mesh (`mesh.c`, `lora_rx.h`): MeshCore packets heard | MESH | 1 | no | 12.9 KB: only units with 40 KB of RAM |
+| Meshtastic (`meshtas.c`, `fold_rx.h`): its packets heard, 250 kHz wide | MTAS | 1 | no | 14.3 KB: only units with 40 KB of RAM |
 | Radio Clock (`dcf77.c`) | DCFC | 1 | no | 6.1 KB: only units with 40 KB of RAM |
 | Packet (`packet.c`) | PACK | 3 | no | 14.3 KB: only units with 40 KB of RAM |
 | Modulation (`modmeter.c`) | MODU | 2 | no | 8.3 KB: only units with 40 KB of RAM |

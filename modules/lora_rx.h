@@ -7,7 +7,7 @@
 // together tell them apart.
 //   3. Eight symbols with six bits each: the header. Then the rest, eight bits each: Gray, a diagonal interleaver, a
 // Hamming code of 4/5 to 4/8, whitening, a CRC.
-// The coding as gr-lora_sdr has it (EPFL, J. Tapparel, GPL v3): read, and its figures taken; the code is written anew.
+// The coding is the firmware's (firmware/measure/tools.c).
 //   lora_block() runs in the stream's thread; a good packet waits in lora_p until lora_full is taken back.
 #ifndef LORA_RX_H
 #define LORA_RX_H
@@ -15,7 +15,6 @@
 #define L_N     256
 #define L_TAPS  12
 #define L_PHASES 32
-#define L_MOST  255
 #ifndef L_WORD
 #define L_WORD0 8                              // the sync word's two symbols, 8 times its halves: 0x12. (The halves count as signed: Meshtastic's 0x2B is 16 and 216, heard from a T1000-E, 2027-01-02)
 #define L_WORD  16
@@ -31,11 +30,12 @@ static float l_pos, l_step, l_rf;              // where its next value is, in l_
 static float l_cfo, l_ppm;                     // how far the sender is off, in tones of 244 Hz; the same in parts of a million, of the packet
 enum { L_LOOK, L_SYNC, L_DOWN, L_HEAD, L_BODY };
 static uint8_t l_state, l_same; static int16_t l_was, l_skip; static float l_up, l_power, l_noise;
-static uint8_t l_sym[8], l_nsym; static uint16_t l_nib, l_need; static uint8_t l_len, l_cr, l_crc;
-static uint8_t l_buf[L_MOST + 2];
-static struct { uint8_t data[L_MOST]; uint8_t len; float power, off, snr; } lora_p; static volatile uint8_t lora_full; static volatile uint16_t lora_heads, lora_bad;   // headers seen, packets whose CRC was wrong
+static uint16_t l_sym[8]; static uint8_t l_nsym;
+static struct { uint8_t data[GV_LORA_MOST]; uint8_t len; float power, off, snr; } lora_p; static volatile uint8_t lora_full; static volatile uint16_t lora_heads, lora_bad;   // headers seen, packets whose CRC was wrong
 
-static void lora_start(float rf) {             // rf: the frequency, as the sender's one crystal makes its chips too
+static gv_lora_t lo; static int (*l_coding)(gv_lora_t *, const uint16_t *, int, int, int);
+
+static void lora_start(const gv_api_t *api, float rf) {             // rf: the frequency, as the sender's one crystal makes its chips too
   // A windowed sinc, a little under half the chips' rate wide
   for (int p = 0; p <= L_PHASES; p++) for (int k = 0; k < L_TAPS / 2; k++) {
     const float x = (float)k + (float)p / L_PHASES, t = 0.345f * 2 * x, w = x / (L_TAPS / 2);   // from the middle
@@ -44,7 +44,7 @@ static void lora_start(float rf) {             // rf: the frequency, as the send
     l_fir[p][k] = w >= 1 ? 0 : 0.69f * s * (0.54f + 0.46f * fm_sine((uint32_t)(w * 2147483000.0f) + 0x40000000u));
   }
   for (unsigned i = 0; i < sizeof l_in / sizeof l_in[0]; i++) l_in[i] = 0;
-  l_rf = rf; l_step = 1.536f;
+  l_coding = api->lora; l_rf = rf; l_step = 1.536f;
   l_n = 0; l_pos = L_TAPS / 2; l_state = L_LOOK; l_same = 0; l_was = -1; l_skip = 0; l_cfo = 0; l_noise = l_power = 0;
   lora_full = 0; lora_heads = lora_bad = 0;
 }
@@ -94,58 +94,6 @@ static int l_peak(float *most, float *all, float *part) {
 }
 
 //------------------------------------------------------------------------------
-// The code
-//------------------------------------------------------------------------------
-static const uint8_t l_words[16] = { 0x00, 0x17, 0x2D, 0x3A, 0x4E, 0x59, 0x63, 0x74, 0x8B, 0x9C, 0xA6, 0xB1, 0xC5, 0xD2, 0xE8, 0xFF };
-static int l_nibble(int w, int n) {            // the nearest of the sixteen, its four bits backwards
-  int best = 99, at = 0;
-  for (int i = 0; i < 16; i++) {
-    int c = l_words[i] >> (8 - n);
-    if (n == 5) { const int d = l_words[i] >> 4; c = d << 1 | (__builtin_popcount((unsigned)d) & 1); }
-    const int e = __builtin_popcount((unsigned)(w ^ c));
-    if (e < best) { best = e; at = l_words[i] >> 4; }
-  }
-  return (at & 1) << 3 | (at & 2) << 1 | (at & 4) >> 1 | at >> 3;
-}
-static void l_done(void) {
-  uint8_t w = 0xFF;
-  for (int i = 0; i < l_len; i++) { l_buf[i] ^= w; w = (uint8_t)(w << 1 | ((w >> 7 ^ w >> 5 ^ w >> 4 ^ w >> 3) & 1)); }
-  uint16_t c = 0;
-  for (int i = 0; i < l_len - 2; i++) { c ^= (uint16_t)(l_buf[i] << 8); for (int k = 0; k < 8; k++) c = (uint16_t)(c & 0x8000 ? c << 1 ^ 0x1021 : c << 1); }
-  c ^= l_buf[l_len - 1];
-  if (l_len > 1) c ^= (uint16_t)(l_buf[l_len - 2] << 8);
-  if (l_crc && c != (l_buf[l_len] | l_buf[l_len + 1] << 8)) { lora_bad++; return; }
-  if (lora_full) return;
-  for (int i = 0; i < l_len; i++) lora_p.data[i] = l_buf[i];
-  lora_p.len = l_len; lora_p.power = l_power; lora_p.off = l_ppm; lora_p.snr = l_noise;
-  lora_full = 1;
-}
-static void l_put(int nib) { if (l_nib < l_need) { uint8_t *b = &l_buf[l_nib / 2]; if (l_nib & 1) *b |= (uint8_t)(nib << 4); else *b = (uint8_t)nib; } l_nib++; }   // the low half first
-// A block of symbols, `bits` of them good in each: as many words of n bits. 0: this packet is over, or nothing
-static int l_take(int bits, int n) {
-  uint8_t h[5] = { 0 };
-  for (int r = 0; r < bits; r++) {
-    int w = 0;
-    for (int i = 0; i < n; i++) { const int j = ((i - 1 - r) % bits + bits) % bits; w = w << 1 | (l_sym[i] >> (bits - 1 - j) & 1); }
-    const int v = l_nibble(w, n);
-    if (l_state == L_BODY) l_put(v); else if (r < 5) h[r] = (uint8_t)v; else l_sym[7] = (uint8_t)v;
-  }
-  if (l_state == L_BODY) { if (l_nib < l_need) return 1; l_done(); return 0; }
-  // The header: length, coding rate, whether there is a CRC, and five bits that check them
-  const int a = h[0], b = h[1], c = h[2];
-#define BIT(v, k) ((v) >> (k) & 1)
-  const int chk = (BIT(a, 3) ^ BIT(a, 2) ^ BIT(a, 1) ^ BIT(a, 0)) << 4 | (BIT(a, 3) ^ BIT(b, 3) ^ BIT(b, 2) ^ BIT(b, 1) ^ BIT(c, 0)) << 3 | (BIT(a, 2) ^ BIT(b, 3) ^ BIT(b, 0) ^ BIT(c, 3) ^ BIT(c, 1)) << 2 |
-                  (BIT(a, 1) ^ BIT(b, 2) ^ BIT(b, 0) ^ BIT(c, 2) ^ BIT(c, 1) ^ BIT(c, 0)) << 1 | (BIT(a, 0) ^ BIT(b, 1) ^ BIT(c, 3) ^ BIT(c, 2) ^ BIT(c, 1) ^ BIT(c, 0));
-  l_len = (uint8_t)(a << 4 | b); l_cr = (uint8_t)(c >> 1); l_crc = c & 1;
-  if (chk != ((h[3] & 1) << 4 | h[4]) || l_cr < 1 || l_cr > 4 || l_len < 1) return 0;
-  lora_heads++;
-  l_need = (uint16_t)(2 * (l_len + (l_crc ? 2 : 0))); l_nib = 0;
-  l_state = L_BODY;
-  l_put(l_sym[7]);                             // the sixth word is the text's first
-  return 1;
-}
-
-//------------------------------------------------------------------------------
 // Symbol after symbol
 //------------------------------------------------------------------------------
 static int near_(int a, int b) { const int d = (a - b) & (L_N - 1); return d <= 1 || d == L_N - 1; }
@@ -187,12 +135,20 @@ static void l_symbol(void) {
   // The sender's clock and ours go apart slowly: the tones' places say so
   l_cfo += 0.1f * part;
   // (In the header two bits of eight are not used: the tones are four apart)
-  if (l_state == L_HEAD) { l_sym[l_nsym] = (uint8_t)(((at - 1 + 2) & (L_N - 1)) >> 2); l_sym[l_nsym] ^= l_sym[l_nsym] >> 1; }
-  else { const uint8_t v = L_BITS == 6 ? (uint8_t)(((at - 1 + 2) & (L_N - 1)) >> 2) : (uint8_t)(at - 1); l_sym[l_nsym] = (uint8_t)(v ^ v >> 1); }
-  const int n = l_state == L_HEAD ? 8 : 4 + l_cr;
+  const int head = l_state == L_HEAD, v = head || L_BITS == 6 ? ((at - 1 + 2) & (L_N - 1)) >> 2 : (at - 1) & (L_N - 1), n = head ? 8 : 4 + lo.cr;
+  l_sym[l_nsym] = (uint16_t)(v ^ v >> 1);
   if (++l_nsym < n) return;
   l_nsym = 0;
-  if (!l_take(l_state == L_HEAD ? 6 : L_BITS, n)) l_look();
+  const int got = l_coding(&lo, l_sym, head ? 6 : L_BITS, n, head);
+  if (head && got != GV_LORA_NOT && got != GV_LORA_LONG) { lora_heads++; l_state = L_BODY; }
+  if (got == GV_LORA_MORE) return;
+  if (got == GV_LORA_BAD) lora_bad++;
+  if (got == GV_LORA_GOOD && !lora_full) {
+    for (int i = 0; i < lo.len; i++) lora_p.data[i] = lo.buf[i];
+    lora_p.len = lo.len; lora_p.power = l_power; lora_p.off = l_ppm; lora_p.snr = l_noise;
+    lora_full = 1;
+  }
+  l_look();
 }
 static void lora_block(float *iq, int n) {
   float *in = l_in + 2 * L_TAPS;

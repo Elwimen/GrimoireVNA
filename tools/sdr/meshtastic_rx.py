@@ -5,7 +5,7 @@
 #   The codec takes 192,000 samples a second, so 96 kHz, and Meshtastic's channels are 250 kHz wide. The LO goes into the
 # middle of the channel: what is above it and what is under it fall on each other. A rising chirp's mirror picture is a
 # falling one, which turned against a chirp is spread out over all tones like noise, so the symbols still stand out; what is
-# beyond 90 kHz either way is lost, a third. Real packets of a T1000-E are read so, down to some -80 dBm.
+# beyond 90 kHz either way is lost, a third. Real packets of a T1000-E are read so, down to some -75 dBm.
 #   Who sends to whom is open. The text is encrypted with the channel's key; the key of the public channel is known to
 # everybody and is tried first; another one only if you give it.
 import argparse, base64, math, sys, time
@@ -105,7 +105,7 @@ def main():
     a.add_argument('--file'); a.add_argument('--record'); a.add_argument('--port'); a.add_argument('--seconds', type=float, default=0); a = a.parse_args(); sf, bw = PRESETS[a.preset]
     keys = [PUBLIC] + [base64.b64decode(k) for k in a.key]; n_ok = [0, 0, 0]; h3 = 9.5 if a.freq > 290e6 else 0
     def got(p, l):
-        when = time.strftime('%H:%M:%S'); db = 20 * math.log10(l.size * 2 * 1.2 / 32768 + 1e-9) - 0.24 + h3
+        when = time.strftime('%H:%M:%S'); db = 20 * math.log10(l.size * 2 / 32768 + 1e-9) + 7.5 - 0.24 + h3   # 7.5: what the codec loses of 250 kHz
         if p is None: n_ok[2] += 1; print(f'{when}  a packet of {l.len} bytes with the long interleaver, which is not read yet, {db:.0f} dBm, {l.ppm:+.1f} ppm', flush=True); return
         if not p or len(p) < 16: n_ok[1] += 1; print(f'{when}  damaged, {db:.0f} dBm', flush=True); return
         n_ok[0] += 1; to, fr, pid = (int.from_bytes(p[i:i + 4], 'little') for i in (0, 4, 8)); fl = p[12]; hops = (fl >> 5) - (fl & 7)
