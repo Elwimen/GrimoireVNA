@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # GrimoireVNA: the sending modules judged by SDRangel's demodulators (owner, 2027-01-02). GPL v3 or later.
-# And the receiving ones, given what its modulators send (hear.c): packet_in, rtty_in
-#   tools/sdr/check.py [packet] [ft8] [rtty] [pager] [packet_in] [rtty_in]   all of them without a name; prints what was read; exit 1 if one was not
+# And the receiving ones, given what its modulators send (hear.c): packet_in, rtty_in, mesh_in
+#   tools/sdr/check.py [packet] [ft8] [rtty] [pager] [packet_in] [rtty_in] [mesh_in]   all of them without a name; prints what was read; exit 1 if one was not
 # Needs sdrangel and numpy. Not a part of CI. Takes about a minute for each: FT8 waits for its slot.
 import glob, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -51,9 +51,9 @@ def pager(s, work):
         ok &= b'1234567' in got and f'GRIMOIREVNA {baud} TEST'.encode() in got
     return ok
 
-def hear(work, module, start, x, fs, hz, dbm, setup='', more=()):
+def hear(work, module, start, x, fs, hz, dbm, setup='', more=(), flags=()):
     exe = f'{work}/hear_{module}'; wave(x, exe + '.f32')
-    subprocess.run(['cc', '-O2', '-w', f'-I{ROOT}/modules', f'-I{ROOT}/firmware/measure', f'-I{ROOT}/firmware/analysis', f'-DMODULE="{ROOT}/modules/{module}.c"', f'-DINIT={module}_header_init', f'-DSETUP={setup}', f'-DSTART={start}',
+    subprocess.run(['cc', '-O2', '-w', *flags, f'-I{ROOT}/modules', f'-I{ROOT}/firmware/measure', f'-I{ROOT}/firmware/analysis', f'-DMODULE="{ROOT}/modules/{module}.c"', f'-DINIT={module}_header_init', f'-DSETUP={setup}', f'-DSTART={start}',
                     '-o', exe, f'{ROOT}/tools/sdr/hear.c', *[f'{ROOT}/{m}' for m in more], '-lm'], check=True)
     return subprocess.run([exe, exe + '.f32', str(fs), str(hz), str(dbm)], check=True, capture_output=True, text=True, errors='replace').stdout.strip()
 
@@ -70,7 +70,16 @@ def rtty_in(s, work):
         got = hear(work, 'textrx', 'action();', x, 48000, 14085300, dbm, 'mode = M_RTTY; low = LOW;'.replace('LOW', '0')); print(f'  {dbm} dBm: {got}'); ok &= 'CQ DE SP9ABC OUT OF SDRANGEL 599' in got
     return ok
 
-ALL = {'packet': packet, 'ft8': ft8, 'rtty': rtty, 'pager': pager, 'packet_in': packet_in, 'rtty_in': rtty_in}
+def mesh_in(s, work):                          # LoRa's coding, by ChirpChatMod: its header is a radio's only with DE 2, so the text comes with six bits a symbol too
+    ok = True; text = 'GRIMOIRE OUT OF SDRANGEL'
+    for cr in (1, 2, 3, 4):                     # (it takes a changed setting only; index 18: 62.5 kHz)
+        x = s.record('ChirpChatMod', {'bandwidthIndex': 18, 'spreadFactor': 8, 'codingScheme': 0, 'preambleChirps': 16, 'syncWord': 0x12, 'deBits': 2, 'hasHeader': 0, 'hasCRC': 0, 'nbParityBits': cr % 4 + 1, 'messageType': 0}, 2, fs=192000,
+                     later=({'hasHeader': 1, 'hasCRC': 1, 'nbParityBits': cr}, {'messageType': 9, 'textMessage': text}))
+        for dbm in (-40, -72):
+            got = hear(work, 'mesh', 'action();', x, 192000, 869618000 + 3000, dbm, flags=('-DL_BITS=6',)); print(f'  4/{4 + cr}, {dbm} dBm: {got[:150]}'); ok &= text.encode().hex().upper() in got
+    return ok
+
+ALL = {'packet': packet, 'ft8': ft8, 'rtty': rtty, 'pager': pager, 'packet_in': packet_in, 'rtty_in': rtty_in, 'mesh_in': mesh_in}
 def main():
     names = sys.argv[1:] or list(ALL); bad = 0
     with tempfile.TemporaryDirectory() as work:

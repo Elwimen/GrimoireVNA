@@ -153,7 +153,7 @@ checks `size` before using an entry added after the version it was built for.
 - `mod.ld`, `crt.c`, `Makefile`: link at 0x20006800, provide memset and memcpy, use libgcc.
 - `gvm_pack.py`: checks the header and writes the CRC.
 - Example and v1 modules: `dips.c`, `lcmatch.c`, `crystal.c`, `linez0.c`, `tdr.c`, `logger.c`,
-  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`, `packet.c`, `digital.c`, `sstv.c`, `textrx.c`, `dcf77.c`, `picrx.c`, `nav.c`.
+  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`, `packet.c`, `digital.c`, `sstv.c`, `textrx.c`, `dcf77.c`, `picrx.c`, `nav.c`, `mesh.c`.
 
 Every module also builds for the PC (`-DGV_MOD_HOST`) and runs in the simulator through the same
 loader code from the CRC check onwards.

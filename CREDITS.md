@@ -20,6 +20,8 @@ original copyright and license notice, and gains one line saying it was modified
 | [ft8_lib](https://github.com/kgoba/ft8_lib) | Kārlis Goba | MIT | 9fec6ca | The error-correcting code, checksum and message packing of FT8 and FT4, in `third_party/ft8_lib` (the sending half, rewritten without the C library), for `modules/digital.c` |
 | [JTEncode](https://github.com/etherkit/JTEncode) | Jason Milldrum (NT7S) | GPLv3+ | master, 2027-01-02 | The sync vectors, polynomials and packing of WSPR and JT65 as constants in `modules/slow_tx.h`; the code is written anew |
 | [fldigi](https://github.com/w1hkj/fldigi) | W1HKJ and contributors; its Navtex: Paul Lutus, Remi Chateauneu F4ECW, Rik van Riel AB1KW | GPLv3+ | master, 2027-01-02 | The character table of SITOR-B, in `modules/textrx.c`; the code is written anew |
+| [gr-lora_sdr](https://github.com/tapparelj/gr-lora_sdr) | Joachim Tapparel, TCL, EPFL | GPLv3 | master, 2027-01-02 | How LoRa codes a packet (header check, interleaver, code words, whitening, CRC), in `modules/lora_rx.h`; the code is written anew |
+| [MeshCore](https://github.com/meshcore-dev/MeshCore) | its contributors | MIT | its docs, 2027-01-02 | The packets' format, for `modules/mesh.c`; no code |
 | [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) | Mathieu Triay | SIL OFL 1.1 | google/fonts `f2b2c93db528` | Title font |
 | [Inter](https://github.com/rsms/inter) | Rasmus Andersson | SIL OFL 1.1 | google/fonts `dbfdcd6cf817` | Text font |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | JetBrains | SIL OFL 1.1 | google/fonts `5b2a790a0441` | Numbers and labels |

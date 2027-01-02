@@ -67,8 +67,8 @@ class Sdrangel:
         for k in ('logEnabled', 'logMessages'):   # closed, or the log is not on the disk yet
             if k in settings: self.call('PATCH', '/deviceset/0/channel/0/settings', {'channelType': channel, 'direction': 0, key: dict(settings, **{k: 0})}); time.sleep(0.7)
         return rep
-    def record(self, channel, settings, seconds, fs=48000, action=None):
-        """What one of its modulators sends, fs complex samples a second."""
+    def record(self, channel, settings, seconds, fs=48000, action=None, later=()):
+        """What one of its modulators sends, fs complex samples a second; later: more settings, one after another, while it runs."""
         while self.call('GET', '')['devicesetlist']['devicesetcount']: self.call('DELETE', '/deviceset'); time.sleep(1)
         name = self.work + '/' + channel
         self.call('POST', '/deviceset?direction=1'); time.sleep(1.5)
@@ -77,6 +77,7 @@ class Sdrangel:
         self.call('POST', '/deviceset/0/channel', {'channelType': channel, 'direction': 1}); time.sleep(1.5)
         self.call('PATCH', '/deviceset/0/channel/0/settings', {'channelType': channel, 'direction': 1, channel + 'Settings': settings}); time.sleep(0.5)
         self.call('POST', '/deviceset/0/device/run'); time.sleep(1)
+        for l in later: self.call('PATCH', '/deviceset/0/channel/0/settings', {'channelType': channel, 'direction': 1, channel + 'Settings': l}); time.sleep(0.5)
         if action: self.call('POST', '/deviceset/0/channel/0/actions', {'channelType': channel, 'direction': 1, channel + 'Actions': action})
         time.sleep(seconds); self.call('DELETE', '/deviceset/0/device/run'); time.sleep(1)
         made = sorted(f for f in os.listdir(self.work) if f.startswith(channel) and f.endswith('.sdriq'))

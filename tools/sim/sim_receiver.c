@@ -43,6 +43,12 @@ int source_play(int32_t (*next)(uint32_t slot)) {
   }
   return 0;
 }
+#include "../host_tests/lora_tx.h"
+void sim_radio_lora(double f, double counts, const uint8_t *p, int n, int cr, double ppm) {
+  static float turn[500000];
+  memset(&radio.sig, 0, sizeof radio.sig); radio.sig[0].f = f; radio.sig[0].a = counts; radio.n = 1; radio.size = NULL; radio.at = 0;
+  radio.turn = turn; radio.n_wave = lora_send(turn, 500000, 250000, p, n, cr, f, ppm); radio.wave_rate = 250000;
+}
 static const float still_[600000];
 void sim_radio_size(const float *size, int n, double rate) { radio.turn = still_; radio.size = size; radio.n_wave = n; radio.wave_rate = rate; radio.at = 0; }
 void sim_radio_key(const char *s, double wpm) {

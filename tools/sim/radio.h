@@ -61,7 +61,8 @@ static double radio_sample(long i) {
   if (radio.turn) {
     double x = t * radio.wave_rate; long j = (long)x; x -= j;
     if (j >= radio.n_wave - 1) am = 0;
-    else { fm = 2 * M_PI * (radio.turn[j] + x * (radio.turn[j + 1] - radio.turn[j])); if (radio.size) am = radio.size[j] + x * (radio.size[j + 1] - radio.size[j]); }
+    else { double d = radio.turn[j + 1] - radio.turn[j]; d -= 1024 * rint(d / 1024);   // (it may begin again every 1024 turns)
+      fm = 2 * M_PI * (radio.turn[j] + x * d); if (radio.size) am = radio.size[j] + x * (radio.size[j + 1] - radio.size[j]); }
   }
   for (int k = 0; k < radio.n; k++) for (int h = 1; h <= 5; h += 2) {
     double f = radio.sig[k].f - h * radio.lo;

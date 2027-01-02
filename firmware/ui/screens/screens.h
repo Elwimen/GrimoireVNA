@@ -52,7 +52,7 @@ bool keypad_value(const char *s, uint32_t unit, freq_t *out);
 const char *screens_cal_text(int cal);
 // The rows of the list the current screen draws: one array for every list screen, since only the
 // current one builds its rows (each time it draws or hit-tests), never two at once
-#define SCREENS_ROWS 26
+#define SCREENS_ROWS 32
 extern scr_row_t screens_rows[SCREENS_ROWS];
 // The key bar of the current screen: one for every screen, as the rows. Each screen's keys() fills
 // it in whenever it draws or hit-tests, and nothing keeps it for later
