@@ -2194,14 +2194,14 @@ VNA_SHELL_FUNCTION(cmd_sd_read)
 }
 
 // GrimoireVNA: what PORT 2 hears, to a PC (owner, 2027-01-02): "gv_iq HZ RATE [GAIN]" answers "iq RATE" and then sends
-// pairs of 16 bits until a 'q' comes, and "lost MS" (measure/receiver.h). tools/sdr/bridge.py makes an SDR of it
+// pairs of 16 bits until a 'q' comes, and "lost MS" (measure/receiver.h); 192000: the mixer's own samples, real, HZ at 0. tools/sdr/bridge.py makes an SDR of it
 static int iq_get(void) { return (int)ibqGetTimeout(&SDU1.ibqueue, TIME_IMMEDIATE); }   // (the driver's own table has no entry for it)
 static void iq_put(const void *p, uint32_t n) { shell_write(p, n); }
 VNA_SHELL_FUNCTION(cmd_gv_iq)
 {
   const uint32_t f = argc > 0 ? my_atoui(argv[0]) : 0, rate = argc > 1 ? my_atoui(argv[1]) : 0;
-  if (shell_stream != (BaseSequentialStream *)&SDU1 || f < 20000 || f > 869900000 || rate > 96000 || rate < 6000 || 96000 % rate || receiver_on()) {
-    shell_printf("usage: gv_iq {20000-869900000} {96000|48000|24000|12000|6000} [gain 0-95], over USB, no module listening" VNA_SHELL_NEWLINE_STR);
+  if (shell_stream != (BaseSequentialStream *)&SDU1 || f < 20000 || f > 869900000 || (rate != 192000 && (rate > 96000 || rate < 6000 || 96000 % rate)) || receiver_on()) {
+    shell_printf("usage: gv_iq {20000-869900000} {192000|96000|48000|24000|12000|6000} [gain 0-95], over USB, no module listening" VNA_SHELL_NEWLINE_STR);
     return;
   }
   shell_printf("iq %d" VNA_SHELL_NEWLINE_STR, rate);

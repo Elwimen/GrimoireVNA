@@ -158,7 +158,21 @@ static void pc_block(float *iq, int n) {
   for (int i = 0; i < n; i++, iq += 2) { int16_t *p = PC[(pc_in + (uint32_t)i) % PC_RING]; p[0] = clip16(iq[0]); p[1] = clip16(iq[1]); }
   pc_in += (uint32_t)n;
 }
+// The mixer's own samples, 192,000 a second, the LO in the middle: two of them in a pair's place
+static void tap_pc(const int16_t *p) {
+  if (pc_in - pc_out + RECEIVER_BUF / 2 > PC_RING) { pc_lost++; return; }
+  p += cap.chan;
+  for (uint32_t i = 0; i < RECEIVER_BUF; i++, p += 2) PC[(pc_in + i / 2) % PC_RING][i & 1] = *p;
+  pc_in += RECEIVER_BUF / 2;
+}
 static bool pc_tune(uint32_t f, uint32_t rate, int gain) {
+  if (rate == RECEIVER_FS) {
+    receiver_tap = NULL;
+    const uint32_t lo = receiver_tune(f > RECEIVER_LO_MAX ? f / 3 : f, 2, gain, NULL);
+    cap.chan = 1;
+    if (lo) receiver_tap = tap_pc;
+    return lo;
+  }
   const uint32_t h = f > RECEIVER_LO_MAX ? 3 : 1, away = rate > 48000 ? 48000 : rate > 24000 ? 30000 : 15250;   // (15250: the unit has a tone of its own at 12,000)
   uint32_t uhz;
   const uint32_t lo = receiver_tune((h == 1 && f < away + RECEIVER_LO_MIN ? f + away : f - away) / h, 2, gain, &uhz);
@@ -178,10 +192,11 @@ uint32_t receiver_to_pc(uint32_t f, uint32_t rate, int gain, int (*get)(void), v
     for (int c; (c = get()) >= 0;) {
       if (c == 'q') { run = false; break; }
       if (c >= '0' && c <= '9') next = next * 10 + (uint32_t)(c - '0');
-      else if (next) { lost += receiver_stream(0, 0, NULL); run = pc_tune(next, rate, gain); next = 0; }
+      else if (next) { if (rate != RECEIVER_FS) lost += receiver_stream(0, 0, NULL); run = pc_tune(next, rate, gain); next = 0; }
     }
   }
-  lost += receiver_stream(0, 0, NULL) + pc_lost;
+  if (rate == RECEIVER_FS) { receiver_tap = NULL; lost = pc_lost / 4; }
+  else lost += receiver_stream(0, 0, NULL) + pc_lost;
   receiver_tune(0, 0, 0, NULL);
   return lost;
 }
