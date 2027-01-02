@@ -30,11 +30,11 @@ $(OUT)/counter: test_counter.c ../sim/radio.h ../../firmware/measure/demod.h ../
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/modmeter: test_modmeter.c ../sim/radio.h ../../firmware/measure/demod.h ../../modules/modmeter.c ../../modules/port2rx.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
-$(OUT)/siggen: test_siggen.c ../../modules/siggen.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+$(OUT)/siggen: test_siggen.c card.h ../../modules/setup.h ../../modules/siggen.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
-$(OUT)/packet: test_packet.c afsk_rx.h ../../modules/packet.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+$(OUT)/packet: test_packet.c card.h ../../modules/setup.h afsk_rx.h ../../modules/packet.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
-$(OUT)/digital: test_digital.c ../../modules/digital.c ../../third_party/ft8_lib/ft8_tx.c ../../third_party/ft8_lib/ft8_tx.h ../../third_party/ft8_lib/ft8_check.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+$(OUT)/digital: test_digital.c card.h ../../modules/setup.h ../../modules/digital.c ../../third_party/ft8_lib/ft8_tx.c ../../third_party/ft8_lib/ft8_tx.h ../../third_party/ft8_lib/ft8_check.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -I../../third_party/ft8_lib -o $@ $< ../../third_party/ft8_lib/ft8_tx.c -lm
 $(OUT)/msc: test_msc.c $(FW)/drivers/usb/msc.c $(FW)/drivers/usb/msc.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm

@@ -26,9 +26,10 @@ static int32_t t_ppb(const int32_t *s) { (void)s; return 0; }
 static const char *t_station(int w, const char *s) { if (s) snprintf(station_[w], 12, "%s", s); return station_[w]; }
 static void t_text(const char *q, char *b, int n, void (*done)(void)) { (void)q; (void)b; (void)n; done(); }
 static int t_read(const char *a, uint32_t o, void *d, uint32_t n) { char p[200]; snprintf(p, sizeof p, "%s/%s", getenv("CARD") ? getenv("CARD") : ".", a); FILE *f = fopen(p, "rb"); if (!f) return -1; fseek(f, (long)o, SEEK_SET); int k = (int)fread(d, 1, n, f); fclose(f); return k; }
+static int t_open(const char *a, int p) { (void)a; (void)p; return -1; }
 static int t_now(gv_time_t *t) { uint32_t s = now_ms / 1000; *t = (gv_time_t){ 2027, 1, 2, (uint8_t)(s / 3600 % 24), (uint8_t)(s / 60 % 60), (uint8_t)(s % 60) }; return 1; }
 static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .fmt_fixed = t_fixed, .clock_ppb = t_ppb, .ms = t_ms,
-  .tx = t_tx, .tx_play = t_play, .tx_stream = t_stream, .text = t_text, .station = t_station, .file_read = t_read, .now = t_now };
+  .tx = t_tx, .tx_play = t_play, .tx_stream = t_stream, .text = t_text, .station = t_station, .file_read = t_read, .file_open = t_open, .now = t_now };
 int main(int argc, char **argv) {
   out = fopen(argc > 1 ? argv[1] : "out.i32", "wb");
   if (!INIT(&t_api)) { fprintf(stderr, "no start\n"); return 1; }

@@ -6,7 +6,7 @@
 // and Morse with hard edges, which click. Modulating, the firmware asks every 250 us (api->tx_play) where the
 // frequency should be; the time comes from the codec's samples, so the rate is as right as the crystal. The
 // crystal's error, once known (Counter, REF 10M), is taken off the frequency.
-#include "gv_mod.h"
+#include "setup.h"
 
 #define F_MIN   10000u
 #define F_MAX   290000000u
@@ -25,6 +25,9 @@ static char words[37];
 static uint8_t bits[104]; static uint16_t n_bits, unit;   // Morse: a bit a dot long, on or off; a dot's slots
 static uint8_t row_at[R_N], n_rows;
 static char rv[R_N][38], note[150];
+
+static const kept_t kept[] = { KEEP(freq), KEEP(shift), KEEP(rate_mhz), KEEP(tone), KEEP(mod_), KEEP(drive), KEEP(loop), KEEP(wpm), KEEP(words) };
+#define KEPT_AS "GENR.SET", 1, kept, sizeof kept / sizeof kept[0]
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 
@@ -184,16 +187,17 @@ static void pick(int i) {
     case R_LOOP:  loop = !loop; again(); break;
   }
 }
-static void action(void) { if (choosing) choosing = 0; else if (state_on) stop(); else start(); }
-static void leave(void) { api->tx(0, 0); }
+static void action(void) { if (choosing) choosing = 0; else if (state_on) stop(); else { start(); setup_save(api, KEPT_AS); } }
+static void leave(void) { api->tx(0, 0); setup_save(api, KEPT_AS); }
 
 static const gv_mod_t mod = { build, action, pick, tick, leave, 0 };
 static const gv_mod_t *init(const gv_api_t *a) {
-  if (!GV_API_HAS(a, text)) return 0;          // an older firmware
+  if (!GV_API_HAS(a, file_read)) return 0;          // an older firmware
   api = a; state_on = bad = choosing = loop = 0; mod_ = M_CARRIER; drive = 0;
   freq = 10000000; rate_mhz = 10000; shift = 1000; tone = 700; wpm = 15; words[0] = 0;
+  setup_load(api, KEPT_AS);
   api->set_tick(20);                           // silent from the start (stop)
   return &mod;
 }
 
-GV_MODULE_HEADER(siggen_header, "Generator", "A signal out of PORT 1", "GENR", 2, init);
+GV_MODULE_HEADER(siggen_header, "Generator", "A signal out of PORT 1", "GENR", 3, init);

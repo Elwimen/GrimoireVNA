@@ -70,7 +70,30 @@ int modcard_read(uint8_t *dst, uint32_t n) {
 }
 void modcard_close(void) { open_i = -1; }
 
-int modfile_open(const char *name, int append) { (void)name; (void)append; return sim_card ? 0 : -1; }
-int modfile_write(const void *p, uint32_t n) { (void)p; sim_mod_written += (int)n; return (int)n; }
-void modfile_close(void) {}
-int modfile_read(const char *name, uint32_t offset, void *dst, uint32_t n) { (void)name; (void)offset; (void)dst; (void)n; return -1; }
+// What the modules write, the first 4 KB of a file, kept until sim_modfiles_clear()
+static struct { char name[21]; uint32_t size; uint8_t data[4096]; } own[6];
+static int own_i = -1;
+static int own_of(const char *name) { for (int i = 0; i < 6; i++) if (!strcmp(own[i].name, name)) return i; return -1; }
+void sim_modfiles_clear(void) { memset(own, 0, sizeof own); own_i = -1; }
+int modfile_open(const char *name, int append) {
+  if (!sim_card) return -1;
+  own_i = own_of(name);
+  if (own_i < 0) own_i = own_of("");
+  if (own_i < 0) return -1;
+  strncpy(own[own_i].name, name, 20);
+  if (!append) own[own_i].size = 0;
+  return 0;
+}
+int modfile_write(const void *p, uint32_t n) {
+  sim_mod_written += (int)n;
+  if (own_i >= 0) for (uint32_t i = 0; i < n && own[own_i].size < sizeof own[0].data; i++) own[own_i].data[own[own_i].size++] = ((const uint8_t *)p)[i];
+  return (int)n;
+}
+void modfile_close(void) { own_i = -1; }
+int modfile_read(const char *name, uint32_t offset, void *dst, uint32_t n) {
+  int i = sim_card ? own_of(name) : -1;
+  if (i < 0 || offset > own[i].size) return -1;
+  if (n > own[i].size - offset) n = own[i].size - offset;
+  memcpy(dst, own[i].data + offset, n);
+  return (int)n;
+}

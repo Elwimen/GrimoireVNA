@@ -7,6 +7,7 @@
 #include <string.h>
 #define GV_MOD_HOST
 #include "../../modules/siggen.c"
+#include "card.h"
 
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL " __VA_ARGS__); printf("\n"); } } while (0)
@@ -25,7 +26,7 @@ static char *t_fixed(char *p, float v, int d) { return p + sprintf(p, "%.*f", d,
 static int32_t t_ppb(const int32_t *s) { (void)s; return ppb; }
 static void t_pad(const char *q, uint32_t now, uint32_t lo, uint32_t hi, const char *u, void (*done)(uint32_t)) { (void)q; (void)u; CHECK(now >= lo && now <= hi, "%s: %u in %u..%u", q, now, lo, hi); typed = done; k_lo = lo; k_hi = hi; }
 static const char *to_type = ""; static void t_text(const char *q, char *b, int n, void (*done)(void)) { (void)q; snprintf(b, (size_t)n, "%s", to_type); done(); }
-static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .fmt_fixed = t_fixed, .keypad = t_pad, .clock_ppb = t_ppb, .text = t_text, .tx = t_tx, .tx_play = t_play };
+static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .fmt_fixed = t_fixed, .keypad = t_pad, .clock_ppb = t_ppb, .text = t_text, .tx = t_tx, .tx_play = t_play, CARD_API };
 static void look(void) { gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(v.n_rows <= GV_ROWS && strlen(note) < sizeof note, "the view"); for (int i = 0; i < R_N; i++) CHECK(strlen(rv[i]) < sizeof rv[i], "row %d", i); }
 static void push(int r) { look(); for (int i = 0; i < n_rows; i++) if (row_at[i] == r) { pick(i); return; } CHECK(0, "no row %d", r); }
 static void choose(int m) { push(R_MOD); look(); CHECK(choosing, "a list of them"); pick(m); CHECK(!choosing && mod_ == m, "chosen"); }
@@ -80,6 +81,8 @@ int main(void) {
   choose(M_FSK); enter(R_FREQ, 10000); CHECK(shift == 1000, "low down: a smaller shift");
   gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(strlen(note) < sizeof note && !strcmp(rv[0], "0.010 000 MHz"), "view: %s", rv[0]);
   mod.leave(); CHECK(on_f == 0 && !silent, "left: as it was");
+  mod.leave(); freq = 7030000; mod_ = M_CW; strcpy(words, "KEPT"); wpm = 22;
+  CARD_TEST(mod, siggen_header_init, &t_api, freq == 7030000 && mod_ == M_CW && !strcmp(words, "KEPT") && wpm == 22 && !state_on, (freq = 1, words[0] = 0));
   printf("%d checks\n%s\n", checks, fails ? "FAILED" : "ALL PASSED");
   return fails != 0;
 }

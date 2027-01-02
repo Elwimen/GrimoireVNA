@@ -48,8 +48,12 @@ void scenario_packet(void) {
   SIM_CHECK(sim_source_hi > 2900000 && sim_source_lo < -2900000, "SEND: 3 kHz of FM on 144.8 MHz (%d to %d)", (int)sim_source_lo, (int)sim_source_hi);
   loops(30);
   SIM_CHECK(!sim_source_f && receiver_on() && sim_text_contains("Sent 1 time."), "sent: silent again");
+  open_row(1); SIM_CHECK(sim_text_shown("4 mA"), "the drive");
   sim_tap(40, 455); loops(2);
   SIM_CHECK(modrun_current() == NULL && !receiver_on(), "BACK");
+  modules_open_id("PACK"); loops(3);
+  SIM_CHECK(sim_text_shown("4 mA") && !sim_source_f, "opened again: set as it was left, and silent");
+  sim_back(); loops(2);
   memset(settings.station, 0, sizeof settings.station);
   sim_card_modules = false;
 }

@@ -7,6 +7,7 @@
 #define GV_MOD_HOST
 #include "../../modules/packet.c"
 #include "afsk_rx.h"
+#include "card.h"
 
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL " __VA_ARGS__); printf("\n"); } } while (0)
@@ -26,8 +27,7 @@ static char *t_uint(char *p, uint32_t v) { return p + sprintf(p, "%u", v); }
 static int32_t ppb; static int32_t t_ppb(const int32_t *s) { (void)s; return ppb; }
 static const char *t_station(int w, const char *s) { if (s) snprintf(station[w], 12, "%s", s); return station[w]; }
 static void t_text(const char *q, char *b, int n, void (*done)(void)) { (void)q; snprintf(b, (size_t)n, "%s", to_type); done(); }
-static int t_read(const char *a, uint32_t o, void *d, uint32_t n) { (void)a; (void)o; (void)d; (void)n; return -1; }
-static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .clock_ppb = t_ppb, .ms = t_ms, .tx = t_tx, .tx_stream = t_stream, .text = t_text, .station = t_station, .file_read = t_read };
+static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .clock_ppb = t_ppb, .ms = t_ms, .tx = t_tx, .tx_stream = t_stream, .text = t_text, .station = t_station, CARD_API };
 
 static void look(void) { gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(v.n_rows <= GV_ROWS && strlen(note) < sizeof note, "view"); for (int i = 0; i < R_N; i++) CHECK(strlen(rv[i]) < sizeof rv[i], "row %d", i); }
 static void push(int r) { look(); for (int i = 0; i < n_rows; i++) if (row_at[i] == r) { pick(i); return; } CHECK(0, "no row %d", r); }
@@ -79,6 +79,9 @@ int main(void) {
   action(); p0 = plays; for (int i = 0; i < 600; i++) { now_ms += 1000; tick(); } CHECK(plays == p0 && on_d == -1, "STOP: no more");
   ppb = 1000; push(R_REPEAT); push(R_REPEAT); push(R_REPEAT); push(R_REPEAT); action(); tick(); double m = 0; for (int i = 0; i < n_air; i++) m += air[i]; CHECK(fabs(m / n_air + 144.8) < 40, "the crystal's error taken off: %.1f", m / n_air);
   mod.leave(); CHECK(on_f == 0, "left");
+  freq = 145825000; strcpy(text_, "KEPT"); path = 2;
+  CARD_TEST(mod, packet_header_init, &t_api, freq == 145825000 && !strcmp(text_, "KEPT") && path == 2, (freq = 1, text_[0] = 0, path = 0));
+  { int p = plays; for (int i = 0; i < 400; i++) { now_ms += 1000; tick(); } CHECK(plays == p && on_d == -1, "a setup with a repeat: nothing goes out by itself"); }
   printf("%d checks\n%s\n", checks, fails ? "FAILED" : "ALL PASSED");
   return fails != 0;
 }

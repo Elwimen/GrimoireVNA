@@ -79,7 +79,7 @@ modulator or GNU Radio make one for our receiver (M, G); own means a test receiv
 | | Mode | Module | What it needs | Test |
 |---|---|---|---|---|
 | A1 | Better hearing: **done** | Counter, Modulation | 12 dB of gain, 5 dB less noise (`modules/port2rx.h`); a signal too strong for it, from some −2 dBm, is heard without | host; the owner's generator: to do |
-| A2 | Saved setups | all that send | a small file per module in `GRIMOIRE/`, or the settings; nothing goes out by itself after it | host |
+| A2 | Saved setups: **done** | all that send | `modules/setup.h`: a file per module, `GRIMOIRE/<ID>.SET`; nothing goes out by itself after it | host |
 | A3 | The receiving base | firmware, one module source | channel filter and resampler after `demod.h`; a two-tone receiver with a bit clock; text and log views. Shared as source files, as `port2rx.h` is | own |
 | B1 | RTTY out, POCSAG out | Generator, or Text | 45.45 baud, 170 Hz, ITA2; POCSAG 512, 1200, 2400 at ±4.5 kHz: bench only | S: RTTYDemod, PagerDemod |
 | B2 | WSPR, JT65 out | Digital (3.1 KB of RAM left), or Slow | WSPR: K=32 r=1/2, 162 symbols, 4 tones 1.4648 Hz, even minutes; JT65: RS(63,12), 65 tones. WSPR wants the crystal corrected (REF 10M) | own decoder: none on the PC |

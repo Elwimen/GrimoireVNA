@@ -26,9 +26,9 @@ A card module with the same id and a newer version runs instead of the built-in 
 | LC Match (`lcmatch.c`) | LCMA | 2 | no | 4.8 KB |
 | Crystal (`crystal.c`) | XTAL | 1 | no | 3.5 KB |
 | Counter (`counter.c`) | CNTR | 2 | no | 14.2 KB: only units with 40 KB of RAM |
-| Generator (`siggen.c`) | GENR | 2 | no | 5.0 KB |
-| Digital (`digital.c`), FT8 and FT4 | DIGI | 1 | no | 11.2 KB: only units with 40 KB of RAM |
-| Packet (`packet.c`) | PACK | 1 | no | 6.5 KB: only units with 40 KB of RAM |
+| Generator (`siggen.c`) | GENR | 3 | no | 5.3 KB |
+| Digital (`digital.c`), FT8 and FT4 | DIGI | 2 | no | 11.4 KB: only units with 40 KB of RAM |
+| Packet (`packet.c`) | PACK | 2 | no | 6.8 KB: only units with 40 KB of RAM |
 | Modulation (`modmeter.c`) | MODU | 2 | no | 8.3 KB: only units with 40 KB of RAM |
 
 Every module builds both ways (constitution VI). The firmware's analysis code a module uses
@@ -38,6 +38,9 @@ module from the card, raise its version: the same version on the card does not r
 
 Part C shares 54 KB with part B (the fonts, texts and some screens), with 16 bytes of marks;
 `make -C firmware size-check` reports it.
+
+`setup.h` keeps what a module was set to in a small file of its own (`GRIMOIRE/<ID>.SET`) for the next time it is
+opened; what is on or sending is never kept.
 
 To build a module in:
 

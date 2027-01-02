@@ -8,6 +8,7 @@
 #include <string.h>
 #define GV_MOD_HOST
 #include "../../modules/digital.c"
+#include "card.h"
 #include "ft8_check.h"
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL " __VA_ARGS__); printf("\n"); } } while (0)
@@ -50,8 +51,7 @@ static int32_t t_ppb(const int32_t *s) { (void)s; return 0; }
 static const char *t_station(int w, const char *s) { if (s) snprintf(station_[w], 12, "%s", s); return station_[w]; }
 static void t_text(const char *q, char *b, int n, void (*done)(void)) { (void)q; snprintf(b, (size_t)n, "%s", to_type); done(); }
 static int clock_on; static int t_now(gv_time_t *t) { uint32_t s = now_ms / 1000; *t = (gv_time_t){ 2027, 1, 2, 0, (uint8_t)(s / 60 % 60), (uint8_t)(s % 60) }; return clock_on; }
-static int t_read(const char *a, uint32_t o, void *d, uint32_t n) { (void)a; (void)o; (void)d; (void)n; return -1; }
-static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .clock_ppb = t_ppb, .ms = t_ms, .tx = t_tx, .tx_stream = t_stream, .text = t_text, .station = t_station, .file_read = t_read, .now = t_now };
+static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_size = sizeof(gv_view_t), .set_tick = t_tick, .fmt_uint = t_uint, .clock_ppb = t_ppb, .ms = t_ms, .tx = t_tx, .tx_stream = t_stream, .text = t_text, .station = t_station, CARD_API, .now = t_now };
 static void look(void) { gv_view_t v; memset(&v, 0, sizeof v); build(&v); CHECK(v.n_rows <= GV_ROWS && strlen(note) < sizeof note, "view: %s", note); }
 static void push(int r) { look(); for (int i = 0; i < n_rows; i++) if (row_at[i] == r) { pick(i); return; } CHECK(0, "no row %d", r); }
 static void sends(const char *want) {   // the steps in the middle of each tone say which it is
@@ -80,5 +80,7 @@ int main(void) {
   push(R_MODE); push(R_SEND); action(); int p0 = plays; uint32_t t0 = 0, t1 = 0; for (int i = 0; i < 900000 && plays < p0 + 2; i++) { tick(); if (plays == p0 + 1 && !t0) t0 = began; if (plays == p0 + 2) t1 = began; } CHECK(t1 - t0 > 29800 && t1 - t0 < 30200, "every other slot: %u ms", t1 - t0);
   key_at = 5000; p0 = plays; for (int i = 0; i < 900000 && plays < p0 + 2; i++) tick(); { int i0 = (int)((began - slot_at + 60000) % 30000); CHECK(i0 > 5000 && i0 < 5600 && air[0] != GV_TX_OFF, "a key in between: on from where the time is (%d)", i0); }
   action(); CHECK(!armed && on_d == -1, "STOP"); mod.leave(); CHECK(!on_f, "left");
+  mod.leave(); typed_ = 1; ft4 = 1; strcpy(text_, "KEPT"); dial = 7047500; own = 1;
+  CARD_TEST(mod, digital_header_init, &t_api, typed_ && ft4 && own && dial == 7047500 && !strcmp(text_, "KEPT") && !armed && !sending, (dial = 1, text_[0] = 0));
   printf("%d checks\n%s\n", checks, fails ? "FAILED" : "ALL PASSED"); return fails != 0;
 }

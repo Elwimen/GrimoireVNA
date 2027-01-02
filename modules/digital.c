@@ -6,7 +6,7 @@
 //   It has to start with the slot: every 15 s, 7.5 s. The time comes from the unit's clock (tools/set_time.py), or
 // SYNC, pushed just as another clock shows :00, :15, :30 or :45. Which time zone does not matter.
 //   Nothing goes out before SEND; on and on, it takes every other slot, until STOP or BACK.
-#include "gv_mod.h"
+#include "setup.h"
 #include "ft8_tx.h"
 
 #define RATE    1000u                          // steps a second
@@ -35,6 +35,9 @@ static int32_t from;                           // the first step's ms into the s
 static int32_t base;
 static uint8_t row_at[R_N], n_rows;
 static char rv[R_N][38], note[150];
+
+static const kept_t kept[] = { KEEP(dial), KEEP(offset), KEEP(ft4), KEEP(band), KEEP(own), KEEP(drive), KEEP(typed_), KEEP(loop), KEEP(text_) };
+#define KEPT_AS "DIGI.SET", 1, kept, sizeof kept / sizeof kept[0]
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 static uint32_t slot_ms(void) { return ft4 ? 7500 : 15000; }
@@ -209,17 +212,18 @@ static void pick(int i) {
     case R_SEND:   loop = !loop; break;
   }
 }
-static void action(void) { if (armed || sending) stop(); else start(); }
+static void action(void) { if (armed || sending) stop(); else { setup_save(api, KEPT_AS); start(); } }
 static void key2(void) { zero = (int32_t)api->ms(); timed = 2; wrong = 0; }
-static void leave(void) { api->tx(0, 0); }
+static void leave(void) { api->tx(0, 0); setup_save(api, KEPT_AS); }
 
 static const gv_mod_t mod = { build, action, pick, tick, leave, key2 };
 static const gv_mod_t *init(const gv_api_t *a) {
   if (!GV_API_HAS(a, file_read)) return 0;     // an older firmware
   api = a; ft4 = own = drive = typed_ = loop = armed = sending = timed = 0; wrong = 0; sent = late = 0;
   band = 4; offset = 1500; text_[0] = 0; to_band();
+  setup_load(api, KEPT_AS);
   api->set_tick(20);                           // silent from the start
   return &mod;
 }
 
-GV_MODULE_HEADER(digital_header, "Digital", "FT8 and FT4, sending", "DIGI", 1, init);
+GV_MODULE_HEADER(digital_header, "Digital", "FT8 and FT4, sending", "DIGI", 2, init);

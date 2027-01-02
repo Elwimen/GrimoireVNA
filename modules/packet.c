@@ -5,7 +5,7 @@
 //   The callsign and the locator are the unit's (api->station), the same for every mode that sends. The position is
 // the middle of the locator's square: 10 characters (JO90XB12CD) are some 20 m, 6 some 3 km.
 //   Nothing goes out before SEND; repeated, it goes on until STOP or BACK.
-#include "gv_mod.h"
+#include "setup.h"
 
 #define F_MIN   27000000u
 #define F_MAX   290000000u
@@ -33,6 +33,9 @@ static uint32_t phase, was_n;
 static int32_t base;
 static uint8_t row_at[R_N], n_rows;
 static char rv[R_N][38], note[150];
+
+static const kept_t kept[] = { KEEP(freq), KEEP(drive), KEEP(what), KEEP(symbol), KEEP(path), KEEP(every), KEEP(text_), KEEP(to) };
+#define KEPT_AS "PACK.SET", 1, kept, COUNT(kept)
 
 static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 static int len(const char *s) { int n = 0; while (s[n]) n++; return n; }
@@ -239,16 +242,17 @@ static void pick(int i) {
     case R_REPEAT: every = (uint8_t)((every + 1) % COUNT(minutes)); break;
   }
 }
-static void action(void) { if (sending || waiting) stop(); else start(); }
-static void leave(void) { api->tx(0, 0); }
+static void action(void) { if (sending || waiting) stop(); else { start(); setup_save(api, KEPT_AS); } }
+static void leave(void) { api->tx(0, 0); setup_save(api, KEPT_AS); }
 
 static const gv_mod_t mod = { build, action, pick, tick, leave, 0 };
 static const gv_mod_t *init(const gv_api_t *a) {
   if (!GV_API_HAS(a, file_read)) return 0;     // an older firmware
   api = a; sending = waiting = drive = what = symbol = path = every = 0; wrong = 0; sent = late = 0;
   freq = 144800000; dev = 3000; text_[0] = to[0] = 0;
+  setup_load(api, KEPT_AS);
   api->set_tick(20);                           // silent from the start
   return &mod;
 }
 
-GV_MODULE_HEADER(packet_header, "Packet", "APRS: position, status, message", "PACK", 1, init);
+GV_MODULE_HEADER(packet_header, "Packet", "APRS: position, status, message", "PACK", 2, init);

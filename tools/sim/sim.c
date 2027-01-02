@@ -50,6 +50,7 @@ int plot_printf(char *str, int size, const char *fmt, ...) {
 }
 
 void sim_world_reset(void) {
+  sim_modfiles_clear();
   memset(&config, 0, sizeof config);
   memset(&current_props, 0, sizeof current_props);
   frequency0 = 50000; frequency1 = 900000000; sweep_points = 201;   // a unit as it starts
