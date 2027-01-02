@@ -12,20 +12,23 @@
 #define F_MAX   930000000u                     // through the LO's 3rd harmonic, all of it
 #define LOST_DB 7.5f                           // what of the channel is beyond the codec's band or near its edge (simulated with the fall measured on the unit)
 #define HEARD   5
-#define KNOWN   6
+#define KNOWN   5
 #define KEEPS   48                             // characters of a message
 
 static const gv_api_t *api;
 static uint32_t freq; static uint8_t preset;
 static const kept_t kept[] = { KEEP(freq), KEEP(preset) };
 #define KEPT_AS "MTAS.SET", 1, kept, 2
-static const char *const presets[4] = { "LongFast", "MediumSlow", "MediumFast", "ShortSlow" };   // SF 11, 10, 9, 8
+// As Meshtastic's firmware has them (MeshRadio.h, 2027-01-02); the place is where they are in Europe, by the hash of the
+// name. Not here: both Turbos, 500 kHz wide, more than Europe's band and the processor take; LongSlow, SF 12, more than the room
+static const struct { char name[11]; uint8_t sf; } presets[6] = { { "LongFast", 11 }, { "LongMod", 11 }, { "MediumSlow", 10 }, { "MediumFast", 9 }, { "ShortSlow", 8 }, { "ShortFast", 7 } };
+#define NARROW  (preset == 1)                  // 125 kHz, the others 250
 enum { CLOSED, TEXT, PLACE, NODE, VALUES, OTHER };
 static const char *const kinds[6] = { "encrypted", "message", "position", "node", "telemetry", "other" };
 static struct { uint32_t from, to; uint8_t kind, hops, of, h, m, timed; int8_t dbm, ppm; char what[KEEPS + 1]; } heard[HEARD];   // the newest first
 static struct { uint32_t id; char name[16]; } known[KNOWN]; static uint8_t n_known;
 static uint8_t hearing, n_heard, detail, logged; static uint32_t n_all; static float off_ppm;
-static char rv[8][26], lab[HEARD][18], note[150], title[32];
+static char rv[8][24], lab[HEARD][18], note[126], title[32];
 
 ONCE static char *cat(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
 ONCE static char *two(char *p, uint32_t v) { *p++ = (char)('0' + v / 10 % 10); *p++ = (char)('0' + v % 10); *p = 0; return p; }
@@ -118,7 +121,7 @@ static void take(void) {
   h->hops = (uint8_t)(h->of > (d[12] & 7) ? h->of - (d[12] & 7) : 0);
   const float ppm = fold_p.ppm - off_ppm;
   h->ppm = (int8_t)(ppm < 0 ? ppm - 0.5f : ppm + 0.5f);
-  const int32_t db = (int32_t)(vna_log10f_x_10(fold_p.size * fold_p.size + 1e-3f) + FULL_DBM - 14 * 6.0206f + 9.5f + LOST_DB - 0.5f);
+  const int32_t db = (int32_t)(vna_log10f_x_10(fold_p.size * fold_p.size + 1e-3f) + FULL_DBM - 14 * 6.0206f + 9.5f + (NARROW ? 3 : LOST_DB) - 0.5f);
   h->dbm = (int8_t)(db < -127 ? -127 : db);
   read(d + 16, n - 16, d);
   h->timed = (uint8_t)api->now(&t); h->h = t.hour; h->m = t.minute;
@@ -143,7 +146,7 @@ static void listen(void) {
   uint32_t uhz;
   const uint32_t l = api->rx(freq / 3, 2, RX_GAIN, &uhz);
   off_ppm = ((float)(int32_t)(freq - l * 3) - (float)(uhz * 3) * 1e-6f) / (float)freq * 1e6f - (float)api->clock_ppb(0) * 1e-3f;
-  fold_start(api, 11 - preset, 250000, (float)freq);
+  fold_start(api, presets[preset].sf, NARROW ? 125000 : 250000, (float)freq);
   n_heard = detail = n_known = 0; n_all = 0;
   hearing = l && api->rx_stream(192000, 0, fold_block);
   api->set_tick(50);
@@ -157,8 +160,8 @@ static void build(gv_view_t *v) {
   if (!hearing) {
     v->action = "LISTEN";
     mhz(rv[0], freq); v->rows[0] = (gv_row_t){ "Frequency", rv[0], 1, 0, 0 };
-    v->rows[1] = (gv_row_t){ "Preset", presets[preset], 1, 0, 0 }; v->n_rows = 2;
-    cat(note, "In Europe 869.525 MHz, LongFast. What goes over the public channel is read; other channels and private messages stay closed.");
+    v->rows[1] = (gv_row_t){ "Preset", presets[preset].name, 1, 0, 0 }; v->n_rows = 2;
+    cat(note, "A preset brings its frequency in Europe. The public channel is read; other channels and private messages stay closed.");
     return;
   }
   if (detail) {
@@ -178,7 +181,7 @@ static void build(gv_view_t *v) {
     return;
   }
   v->action = "STOP";
-  mhz(cat(cat(title, presets[preset]), ", "), freq); v->title = title;
+  mhz(cat(cat(title, presets[preset].name), ", "), freq); v->title = title;
   for (int i = 0; i < n_heard; i++) {
     who(lab[i], heard[i].from);
     const char *w = heard[i].kind == NODE ? kinds[NODE] : heard[i].what;   // (its name is beside it)
@@ -196,7 +199,7 @@ static void build(gv_view_t *v) {
 }
 static void set_freq(uint32_t f) { freq = f; }
 static void pick(int i) {
-  if (!hearing) { if (i == 1) preset = (preset + 1) & 3; else api->keypad("Frequency", freq, F_MIN, F_MAX, "MHz", set_freq); return; }
+  if (!hearing) { if (i == 1) { preset = preset < 5 ? preset + 1 : 0; freq = NARROW ? 869587500 : 869525000; } else api->keypad("Frequency", freq, F_MIN, F_MAX, "MHz", set_freq); return; }
   if (detail) detail = 0; else if (i >= 0 && i < n_heard) detail = (uint8_t)(i + 1);
 }
 static void action(void) { if (detail) detail = 0; else if (hearing) deaf(); else { setup_save(api, KEPT_AS); listen(); } }
@@ -205,7 +208,7 @@ static const gv_mod_t mod = { build, action, pick, tick, leave, 0 };
 static const gv_mod_t *init(const gv_api_t *a) {
   if (!GV_API_HAS(a, lora)) return 0;     // an older firmware
   api = a; hearing = detail = n_heard = logged = 0; n_all = 0; freq = 869525000; preset = 0;
-  setup_load(api, KEPT_AS); preset &= 3;
+  setup_load(api, KEPT_AS); if (preset > 5) preset = 0;
   return &mod;
 }
 

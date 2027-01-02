@@ -29,7 +29,7 @@ static int lora_send(float *turn, int most, double fs, const uint8_t *p, int len
   for (int i = 0; i < len; i++) { int x = p[i] ^ w; w = (uint8_t)(w << 1 | ((w >> 7 ^ w >> 5 ^ w >> 4 ^ w >> 3) & 1)); nib[k++] = x & 15; nib[k++] = x >> 4; }
   for (int i = 0; i < 16; i += 4) nib[k++] = r >> i & 15;
   for (int i = 0; i < 16; i++) nib[k + i] = 0;
-  const int sf = ltx_as.sf; ltx_block(&t, nib, sf - 2, 8); for (int i = sf - 2; i < k; i += sf) ltx_block(&t, nib + i, sf, 4 + cr);
+  const int sf = ltx_as.sf, in = LTX_N / ltx_as.bw > 0.016 ? sf - 2 : sf; ltx_block(&t, nib, sf - 2, 8); for (int i = sf - 2; i < k; i += in) ltx_block(&t, nib + i, in, 4 + cr);   // (symbols over 16 ms: at the reduced rate)
   return t.n;
 }
 #endif

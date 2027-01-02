@@ -142,8 +142,9 @@ HOT_CODE static THD_FUNCTION(stream_thread, arg) {
     int16_t *in = stream_ms(done_at);
     if (stream_raw) block((float *)(void *)in, STREAM_IN);
     else { int n = stream_feed(&ROOM->s, in); block(ROOM->s.w, n); }
-    // So far behind that the samples ran out of room: what waits is dropped, and the other threads get a turn
-    if (put_at - done_at >= stream_ahead) { stream_lost += put_at - done_at - 1; done_at = put_at; }
+    // So far behind that the samples ran out of room: what waits is dropped, and the other threads get a turn. (Without the
+    // sleep a module that is too slow for the processor left them so little that no key was answered: 2027-01-02)
+    if (put_at - done_at >= stream_ahead) { stream_lost += put_at - done_at - 1; done_at = put_at; chThdSleepMilliseconds(2); }
     else done_at++;
   }
 }

@@ -187,7 +187,7 @@ typedef struct {
   // Work for receivers, in the flash for all of them (firmware/measure/tools.h says how each is used). They may be
   // called in rx_stream's block() too
   const uint32_t *turn;                           // 256 steps of a turn: the cosine in the low 16 bits, the sine in the high ones
-  int      (*fourier)(uint32_t *z, uint32_t *power);   // 256 such pairs: the strongest one's place, its power and that of all
+  int      (*fourier)(uint32_t *z, int n, uint32_t *power);   // 256 or 128 such pairs: the strongest one's place, its power and that of all
   void     (*aes)(const uint8_t *key, uint8_t *block);  // AES-128: 16 bytes encrypted in place
   int      (*lora)(gv_lora_t *l, const uint16_t *sym, int bits, int n, int head);   // symbols to bytes
 } gv_api_t;

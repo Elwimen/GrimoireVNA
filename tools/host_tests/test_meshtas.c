@@ -29,9 +29,9 @@ static const gv_api_t t_api = { .version = 1, .size = sizeof(gv_api_t), .view_si
 static float turn_[AR * 5], size_[AR * 5]; static int na;
 static double db(double c) { return 20 * log10(c / 32768) + 11.8; }
 static void on_air(const uint8_t *p, int n, int cr, double ppm, double counts) {
-  static float w[AR * 5]; int k = lora_send(w, AR * 5 - 20000, AR, p, n, cr, 869525000, ppm); na = 0;
+  static float w[AR * 5]; int k = lora_send(w, AR * 5 - 20000, AR, p, n, cr, freq, ppm); na = 0;
   for (int i = 0; i < 2000 + rand() % 9000; i++) { turn_[na] = 0; size_[na++] = 0; } for (int i = 0; i < k; i++) { turn_[na] = w[i]; size_[na++] = 1; } for (int i = 0; i < 4000; i++) { turn_[na] = 0; size_[na++] = 0; }
-  memset(&radio.sig, 0, sizeof radio.sig); radio.at = 0; radio.noise = 1.07; radio.sig[0].f = 869525000; radio.sig[0].a = counts; radio.n = 1; radio.turn = turn_; radio.size = size_; radio.n_wave = na; radio.wave_rate = AR; radio.wide = 1;
+  memset(&radio.sig, 0, sizeof radio.sig); radio.at = 0; radio.noise = 1.07; radio.sig[0].f = freq; radio.sig[0].a = counts; radio.n = 1; radio.turn = turn_; radio.size = size_; radio.n_wave = na; radio.wave_rate = AR; radio.wide = 1;
 }
 static void look(void) {
   gv_view_t v; memset(&v, 0, sizeof v); build(&v);
@@ -57,27 +57,27 @@ int main(void) {
   srand(7);
   // The firmware's tools
   { uint8_t k[16], b[16]; static const uint8_t is[16] = { 0x69, 0xc4, 0xe0, 0xd8, 0x6a, 0x7b, 0x04, 0x30, 0xd8, 0xcd, 0xb7, 0x80, 0x70, 0xb4, 0xc5, 0x5a }; for (int i = 0; i < 16; i++) { k[i] = (uint8_t)i; b[i] = (uint8_t)(i * 17); } tool_aes(k, b); CHECK(!memcmp(b, is, 16), "AES, FIPS 197 C.1"); }
-  for (int go = 0; go < 20; go++) {
+  for (int go = 0; go < 40; go++) {
+    const int n = go & 1 ? 128 : 256;
     uint32_t z[256], e[2]; double x[256][2], most = 0, all = 0; int at = 0;
-    const int f = rand() % 256; const double a = go < 2 ? 22000 : 3000, r = go < 2 ? 0 : 3000;
-    for (int i = 0; i < 256; i++) { const double p = 2 * M_PI * f * i / 256 + go; x[i][0] = rint(a * cos(p) + r * (rand() / (double)RAND_MAX - .5)); x[i][1] = rint(a * sin(p) + r * (rand() / (double)RAND_MAX - .5)); z[i] = (uint32_t)((int)x[i][0] & 0xFFFF) | (uint32_t)(int)x[i][1] << 16; }
-    for (int k = 0; k < 256; k++) { double re = 0, im = 0; for (int i = 0; i < 256; i++) { const double p = -2 * M_PI * k * i / 256; re += x[i][0] * cos(p) - x[i][1] * sin(p); im += x[i][0] * sin(p) + x[i][1] * cos(p); } re /= 2048; im /= 2048; const double w = re * re + im * im; all += w; if (w > most) { most = w; at = k; } }
-    const int got = tool_fourier(z, e); CHECK(got == at && fabs(e[0] - most) < 0.01 * most && fabs(e[1] - all) < 0.02 * all + 300, "a transform: place %d, %d; %u, %.0f; %u, %.0f", got, at, e[0], most, e[1], all);
+    const int f = rand() % n; const double a = go < 4 ? 22000 : 3000, r = go < 4 ? 0 : 3000;
+    for (int i = 0; i < n; i++) { const double p = 2 * M_PI * f * i / n + go; x[i][0] = rint(a * cos(p) + r * (rand() / (double)RAND_MAX - .5)); x[i][1] = rint(a * sin(p) + r * (rand() / (double)RAND_MAX - .5)); z[i] = (uint32_t)((int)x[i][0] & 0xFFFF) | (uint32_t)(int)x[i][1] << 16; }
+    for (int k = 0; k < n; k++) { double re = 0, im = 0; for (int i = 0; i < n; i++) { const double p = -2 * M_PI * k * i / n; re += x[i][0] * cos(p) - x[i][1] * sin(p); im += x[i][0] * sin(p) + x[i][1] * cos(p); } re /= 8 * n; im /= 8 * n; const double w = re * re + im * im; all += w; if (w > most) { most = w; at = k; } }
+    const int got = tool_fourier(z, n, e); CHECK(got == at && fabs(e[0] - most) < 0.01 * most && fabs(e[1] - all) < 0.02 * all + 300, "a transform: place %d, %d; %u, %.0f; %u, %.0f", got, at, e[0], most, e[1], all);
   }
   CHECK(meshtas_header_init(&t_api) != 0, "starts"); look();
-  static const int sfs[4] = { 11, 10, 9, 8 };
-  for (int s = 0; s < 4; s++) {
-    ltx_as.sf = sfs[s]; ltx_as.bw = 250000; ltx_as.a = 16; ltx_as.b = (1 << sfs[s]) - 40;
+  for (int s = 0; s < 6; s++) {
+    ltx_as.sf = presets[s].sf; ltx_as.bw = s == 1 ? 125000 : 250000; ltx_as.a = 16; ltx_as.b = (1 << ltx_as.sf) - 40;
     CHECK(preset == s, "preset"); action(); CHECK(hearing, "listens");
     int good = 0, all = 0;
     for (int i = 0; i < (s ? 12 : 16); i++) {
-      int n = 16 + (i < 3 ? i : rand() % (s ? 200 : 100)); for (int k = 0; k < n; k++) pk[k] = (uint8_t)rand();
+      int n = 16 + (i < 3 ? i : rand() % (s > 1 ? 200 : s ? 40 : 100)); for (int k = 0; k < n; k++) pk[k] = (uint8_t)rand();
       const double ppm = (rand() % 3001 - 1500) / 100.; const uint32_t was = n_all; n_kept = 0; on_air(pk, n, 1 + i % 4, ppm, 100); run_();
       const int ok = n_all == was + 1 && n_kept == n && !memcmp(kept_ , pk, 16); good += ok; all++;
-      CHECK(ok && fabs(fold_p.ppm - ppm) < 0.5 && abs(heard[0].dbm - (int)lrint(db(100))) <= 3, "%s: %d bytes at 4/%d, %+.1f ppm: %s, %.1f ppm, %d dBm", presets[s], n, 5 + i % 4, ppm, ok ? "read" : "not read", fold_p.ppm, heard[0].dbm);
+      CHECK(ok && fabs(fold_p.ppm - ppm) < 0.5 && abs(heard[0].dbm - (int)lrint(db(100))) <= 3, "%s: %d bytes at 4/%d, %+.1f ppm: %s, %.1f ppm, %d dBm", presets[s].name, n, 5 + i % 4, ppm, ok ? "read" : "not read", fold_p.ppm, heard[0].dbm);
     }
-    printf("  %s: %d of %d, every coding rate, up to 15 ppm off, at %.0f dBm\n", presets[s], good, all, db(100));
-    for (double c = s == 3 ? 4.5 : s ? 2.8 : 1.8, k = 0; k < (s ? 2 : 3); k++, c /= 1.41) { int g = 0; for (int i = 0; i < 10; i++) { for (int j = 0; j < 40; j++) pk[j] = (uint8_t)rand(); const uint32_t was = n_all; on_air(pk, 40, 1, (rand() % 2001 - 1000) / 100., c); run_(); g += n_all == was + 1; } printf("    %6.1f dBm: %d of 10\n", db(c), g); if (!k) CHECK(g >= 9, "%s at %.1f dBm: %d", presets[s], db(c), g); }
+    printf("  %s: %d of %d, every coding rate, up to 15 ppm off, at %.0f dBm\n", presets[s].name, good, all, db(100));
+    for (double c = s == 5 ? 9 : s == 4 ? 4.5 : s > 1 ? 2.8 : 1.8, k = 0; k < (s ? 2 : 3); k++, c /= 1.41) { int g = 0; for (int i = 0; i < 10; i++) { for (int j = 0; j < 40; j++) pk[j] = (uint8_t)rand(); const uint32_t was = n_all; on_air(pk, 40, 1, (rand() % 2001 - 1000) / 100., c); run_(); g += n_all == was + 1; } printf("    %6.1f dBm: %d of 10\n", db(c), g); if (!k) CHECK(g >= 9, "%s at %.1f dBm: %d", presets[s].name, db(c), g); }
     action(); pick(1);
   }
   CHECK(preset == 0, "the presets in turn"); ltx_as.sf = 11; ltx_as.b = 2048 - 40; action(); n_file = 0; file_[0] = 0; n_heard = 0; n_all = 0;

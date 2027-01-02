@@ -60,9 +60,9 @@ void scenario_meshtas(void) {
   SIM_CHECK(sim_text_shown("everybody") && sim_text_shown("1 of 3") && sim_text_contains("summit this afternoon?"), "the message's page");
   shot("meshtas_message");
   sim_tap(270, 455); loops(2); sim_tap(270, 455); loops(2); SIM_CHECK(!receiver_on(), "LIST, STOP");
-  for (int k = 0; k < 2 && !sim_text_shown("MediumSlow"); k++) { sim_tap(160, 48 + 34); loops(2); }
-  SIM_CHECK(sim_text_shown("MediumSlow"), "the next preset");
-  for (int k = 0; k < 3; k++) { sim_tap(160, 48 + 34); loops(2); }
+  for (int k = 0; k < 2 && !sim_text_shown("LongMod"); k++) { sim_tap(160, 48 + 34); loops(2); }
+  SIM_CHECK(sim_text_shown("LongMod") && sim_text_contains("869.587"), "the next preset, and where it is");
+  for (int k = 0; k < 5; k++) { sim_tap(160, 48 + 34); loops(2); }
   SIM_CHECK(sim_text_shown("LongFast"), "and round again");
   sim_radio(0, 0); sim_tap(40, 455); loops(2);
   SIM_CHECK(modrun_current() == NULL, "BACK");

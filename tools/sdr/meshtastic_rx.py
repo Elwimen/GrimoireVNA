@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # GrimoireVNA: Meshtastic heard with the unit, decoded on the PC (owner, 2027-01-02). GPL v3 or later. To receive only.
-#   tools/sdr/meshtastic_rx.py [--preset LongFast] [--freq 869525000] [--key BASE64] [--file samples.i16] [--record samples.i16]
+#   tools/sdr/meshtastic_rx.py [--preset LongFast] [--freq HZ] [--key BASE64] [--file samples.i16] [--record samples.i16]
 # An antenna for 868 MHz on PORT 2. Needs numpy, scipy, pyserial, and the packages meshtastic and cryptography for the text.
 #   The codec takes 192,000 samples a second, so 96 kHz, and Meshtastic's channels are 250 kHz wide. The LO goes into the
 # middle of the channel: what is above it and what is under it fall on each other. A rising chirp's mirror picture is a
@@ -12,7 +12,8 @@ import argparse, base64, math, sys, time
 from collections import deque
 import numpy as np
 from scipy.signal import firwin, resample_poly
-PRESETS = {'ShortFast': (7, 250000), 'ShortSlow': (8, 250000), 'MediumFast': (9, 250000), 'MediumSlow': (10, 250000), 'LongFast': (11, 250000), 'LongModerate': (11, 125000), 'LongSlow': (12, 125000)}
+PRESETS = {'ShortFast': (7, 250000), 'ShortSlow': (8, 250000), 'MediumFast': (9, 250000), 'MediumSlow': (10, 250000), 'LongFast': (11, 250000), 'LongModerate': (11, 125000), 'LongSlow': (12, 125000), 'ShortTurbo': (7, 500000), 'LongTurbo': (11, 500000)}   # Meshtastic's MeshRadio.h
+EUROPE = {'LongModerate': 869587500, 'LongSlow': 869462500}   # the others 869.525 MHz; the Turbos are wider than that band: give --freq
 FS = 192000
 WORDS = [0x00, 0x17, 0x2D, 0x3A, 0x4E, 0x59, 0x63, 0x74, 0x8B, 0x9C, 0xA6, 0xB1, 0xC5, 0xD2, 0xE8, 0xFF]
 
@@ -101,11 +102,11 @@ def opened(p, keys):
     return 'encrypted'
 
 def main():
-    a = argparse.ArgumentParser(description='Meshtastic heard with the unit'); a.add_argument('--preset', default='LongFast', choices=PRESETS); a.add_argument('--freq', type=int, default=869525000); a.add_argument('--key', action='append', default=[], help='of a channel, base64')
-    a.add_argument('--file'); a.add_argument('--record'); a.add_argument('--port'); a.add_argument('--seconds', type=float, default=0); a = a.parse_args(); sf, bw = PRESETS[a.preset]
+    a = argparse.ArgumentParser(description='Meshtastic heard with the unit'); a.add_argument('--preset', default='LongFast', choices=PRESETS); a.add_argument('--freq', type=int, help='Hz; else where the preset is in Europe'); a.add_argument('--key', action='append', default=[], help='of a channel, base64')
+    a.add_argument('--file'); a.add_argument('--record'); a.add_argument('--port'); a.add_argument('--seconds', type=float, default=0); a = a.parse_args(); sf, bw = PRESETS[a.preset]; a.freq = a.freq or EUROPE.get(a.preset, 869525000); lost = {125000: 3, 250000: 7.5, 500000: 14}[bw]
     keys = [PUBLIC] + [base64.b64decode(k) for k in a.key]; n_ok = [0, 0, 0]; h3 = 9.5 if a.freq > 290e6 else 0
     def got(p, l):
-        when = time.strftime('%H:%M:%S'); db = 20 * math.log10(l.size * 2 / 32768 + 1e-9) + 7.5 - 0.24 + h3   # 7.5: what the codec loses of 250 kHz
+        when = time.strftime('%H:%M:%S'); db = 20 * math.log10(l.size * 2 / 32768 + 1e-9) + lost - 0.24 + h3   # lost: what the codec does not hear of the channel, simulated
         if p is None: n_ok[2] += 1; print(f'{when}  a packet of {l.len} bytes with the long interleaver, which is not read yet, {db:.0f} dBm, {l.ppm:+.1f} ppm', flush=True); return
         if not p or len(p) < 16: n_ok[1] += 1; print(f'{when}  damaged, {db:.0f} dBm', flush=True); return
         n_ok[0] += 1; to, fr, pid = (int.from_bytes(p[i:i + 4], 'little') for i in (0, 4, 8)); fl = p[12]; hops = (fl >> 5) - (fl & 7)

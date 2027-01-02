@@ -33,10 +33,14 @@ const uint32_t tool_turn[256] = {
 };
 
 // By fours, in place, halved three times a step; the last step leaves its pairs only as powers
-__attribute__((optimize("O2"))) int tool_fourier(uint32_t *z, uint32_t *power) {
-  for (int len = 256, by = 1; len > 4; len >>= 2, by <<= 2) for (int k = 0; k < len / 4; k++) {
+__attribute__((optimize("O2"))) int tool_fourier(uint32_t *z, int n, uint32_t *power) {
+  if (n == 128) for (int k = 0; k < 64; k++) {     // one step by twos first
+    const uint32_t a = z[k], b = z[k + 64];
+    z[k] = __shadd16(__shadd16(a, b), 0); z[k + 64] = sd_back(__shsub16(a, b), tool_turn[2 * k]);
+  }
+  for (int len = n == 128 ? 64 : 256, by = 256 / len; len > 4; len >>= 2, by <<= 2) for (int k = 0; k < len / 4; k++) {
     const int by4 = len / 4; const uint32_t w1 = tool_turn[k * by], w2 = tool_turn[2 * k * by], w3 = tool_turn[3 * k * by];
-    for (uint32_t *p = z + k; p < z + 256; p += len) {
+    for (uint32_t *p = z + k; p < z + n; p += len) {
       const uint32_t p0 = p[0], p1 = p[by4], p2 = p[2 * by4], p3 = p[3 * by4];
       const uint32_t a = __shadd16(p0, p2), b = __shsub16(p0, p2), c = __shadd16(p1, p3), d = __shsub16(p1, p3);
       p[0] = __shadd16(__shadd16(a, c), 0);
@@ -44,7 +48,7 @@ __attribute__((optimize("O2"))) int tool_fourier(uint32_t *z, uint32_t *power) {
     }
   }
   uint32_t most = 0, sum = 0; int at = 0; const uint32_t *p = z;
-  for (int i = 0; i < 256; i += 4, p += 4) {
+  for (int i = 0; i < n; i += 4, p += 4) {
     const uint32_t a = __shadd16(p[0], p[2]), b = __shsub16(p[0], p[2]), c = __shadd16(p[1], p[3]), d = __shsub16(p[1], p[3]);
     const uint32_t q0 = __shadd16(a, c), q1 = __shsax(b, d), q2 = __shsub16(a, c), q3 = __shasx(b, d);
     const uint32_t e0 = (uint32_t)__smuad(q0, q0), e1 = (uint32_t)__smuad(q1, q1), e2 = (uint32_t)__smuad(q2, q2), e3 = (uint32_t)__smuad(q3, q3);
@@ -55,6 +59,7 @@ __attribute__((optimize("O2"))) int tool_fourier(uint32_t *z, uint32_t *power) {
     if (e3 > most) { most = e3; at = i + 3; }
   }
   power[0] = most; power[1] = sum;
+  if (n == 128) return at >> 6 | (at & 3) << 5 | (at & 12) << 1 | (at >> 3 & 6);
   return (at & 3) << 6 | (at & 12) << 2 | (at >> 2 & 12) | at >> 6;   // its four pairs of bits were the other way round
 }
 
