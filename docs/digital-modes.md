@@ -9,7 +9,7 @@ hears well enough. Written before the work; each step is ticked when it is done 
 |---|---|---|
 | Output | PORT 1, constant strength, square wave, 10 kHz to 290 MHz, −10 to +1 dBm into 50 Ω at HF, some 2 dB less at 144 MHz | `docs/hardware/README.md` |
 | Frequency steps | 26 Hz over the division: 0.4 Hz at 14 MHz, 4.3 Hz at 144.8 MHz, without a PLL reset | `drivers/si5351.c` |
-| Steps a second | 4,000 (`source_play`, every 250 µs). The I2C bus at 670 kHz: some 7,400 whole PLL orders a second, 14,800 short ones of the three lowest bytes. **Calculated, not measured** | `drivers/i2c.h` |
+| Steps a second | 4,000 (`source_play`, every 250 µs). `source_stream`: **13,200 measured** on the owner's unit (0.3 % skipped, a 2,200 Hz tone of 3 kHz FM, at 14 and 144.8 MHz; 2027-01-02), 9,600 without any, some 14,000 at the most | `drivers/i2c.h` |
 | Receiver | PORT 2, demodulated at 96,000 values a second, no amplifier and no filter before the mixer, from some −50 dBm at gain 0 | `measure/demod.h` |
 | Text | 42 keys (`api->text`) | `ui/screens/textpad.c` |
 | Clock | RTC, whole seconds, not set on the owner's unit | `tools/set_time.py` |
@@ -25,9 +25,9 @@ holds 18, and 17 are used.
 | FT4 | 4 tones 20.83 Hz apart, 48 ms each, smoothed; every 7.5 s | 200 to 400 | yes |
 | JT65A | 65 tones, 2.69 Hz steps, 126 of 372 ms; on the minute plus 1 s | 3 | yes |
 | SSTV, HF | brightness is the frequency, 1,500 to 2,300 Hz over the dial, 1,200 Hz for sync; Martin M1 0.4576 ms a pixel | 2,200 | yes |
-| APRS, packet 1200 | FM of 1,200 and 2,200 Hz tones, 1,200 a second | 4,400 as a square tone, 13,200 or more as a sine | the square one yes; the sine to be measured |
-| SSTV, FM | FM of the tones above | 10,000 or more | to be measured |
-| Packet 9600 | the carrier itself by ±3 kHz, filtered | 9,600 to 38,400 | to be measured |
+| APRS, packet 1200 | FM of 1,200 and 2,200 Hz tones, 1,200 a second | 13,200 as a sine | yes |
+| SSTV, FM | FM of the tones above | 10,000 or more | yes, at 13,200 |
+| Packet 9600 | the carrier itself by ±3 kHz, filtered | 9,600 to 38,400 | one step a bit at the most: without its filter |
 
 Values marked from WSJT-X's user guide and the Dayton SSTV paper (N7CXI, 2000). Every table that goes into the code is
 taken from the mode's own document, which the source file names: AX.25 2.2 and APRS 1.0.1; the QEX paper on FT4
@@ -37,7 +37,7 @@ and FT8 (Franke, Somerville, Taylor, 2020); the JT65 paper (QEX, 2005); the Dayt
 
 ### 0. Ground work
 - [x] Room: RLC Meter runs from the card, two screens moved to part B: 7 KB and 5 KB free.
-- [ ] Measure on the unit: orders a second the clock chip really takes, whole and short ones.
+- [x] Measured on the unit: 13,200 steps a second.
 - [x] `source_stream`: by the CPU's cycle counter, 100 to 50,000 steps a second; only the bytes that changed.
 - [x] The station, kept in the settings and typed in the module that needs it (`api->station`): the Settings list is full.
 - [x] A file read from a module (`api->file_read`); the module list to 24.
