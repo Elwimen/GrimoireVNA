@@ -16,6 +16,9 @@
 #define L_TAPS  12
 #define L_PHASES 32
 #define L_MOST  255
+#ifndef L_WORD
+#define L_WORD  16                             // the sync word's second symbol: 8 times its lower half, 0x12; 88 for Meshtastic's 0x2B
+#endif
 #ifndef L_BITS
 #define L_BITS  8                              // good ones in a symbol of the text; 6 with the reduced rate, which SDRangel's encoder needs (tools/sdr/check.py)
 #endif
@@ -156,7 +159,7 @@ static void l_symbol(void) {
     l_turn(0);
     float md, ad, pd;
     l_transform(0); l_peak(&md, &ad, &pd);
-    if (md > m) { l_state = L_DOWN; if (!near_(l_was, 16) && !near_(l_was, 17)) l_look(); return; }
+    if (md > m) { l_state = L_DOWN; if (!near_(l_was, L_WORD)) l_look(); return; }
     if (near_(at, 0)) { l_up += (((at + 1) % L_N) - 1 + part - l_up) * 0.3f; l_power = m / L_N / L_N; l_noise = m / (a - m + 1e-9f); }
     l_was = (int16_t)at;
     if (++l_same > 40) l_look();
