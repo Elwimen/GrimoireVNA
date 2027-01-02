@@ -70,6 +70,7 @@
   "ignore_indirect": {
     "text_relay": "a card module's done(), as keypad()'s",
     "source_play": "a card module's next(): a few sums (modules/siggen.c)",
+    "source_stream": "the same",
     "_port_thread_start": "jumps to a thread's own function: each thread is counted on its own",
     "initloop": "C++ constructors: there are none",
     "finiloop": "C++ destructors: there are none",

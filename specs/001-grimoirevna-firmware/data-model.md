@@ -28,6 +28,7 @@ Stored once in flash, in the settings record.
 | keys_hide, keys_delay | never, landscape, portrait, both; 0.5–10 s | A chart's keys (FR-029). Default both, 1 s. A record from before `tools` with "landscape", the default then, becomes "both" once. |
 | hold_time | 0.2–2.0 s | How long a finger held on a key opens its menu (owner, 2026-12-25). Default 0.5 s. |
 | clock_ppb | parts in 10^9; 0: not known | The 26 MHz crystal's error against a 10 MHz reference, set by REF 10M in Counter (owner, 2026-12-29). Only Counter uses it. |
+| station | a callsign, a locator | For the modes that send them (Packet; owner, 2027-01-02). Typed in the module, the same for all. |
 | bulk_bands | a set of bands | Ticked for bulk calibration (FR-016). |
 
 The settings record also keeps the NanoVNA-D values that its kept shell commands change and save

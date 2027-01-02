@@ -150,6 +150,12 @@ typedef struct {
   // Added 2027-01-02: a pad of capitals, digits and / ? . - to change the text in buf (size with its end, 37 at
   // most); done() after ENTER, not after BACK. Does not block, as keypad()
   void     (*text)(const char *prompt, char *buf, int size, void (*done)(void));
+  // tx_play with per_second values, 100 to 50,000, by the CPU's clock; *late (may be NULL): how many were skipped
+  int      (*tx_stream)(int32_t (*next)(uint32_t n), uint32_t per_second, uint32_t *late);
+  // The station, kept in the settings: 0 the callsign (with an SSID, up to 11), 1 the locator (4 to 10); "" not set
+  const char *(*station)(int what, const char *set);
+  // n bytes from offset on of a file under GRIMOIRE/; how many there were, -1: no card, no such file, or one is open
+  int      (*file_read)(const char *name, uint32_t offset, void *dst, uint32_t n);
 } gv_api_t;
 enum { GV_BANDS_HF, GV_BANDS_VHF_UHF, GV_BANDS_LORA, GV_BANDS_OTHER };
 #define GV_API_HAS(a, member) ((a)->size >= offsetof(gv_api_t, member) + sizeof (a)->member)   // the firmware has it

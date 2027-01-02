@@ -188,12 +188,24 @@ static void a_text(const char *prompt, char *buf, int size, void (*done)(void)) 
   textpad_open(prompt, buf, text_size - 1, text_relay);
 }
 
+// What the modes that send need, kept in the settings: 0 the callsign, 1 the locator
+static const char *a_station(int what, const char *set) {
+  char *s = settings.station[what == 1];
+  if (set && strncmp(s, set, sizeof settings.station[0])) {
+    strncpy(s, set, sizeof settings.station[0]);
+    s[sizeof settings.station[0] - 1] = 0;
+    config_save();
+  }
+  return s;
+}
+static int a_file_read(const char *name, uint32_t offset, void *dst, uint32_t n) { return file_busy ? -1 : modfile_read(name, offset, dst, n); }
+
 static const gv_api_t table = {
   GV_MOD_API, sizeof(gv_api_t),
   a_sweep, a_s11, a_s21, a_freq, a_cal_state, a_band, a_z_ref, a_fmt_uint, a_fmt_fixed, a_redraw,
   a_keypad, a_file_open, a_file_write, a_file_close, a_now, a_set_tick, a_copy_sweep, a_cal_steps, a_range,
   sizeof(gv_view_t), a_live, a_units, a_bands,
-  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play, a_text,
+  receiver_tune, receiver_samples, receiver_iq, a_clock_ppb, ui_now_ms, a_rx_buffer, receiver_demod, source_set, source_play, a_text, source_stream, a_station, a_file_read,
 };
 
 const gv_api_t *gv_api(void) { return &table; }

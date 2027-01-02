@@ -36,18 +36,19 @@ and FT8 (Franke, Somerville, Taylor, 2020); the JT65 paper (QEX, 2005); the Dayt
 ## Steps
 
 ### 0. Ground work
-- [ ] Room: some 6 KB, see "To decide".
+- [x] Room: RLC Meter runs from the card, two screens moved to part B: 7 KB and 5 KB free.
 - [ ] Measure on the unit: orders a second the clock chip really takes, whole and short ones.
-- [ ] `source_play` by the CPU's cycle counter as well: any step length, not only 250 µs; only the bytes that changed.
-- [ ] The station, in Settings: callsign with SSID, locator; modules read it (`api->station`).
-- [ ] A file read from a module (`api->file_read`); the module list to 24.
-- [ ] `set_time.py`: on the exact second, and UTC.
+- [x] `source_stream`: by the CPU's cycle counter, 100 to 50,000 steps a second; only the bytes that changed.
+- [x] The station, kept in the settings and typed in the module that needs it (`api->station`): the Settings list is full.
+- [x] A file read from a module (`api->file_read`); the module list to 24.
+- [x] `set_time.py`: on the exact second, and UTC: it did both already.
 - Done when: the SDR shows FSK and a 2,200 Hz tone clean, at the rate measured.
 
 ### 1. Packet, a module: APRS out
-- [ ] AX.25 frame (addresses, path, 0x03, 0xF0), CRC, bit stuffing, NRZI, flags; position with symbol and comment, status, message.
-- [ ] Once, or every so many minutes; 144.800 MHz and other channels.
-- Checked by: the output made into a WAV on the PC and read by Dire Wolf; then the unit into the SDR and Dire Wolf.
+- [x] AX.25 frame (addresses, path, 0x03, 0xF0), CRC, bit stuffing, NRZI, flags; position with symbol and comment, status, message.
+- [x] Once, or every so many minutes; 144.800 MHz and other channels.
+- [x] Read back on the PC by a receiver written for the test (`tools/host_tests/afsk_rx.h`), with noise and lost steps.
+- [ ] The unit into the SDR and Dire Wolf.
 
 ### 2. How well it hears
 - [ ] Noise against the codec's gain (0 to 47.5 dB), with a 15 kHz filter behind the demodulator.
@@ -80,7 +81,5 @@ Receiving FT8 is not planned: 15 seconds of spectrum and its decoder need far mo
 - The screen says it: a low-pass filter, and a licence. At 144.8 MHz the third harmonic is 434.4 MHz.
 
 ## To decide (owner)
-1. The room. Proposed: RLC Meter leaves the image and runs from the card only (it is there as RLC.GVM): 5.9 KB, enough for
-   steps 0 to 5. It then needs the card in, and 40 KB of RAM, which not every H4 has (the owner's does). Coax Test (2.1 KB)
-   and Choke Check (1.3 KB) could follow if step 6 needs a picture on the screen.
+1. The room: decided 2027-01-02, modules may be moved as needed.
 2. The order of the steps.

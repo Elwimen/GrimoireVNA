@@ -27,6 +27,7 @@ A card module with the same id and a newer version runs instead of the built-in 
 | Crystal (`crystal.c`) | XTAL | 1 | no | 3.5 KB |
 | Counter (`counter.c`) | CNTR | 1 | no | 14.2 KB: only units with 40 KB of RAM |
 | Generator (`siggen.c`) | GENR | 2 | no | 5.0 KB |
+| Packet (`packet.c`) | PACK | 1 | no | 6.5 KB: only units with 40 KB of RAM |
 | Modulation (`modmeter.c`) | MODU | 1 | no | 8.3 KB: only units with 40 KB of RAM |
 
 Every module builds both ways (constitution VI). The firmware's analysis code a module uses

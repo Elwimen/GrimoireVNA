@@ -71,8 +71,9 @@ typedef struct {
   uint8_t  hold_time;              // a finger held this many tenths of a second opens a key's menu (2..20; owner, 2026-12-25)
   uint8_t  reserved2[3];
   int32_t  clock_ppb;              // the 26 MHz crystal against a reference, parts in 10^9 (Counter; owner, 2026-12-29); 0: not known
+  char     station[2][12];         // the callsign, with an SSID (SP9ABC-9), and the locator (JO90XB, 4 to 10), for the modes that send them (2027-01-02)
 } settings_t;
-_Static_assert(sizeof(settings_t) == 116, "settings_t: a new field goes at the end (and the size here changes)");
+_Static_assert(sizeof(settings_t) == 140, "settings_t: a new field goes at the end (and the size here changes)");
 
 extern settings_t settings;
 

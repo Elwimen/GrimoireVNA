@@ -39,3 +39,17 @@ int source_play(int32_t (*next)(uint32_t slot)) {
   }
   return 0;
 }
+// To its end, or to a key, as on the unit; two minutes at most
+int source_stream(int32_t (*next)(uint32_t n), uint32_t per_second, uint32_t *late) {
+  if (late) *late = 0;
+  if (sim_source_played) sim_source_played();
+  sim_source_lo = INT32_MAX; sim_source_hi = -INT32_MAX;
+  for (uint32_t i = 0; i < 120 * per_second; i++) {
+    int32_t v = next(i);
+    if (v == SOURCE_END) return 1;
+    if (v < sim_source_lo) sim_source_lo = v;
+    if (v > sim_source_hi) sim_source_hi = v;
+    if (i % (per_second / 100) == 0 && take(10)) break;
+  }
+  return 0;
+}

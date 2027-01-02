@@ -22,6 +22,7 @@
 #include "hal.h"
 #include "nanovna.h"
 #include "si5351.h"
+#include <string.h>
 
 // audio codec frequency clock
 #define CLK2_FREQUENCY AUDIO_CLOCK_REF
@@ -188,6 +189,8 @@ void si5351_set_tcxo(uint32_t xtal) {
   si5351_reset_cache();
 }
 
+static uint8_t pll_shown[9];                 // what setupPLL wrote last, for pll_a() to send only what changes
+static bool pll_short;
 static void si5351_setupPLL(uint8_t   pllSource,  // SI5351_REG_PLL_A or SI5351_REG_PLL_B
                             uint32_t  mult,
                             uint32_t  num,
@@ -215,7 +218,16 @@ static void si5351_setupPLL(uint8_t   pllSource,  // SI5351_REG_PLL_A or SI5351_
   reg[6] = ((P3 & 0xF0000) >> 12) | ((P2 & 0xF0000) >> 16); // MSN_P3[19:16] | MSN_P2[19:16]
   reg[7] = (P2 & 0x0FF00) >> 8;                             // MSN_P2[15: 8]
   reg[8] = (P2 & 0x000FF);                                  // MSN_P2[ 7: 0]
-  si5351_bulk_write(reg, 9);
+  // A step of the generator: the bytes that change, mostly the last two or three of the eight
+  int a = 1, b = 8;
+  if (pll_short && reg[0] == pll_shown[0]) {
+    while (a <= 8 && reg[a] == pll_shown[a]) a++;
+    while (b > a && reg[b] == pll_shown[b]) b--;
+  }
+  memcpy(pll_shown, reg, sizeof reg);
+  if (a > 8) return;
+  reg[a - 1] = (uint8_t)(pllSource + a - 1);
+  si5351_bulk_write(reg + a - 1, b - a + 2);
 }
 
 static void
@@ -652,7 +664,9 @@ uint32_t si5351_source(uint32_t f, uint8_t drive) {
 void si5351_source_offset(int32_t mhz) {
   int64_t v = (int64_t)mhz * (int32_t)((rx_div & 0xFFFF) << (rx_div >> 16));
   const int32_t step = XTALFREQ / RX_STEPS * 1000;
+  pll_short = true;
   pll_a(rx_n + (uint32_t)(int32_t)((v + (v < 0 ? -step / 2 : step / 2)) / step));
+  pll_short = false;
 }
 void si5351_source_key(bool on) {
   si5351_write(SI5351_REG_3_OUTPUT_ENABLE_CONTROL, (uint8_t)~(SI5351_CLK0_EN|SI5351_CLK2_EN|(on ? SI5351_CLK1_EN : 0)));

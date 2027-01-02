@@ -59,6 +59,19 @@ int modfile_open(const char *name, int append) {
   return 0;
 }
 
+int modfile_read(const char *name, uint32_t offset, void *dst, uint32_t n) {
+  if (open_file || !mount() || strlen(name) > 20) return -1;
+  char p[9 + 21];
+  strcpy(p, "GRIMOIRE/");
+  strcat(p, name);
+  if (f_open(fs_file, p, FA_OPEN_EXISTING | FA_READ) != FR_OK) return -1;
+  UINT got = 0;
+  FRESULT r = offset ? f_lseek(fs_file, offset) : FR_OK;
+  if (r == FR_OK) r = f_read(fs_file, dst, n, &got);
+  f_close(fs_file);
+  return r == FR_OK ? (int)got : -1;
+}
+
 int modfile_write(const void *p, uint32_t n) {
   if (!open_file) return -1;
   UINT put = 0;

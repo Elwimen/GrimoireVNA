@@ -138,6 +138,9 @@ checks `size` before using an entry added after the version it was built for.
 | `uint32_t tx(uint32_t f, int drive)` | PORT 1 as a generator, 10 kHz to 290 MHz, drive 0 to 3 (2 to 8 mA), or -1: silent, with no sweep either: f, or 0 when out of range. Nothing sweeps until `tx(0, 0)`, which also runs when the module closes. Added 2027-01-01. |
 | `int tx_play(int32_t (*next)(uint32_t slot))` | Asks `next` every 250 us (by the codec's samples, from the same crystal) for millihertz from f, `GV_TX_OFF` or `GV_TX_END`. 1 at the end, 0 when a key or a touch came. Only in `tick()`. Added 2027-01-01. |
 | `void text(const char *prompt, char *buf, int size, void (*done)(void))` | A pad of capitals, digits, `/ ? . -` and the space to change the text in buf (36 characters at most); done() after ENTER. Does not block. Added 2027-01-02. |
+| `int tx_stream(int32_t (*next)(uint32_t n), uint32_t per_second, uint32_t *late)` | `tx_play` with 100 to 50,000 values a second by the CPU's clock; *late: how many were skipped. Added 2027-01-02. |
+| `const char *station(int what, const char *set)` | The callsign (0) and the locator (1), kept in the settings for every mode that sends; with `set`, stores it. Added 2027-01-02. |
+| `int file_read(const char *name, uint32_t offset, void *dst, uint32_t n)` | Bytes of a file under `GRIMOIRE/`; how many there were, -1 for none. Added 2027-01-02. |
 | `int copy_sweep(gv_point_t *dst, int max)` | Copies the last sweep's frequencies and S11 values, for FFT work such as TDR. For a streamed sweep (research R14) they come from the raw point spool on the SD card. |
 
 ## The module kit (`modules/`)
@@ -146,7 +149,7 @@ checks `size` before using an entry added after the version it was built for.
 - `mod.ld`, `crt.c`, `Makefile`: link at 0x20006800, provide memset and memcpy, use libgcc.
 - `gvm_pack.py`: checks the header and writes the CRC.
 - Example and v1 modules: `dips.c`, `lcmatch.c`, `crystal.c`, `linez0.c`, `tdr.c`, `logger.c`,
-  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`.
+  `rlc.c`, `counter.c`, `modmeter.c`, `siggen.c`, `packet.c`.
 
 Every module also builds for the PC (`-DGV_MOD_HOST`) and runs in the simulator through the same
 loader code from the CRC check onwards.
