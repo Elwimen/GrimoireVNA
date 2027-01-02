@@ -54,7 +54,7 @@ __attribute__((unused)) static void fm_block(const float *iq, int n) {
   for (int i = 0; i < 2 * (FM_TAPS - 1); i++) fm_z[i] = fm_z[2 * n + i];
 }
 // dBm at PORT 2 of a power like fm_power, `away` Hz from the LO; h3: through the LO's 3rd harmonic
-static float fm_dbm_of(float power, float away, int h3) {
+__attribute__((unused)) static float fm_dbm_of(float power, float away, int h3) {
   return vna_log10f_x_10(power + 1e-3f) + 2 * vna_log10f_x_10(rx_gain(away)) + FULL_DBM - 15 * 6.0206f + (h3 ? 9.5f : 0);
 }
 #endif

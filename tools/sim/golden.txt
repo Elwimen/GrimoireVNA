@@ -179,6 +179,8 @@ dcf77_looking 4d1b1aba
 dcf77 5132ce61
 picrx_start 77eefa89
 picrx 814673fa
+nav_vor 8ad8dbe1
+nav_ils 8cec162f
 datetime_unknown da340b8a
 datetime_keys 369d7a88
 datetime_set f3865487

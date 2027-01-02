@@ -14,7 +14,7 @@ SHELL   = /bin/bash
 .SHELLFLAGS = -o pipefail -c
 
 # name: extra flags
-TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile lcmatch crystal counter modmeter siggen packet digital stream sstv textrx dcf77 picrx
+TESTS   = chprintf si5351_h4 msc bandtables gfx theme text fonts fontpack input storage i2c calsel settings calfiles calstore calwizard calbulk antenna cable port2 loader bands fontstore results helpfile lcmatch crystal counter modmeter siggen packet digital stream sstv textrx dcf77 picrx nav
 
 $(OUT)/chprintf: test_chprintf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -o $@ $< -lm
@@ -39,6 +39,8 @@ $(OUT)/textrx: test_textrx.c ../sim/radio.h ../../firmware/measure/demod.h ../..
 $(OUT)/dcf77: test_dcf77.c ../sim/radio.h ../../firmware/measure/demod.h ../../firmware/measure/stream.h ../../modules/dcf77.c ../../modules/fm_rx.h ../../modules/port2rx.h ../../modules/setup.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/picrx: test_picrx.c ../sim/radio.h ../../firmware/measure/demod.h ../../firmware/measure/stream.h ../../modules/picrx.c ../../modules/fm_rx.h ../../modules/port2rx.h ../../modules/setup.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
+	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
+$(OUT)/nav: test_nav.c ../sim/radio.h ../../firmware/measure/demod.h ../../firmware/measure/stream.h ../../modules/nav.c ../../modules/fm_rx.h ../../modules/port2rx.h ../../modules/setup.h ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
 $(OUT)/siggen: test_siggen.c card.h ../../modules/setup.h ../../modules/siggen.c ../../modules/gv_mod.h ../../modules/grimoire_module.h | $(OUT)
 	$(CC) $(CFLAGS) $(INC) -I../../modules -o $@ $< -lm
