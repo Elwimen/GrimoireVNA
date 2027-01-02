@@ -51,7 +51,18 @@ and FT8 (Franke, Somerville, Taylor, 2020); the JT65 paper (QEX, 2005); the Dayt
 - [ ] The unit into the SDR and Dire Wolf.
 
 ### 2. How well it hears
-- [ ] Noise against the codec's gain (0 to 47.5 dB), with a 15 kHz filter behind the demodulator.
+- [x] Noise against the codec's gain, at 10 MHz with the owner's generator at −36.0 dBm on PORT 2 (2027-01-02):
+
+  | Gain | Signal read | Noise, 1 MHz away |
+  |---|---|---|
+  | 0 dB | −35.9 dBm | −124.7 dBm/Hz |
+  | 6 dB | −35.9 | −127.4 |
+  | 12 dB | −35.9 | −129.1 |
+  | 18 to 47.5 dB | −35.8 to −35.5 | −129.3 to −129.7 |
+
+  From 12 dB of gain on the mixers' own noise counts, 45 dB over the theoretical −174. In the 15 kHz of an FM channel that is
+  −88 dBm; worked out, not measured: FM and packet from about −77 dBm, SSB (SSTV) from about −85 dBm. 20 dB of a low-noise amplifier before it
+  would bring nearly 20 dB. Not measured at 144 MHz.
 - Decides steps 5 and 6: worth it from about −90 dBm, or −70 with the owner's word that an amplifier is fine.
 
 ### 3. Digital, a module: FT8, FT4, then JT65 out
